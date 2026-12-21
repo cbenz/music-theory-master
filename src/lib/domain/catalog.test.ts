@@ -69,7 +69,10 @@ describe('content catalog', () => {
 
 	it('derives topic layers from its activities and descendants', () => {
 		expect(deriveTopicLayers(contentCatalog, 'frequency')).toEqual(['physical']);
-		expect(deriveTopicLayers(contentCatalog, 'sound-acoustics')).toEqual(['physical']);
+		expect(deriveTopicLayers(contentCatalog, 'sound-acoustics')).toEqual([
+			'physical',
+			'psychoacoustic'
+		]);
 	});
 
 	it('has a valid shipped catalog', () => {

@@ -1,9 +1,11 @@
+import { COMPARE_PITCH_GENERATOR_KEY, getQuestionGenerator } from './question-generators';
 import type {
 	Activity,
 	ContentCatalog,
 	ExploreActivity,
 	Layer,
 	LayerFilter,
+	QuizActivity,
 	Series,
 	Step,
 	Topic,
@@ -178,9 +180,29 @@ const VIBRATION_TO_PITCH_TUTORIAL: TutorialActivity = {
 	]
 };
 
+const SOUND_ACOUSTICS_COMPARE_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-sound-acoustics-compare-1',
+	topicId: 'sound-acoustics',
+	layer: 'psychoacoustic',
+	skill: 'compare',
+	level: 1,
+	generator: getQuestionGenerator(COMPARE_PITCH_GENERATOR_KEY),
+	representations: {
+		default: 'audio',
+		allowed: ['audio']
+	},
+	requiresNotation: false
+};
+
 export const contentCatalog: ContentCatalog = {
 	topics: [...ROOT_TOPICS, FREQUENCY_TOPIC, NOTE_NAMES_TOPIC],
-	activities: [FREQUENCY_EXPLORE, NOTE_NAMES_TUTORIAL, VIBRATION_TO_PITCH_TUTORIAL]
+	activities: [
+		FREQUENCY_EXPLORE,
+		NOTE_NAMES_TUTORIAL,
+		VIBRATION_TO_PITCH_TUTORIAL,
+		SOUND_ACOUSTICS_COMPARE_QUIZ
+	]
 };
 
 export function getTopic(catalog: ContentCatalog, topicId: string): Topic | undefined {
@@ -274,6 +296,14 @@ export function seriesKey(activity: Activity): string | undefined {
 	if (!series) return undefined;
 	if (series.kind === 'tutorial') return `tutorial:${series.topicId}`;
 	return `quiz:${series.topicId}:${series.skill}`;
+}
+
+export function getQuizActivity(
+	catalog: ContentCatalog,
+	activityId: string
+): QuizActivity | undefined {
+	const activity = getActivity(catalog, activityId);
+	return activity?.kind === 'quiz' ? activity : undefined;
 }
 
 function isNonStaffRepresentation(representation: string): boolean {

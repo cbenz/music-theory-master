@@ -165,7 +165,7 @@
 											? resolve('/explore/[activityId]', { activityId: activity.id })
 											: activity.kind === 'tutorial'
 												? resolve('/tutorials/[activityId]', { activityId: activity.id })
-												: resolve('/topics/[topicId]', { topicId: topic.id })}
+												: resolve('/quizzes/[activityId]', { activityId: activity.id })}
 										class={buttonVariants({ variant: 'default', size: 'sm' }) + ' no-underline'}
 									>
 										{m.open_activity()}

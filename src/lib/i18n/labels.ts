@@ -29,7 +29,8 @@ export function topicTitle(topic: Topic): string {
 const activityTitleLookup: Record<string, () => string> = {
 	'explore-frequency': m.activity_explore_frequency,
 	'tutorial-note-names': m.activity_tutorial_note_names,
-	'tutorial-vibration-to-pitch': m.activity_tutorial_vibration_to_pitch
+	'tutorial-vibration-to-pitch': m.activity_tutorial_vibration_to_pitch,
+	'quiz-sound-acoustics-compare-1': m.activity_quiz_sound_acoustics_compare_1
 };
 
 export function activityTitle(activity: Activity): string {
@@ -113,4 +114,20 @@ export function questionOptions(question: Question): ChoiceOption[] {
 
 export function optionText(question: Question, option: ChoiceOption): string {
 	return optionTextLookup[`${question.id}:${option.id}`]?.() ?? option.text;
+}
+
+const quizAnswerLookup: Record<string, () => string> = {
+	higher: m.quiz_answer_higher,
+	lower: m.quiz_answer_lower,
+	equal: m.quiz_answer_equal
+};
+
+export function quizAnswerLabel(value: unknown): string {
+	if (typeof value === 'string' && quizAnswerLookup[value]) {
+		return quizAnswerLookup[value]();
+	}
+	if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+		return String(value);
+	}
+	return '';
 }

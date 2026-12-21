@@ -6,6 +6,7 @@
 		getChildTopics,
 		getRootTopics,
 		getTopicActivities,
+		type ContentCatalog,
 		type Topic
 	} from '#lib/domain/index.ts';
 	import { activityKindLabel, activityTitle, layerLabel, topicTitle } from '#lib/i18n/labels.ts';
@@ -14,6 +15,16 @@
 
 	const roots = getRootTopics(contentCatalog);
 	const currentPath = $derived(page.url.pathname);
+
+	function activityHref(activity: ContentCatalog['activities'][number]): string {
+		if (activity.kind === 'explore') {
+			return resolve('/explore/[activityId]', { activityId: activity.id });
+		}
+		if (activity.kind === 'tutorial') {
+			return resolve('/tutorials/[activityId]', { activityId: activity.id });
+		}
+		return resolve('/quizzes/[activityId]', { activityId: activity.id });
+	}
 </script>
 
 {#snippet branch(topic: Topic)}
@@ -41,16 +52,9 @@
 								? resolve('/explore/[activityId]', { activityId: activity.id })
 								: activity.kind === 'tutorial'
 									? resolve('/tutorials/[activityId]', { activityId: activity.id })
-									: resolve('/topics/[topicId]', { topicId: topic.id })}
+									: resolve('/quizzes/[activityId]', { activityId: activity.id })}
 							class="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
-							aria-current={currentPath ===
-							(activity.kind === 'explore'
-								? resolve('/explore/[activityId]', { activityId: activity.id })
-								: activity.kind === 'tutorial'
-									? resolve('/tutorials/[activityId]', { activityId: activity.id })
-									: resolve('/topics/[topicId]', { topicId: topic.id }))
-								? 'page'
-								: undefined}
+							aria-current={currentPath === activityHref(activity) ? 'page' : undefined}
 						>
 							<span
 								class="rounded-full bg-secondary px-2 py-0.5 text-[0.68rem] font-semibold tracking-wide text-secondary-foreground uppercase"

@@ -5,6 +5,7 @@ import {
 	createInMemoryAdapter,
 	loadUserData,
 	recordExploreVisit,
+	recordQuizSession as recordQuizSessionInData,
 	recordTutorialStep as recordTutorialStepInData,
 	saveUserData,
 	skipMiniQuiz as skipMiniQuizInData,
@@ -89,6 +90,16 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = skipMiniQuizInData(contentCatalog, this.data, activityId, stepId);
+		await this.#persist();
+	}
+
+	async recordQuizResult(
+		activityId: string,
+		result: { score: number; total: number }
+	): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordQuizSessionInData(contentCatalog, this.data, activityId, result);
 		await this.#persist();
 	}
 
