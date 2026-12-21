@@ -43,5 +43,12 @@
 	"audio_hint": "The tone plays for a few moments after each tap according to the displayed frequency. Use the volume control of your device.",
 	"loading": "Loading your local data…",
 	"storage_error": "Local storage is unavailable. Your progress will not be saved after this session.",
-	"footer_license": "Free software under GPL-3.0-or-later"
+	"footer_license": "Free software under GPL-3.0-or-later",
+	"topic_note_names": "Note names",
+	"activity_tutorial_note_names": "Note names in the Western tradition",
+	"tradition_label": "Tradition",
+	"tradition_western_common_practice": "Western common practice",
+	"layer_filter_label": "Filter by layer",
+	"layer_filter_all": "All layers",
+	"no_activities_for_layer": "No activities match this layer."
 }

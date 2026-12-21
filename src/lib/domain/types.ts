@@ -2,6 +2,8 @@ export type Layer = 'physical' | 'psychoacoustic' | 'cultural';
 
 export type LayerName = Layer;
 
+export type LayerFilter = Layer | 'all';
+
 export type Skill =
 	| 'identify'
 	| 'construct'
@@ -53,6 +55,7 @@ export type Question = {
 	id: string;
 	topicId: string;
 	layer: Layer;
+	tradition?: string;
 	skill?: Skill;
 	statement: Statement;
 	expectedAnswer: Answer;
@@ -95,6 +98,7 @@ export type TutorialActivity = {
 	id: string;
 	topicId: string;
 	layer: Layer;
+	tradition?: string;
 	level: number;
 	steps: Step[];
 };
@@ -104,6 +108,7 @@ export type QuizActivity = {
 	id: string;
 	topicId: string;
 	layer: Layer;
+	tradition?: string;
 	skill?: Skill;
 	level?: number;
 	recap?: boolean;
@@ -117,6 +122,7 @@ export type ExploreActivity = {
 	id: string;
 	topicId: string;
 	layer: Layer;
+	tradition?: string;
 	toolId: string;
 	representations: RepresentationSpec;
 	requiresNotation: false;

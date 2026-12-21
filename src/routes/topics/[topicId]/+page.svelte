@@ -1,25 +1,56 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import TopicTree from '#lib/components/TopicTree.svelte';
+	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalog,
 		deriveTopicLayers,
+		filterActivitiesByLayer,
+		filterTopicsByLayer,
 		getChildTopics,
 		getTopic,
-		getTopicActivities,
-		getTopicPath
+		getTopicPath,
+		isLayer,
+		LAYERS,
+		type Layer,
+		type LayerFilter
 	} from '#lib/domain/index.ts';
 	import { activityKindLabel, activityTitle, layerLabel, topicTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	const topic = $derived(getTopic(contentCatalog, page.params.topicId ?? ''));
 	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
-	const children = $derived(topic ? getChildTopics(contentCatalog, topic.id) : []);
-	const activities = $derived(topic ? getTopicActivities(contentCatalog, topic.id) : []);
+	let filter = $state<LayerFilter>(parseLayerFilter(page.url.searchParams.get('layer')));
+	const children = $derived(
+		topic
+			? filterTopicsByLayer(contentCatalog, getChildTopics(contentCatalog, topic.id), filter)
+			: []
+	);
+	const activities = $derived(
+		topic ? filterActivitiesByLayer(contentCatalog, topic.id, filter) : []
+	);
 	const layers = $derived(topic ? deriveTopicLayers(contentCatalog, topic.id) : []);
+
+	const filterOptions = $derived.by((): { value: LayerFilter; label: string }[] => [
+		{ value: 'all', label: m.layer_filter_all() },
+		...LAYERS.map((layer) => ({ value: layer, label: layerLabel(layer) }))
+	]);
+
+	function parseLayerFilter(value: string | null): LayerFilter {
+		return isLayer(value) ? value : 'all';
+	}
+
+	function setLayerFilter(next: LayerFilter) {
+		filter = next;
+	}
+
+	function childLayers(topicId: string): Layer[] {
+		return deriveTopicLayers(contentCatalog, topicId);
+	}
 </script>
 
 <svelte:head>
@@ -65,19 +96,41 @@
 				{/each}
 			</nav>
 
-			<header class="flex flex-col gap-2">
+			<header class="flex flex-col gap-3">
 				<h1 class="text-3xl font-semibold tracking-tight">{topicTitle(topic)}</h1>
-				{#if layers.length > 0}
+				{#if layers.length > 0 || topic.tradition}
 					<div class="flex flex-wrap gap-2">
 						{#each layers as layer (layer)}
-							<span
-								class="rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
-							>
-								{layerLabel(layer)}
-							</span>
+							<LayerBadge {layer} />
 						{/each}
+						{#if topic.tradition}
+							<TraditionBadge tradition={topic.tradition} />
+						{/if}
 					</div>
 				{/if}
+				<fieldset class="flex flex-wrap items-center gap-2">
+					<legend class="sr-only">{m.layer_filter_label()}</legend>
+					<span class="text-sm font-medium text-muted-foreground" aria-hidden="true">
+						{m.layer_filter_label()}
+					</span>
+					<div class="flex flex-wrap gap-1" role="group" aria-label={m.layer_filter_label()}>
+						{#each filterOptions as option (option.value)}
+							<button
+								type="button"
+								class={[
+									'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+									filter === option.value
+										? 'border-primary bg-primary text-primary-foreground'
+										: 'bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+								]}
+								aria-pressed={filter === option.value}
+								onclick={() => setLayerFilter(option.value)}
+							>
+								{option.label}
+							</button>
+						{/each}
+					</div>
+				</fieldset>
 			</header>
 
 			<section class="flex flex-col gap-3">
@@ -85,7 +138,7 @@
 				{#if activities.length === 0}
 					<Card.Root>
 						<Card.Content class="pt-6 text-sm text-muted-foreground">
-							{m.no_activities()}
+							{filter === 'all' ? m.no_activities() : m.no_activities_for_layer()}
 						</Card.Content>
 					</Card.Root>
 				{:else}
@@ -93,13 +146,16 @@
 						{#each activities as activity (activity.id)}
 							<Card.Root>
 								<Card.Header class="gap-2">
-									<div class="flex items-center gap-2">
+									<div class="flex flex-wrap items-center gap-2">
 										<span
 											class="rounded-full bg-secondary px-2 py-0.5 text-[0.68rem] font-semibold tracking-wide text-secondary-foreground uppercase"
 										>
 											{activityKindLabel(activity.kind)}
 										</span>
-										<span class="text-xs text-muted-foreground">{layerLabel(activity.layer)}</span>
+										<LayerBadge layer={activity.layer} />
+										{#if activity.tradition}
+											<TraditionBadge tradition={activity.tradition} />
+										{/if}
 									</div>
 									<Card.Title class="text-lg">{activityTitle(activity)}</Card.Title>
 								</Card.Header>
@@ -128,8 +184,18 @@
 								href={resolve('/topics/[topicId]', { topicId: child.id })}
 								class="group rounded-xl border bg-card p-4 text-card-foreground no-underline shadow-sm transition-colors hover:bg-accent"
 							>
-								<div class="flex items-center justify-between gap-2">
-									<span class="font-medium">{topicTitle(child)}</span>
+								<div class="flex items-start justify-between gap-2">
+									<div class="flex flex-col gap-2">
+										<span class="font-medium">{topicTitle(child)}</span>
+										<div class="flex flex-wrap gap-1.5">
+											{#each childLayers(child.id) as layer (layer)}
+												<LayerBadge {layer} />
+											{/each}
+											{#if child.tradition}
+												<TraditionBadge tradition={child.tradition} />
+											{/if}
+										</div>
+									</div>
 									<span
 										class="text-sm text-muted-foreground transition-transform group-hover:translate-x-0.5"
 									>
