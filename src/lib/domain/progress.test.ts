@@ -159,7 +159,16 @@ describe('derived Topic status and completion', () => {
 		const catalog: ContentCatalog = {
 			topics,
 			activities: [
-				{ kind: 'tutorial', id: 'tut', topicId: 'root', layer: 'physical', level: 1, steps: [] },
+				{
+					kind: 'tutorial',
+					id: 'tut',
+					topicId: 'root',
+					layer: 'physical',
+					level: 1,
+					steps: [],
+					representations: { default: 'audio', allowed: ['audio'] },
+					requiresNotation: false
+				},
 				quiz({ id: 'q1' }),
 				quiz({ id: 'recap', recap: true, skill: undefined, level: undefined }),
 				quiz({ id: 'child-q', topicId: 'child', layer: 'cultural' }),

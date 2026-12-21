@@ -93,6 +93,7 @@ export type Block =
 	| { kind: 'audio'; frequency?: number; note?: string }
 	| { kind: 'keyboard'; highlightedNotes?: string[] }
 	| { kind: 'staff'; notes?: string[] }
+	| { kind: 'note'; noteId: string }
 	| { kind: 'chord'; symbol?: string }
 	| { kind: 'interactive'; componentId: string; props?: Record<string, unknown> };
 
@@ -110,6 +111,8 @@ export type TutorialActivity = {
 	tradition?: string;
 	level: number;
 	steps: Step[];
+	representations: RepresentationSpec;
+	requiresNotation: boolean;
 };
 
 export type QuizActivity = {

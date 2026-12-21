@@ -97,7 +97,9 @@ describe('user data', () => {
 					topicId: 'frequency',
 					layer: 'physical' as const,
 					level: 1,
-					steps: []
+					steps: [],
+					representations: { default: 'audio' as const, allowed: ['audio' as const] },
+					requiresNotation: false
 				}
 			]
 		};

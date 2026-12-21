@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import ImpulseTapper from '#lib/components/ImpulseTapper.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
+	import NoteNamesExplorer from '#lib/components/NoteNamesExplorer.svelte';
+	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -11,16 +13,37 @@
 		getActivity,
 		getProgress,
 		getTopic,
-		getTopicPath
+		getTopicPath,
+		resolveRepresentation,
+		type Representation
 	} from '#lib/domain/index.ts';
-	import { activityKindLabel, activityTitle, topicTitle } from '#lib/i18n/labels.ts';
+	import {
+		activityDescription,
+		activityKindLabel,
+		activityTitle,
+		topicTitle
+	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	const activity = $derived(getActivity(contentCatalog, page.params.activityId ?? ''));
 	const topic = $derived(activity ? getTopic(contentCatalog, activity.topicId) : undefined);
 	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
-	const supported = $derived(activity?.kind === 'explore' && activity.toolId === 'frequency');
+	const supported = $derived(
+		activity?.kind === 'explore' &&
+			(activity.toolId === 'frequency' || activity.toolId === 'note-names')
+	);
+	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
+	let preferredRepresentation = $state<Representation | null>(null);
+	const currentRepresentation = $derived(
+		activity?.kind === 'explore'
+			? resolveRepresentation(activity.representations, {
+					preferred: preferredRepresentation ?? undefined,
+					hideStaff,
+					requiresNotation: activity.requiresNotation
+				})
+			: ('waveform' as Representation)
+	);
 	const visited = $derived(
 		activity
 			? userDataStore.data
@@ -92,15 +115,36 @@
 					<TraditionBadge tradition={activity.tradition} />
 				{/if}
 			</div>
-			<h1 class="text-3xl font-semibold tracking-tight">{m.explore_frequency_title()}</h1>
+			<h1 class="text-3xl font-semibold tracking-tight">
+				{activity.kind === 'explore' && activity.toolId === 'note-names'
+					? m.explore_note_names_title()
+					: m.explore_frequency_title()}
+			</h1>
 			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
-				{m.explore_frequency_description()}
+				{activityDescription(activity)}
 			</p>
+			{#if activity.kind === 'explore' && activity.toolId === 'frequency'}
+				<RepresentationSwitch
+					spec={activity.representations}
+					value={currentRepresentation}
+					requiresNotation={activity.requiresNotation}
+					{hideStaff}
+					onchange={(next: Representation) => (preferredRepresentation = next)}
+				/>
+			{/if}
 		</header>
 
 		<Card.Root>
 			<Card.Content class="pt-6">
-				<ImpulseTapper />
+				{#if activity.kind === 'explore' && activity.toolId === 'note-names'}
+					<NoteNamesExplorer
+						representations={activity.representations}
+						requiresNotation={activity.requiresNotation}
+						{hideStaff}
+					/>
+				{:else}
+					<ImpulseTapper representation={currentRepresentation} />
+				{/if}
 			</Card.Content>
 		</Card.Root>
 

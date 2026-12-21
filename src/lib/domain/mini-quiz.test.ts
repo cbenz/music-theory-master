@@ -83,6 +83,8 @@ describe('mini-quiz catalog content', () => {
 			topicId: 't',
 			layer: 'physical',
 			level: 1,
+			representations: { default: 'audio', allowed: ['audio'] },
+			requiresNotation: false,
 			steps: [
 				{
 					id: 'step',

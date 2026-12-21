@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import type { Representation } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
+
+	let { representation = 'waveform' }: { representation?: Representation } = $props();
 
 	const WINDOW_MS = 1000;
 	const MIN_PLAYABLE_HZ = 20;
@@ -108,39 +111,41 @@
 		</Button>
 	</div>
 
-	<div class="flex flex-col gap-2">
-		<div class="flex items-center justify-between text-xs text-muted-foreground">
-			<span>{m.ticks_label()}</span>
-			<span>{m.tap_button_hint()}</span>
-		</div>
-		<svg
-			class="h-12 w-full rounded-lg border bg-secondary/40 px-2 text-primary"
-			viewBox="0 0 100 10"
-			preserveAspectRatio="none"
-			role="img"
-			aria-label={m.ticks_label()}
-		>
-			<line
-				x1="0"
-				y1="5"
-				x2="100"
-				y2="5"
-				class="stroke-current opacity-20"
-				vector-effect="non-scaling-stroke"
-			/>
-			{#each ticksRatio as x, index (index)}
+	{#if representation !== 'audio'}
+		<div class="flex flex-col gap-2">
+			<div class="flex items-center justify-between text-xs text-muted-foreground">
+				<span>{m.ticks_label()}</span>
+				<span>{m.tap_button_hint()}</span>
+			</div>
+			<svg
+				class="h-12 w-full rounded-lg border bg-secondary/40 px-2 text-primary"
+				viewBox="0 0 100 10"
+				preserveAspectRatio="none"
+				role="img"
+				aria-label={m.ticks_label()}
+			>
 				<line
-					x1={x}
-					y1="1.5"
-					x2={x}
-					y2="8.5"
-					class="stroke-current"
-					stroke-width="2"
+					x1="0"
+					y1="5"
+					x2="100"
+					y2="5"
+					class="stroke-current opacity-20"
 					vector-effect="non-scaling-stroke"
 				/>
-			{/each}
-		</svg>
-	</div>
+				{#each ticksRatio as x, index (index)}
+					<line
+						x1={x}
+						y1="1.5"
+						x2={x}
+						y2="8.5"
+						class="stroke-current"
+						stroke-width="2"
+						vector-effect="non-scaling-stroke"
+					/>
+				{/each}
+			</svg>
+		</div>
+	{/if}
 
 	<p class="text-xs text-muted-foreground">{m.audio_hint()}</p>
 </div>

@@ -184,6 +184,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      vexflow:
+        specifier: ^5.12.0
+        version: 5.12.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -1870,6 +1874,9 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
+  structured-clone-es@1.0.0:
+    resolution: {integrity: sha512-FL8EeKFFyNQv5cMnXI31CIMCsFarSVI2bF0U0ImeNE3g/F1IvJQyqzOXxPBRXiwQfyBTlbNe88jh1jFW0O/jiQ==}
+
   style-to-object@1.0.14:
     resolution: {integrity: sha512-LIN7rULI0jBscWQYaSswptyderlarFkjQ+t79nzty8tcIAceVomEVlLzH5VP4Cmsv6MtKhs7qaAiwlcp+Mgaxw==}
 
@@ -1997,6 +2004,9 @@ packages:
   verkit@0.5.0:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
     engines: {node: '>=18.12.0'}
+
+  vexflow@5.12.0:
+    resolution: {integrity: sha512-TXcO7CSCoWMyZqeK0dNZszCNcKGdQw+/kQo++hJAt+TBi1QblYO4nsDdeF9PX+tAbaGUFVOrlQZd/w4Zdc2fIQ==}
 
   vite@8.4.4:
     resolution: {integrity: sha512-UTXAyqEBRcwJNo562rfFirbxBDHRJg7RbYGBdSDsBp+UyZQqc3aOX39Mi0ga4gPT8T0/9w8lMTaDC/RTaJO+RQ==}
@@ -3354,6 +3364,8 @@ snapshots:
 
   std-env@4.3.0: {}
 
+  structured-clone-es@1.0.0: {}
+
   style-to-object@1.0.14:
     dependencies:
       inline-style-parser: 0.2.7
@@ -3485,6 +3497,10 @@ snapshots:
       typescript: 6.0.3
 
   verkit@0.5.0: {}
+
+  vexflow@5.12.0:
+    dependencies:
+      structured-clone-es: 1.0.0
 
   vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0):
     dependencies:

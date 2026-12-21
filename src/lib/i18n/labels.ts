@@ -6,6 +6,7 @@ import type {
 	Block,
 	ChoiceOption,
 	Layer,
+	NoteInfo,
 	ProgressStatus,
 	Question,
 	Representation,
@@ -30,11 +31,31 @@ export function topicTitle(topic: Topic): string {
 
 const activityTitleLookup: Record<string, () => string> = {
 	'explore-frequency': m.activity_explore_frequency,
+	'explore-note-names': m.activity_explore_note_names,
 	'tutorial-note-names': m.activity_tutorial_note_names,
 	'tutorial-vibration-to-pitch': m.activity_tutorial_vibration_to_pitch,
+	'quiz-note-names-identify-1': m.activity_quiz_note_names_identify_1,
+	'quiz-note-names-identify-2': m.activity_quiz_note_names_identify_2,
+	'quiz-note-names-construct-1': m.activity_quiz_note_names_construct_1,
 	'quiz-sound-acoustics-compare-1': m.activity_quiz_sound_acoustics_compare_1,
 	'quiz-sound-acoustics-recap': m.activity_quiz_sound_acoustics_recap
 };
+
+const activityDescriptionLookup: Record<string, () => string> = {
+	'tutorial-note-names': m.tutorial_note_names_description,
+	'tutorial-vibration-to-pitch': m.tutorial_vibration_description,
+	'explore-note-names': m.explore_note_names_description,
+	'explore-frequency': m.explore_frequency_description,
+	'quiz-note-names-identify-1': m.quiz_note_names_identify_description,
+	'quiz-note-names-identify-2': m.quiz_note_names_staff_description,
+	'quiz-note-names-construct-1': m.quiz_note_names_construct_description,
+	'quiz-sound-acoustics-compare-1': m.quiz_compare_description,
+	'quiz-sound-acoustics-recap': m.quiz_recap_description
+};
+
+export function activityDescription(activity: Activity): string {
+	return (activityDescriptionLookup[activity.id] ?? (() => ''))();
+}
 
 export function activityTitle(activity: Activity): string {
 	return (activityTitleLookup[activity.id] ?? (() => activity.id))();
@@ -88,7 +109,11 @@ export function traditionLabel(tradition: string): string {
 const textBlockLookup: Record<string, () => string> = {
 	tutorial_vibration_step_vibration_text: m.tutorial_vibration_step_vibration_text,
 	tutorial_vibration_step_frequency_text: m.tutorial_vibration_step_frequency_text,
-	tutorial_vibration_step_pitch_text: m.tutorial_vibration_step_pitch_text
+	tutorial_vibration_step_pitch_text: m.tutorial_vibration_step_pitch_text,
+	tutorial_note_names_step_1_text: m.tutorial_note_names_step_1_text,
+	tutorial_note_names_step_2_text: m.tutorial_note_names_step_2_text,
+	tutorial_note_names_step_3_text: m.tutorial_note_names_step_3_text,
+	tutorial_note_names_step_4_text: m.tutorial_note_names_step_4_text
 };
 
 export function textBlockContent(block: Extract<Block, { kind: 'text' }>): string {
@@ -125,7 +150,10 @@ export function activityStatusLabel(activity: Activity, status: ActivityStatus):
 
 const questionTextLookup: Record<string, () => string> = {
 	'vibration-q1': m.mini_quiz_vibration_q1,
-	'vibration-q2': m.mini_quiz_vibration_q2
+	'vibration-q2': m.mini_quiz_vibration_q2,
+	'note-names-q1': m.mini_quiz_note_names_q1,
+	'note-names-q2': m.mini_quiz_note_names_q2,
+	'note-names-q3': m.mini_quiz_note_names_q3
 };
 
 const optionTextLookup: Record<string, () => string> = {
@@ -164,4 +192,8 @@ export function quizAnswerLabel(value: unknown): string {
 		return String(value);
 	}
 	return '';
+}
+
+export function noteLabel(note: NoteInfo, options: { octave?: boolean } = {}): string {
+	return options.octave === false ? note.name : `${note.name}${note.octave}`;
 }

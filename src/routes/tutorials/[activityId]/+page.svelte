@@ -3,6 +3,8 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
+	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
+	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -17,9 +19,13 @@
 		getTopicPath,
 		getTutorialCurrentStep,
 		isStepUnlocked,
-		isTutorialStepComplete
+		isTutorialStepComplete,
+		noteFromId,
+		resolveRepresentation,
+		type Representation
 	} from '#lib/domain/index.ts';
 	import {
+		activityDescription,
 		activityKindLabel,
 		activityTitle,
 		optionText,
@@ -41,6 +47,18 @@
 	let initialized = $state(false);
 	let selectedAnswers = $state<Record<string, string>>({});
 	let feedback = $state<'idle' | 'fail' | 'passed' | 'skipped'>('idle');
+	let preferredRepresentation = $state<Representation | null>(null);
+
+	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
+	const currentRepresentation = $derived(
+		tutorial
+			? resolveRepresentation(tutorial.representations, {
+					preferred: preferredRepresentation ?? undefined,
+					hideStaff,
+					requiresNotation: tutorial.requiresNotation
+				})
+			: ('audio' as Representation)
+	);
 
 	const currentStep = $derived(
 		tutorial
@@ -142,6 +160,11 @@
 		await go('next');
 	}
 
+	function noteFromIdList(noteId: string) {
+		const note = noteFromId(noteId);
+		return note ? [note] : [];
+	}
+
 	function isStepComplete(stepId: string): boolean {
 		if (!activity || !userDataStore.data) return false;
 		return isTutorialStepComplete(
@@ -223,8 +246,23 @@
 			</div>
 			<h1 class="text-3xl font-semibold tracking-tight">{activityTitle(tutorial)}</h1>
 			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
-				{m.tutorial_vibration_description()}
+				{activityDescription(tutorial)}
 			</p>
+			{#if tutorial.requiresNotation}
+				<span
+					class="w-fit rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+					data-testid="notation-required-badge"
+				>
+					{m.notation_required_badge()}
+				</span>
+			{/if}
+			<RepresentationSwitch
+				spec={tutorial.representations}
+				value={currentRepresentation}
+				requiresNotation={tutorial.requiresNotation}
+				{hideStaff}
+				onchange={(next: Representation) => (preferredRepresentation = next)}
+			/>
 		</header>
 
 		{#if !initialized || !currentStep}
@@ -279,6 +317,13 @@
 									frequency={block.frequency}
 									minFrequency={block.minFrequency}
 									maxFrequency={block.maxFrequency}
+								/>
+							{:else if block.kind === 'note'}
+								<NoteRepresentation
+									representation={currentRepresentation}
+									notes={noteFromIdList(block.noteId)}
+									highlightId={block.noteId}
+									showNoteNames={currentRepresentation !== 'staff'}
 								/>
 							{/if}
 						{/each}

@@ -3,9 +3,12 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { createPitchPlayer, getComparePitchPayload } from '#lib/audio/pitch-player.ts';
+	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
+	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import { createPitchPlayer, getComparePitchPayload } from '#lib/audio/pitch-player.ts';
 	import {
 		answerCurrentQuestion,
 		contentCatalog,
@@ -18,13 +21,20 @@
 		getTopic,
 		getTopicPath,
 		isQuestionPinned,
+		resolveRepresentation,
+		type ConstructNotePayload,
+		type IdentifyNotePayload,
+		type NoteInfo,
 		type Question,
-		type QuizSession
+		type QuizSession,
+		type Representation
 	} from '#lib/domain/index.ts';
 	import {
+		activityDescription,
 		activityKindLabel,
 		activityTitle,
 		layerLabel,
+		noteLabel,
 		progressStatusLabel,
 		quizAnswerLabel,
 		topicTitle
@@ -44,9 +54,21 @@
 		quiz && userDataStore.data ? getProgress(userDataStore.data, quiz.id) : undefined
 	);
 	const status = $derived(progress?.status ?? 'not-started');
+	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 
 	let session = $state<QuizSession | null>(null);
 	let showingFeedback = $state(false);
+	let preferredRepresentation = $state<Representation | null>(null);
+
+	const currentRepresentation = $derived(
+		quiz
+			? resolveRepresentation(quiz.representations, {
+					preferred: preferredRepresentation ?? undefined,
+					hideStaff,
+					requiresNotation: quiz.requiresNotation
+				})
+			: ('audio' as Representation)
+	);
 
 	const currentQuestion = $derived(session ? getCurrentQuizQuestion(session) : undefined);
 	const answeredQuestion = $derived(
@@ -77,13 +99,48 @@
 				)
 			: 0
 	);
+	const currentCompare = $derived(getComparePitchPayload(currentQuestion));
+	const currentIdentify = $derived(identifyPayload(currentQuestion));
+	const currentConstruct = $derived(constructPayload(currentQuestion));
 
 	onMount(() => {
 		return () => pitchPlayer.dispose();
 	});
 
+	function identifyPayload(question: Question | undefined): IdentifyNotePayload | undefined {
+		if (!question) return undefined;
+		const payload = question.statement.payload as Partial<IdentifyNotePayload> | undefined;
+		if (payload?.kind === 'identify-note' && payload.note && payload.options) {
+			return payload as IdentifyNotePayload;
+		}
+		return undefined;
+	}
+
+	function constructPayload(question: Question | undefined): ConstructNotePayload | undefined {
+		if (!question) return undefined;
+		const payload = question.statement.payload as Partial<ConstructNotePayload> | undefined;
+		if (payload?.kind === 'construct-note' && payload.target && payload.choices) {
+			return payload as ConstructNotePayload;
+		}
+		return undefined;
+	}
+
 	function playQuestion(question: Question | undefined) {
-		pitchPlayer.playQuestion(question);
+		if (!question) return;
+		const compare = getComparePitchPayload(question);
+		if (compare) {
+			pitchPlayer.playPayload(compare);
+			return;
+		}
+		const identify = identifyPayload(question);
+		if (identify) {
+			playNoteInfo(identify.note);
+			return;
+		}
+		const construct = constructPayload(question);
+		if (construct) {
+			playNoteInfo(construct.target);
+		}
 	}
 
 	async function pin(question: Question) {
@@ -107,7 +164,7 @@
 		playQuestion(next.questions[0]);
 	}
 
-	async function answer(value: string) {
+	async function answer(value: unknown) {
 		if (!quiz || !session || showingFeedback || session.completed) return;
 		const next = answerCurrentQuestion(session, value);
 		session = next;
@@ -130,6 +187,10 @@
 
 	function promptFor(question: Question): string {
 		if (getComparePitchPayload(question)) return m.quiz_prompt_compare();
+		const identify = identifyPayload(question);
+		if (identify) return m.quiz_prompt_identify_note();
+		const construct = constructPayload(question);
+		if (construct) return m.quiz_prompt_construct_note({ note: noteLabel(construct.target) });
 		return question.statement.text ?? '';
 	}
 
@@ -199,6 +260,14 @@
 					>
 						{layerLabel(quiz.layer)}
 					</span>
+					{#if quiz.requiresNotation}
+						<span
+							class="rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+							data-testid="notation-required-badge"
+						>
+							{m.notation_required_badge()}
+						</span>
+					{/if}
 					<span
 						class="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
 						data-testid="quiz-status"
@@ -219,8 +288,15 @@
 				</div>
 				<h1 class="text-3xl font-semibold tracking-tight">{activityTitle(quiz)}</h1>
 				<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
-					{quiz.recap ? m.quiz_recap_description() : m.quiz_compare_description()}
+					{quiz.recap ? m.quiz_recap_description() : activityDescription(quiz)}
 				</p>
+				<RepresentationSwitch
+					spec={quiz.representations}
+					value={currentRepresentation}
+					requiresNotation={quiz.requiresNotation}
+					{hideStaff}
+					onchange={(next: Representation) => (preferredRepresentation = next)}
+				/>
 			</header>
 
 			{#if showResults && session}
@@ -251,7 +327,7 @@
 						<Card.Title class="text-xl">{activityTitle(quiz)}</Card.Title>
 					</Card.Header>
 					<Card.Content class="flex flex-col gap-3">
-						<p class="text-sm text-muted-foreground">{m.quiz_play_hint()}</p>
+						<p class="text-sm text-muted-foreground">{activityDescription(quiz)}</p>
 						<div>
 							<Button size="lg" onclick={startSession} data-testid="quiz-start">
 								{m.quiz_start()}
@@ -327,7 +403,19 @@
 					</Card.Header>
 					<Card.Content class="flex flex-col gap-4">
 						<p class="text-base leading-relaxed">{promptFor(currentQuestion)}</p>
-						{#if getComparePitchPayload(currentQuestion)}
+						<div>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={currentQuestionPinned}
+								onclick={() => pin(currentQuestion)}
+								data-testid="quiz-pin"
+							>
+								{currentQuestionPinned ? m.pinned_pinned() : m.pinned_pin()}
+							</Button>
+						</div>
+
+						{#if currentCompare}
 							<div class="flex flex-col gap-2">
 								<div>
 									<Button
@@ -341,30 +429,50 @@
 								</div>
 								<p class="text-xs text-muted-foreground">{m.quiz_play_hint()}</p>
 							</div>
+							<div class="grid gap-2 sm:grid-cols-3">
+								{#each ANSWER_OPTIONS as option (option)}
+									<Button
+										variant="outline"
+										size="lg"
+										onclick={() => answer(option)}
+										data-testid={`quiz-answer-${option}`}
+									>
+										{quizAnswerLabel(option)}
+									</Button>
+								{/each}
+							</div>
+						{:else if currentIdentify}
+							<NoteRepresentation
+								representation={currentRepresentation}
+								notes={[currentIdentify.note]}
+								highlightId={currentIdentify.note.id}
+								showNoteNames={false}
+								playNote={currentIdentify.note}
+							/>
+							<div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
+								{#each currentIdentify.options as option (option.id)}
+									<Button
+										variant="outline"
+										size="lg"
+										onclick={() => answer(option.id)}
+										data-testid={`quiz-answer-${option.id}`}
+									>
+										{option.text}
+									</Button>
+								{/each}
+							</div>
+						{:else if currentConstruct}
+							<NoteRepresentation
+								representation={currentRepresentation}
+								notes={currentConstruct.choices}
+								interactive
+								showNoteNames={currentRepresentation === 'keyboard'}
+								playNote={currentConstruct.target}
+								playLabel={m.quiz_play_target_note()}
+								onNoteSelect={(note: NoteInfo) => answer(note.id)}
+							/>
+							<p class="text-xs text-muted-foreground">{m.quiz_construct_hint()}</p>
 						{/if}
-						<div>
-							<Button
-								variant="outline"
-								size="sm"
-								disabled={currentQuestionPinned}
-								onclick={() => pin(currentQuestion)}
-								data-testid="quiz-pin"
-							>
-								{currentQuestionPinned ? m.pinned_pinned() : m.pinned_pin()}
-							</Button>
-						</div>
-						<div class="grid gap-2 sm:grid-cols-3">
-							{#each ANSWER_OPTIONS as option (option)}
-								<Button
-									variant="outline"
-									size="lg"
-									onclick={() => answer(option)}
-									data-testid={`quiz-answer-${option}`}
-								>
-									{quizAnswerLabel(option)}
-								</Button>
-							{/each}
-						</div>
 					</Card.Content>
 				</Card.Root>
 			{/if}

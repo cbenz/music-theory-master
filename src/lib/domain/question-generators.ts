@@ -1,4 +1,6 @@
+import { notesInOctave, NOTE_NAMES, type NoteInfo } from './notes';
 import type {
+	ChoiceOption,
 	Question,
 	QuestionGenerator,
 	QuestionGeneratorContext,
@@ -197,3 +199,130 @@ export function createTopicRecapQuestionGenerator(
 		return selected;
 	};
 }
+
+export type IdentifyNotePayload = {
+	kind: 'identify-note';
+	note: NoteInfo;
+	options: ChoiceOption[];
+};
+
+export type ConstructNotePayload = {
+	kind: 'construct-note';
+	target: NoteInfo;
+	choices: NoteInfo[];
+};
+
+export const NOTE_NAMES_IDENTIFY_GENERATOR_KEY = quizGeneratorKey('note-names', 'identify', 1);
+export const NOTE_NAMES_IDENTIFY_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey(
+	'note-names',
+	'identify',
+	2
+);
+export const NOTE_NAMES_CONSTRUCT_GENERATOR_KEY = quizGeneratorKey('note-names', 'construct', 1);
+
+function pickNote(random: SeededRandom, notes: NoteInfo[], previousId?: string): NoteInfo {
+	const choices = notes.length > 1 ? notes.filter((note) => note.id !== previousId) : notes;
+	return choices[Math.floor(random() * choices.length)] ?? notes[0];
+}
+
+function noteNamesQuestionRepresentations(level: number | undefined, skill: Skill | undefined) {
+	if (skill === 'identify' && level === 2) {
+		return { default: 'staff' as const, allowed: ['staff' as const] };
+	}
+	return {
+		default: 'keyboard' as const,
+		allowed: ['keyboard' as const, 'staff' as const, 'degrees' as const]
+	};
+}
+
+export const generateNoteNamesIdentifyQuestions: QuestionGenerator = (
+	context: QuestionGeneratorContext
+): Question[] => {
+	const seed = normalizeSeed(context.seed);
+	const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+	const random = createSeededRandom(seed);
+	const notes = notesInOctave(4);
+	const skill = context.skill ?? 'identify';
+	const representations = noteNamesQuestionRepresentations(context.level, skill);
+	const options: ChoiceOption[] = NOTE_NAMES.map((name) => ({ id: name, text: name }));
+	let previousId: string | undefined;
+
+	return Array.from({ length: count }, (_, index) => {
+		const note = pickNote(random, notes, previousId);
+		previousId = note.id;
+		const payload: IdentifyNotePayload = { kind: 'identify-note', note, options };
+		return {
+			id: `note-names-identify-${seed}-${index}`,
+			topicId: context.topicId,
+			layer: 'cultural',
+			tradition: 'western-common-practice',
+			skill,
+			statement: {
+				text: 'What is the name of the note shown?',
+				representation: representations.default,
+				payload
+			},
+			expectedAnswer: {
+				type: 'note-name',
+				value: note.name
+			},
+			representations,
+			parameters: {
+				noteId: note.id,
+				noteName: note.name,
+				octave: note.octave
+			}
+		};
+	});
+};
+
+export const generateNoteNamesConstructQuestions: QuestionGenerator = (
+	context: QuestionGeneratorContext
+): Question[] => {
+	const seed = normalizeSeed(context.seed);
+	const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+	const random = createSeededRandom(seed);
+	const notes = notesInOctave(4);
+	const skill = context.skill ?? 'construct';
+	const representations = noteNamesQuestionRepresentations(context.level, skill);
+	let previousId: string | undefined;
+
+	return Array.from({ length: count }, (_, index) => {
+		const target = pickNote(random, notes, previousId);
+		previousId = target.id;
+		const payload: ConstructNotePayload = {
+			kind: 'construct-note',
+			target,
+			choices: notes
+		};
+		return {
+			id: `note-names-construct-${seed}-${index}`,
+			topicId: context.topicId,
+			layer: 'cultural',
+			tradition: 'western-common-practice',
+			skill,
+			statement: {
+				text: `Find and click ${target.name}${target.octave} on the representation.`,
+				representation: representations.default,
+				payload
+			},
+			expectedAnswer: {
+				type: 'note-position',
+				value: target.id
+			},
+			representations,
+			parameters: {
+				targetId: target.id,
+				noteName: target.name,
+				octave: target.octave
+			}
+		};
+	});
+};
+
+registerQuestionGenerator(NOTE_NAMES_IDENTIFY_GENERATOR_KEY, generateNoteNamesIdentifyQuestions);
+registerQuestionGenerator(
+	NOTE_NAMES_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
+	generateNoteNamesIdentifyQuestions
+);
+registerQuestionGenerator(NOTE_NAMES_CONSTRUCT_GENERATOR_KEY, generateNoteNamesConstructQuestions);
