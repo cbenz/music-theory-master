@@ -34,6 +34,11 @@
 	const dueReviewCount = $derived(
 		userDataStore.data ? getDueReviewItems(userDataStore.data, new Date().toISOString()).length : 0
 	);
+	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
+
+	function toggleHideStaff() {
+		void userDataStore.setHideStaff(!hideStaff);
+	}
 </script>
 
 <div class="flex min-h-screen flex-col">
@@ -91,6 +96,17 @@
 						</span>
 					{/if}
 				</a>
+
+				<Button
+					variant={hideStaff ? 'default' : 'outline'}
+					size="sm"
+					class="h-7 px-2.5 text-xs"
+					aria-pressed={hideStaff}
+					onclick={toggleHideStaff}
+					data-testid="hide-staff-toggle"
+				>
+					{m.settings_hide_staff()}
+				</Button>
 
 				<div
 					class="flex items-center rounded-lg border bg-card p-0.5"

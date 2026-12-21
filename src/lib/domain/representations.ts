@@ -1,4 +1,4 @@
-import type { Representation, RepresentationSpec } from './types';
+import type { Activity, Representation, RepresentationSpec } from './types';
 
 export const REPRESENTATIONS: readonly Representation[] = [
 	'staff',
@@ -122,4 +122,32 @@ export function resolveRepresentation(
 		return spec.default;
 	}
 	return effective[0] ?? spec.default;
+}
+
+export type ActivityRepresentationOptions = {
+	preferred?: Representation;
+	hideStaff?: boolean;
+};
+
+type RepresentationActivity = Pick<Activity, 'representations' | 'requiresNotation'>;
+
+export function getEffectiveAllowedRepresentationsForActivity(
+	activity: RepresentationActivity,
+	options: { hideStaff?: boolean } = {}
+): Representation[] {
+	return getEffectiveAllowedRepresentations(activity.representations, {
+		hideStaff: options.hideStaff,
+		requiresNotation: activity.requiresNotation
+	});
+}
+
+export function resolveActivityRepresentation(
+	activity: RepresentationActivity,
+	options: ActivityRepresentationOptions = {}
+): Representation {
+	return resolveRepresentation(activity.representations, {
+		preferred: options.preferred,
+		hideStaff: options.hideStaff,
+		requiresNotation: activity.requiresNotation
+	});
 }

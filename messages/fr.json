@@ -190,5 +190,8 @@
 	"quiz_prompt_construct_note": "Trouvez {note} dans la représentation et cliquez-la.",
 	"quiz_play_target_note": "Écouter la note cible",
 	"representation_keyboard_key": "Touche {index}",
-	"quiz_construct_hint": "Cliquez sur la note qui correspond à la cible, ou écoutez la note cible."
+	"quiz_construct_hint": "Cliquez sur la note qui correspond à la cible, ou écoutez la note cible.",
+	"settings_hide_staff": "Masquer la portée",
+	"notation_nudge_message": "Vous utilisez la portée avant d’avoir terminé le tutoriel de lecture des notes. La portée reste optionnelle : vous pouvez changer de représentation à tout moment.",
+	"notation_nudge_link": "Apprendre à lire les notes"
 }
