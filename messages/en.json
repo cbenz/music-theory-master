@@ -108,5 +108,11 @@
 	"quiz_stat_last_practiced": "Last practised",
 	"quiz_stat_recent_sessions": "Recent sessions",
 	"quiz_stat_no_sessions": "No session yet.",
-	"quiz_stat_never": "Never"
+	"quiz_stat_never": "Never",
+	"topic_progress_heading": "Topic completion",
+	"topic_progress_scored": "Scored activities done",
+	"topic_progress_complete": "All Tutorials and Quizzes in this topic are done.",
+	"topic_progress_explore_only": "This topic has no scored activities; its Explore tools are always open.",
+	"activity_status_visited": "Visited",
+	"activity_status_not_visited": "Not visited"
 }

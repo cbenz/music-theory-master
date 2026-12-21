@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type {
 	Activity,
 	ActivityKind,
+	ActivityStatus,
 	Block,
 	ChoiceOption,
 	Layer,
@@ -87,6 +88,20 @@ const progressStatusLookup: Record<ProgressStatus, () => string> = {
 
 export function progressStatusLabel(status: ProgressStatus): string {
 	return progressStatusLookup[status]();
+}
+
+const activityStatusLookup: Record<ActivityStatus, () => string> = {
+	'not-started': m.tutorial_status_not_started,
+	'in-progress': m.tutorial_status_in_progress,
+	done: m.tutorial_status_done,
+	visited: m.activity_status_visited
+};
+
+export function activityStatusLabel(activity: Activity, status: ActivityStatus): string {
+	if (activity.kind === 'explore' && status === 'not-started') {
+		return m.activity_status_not_visited();
+	}
+	return activityStatusLookup[status]();
 }
 
 const questionTextLookup: Record<string, () => string> = {

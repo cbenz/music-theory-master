@@ -108,5 +108,11 @@
 	"quiz_stat_last_practiced": "Dernière pratique",
 	"quiz_stat_recent_sessions": "Sessions récentes",
 	"quiz_stat_no_sessions": "Aucune session pour l’instant.",
-	"quiz_stat_never": "Jamais"
+	"quiz_stat_never": "Jamais",
+	"topic_progress_heading": "Avancement du sujet",
+	"topic_progress_scored": "Activités notées terminées",
+	"topic_progress_complete": "Tous les tutoriels et quiz de ce sujet sont terminés.",
+	"topic_progress_explore_only": "Ce sujet n’a aucune activité notée ; ses outils Explorer restent toujours accessibles.",
+	"activity_status_visited": "Visité",
+	"activity_status_not_visited": "Non visité"
 }
