@@ -1,0 +1,78 @@
+import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
+import {
+	contentCatalog,
+	createIndexedDbAdapter,
+	createInMemoryAdapter,
+	loadUserData,
+	recordExploreVisit,
+	saveUserData,
+	setUserDataLocale,
+	type Locale,
+	type PersistenceAdapter,
+	type UserData
+} from '#lib/domain/index.ts';
+
+class UserDataStore {
+	data = $state<UserData | null>(null);
+	ready = $state(false);
+	storageUnavailable = $state(false);
+
+	#adapter: PersistenceAdapter | null = null;
+	#initPromise: Promise<void> | null = null;
+
+	async init(): Promise<void> {
+		if (this.ready) return;
+		if (!this.#initPromise) {
+			this.#initPromise = this.#load();
+		}
+		await this.#initPromise;
+	}
+
+	async #load(): Promise<void> {
+		const locale = getLocale();
+		try {
+			const adapter = createIndexedDbAdapter();
+			let loaded = await loadUserData(adapter, { locale });
+			if (loaded.locale !== locale) {
+				loaded = setUserDataLocale(loaded, locale);
+				await saveUserData(adapter, loaded);
+			}
+			this.#adapter = adapter;
+			this.data = loaded;
+			this.ready = true;
+		} catch {
+			const adapter = createInMemoryAdapter();
+			this.#adapter = adapter;
+			this.data = await loadUserData(adapter, { locale });
+			this.storageUnavailable = true;
+			this.ready = true;
+		}
+	}
+
+	async recordVisit(activityId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordExploreVisit(contentCatalog, this.data, activityId);
+		await this.#persist();
+	}
+
+	async switchLocale(locale: Locale): Promise<void> {
+		await this.init();
+		if (this.data) {
+			this.data = setUserDataLocale(this.data, locale);
+			await this.#persist();
+		}
+		await setLocale(locale);
+	}
+
+	async #persist(): Promise<void> {
+		if (!this.data || !this.#adapter) return;
+		try {
+			await saveUserData(this.#adapter, this.data);
+		} catch {
+			this.storageUnavailable = true;
+		}
+	}
+}
+
+export const userDataStore = new UserDataStore();

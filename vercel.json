@@ -1,0 +1,12 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": null,
+	"buildCommand": "pnpm build",
+	"outputDirectory": "build",
+	"rewrites": [
+		{
+			"source": "/((?!_app/|icons/|favicon\\.svg|robots\\.txt|manifest\\.webmanifest|sw\\.js|workbox-.*\\.js|registerSW\\.js).*)",
+			"destination": "/index.html"
+		}
+	]
+}

@@ -1,0 +1,187 @@
+export type Layer = 'physical' | 'psychoacoustic' | 'cultural';
+
+export type LayerName = Layer;
+
+export type Skill =
+	| 'identify'
+	| 'construct'
+	| 'compare'
+	| 'dictate'
+	| 'sing'
+	| 'fix'
+	| (string & Record<never, never>);
+
+export type Representation =
+	| 'staff'
+	| 'keyboard'
+	| 'piano-roll'
+	| 'fretboard'
+	| 'waveform'
+	| 'spectrum'
+	| 'chromatic-circle'
+	| 'degrees'
+	| 'solfege'
+	| 'audio';
+
+export type Locale = 'fr' | 'en';
+
+export type RepresentationSpec = {
+	default: Representation;
+	allowed: Representation[];
+};
+
+export type Topic = {
+	id: string;
+	parentId?: string;
+	title: string;
+	layers: Layer[];
+	tradition?: string;
+};
+
+export type Statement = {
+	text?: string;
+	representation?: Representation;
+	payload?: unknown;
+};
+
+export type Answer = {
+	type: string;
+	value: unknown;
+};
+
+export type Question = {
+	id: string;
+	topicId: string;
+	layer: Layer;
+	skill?: Skill;
+	statement: Statement;
+	expectedAnswer: Answer;
+	representations: RepresentationSpec;
+	parameters?: Record<string, unknown>;
+};
+
+export type QuestionGeneratorContext = {
+	topicId: string;
+	skill?: Skill;
+	level?: number;
+	seed?: number;
+	count?: number;
+};
+
+export type QuestionGenerator = (context: QuestionGeneratorContext) => Question[];
+
+export type MiniQuiz = {
+	questions: Question[];
+	allowSkip: true;
+};
+
+export type Block =
+	| { kind: 'text'; content: string }
+	| { kind: 'oscillator'; frequency?: number; minFrequency?: number; maxFrequency?: number }
+	| { kind: 'audio'; frequency?: number; note?: string }
+	| { kind: 'keyboard'; highlightedNotes?: string[] }
+	| { kind: 'staff'; notes?: string[] }
+	| { kind: 'chord'; symbol?: string }
+	| { kind: 'interactive'; componentId: string; props?: Record<string, unknown> };
+
+export type Step = {
+	id: string;
+	blocks: Block[];
+	miniQuiz?: MiniQuiz;
+};
+
+export type TutorialActivity = {
+	kind: 'tutorial';
+	id: string;
+	topicId: string;
+	layer: Layer;
+	level: number;
+	steps: Step[];
+};
+
+export type QuizActivity = {
+	kind: 'quiz';
+	id: string;
+	topicId: string;
+	layer: Layer;
+	skill?: Skill;
+	level?: number;
+	recap?: boolean;
+	generator: QuestionGenerator;
+	representations: RepresentationSpec;
+	requiresNotation: boolean;
+};
+
+export type ExploreActivity = {
+	kind: 'explore';
+	id: string;
+	topicId: string;
+	layer: Layer;
+	toolId: string;
+	representations: RepresentationSpec;
+	requiresNotation: false;
+};
+
+export type Activity = TutorialActivity | QuizActivity | ExploreActivity;
+
+export type ActivityKind = Activity['kind'];
+
+export type Series =
+	{ topicId: string; kind: 'tutorial' } | { topicId: string; kind: 'quiz'; skill: Skill };
+
+export type ContentCatalog = {
+	topics: Topic[];
+	activities: Activity[];
+};
+
+export type ValidationIssue = {
+	code: string;
+	message: string;
+	path?: string;
+};
+
+export type PracticeSession = {
+	at: string;
+	score: number;
+	total: number;
+};
+
+export type ProgressStatus = 'not-started' | 'in-progress' | 'done';
+
+export type ProgressRecord = {
+	activityId: string;
+	status: ProgressStatus;
+	attempts: number;
+	successes: number;
+	lastPracticedAt?: string;
+	recentSessions: PracticeSession[];
+	tutorialStepId?: string;
+	visited?: boolean;
+};
+
+export type ReviewItem = {
+	id: string;
+	question: Question;
+	intervalIndex: number;
+	dueAt: string;
+	lastResult?: 'pass' | 'fail';
+};
+
+export type PinnedQuestion = {
+	id: string;
+	question: Question;
+	pinnedAt: string;
+};
+
+export type UserSettings = {
+	hideStaff: boolean;
+};
+
+export type UserData = {
+	version: number;
+	locale: Locale;
+	settings: UserSettings;
+	progress: Record<string, ProgressRecord>;
+	reviewItems: ReviewItem[];
+	pinnedQuestions: PinnedQuestion[];
+};

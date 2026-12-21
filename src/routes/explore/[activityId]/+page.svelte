@@ -1,0 +1,127 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import ImpulseTapper from '#lib/components/ImpulseTapper.svelte';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import {
+		contentCatalog,
+		getActivity,
+		getProgress,
+		getTopic,
+		getTopicPath
+	} from '#lib/domain/index.ts';
+	import { activityKindLabel, activityTitle, layerLabel, topicTitle } from '#lib/i18n/labels.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { userDataStore } from '#lib/state/user-data.svelte.ts';
+
+	const activity = $derived(getActivity(contentCatalog, page.params.activityId ?? ''));
+	const topic = $derived(activity ? getTopic(contentCatalog, activity.topicId) : undefined);
+	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
+	const supported = $derived(activity?.kind === 'explore' && activity.toolId === 'frequency');
+	const visited = $derived(
+		activity
+			? userDataStore.data
+				? getProgress(userDataStore.data, activity.id)?.visited === true
+				: false
+			: false
+	);
+
+	$effect(() => {
+		if (activity && supported) {
+			void userDataStore.recordVisit(activity.id);
+		}
+	});
+</script>
+
+<svelte:head>
+	<title>
+		{activity && supported
+			? `${activityTitle(activity)} · ${m.app_title()}`
+			: m.activity_not_found()}
+	</title>
+</svelte:head>
+
+{#if !activity || !topic || !supported}
+	<Card.Root class="max-w-xl">
+		<Card.Header>
+			<Card.Title>{m.activity_not_found()}</Card.Title>
+		</Card.Header>
+		<Card.Content>
+			<a href={resolve('/')} class={buttonVariants({ variant: 'outline' }) + ' no-underline'}>
+				{m.back_to_topics()}
+			</a>
+		</Card.Content>
+	</Card.Root>
+{:else}
+	<div class="flex flex-col gap-6">
+		<nav
+			aria-label="Breadcrumb"
+			class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+		>
+			<a
+				href={resolve('/')}
+				class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
+			>
+				{m.nav_topics()}
+			</a>
+			{#each path as ancestor (ancestor.id)}
+				<span aria-hidden="true">/</span>
+				<a
+					href={resolve('/topics/[topicId]', { topicId: ancestor.id })}
+					class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
+				>
+					{topicTitle(ancestor)}
+				</a>
+			{/each}
+			<span aria-hidden="true">/</span>
+			<span class="px-1 py-0.5 font-medium text-foreground">{activityTitle(activity)}</span>
+		</nav>
+
+		<header class="flex flex-col gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				<span
+					class="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold tracking-wide text-secondary-foreground uppercase"
+				>
+					{activityKindLabel(activity.kind)}
+				</span>
+				<span
+					class="rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+				>
+					{layerLabel(activity.layer)}
+				</span>
+			</div>
+			<h1 class="text-3xl font-semibold tracking-tight">{m.explore_frequency_title()}</h1>
+			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
+				{m.explore_frequency_description()}
+			</p>
+		</header>
+
+		<Card.Root>
+			<Card.Content class="pt-6">
+				<ImpulseTapper />
+			</Card.Content>
+		</Card.Root>
+
+		<div class="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+			<span class="inline-flex items-center gap-1.5">
+				{#if visited}
+					<span class="inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+					{m.visit_recorded()}
+				{:else}
+					<span
+						class="inline-block h-2 w-2 animate-pulse rounded-full bg-muted-foreground/50"
+						aria-hidden="true"
+					></span>
+					{m.visit_pending()}
+				{/if}
+			</span>
+			<a
+				href={resolve('/topics/[topicId]', { topicId: topic.id })}
+				class={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' no-underline'}
+			>
+				← {topicTitle(topic)}
+			</a>
+		</div>
+	</div>
+{/if}
