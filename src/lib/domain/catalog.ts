@@ -1,0 +1,260 @@
+import type {
+	Activity,
+	ContentCatalog,
+	ExploreActivity,
+	Layer,
+	Series,
+	Topic,
+	ValidationIssue
+} from './types';
+
+const ROOT_TOPICS: Topic[] = [
+	{ id: 'sound-acoustics', title: 'Sound & acoustics', layers: [] },
+	{ id: 'notes-notation', title: 'Notes & notation', layers: [] },
+	{ id: 'rhythm-meter', title: 'Rhythm & meter', layers: [] },
+	{ id: 'intervals', title: 'Intervals', layers: [] },
+	{ id: 'scales-keys', title: 'Scales & keys', layers: [] },
+	{ id: 'chords', title: 'Chords', layers: [] },
+	{ id: 'harmony-progressions', title: 'Harmony & progressions', layers: [] }
+];
+
+const FREQUENCY_TOPIC: Topic = {
+	id: 'frequency',
+	parentId: 'sound-acoustics',
+	title: 'Frequency',
+	layers: []
+};
+
+const FREQUENCY_EXPLORE: ExploreActivity = {
+	kind: 'explore',
+	id: 'explore-frequency',
+	topicId: 'frequency',
+	layer: 'physical',
+	toolId: 'frequency',
+	representations: {
+		default: 'waveform',
+		allowed: ['waveform', 'spectrum', 'audio', 'staff']
+	},
+	requiresNotation: false
+};
+
+export const contentCatalog: ContentCatalog = {
+	topics: [...ROOT_TOPICS, FREQUENCY_TOPIC],
+	activities: [FREQUENCY_EXPLORE]
+};
+
+export function getTopic(catalog: ContentCatalog, topicId: string): Topic | undefined {
+	return catalog.topics.find((topic) => topic.id === topicId);
+}
+
+export function getActivity(catalog: ContentCatalog, activityId: string): Activity | undefined {
+	return catalog.activities.find((activity) => activity.id === activityId);
+}
+
+export function getRootTopics(catalog: ContentCatalog): Topic[] {
+	return catalog.topics.filter((topic) => topic.parentId === undefined);
+}
+
+export function getChildTopics(catalog: ContentCatalog, parentId: string): Topic[] {
+	return catalog.topics.filter((topic) => topic.parentId === parentId);
+}
+
+export function getTopicActivities(catalog: ContentCatalog, topicId: string): Activity[] {
+	return catalog.activities.filter((activity) => activity.topicId === topicId);
+}
+
+export function getTopicPath(catalog: ContentCatalog, topicId: string): Topic[] {
+	const path: Topic[] = [];
+	const seen = new Set<string>();
+	let current = getTopic(catalog, topicId);
+	while (current && !seen.has(current.id)) {
+		path.unshift(current);
+		seen.add(current.id);
+		current = current.parentId ? getTopic(catalog, current.parentId) : undefined;
+	}
+	return path;
+}
+
+export function deriveTopicLayers(catalog: ContentCatalog, topicId: string): Layer[] {
+	const layers = new Set<Layer>();
+	const topic = getTopic(catalog, topicId);
+	if (!topic) return [];
+
+	const collect = (id: string, seen: Set<string>) => {
+		if (seen.has(id)) return;
+		seen.add(id);
+		for (const topicActivity of getTopicActivities(catalog, id)) {
+			layers.add(topicActivity.layer);
+		}
+		for (const child of getChildTopics(catalog, id)) {
+			collect(child.id, seen);
+		}
+	};
+
+	collect(topic.id, new Set());
+	return (['physical', 'psychoacoustic', 'cultural'] as const).filter((layer) => layers.has(layer));
+}
+
+export function getActivitySeries(activity: Activity): Series | undefined {
+	if (activity.kind === 'tutorial') {
+		return { topicId: activity.topicId, kind: 'tutorial' };
+	}
+	if (activity.kind === 'quiz') {
+		if (activity.recap || !activity.skill) return undefined;
+		return { topicId: activity.topicId, kind: 'quiz', skill: activity.skill };
+	}
+	return undefined;
+}
+
+export function seriesKey(activity: Activity): string | undefined {
+	const series = getActivitySeries(activity);
+	if (!series) return undefined;
+	if (series.kind === 'tutorial') return `tutorial:${series.topicId}`;
+	return `quiz:${series.topicId}:${series.skill}`;
+}
+
+function isNonStaffRepresentation(representation: string): boolean {
+	return representation !== 'staff';
+}
+
+export function validateCatalog(catalog: ContentCatalog): ValidationIssue[] {
+	const issues: ValidationIssue[] = [];
+	const topicIds = new Set<string>();
+	const activityIds = new Set<string>();
+	const seriesLevels = new Set<string>();
+
+	for (const topic of catalog.topics) {
+		if (topicIds.has(topic.id)) {
+			issues.push({
+				code: 'duplicate-topic-id',
+				message: `Duplicate topic id: ${topic.id}`,
+				path: `topics.${topic.id}`
+			});
+		}
+		topicIds.add(topic.id);
+	}
+
+	for (const topic of catalog.topics) {
+		if (topic.parentId !== undefined && !topicIds.has(topic.parentId)) {
+			issues.push({
+				code: 'missing-parent-topic',
+				message: `Topic ${topic.id} references missing parent ${topic.parentId}`,
+				path: `topics.${topic.id}.parentId`
+			});
+		}
+	}
+
+	for (const activity of catalog.activities) {
+		if (activityIds.has(activity.id)) {
+			issues.push({
+				code: 'duplicate-activity-id',
+				message: `Duplicate activity id: ${activity.id}`,
+				path: `activities.${activity.id}`
+			});
+		}
+		activityIds.add(activity.id);
+
+		if (!topicIds.has(activity.topicId)) {
+			issues.push({
+				code: 'unknown-activity-topic',
+				message: `Activity ${activity.id} references missing topic ${activity.topicId}`,
+				path: `activities.${activity.id}.topicId`
+			});
+		}
+
+		if (activity.kind !== 'tutorial') {
+			const { representations } = activity;
+			if (!representations.allowed.includes(representations.default)) {
+				issues.push({
+					code: 'invalid-representation-default',
+					message: `Activity ${activity.id} default representation must be in allowed representations`,
+					path: `activities.${activity.id}.representations`
+				});
+			}
+
+			if (
+				activity.requiresNotation === false &&
+				!representations.allowed.some(isNonStaffRepresentation)
+			) {
+				issues.push({
+					code: 'missing-non-staff-representation',
+					message: `Activity ${activity.id} does not require notation but offers no non-staff representation`,
+					path: `activities.${activity.id}.representations.allowed`
+				});
+			}
+		}
+
+		if (activity.kind === 'explore') {
+			if ((activity.requiresNotation as boolean) !== false) {
+				issues.push({
+					code: 'explore-must-not-require-notation',
+					message: `Explore activity ${activity.id} must not require notation`,
+					path: `activities.${activity.id}.requiresNotation`
+				});
+			}
+			continue;
+		}
+
+		if (activity.kind === 'tutorial') {
+			if (!Number.isInteger(activity.level) || activity.level < 1) {
+				issues.push({
+					code: 'invalid-level',
+					message: `Tutorial ${activity.id} must have a positive integer level`,
+					path: `activities.${activity.id}.level`
+				});
+				continue;
+			}
+			const key = `tutorial:${activity.topicId}:${activity.level}`;
+			if (seriesLevels.has(key)) {
+				issues.push({
+					code: 'duplicate-series-level',
+					message: `Duplicate tutorial level ${activity.level} in topic ${activity.topicId}`,
+					path: `activities.${activity.id}.level`
+				});
+			}
+			seriesLevels.add(key);
+			continue;
+		}
+
+		if (activity.recap) {
+			if (activity.skill !== undefined || activity.level !== undefined) {
+				issues.push({
+					code: 'invalid-recap-quiz',
+					message: `Recap quiz ${activity.id} must not have a skill or level`,
+					path: `activities.${activity.id}`
+				});
+			}
+			continue;
+		}
+
+		if (activity.skill === undefined || activity.level === undefined) {
+			issues.push({
+				code: 'invalid-quiz-series',
+				message: `Quiz ${activity.id} needs a skill and a level unless it is a recap`,
+				path: `activities.${activity.id}`
+			});
+			continue;
+		}
+
+		if (!Number.isInteger(activity.level) || activity.level < 1) {
+			issues.push({
+				code: 'invalid-level',
+				message: `Quiz ${activity.id} must have a positive integer level`,
+				path: `activities.${activity.id}.level`
+			});
+			continue;
+		}
+
+		const key = `quiz:${activity.topicId}:${activity.skill}:${activity.level}`;
+		if (seriesLevels.has(key)) {
+			issues.push({
+				code: 'duplicate-series-level',
+				message: `Duplicate quiz level ${activity.level} for skill ${activity.skill} in topic ${activity.topicId}`,
+				path: `activities.${activity.id}.level`
+			});
+		}
+		seriesLevels.add(key);
+	}
+
+	return issues;
+}
