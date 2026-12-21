@@ -5,6 +5,7 @@ import {
 	createInMemoryAdapter,
 	loadUserData,
 	recordExploreVisit,
+	recordTutorialStep as recordTutorialStepInData,
 	saveUserData,
 	setUserDataLocale,
 	type Locale,
@@ -53,6 +54,13 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordExploreVisit(contentCatalog, this.data, activityId);
+		await this.#persist();
+	}
+
+	async recordTutorialStep(activityId: string, stepId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordTutorialStepInData(contentCatalog, this.data, activityId, stepId);
 		await this.#persist();
 	}
 

@@ -1,9 +1,13 @@
 <script lang="ts">
 	import TopicTree from '#lib/components/TopicTree.svelte';
+	import { contentCatalog, getActivity } from '#lib/domain/index.ts';
+	import { activityTitle } from '#lib/i18n/labels.ts';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
+
+	const tutorial = getActivity(contentCatalog, 'tutorial-vibration-to-pitch');
 </script>
 
 <svelte:head>
@@ -24,6 +28,14 @@
 			>
 				{m.topic_sound_acoustics()}
 			</a>
+			{#if tutorial}
+				<a
+					href={resolve('/tutorials/[activityId]', { activityId: tutorial.id })}
+					class={buttonVariants({ variant: 'outline' }) + ' no-underline'}
+				>
+					{activityTitle(tutorial)}
+				</a>
+			{/if}
 			<a
 				href={resolve('/explore/[activityId]', { activityId: 'explore-frequency' })}
 				class={buttonVariants({ variant: 'outline' }) + ' no-underline'}
