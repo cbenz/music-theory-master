@@ -1,5 +1,6 @@
 import { getActivity } from './catalog';
 import { DEFAULT_QUIZ_QUESTION_COUNT } from './question-generators';
+import { upsertMissedQuestionReview } from './review';
 import type { ContentCatalog, ProgressRecord, Question, QuizActivity, UserData } from './types';
 
 export const MAX_RECENT_SESSIONS = 10;
@@ -28,6 +29,7 @@ export type QuizSessionResultInput = {
 	score: number;
 	total: number;
 	at?: string;
+	missedQuestions?: Question[];
 };
 
 function clone<T>(value: T): T {
@@ -120,6 +122,15 @@ export function getQuizSessionScore(session: QuizSession): QuizSessionScore {
 	};
 }
 
+export function getMissedQuizQuestions(session: QuizSession): Question[] {
+	const missedIds = new Set(
+		session.answers.filter((answer) => !answer.correct).map((answer) => answer.questionId)
+	);
+	return session.questions
+		.filter((question) => missedIds.has(question.id))
+		.map((question) => clone(question));
+}
+
 function validateQuizResult(result: QuizSessionResultInput): void {
 	const valid =
 		Number.isInteger(result.total) &&
@@ -166,11 +177,17 @@ export function recordQuizSession(
 		...(existing?.visited !== undefined ? { visited: existing.visited } : {})
 	};
 
-	return {
+	let next: UserData = {
 		...clone(data),
 		progress: {
 			...clone(data.progress),
 			[activityId]: record
 		}
 	};
+
+	for (const question of result.missedQuestions ?? []) {
+		next = upsertMissedQuestionReview(next, question, at);
+	}
+
+	return next;
 }

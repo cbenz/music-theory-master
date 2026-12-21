@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type {
 	Activity,
 	ActivityKind,
+	ActivityStatus,
 	Block,
 	ChoiceOption,
 	Layer,
@@ -68,6 +69,23 @@ export function activityKindLabel(kind: ActivityKind): string {
 	return kindLabelLookup[kind]();
 }
 
+const representationLabelLookup: Record<Representation, () => string> = {
+	staff: m.representation_staff,
+	keyboard: m.representation_keyboard,
+	'piano-roll': m.representation_piano_roll,
+	fretboard: m.representation_fretboard,
+	waveform: m.representation_waveform,
+	spectrum: m.representation_spectrum,
+	'chromatic-circle': m.representation_chromatic_circle,
+	degrees: m.representation_degrees,
+	solfege: m.representation_solfege,
+	audio: m.representation_audio
+};
+
+export function representationLabel(representation: Representation): string {
+	return representationLabelLookup[representation]();
+}
+
 const layerLabelLookup: Record<Layer, () => string> = {
 	physical: m.layer_physical,
 	psychoacoustic: m.layer_psychoacoustic,
@@ -114,6 +132,20 @@ export function progressStatusLabel(status: ProgressStatus): string {
 	return progressStatusLookup[status]();
 }
 
+const activityStatusLookup: Record<ActivityStatus, () => string> = {
+	'not-started': m.tutorial_status_not_started,
+	'in-progress': m.tutorial_status_in_progress,
+	done: m.tutorial_status_done,
+	visited: m.activity_status_visited
+};
+
+export function activityStatusLabel(activity: Activity, status: ActivityStatus): string {
+	if (activity.kind === 'explore' && status === 'not-started') {
+		return m.activity_status_not_visited();
+	}
+	return activityStatusLookup[status]();
+}
+
 const questionTextLookup: Record<string, () => string> = {
 	'vibration-q1': m.mini_quiz_vibration_q1,
 	'vibration-q2': m.mini_quiz_vibration_q2,
@@ -158,23 +190,6 @@ export function quizAnswerLabel(value: unknown): string {
 		return String(value);
 	}
 	return '';
-}
-
-const representationLabelLookup: Record<Representation, () => string> = {
-	staff: m.representation_staff,
-	keyboard: m.representation_keyboard,
-	'piano-roll': m.representation_piano_roll,
-	fretboard: m.representation_fretboard,
-	waveform: m.representation_waveform,
-	spectrum: m.representation_spectrum,
-	'chromatic-circle': m.representation_chromatic_circle,
-	degrees: m.representation_degrees,
-	solfege: m.representation_solfege,
-	audio: m.representation_audio
-};
-
-export function representationLabel(representation: Representation): string {
-	return representationLabelLookup[representation]();
 }
 
 export function noteLabel(note: NoteInfo, options: { octave?: boolean } = {}): string {

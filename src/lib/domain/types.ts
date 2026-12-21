@@ -166,6 +166,14 @@ export type PracticeSession = {
 
 export type ProgressStatus = 'not-started' | 'in-progress' | 'done';
 
+export type ActivityStatus = ProgressStatus | 'visited';
+
+export type TopicProgress = {
+	status: ProgressStatus;
+	completed: number;
+	total: number;
+};
+
 export type TutorialStepProgress = {
 	reached: boolean;
 	passed?: boolean;

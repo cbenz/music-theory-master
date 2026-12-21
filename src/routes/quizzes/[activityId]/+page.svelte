@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { playFrequencySequence, playNoteInfo } from '#lib/audio/note-player.ts';
+	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { createPitchPlayer, getComparePitchPayload } from '#lib/audio/pitch-player.ts';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -13,10 +15,12 @@
 		createQuizSession,
 		getActivity,
 		getCurrentQuizQuestion,
+		getMissedQuizQuestions,
 		getProgress,
 		getQuizSessionScore,
 		getTopic,
 		getTopicPath,
+		isQuestionPinned,
 		resolveRepresentation,
 		type ConstructNotePayload,
 		type IdentifyNotePayload,
@@ -40,12 +44,7 @@
 
 	const QUESTION_COUNT = 4;
 	const ANSWER_OPTIONS = ['higher', 'lower', 'equal'] as const;
-
-	type ComparePitchPayload = {
-		kind: 'compare-pitch';
-		firstFrequencyHz: number;
-		secondFrequencyHz: number;
-	};
+	const pitchPlayer = createPitchPlayer();
 
 	const activity = $derived(getActivity(contentCatalog, page.params.activityId ?? ''));
 	const quiz = $derived(activity?.kind === 'quiz' ? activity : undefined);
@@ -80,6 +79,16 @@
 	const lastAnswer = $derived(
 		session && session.answers.length > 0 ? session.answers[session.answers.length - 1] : undefined
 	);
+	const currentQuestionPinned = $derived(
+		currentQuestion && userDataStore.data
+			? isQuestionPinned(userDataStore.data, currentQuestion.id)
+			: false
+	);
+	const answeredQuestionPinned = $derived(
+		answeredQuestion && userDataStore.data
+			? isQuestionPinned(userDataStore.data, answeredQuestion.id)
+			: false
+	);
 	const score = $derived(session ? getQuizSessionScore(session) : { score: 0, total: 0 });
 	const showResults = $derived(session?.completed === true && !showingFeedback);
 	const questionNumber = $derived(
@@ -90,22 +99,13 @@
 				)
 			: 0
 	);
-	const currentCompare = $derived(comparePayload(currentQuestion));
+	const currentCompare = $derived(getComparePitchPayload(currentQuestion));
 	const currentIdentify = $derived(identifyPayload(currentQuestion));
 	const currentConstruct = $derived(constructPayload(currentQuestion));
 
-	function comparePayload(question: Question | undefined): ComparePitchPayload | undefined {
-		if (!question) return undefined;
-		const payload = question.statement.payload as Partial<ComparePitchPayload> | undefined;
-		if (
-			payload?.kind === 'compare-pitch' &&
-			typeof payload.firstFrequencyHz === 'number' &&
-			typeof payload.secondFrequencyHz === 'number'
-		) {
-			return payload as ComparePitchPayload;
-		}
-		return undefined;
-	}
+	onMount(() => {
+		return () => pitchPlayer.dispose();
+	});
 
 	function identifyPayload(question: Question | undefined): IdentifyNotePayload | undefined {
 		if (!question) return undefined;
@@ -127,9 +127,9 @@
 
 	function playQuestion(question: Question | undefined) {
 		if (!question) return;
-		const compare = comparePayload(question);
+		const compare = getComparePitchPayload(question);
 		if (compare) {
-			playFrequencySequence([compare.firstFrequencyHz, compare.secondFrequencyHz]);
+			pitchPlayer.playPayload(compare);
 			return;
 		}
 		const identify = identifyPayload(question);
@@ -141,6 +141,10 @@
 		if (construct) {
 			playNoteInfo(construct.target);
 		}
+	}
+
+	async function pin(question: Question) {
+		await userDataStore.pinQuestion(question);
 	}
 
 	function randomSeed(): number {
@@ -166,7 +170,10 @@
 		session = next;
 		showingFeedback = true;
 		if (next.completed) {
-			await userDataStore.recordQuizResult(quiz.id, getQuizSessionScore(next));
+			await userDataStore.recordQuizResult(quiz.id, {
+				...getQuizSessionScore(next),
+				missedQuestions: getMissedQuizQuestions(next)
+			});
 		}
 	}
 
@@ -179,8 +186,7 @@
 	}
 
 	function promptFor(question: Question): string {
-		const compare = comparePayload(question);
-		if (compare) return m.quiz_prompt_compare();
+		if (getComparePitchPayload(question)) return m.quiz_prompt_compare();
 		const identify = identifyPayload(question);
 		if (identify) return m.quiz_prompt_identify_note();
 		const construct = constructPayload(question);
@@ -359,6 +365,17 @@
 								</p>
 							{/if}
 						</div>
+						<div>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={answeredQuestionPinned}
+								onclick={() => pin(answeredQuestion)}
+								data-testid="quiz-pin-answered"
+							>
+								{answeredQuestionPinned ? m.pinned_pinned() : m.pinned_pin()}
+							</Button>
+						</div>
 					</Card.Content>
 					<Card.Footer>
 						<Button onclick={next} data-testid="quiz-next">
@@ -386,6 +403,17 @@
 					</Card.Header>
 					<Card.Content class="flex flex-col gap-4">
 						<p class="text-base leading-relaxed">{promptFor(currentQuestion)}</p>
+						<div>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={currentQuestionPinned}
+								onclick={() => pin(currentQuestion)}
+								data-testid="quiz-pin"
+							>
+								{currentQuestionPinned ? m.pinned_pinned() : m.pinned_pin()}
+							</Button>
+						</div>
 
 						{#if currentCompare}
 							<div class="flex flex-col gap-2">

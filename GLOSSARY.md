@@ -69,7 +69,7 @@ _Avoid_: Genre, style.
 ### Progress
 
 **Progress**:
-The record kept per **Activity**: status (`not-started`, `in-progress`, `done`), attempts, successes, last practice date, and recent sessions. A **Topic** is `done` once all its **Tutorials** and **Quizzes** (including the **Topic quiz**) have been done at least once; **Explore** activities only record a visit.
+The record kept per **Activity**: status (`not-started`, `in-progress`, `done`), attempts, successes, last practice date, and recent sessions. A **Topic** is `done` once all its **Tutorials** and **Quizzes** (including the **Topic quiz**) in its subtree have been done at least once; **Explore** activities only record a visit and never block completion. A **Topic** with no **Tutorials** or **Quizzes** has no scoring obligations and therefore counts as `done`, whether or not its **Explore** activities have been visited.
 
 **Pinned question**:
 A snapshot of a **Question** kept in the learner's space for later practice.
