@@ -4,6 +4,7 @@ import {
 	createIndexedDbAdapter,
 	createInMemoryAdapter,
 	loadUserData,
+	pinQuestion as pinQuestionInData,
 	recordExploreVisit,
 	recordQuizSession as recordQuizSessionInData,
 	recordTutorialStep as recordTutorialStepInData,
@@ -11,8 +12,10 @@ import {
 	skipMiniQuiz as skipMiniQuizInData,
 	submitMiniQuizAnswers as submitMiniQuizAnswersInData,
 	setUserDataLocale,
+	unpinQuestion as unpinQuestionInData,
 	type Locale,
 	type PersistenceAdapter,
+	type Question,
 	type UserData
 } from '#lib/domain/index.ts';
 
@@ -100,6 +103,20 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordQuizSessionInData(contentCatalog, this.data, activityId, result);
+		await this.#persist();
+	}
+
+	async pinQuestion(question: Question): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = pinQuestionInData(this.data, question);
+		await this.#persist();
+	}
+
+	async unpinQuestion(pinnedId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = unpinQuestionInData(this.data, pinnedId);
 		await this.#persist();
 	}
 
