@@ -275,7 +275,7 @@
 				</div>
 				<h1 class="text-3xl font-semibold tracking-tight">{activityTitle(quiz)}</h1>
 				<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
-					{m.quiz_compare_description()}
+					{quiz.recap ? m.quiz_recap_description() : m.quiz_compare_description()}
 				</p>
 			</header>
 
