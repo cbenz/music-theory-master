@@ -8,6 +8,7 @@ import type {
 	Layer,
 	ProgressStatus,
 	Question,
+	Representation,
 	Topic
 } from '#lib/domain/index.ts';
 
@@ -47,6 +48,23 @@ const kindLabelLookup: Record<ActivityKind, () => string> = {
 
 export function activityKindLabel(kind: ActivityKind): string {
 	return kindLabelLookup[kind]();
+}
+
+const representationLabelLookup: Record<Representation, () => string> = {
+	staff: m.representation_staff,
+	keyboard: m.representation_keyboard,
+	'piano-roll': m.representation_piano_roll,
+	fretboard: m.representation_fretboard,
+	waveform: m.representation_waveform,
+	spectrum: m.representation_spectrum,
+	'chromatic-circle': m.representation_chromatic_circle,
+	degrees: m.representation_degrees,
+	solfege: m.representation_solfege,
+	audio: m.representation_audio
+};
+
+export function representationLabel(representation: Representation): string {
+	return representationLabelLookup[representation]();
 }
 
 const layerLabelLookup: Record<Layer, () => string> = {

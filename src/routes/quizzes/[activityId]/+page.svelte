@@ -5,16 +5,19 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import { createPitchPlayer, getComparePitchPayload } from '#lib/audio/pitch-player.ts';
 	import {
 		answerCurrentQuestion,
 		contentCatalog,
 		createQuizSession,
 		getActivity,
 		getCurrentQuizQuestion,
+		getMissedQuizQuestions,
 		getProgress,
 		getQuizSessionScore,
 		getTopic,
 		getTopicPath,
+		isQuestionPinned,
 		type Question,
 		type QuizSession
 	} from '#lib/domain/index.ts';
@@ -31,12 +34,7 @@
 
 	const QUESTION_COUNT = 4;
 	const ANSWER_OPTIONS = ['higher', 'lower', 'equal'] as const;
-
-	type ComparePitchPayload = {
-		kind: 'compare-pitch';
-		firstFrequencyHz: number;
-		secondFrequencyHz: number;
-	};
+	const pitchPlayer = createPitchPlayer();
 
 	const activity = $derived(getActivity(contentCatalog, page.params.activityId ?? ''));
 	const quiz = $derived(activity?.kind === 'quiz' ? activity : undefined);
@@ -49,8 +47,6 @@
 
 	let session = $state<QuizSession | null>(null);
 	let showingFeedback = $state(false);
-	let audioContext: AudioContext | null = null;
-	let playbackTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const currentQuestion = $derived(session ? getCurrentQuizQuestion(session) : undefined);
 	const answeredQuestion = $derived(
@@ -60,6 +56,16 @@
 	);
 	const lastAnswer = $derived(
 		session && session.answers.length > 0 ? session.answers[session.answers.length - 1] : undefined
+	);
+	const currentQuestionPinned = $derived(
+		currentQuestion && userDataStore.data
+			? isQuestionPinned(userDataStore.data, currentQuestion.id)
+			: false
+	);
+	const answeredQuestionPinned = $derived(
+		answeredQuestion && userDataStore.data
+			? isQuestionPinned(userDataStore.data, answeredQuestion.id)
+			: false
 	);
 	const score = $derived(session ? getQuizSessionScore(session) : { score: 0, total: 0 });
 	const showResults = $derived(session?.completed === true && !showingFeedback);
@@ -73,80 +79,15 @@
 	);
 
 	onMount(() => {
-		return () => {
-			if (playbackTimer !== undefined) clearTimeout(playbackTimer);
-			if (audioContext) {
-				void audioContext.close();
-				audioContext = null;
-			}
-		};
+		return () => pitchPlayer.dispose();
 	});
 
-	function getAudioContext(): AudioContext {
-		if (!audioContext) {
-			const AudioContextConstructor =
-				window.AudioContext ??
-				(window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-			if (!AudioContextConstructor) throw new Error('Web Audio is not available');
-			audioContext = new AudioContextConstructor();
-		}
-		return audioContext;
-	}
-
-	function comparePayload(question: Question | undefined): ComparePitchPayload | undefined {
-		if (!question) return undefined;
-		const payload = question.statement.payload as Partial<ComparePitchPayload> | undefined;
-		if (
-			payload?.kind === 'compare-pitch' &&
-			typeof payload.firstFrequencyHz === 'number' &&
-			typeof payload.secondFrequencyHz === 'number'
-		) {
-			return payload as ComparePitchPayload;
-		}
-		return undefined;
-	}
-
 	function playQuestion(question: Question | undefined) {
-		const payload = comparePayload(question);
-		if (!payload) return;
-		try {
-			const context = getAudioContext();
-			if (context.state === 'suspended') void context.resume();
-			const noteDuration = 0.55;
-			const gap = 0.15;
-			const start = context.currentTime + 0.05;
-			for (const [index, frequency] of [
-				payload.firstFrequencyHz,
-				payload.secondFrequencyHz
-			].entries()) {
-				const noteStart = start + index * (noteDuration + gap);
-				const oscillator = context.createOscillator();
-				const gain = context.createGain();
-				oscillator.type = 'sine';
-				oscillator.frequency.value = frequency;
-				gain.gain.setValueAtTime(0.0001, noteStart);
-				gain.gain.exponentialRampToValueAtTime(0.16, noteStart + 0.02);
-				gain.gain.setValueAtTime(0.16, noteStart + noteDuration - 0.05);
-				gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + noteDuration);
-				oscillator.connect(gain);
-				gain.connect(context.destination);
-				oscillator.start(noteStart);
-				oscillator.stop(noteStart + noteDuration + 0.02);
-				oscillator.onended = () => {
-					oscillator.disconnect();
-					gain.disconnect();
-				};
-			}
-			if (playbackTimer !== undefined) clearTimeout(playbackTimer);
-			playbackTimer = setTimeout(
-				() => {
-					playbackTimer = undefined;
-				},
-				(noteDuration * 2 + gap + 0.1) * 1000
-			);
-		} catch {
-			// Audio is best effort; the quiz still works without sound.
-		}
+		pitchPlayer.playQuestion(question);
+	}
+
+	async function pin(question: Question) {
+		await userDataStore.pinQuestion(question);
 	}
 
 	function randomSeed(): number {
@@ -172,7 +113,10 @@
 		session = next;
 		showingFeedback = true;
 		if (next.completed) {
-			await userDataStore.recordQuizResult(quiz.id, getQuizSessionScore(next));
+			await userDataStore.recordQuizResult(quiz.id, {
+				...getQuizSessionScore(next),
+				missedQuestions: getMissedQuizQuestions(next)
+			});
 		}
 	}
 
@@ -185,7 +129,7 @@
 	}
 
 	function promptFor(question: Question): string {
-		if (comparePayload(question)) return m.quiz_prompt_compare();
+		if (getComparePitchPayload(question)) return m.quiz_prompt_compare();
 		return question.statement.text ?? '';
 	}
 
@@ -345,6 +289,17 @@
 								</p>
 							{/if}
 						</div>
+						<div>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={answeredQuestionPinned}
+								onclick={() => pin(answeredQuestion)}
+								data-testid="quiz-pin-answered"
+							>
+								{answeredQuestionPinned ? m.pinned_pinned() : m.pinned_pin()}
+							</Button>
+						</div>
 					</Card.Content>
 					<Card.Footer>
 						<Button onclick={next} data-testid="quiz-next">
@@ -372,7 +327,7 @@
 					</Card.Header>
 					<Card.Content class="flex flex-col gap-4">
 						<p class="text-base leading-relaxed">{promptFor(currentQuestion)}</p>
-						{#if comparePayload(currentQuestion)}
+						{#if getComparePitchPayload(currentQuestion)}
 							<div class="flex flex-col gap-2">
 								<div>
 									<Button
@@ -387,6 +342,17 @@
 								<p class="text-xs text-muted-foreground">{m.quiz_play_hint()}</p>
 							</div>
 						{/if}
+						<div>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={currentQuestionPinned}
+								onclick={() => pin(currentQuestion)}
+								data-testid="quiz-pin"
+							>
+								{currentQuestionPinned ? m.pinned_pinned() : m.pinned_pin()}
+							</Button>
+						</div>
 						<div class="grid gap-2 sm:grid-cols-3">
 							{#each ANSWER_OPTIONS as option (option)}
 								<Button
