@@ -1,0 +1,99 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale, locales, type Locale } from '#lib/paraglide/runtime.js';
+	import { userDataStore } from '#lib/state/user-data.svelte.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import type { LayoutProps } from './$types';
+	import '../routes/layout.css';
+
+	let { children }: LayoutProps = $props();
+
+	let locale = $state<Locale>(getLocale());
+	let switching = $state<Locale | null>(null);
+
+	onMount(() => {
+		document.documentElement.lang = getLocale();
+		void userDataStore.init();
+	});
+
+	async function switchLocale(nextLocale: Locale) {
+		if (nextLocale === locale || switching) return;
+		switching = nextLocale;
+		await userDataStore.switchLocale(nextLocale);
+	}
+
+	const localeLabels: Record<Locale, () => string> = {
+		en: m.language_en,
+		fr: m.language_fr
+	};
+</script>
+
+<div class="flex min-h-screen flex-col">
+	<header class="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
+		<div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3">
+			<a
+				href={resolve('/')}
+				class="flex items-center gap-3 text-foreground no-underline"
+				aria-label={m.app_title()}
+			>
+				<img src="/icons/icon.svg" alt="" width="32" height="32" class="h-8 w-8 rounded-lg" />
+				<span class="text-base font-semibold tracking-tight sm:text-lg">{m.app_title()}</span>
+			</a>
+
+			<div class="flex items-center gap-2">
+				<a
+					href={resolve('/')}
+					class={[
+						'rounded-md px-2.5 py-1.5 text-sm font-medium no-underline transition-colors hover:bg-accent hover:text-accent-foreground',
+						page.url.pathname === '/' ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
+					]}
+				>
+					{m.nav_topics()}
+				</a>
+
+				<div
+					class="flex items-center rounded-lg border bg-card p-0.5"
+					role="group"
+					aria-label={m.language_label()}
+				>
+					{#each locales as availableLocale (availableLocale)}
+						<Button
+							variant={availableLocale === locale ? 'default' : 'ghost'}
+							size="sm"
+							class="h-7 px-2.5 text-xs"
+							aria-pressed={availableLocale === locale}
+							disabled={switching !== null}
+							onclick={() => switchLocale(availableLocale)}
+						>
+							{localeLabels[availableLocale]()}
+						</Button>
+					{/each}
+				</div>
+			</div>
+		</div>
+	</header>
+
+	{#if userDataStore.storageUnavailable}
+		<div
+			class="border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-center text-sm text-destructive"
+		>
+			{m.storage_error()}
+		</div>
+	{/if}
+
+	<main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-10">
+		{@render children()}
+	</main>
+
+	<footer class="border-t bg-card/60">
+		<div
+			class="mx-auto flex max-w-5xl flex-col gap-1 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
+		>
+			<span>{m.app_tagline()}</span>
+			<span>{m.footer_license()}</span>
+		</div>
+	</footer>
+</div>
