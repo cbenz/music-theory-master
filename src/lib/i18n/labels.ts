@@ -3,8 +3,10 @@ import type {
 	Activity,
 	ActivityKind,
 	Block,
+	ChoiceOption,
 	Layer,
 	ProgressStatus,
+	Question,
 	Topic
 } from '#lib/domain/index.ts';
 
@@ -74,4 +76,31 @@ const progressStatusLookup: Record<ProgressStatus, () => string> = {
 
 export function progressStatusLabel(status: ProgressStatus): string {
 	return progressStatusLookup[status]();
+}
+
+const questionTextLookup: Record<string, () => string> = {
+	'vibration-q1': m.mini_quiz_vibration_q1,
+	'vibration-q2': m.mini_quiz_vibration_q2
+};
+
+const optionTextLookup: Record<string, () => string> = {
+	'vibration-q1:pushes-air': m.mini_quiz_vibration_q1_pushes_air,
+	'vibration-q1:leaves-air-still': m.mini_quiz_vibration_q1_leaves_air_still,
+	'vibration-q1:removes-air': m.mini_quiz_vibration_q1_removes_air,
+	'vibration-q2:higher-pitch': m.mini_quiz_vibration_q2_higher_pitch,
+	'vibration-q2:lower-pitch': m.mini_quiz_vibration_q2_lower_pitch,
+	'vibration-q2:same-pitch': m.mini_quiz_vibration_q2_same_pitch
+};
+
+export function questionText(question: Question): string {
+	return questionTextLookup[question.id]?.() ?? question.statement.text ?? question.id;
+}
+
+export function questionOptions(question: Question): ChoiceOption[] {
+	const payload = question.statement.payload as { options?: ChoiceOption[] } | undefined;
+	return payload?.options ?? [];
+}
+
+export function optionText(question: Question, option: ChoiceOption): string {
+	return optionTextLookup[`${question.id}:${option.id}`]?.() ?? option.text;
 }

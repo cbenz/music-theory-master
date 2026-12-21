@@ -13,13 +13,18 @@
 		getProgress,
 		getTopic,
 		getTopicPath,
-		getTutorialCurrentStep
+		getTutorialCurrentStep,
+		isStepUnlocked,
+		isTutorialStepComplete
 	} from '#lib/domain/index.ts';
 	import {
 		activityKindLabel,
 		activityTitle,
 		layerLabel,
+		optionText,
 		progressStatusLabel,
+		questionOptions,
+		questionText,
 		textBlockContent,
 		topicTitle
 	} from '#lib/i18n/labels.ts';
@@ -33,6 +38,8 @@
 
 	let currentStepId = $state<string | null>(null);
 	let initialized = $state(false);
+	let selectedAnswers = $state<Record<string, string>>({});
+	let feedback = $state<'idle' | 'fail' | 'passed' | 'skipped'>('idle');
 
 	const currentStep = $derived(
 		tutorial
@@ -42,14 +49,32 @@
 	const currentStepIndex = $derived(
 		tutorial && currentStep ? tutorial.steps.findIndex((step) => step.id === currentStep.id) : -1
 	);
+	const currentStepProgress = $derived(
+		activity && userDataStore.data && currentStep
+			? getProgress(userDataStore.data, activity.id)?.tutorialSteps?.[currentStep.id]
+			: undefined
+	);
 	const status = $derived(
 		activity && userDataStore.data
 			? (getProgress(userDataStore.data, activity.id)?.status ?? 'not-started')
 			: 'not-started'
 	);
 	const hasPrevious = $derived(currentStepIndex > 0);
-	const hasNext = $derived(
-		tutorial !== undefined && currentStepIndex >= 0 && currentStepIndex < tutorial.steps.length - 1
+	const nextStep = $derived(
+		tutorial && currentStep ? getAdjacentTutorialStep(tutorial, currentStep.id, 'next') : undefined
+	);
+	const hasNext = $derived(nextStep !== undefined);
+	const nextUnlocked = $derived(
+		tutorial && nextStep
+			? isStepUnlocked(tutorial, userDataStore.data ?? createDefaultUserData(), nextStep.id)
+			: false
+	);
+	const showPassed = $derived(feedback === 'passed' || currentStepProgress?.passed === true);
+	const showSkipped = $derived(feedback === 'skipped' || currentStepProgress?.skipped === true);
+	const showFail = $derived(feedback === 'fail');
+	const canCheckAnswers = $derived(
+		currentStep?.miniQuiz !== undefined &&
+			currentStep.miniQuiz.questions.every((question) => selectedAnswers[question.id] !== undefined)
 	);
 
 	onMount(() => {
@@ -77,8 +102,50 @@
 		if (!tutorial || !currentStep) return;
 		const target = getAdjacentTutorialStep(tutorial, currentStep.id, direction);
 		if (!target) return;
+		if (
+			direction === 'next' &&
+			!isStepUnlocked(tutorial, userDataStore.data ?? createDefaultUserData(), target.id)
+		) {
+			return;
+		}
 		currentStepId = target.id;
+		selectedAnswers = {};
+		feedback = 'idle';
 		await userDataStore.recordTutorialStep(tutorial.id, target.id);
+	}
+
+	function selectAnswer(questionId: string, optionId: string) {
+		selectedAnswers = { ...selectedAnswers, [questionId]: optionId };
+		if (feedback === 'fail') feedback = 'idle';
+	}
+
+	async function checkMiniQuiz() {
+		if (!tutorial || !currentStep?.miniQuiz) return;
+		const passed = await userDataStore.submitMiniQuizAnswers(
+			tutorial.id,
+			currentStep.id,
+			selectedAnswers
+		);
+		if (!passed) {
+			feedback = 'fail';
+			return;
+		}
+		feedback = 'passed';
+		await go('next');
+	}
+
+	async function skipMiniQuiz() {
+		if (!tutorial || !currentStep?.miniQuiz) return;
+		await userDataStore.skipMiniQuiz(tutorial.id, currentStep.id);
+		feedback = 'skipped';
+		await go('next');
+	}
+
+	function isStepComplete(stepId: string): boolean {
+		if (!activity || !userDataStore.data) return false;
+		return isTutorialStepComplete(
+			getProgress(userDataStore.data, activity.id)?.tutorialSteps?.[stepId]
+		);
 	}
 </script>
 
@@ -175,7 +242,10 @@
 							{currentStepIndex + 1} / {tutorial.steps.length}
 						</span>
 						{#if status === 'done'}
-							<span class="font-medium text-emerald-600 dark:text-emerald-400">
+							<span
+								class="font-medium text-emerald-600 dark:text-emerald-400"
+								data-testid="tutorial-completed"
+							>
 								{m.tutorial_completed()}
 							</span>
 						{/if}
@@ -185,7 +255,11 @@
 							<span
 								class={[
 									'h-1.5 flex-1 rounded-full',
-									index <= currentStepIndex ? 'bg-primary' : 'bg-secondary'
+									isStepComplete(step.id)
+										? 'bg-emerald-500'
+										: index <= currentStepIndex
+											? 'bg-primary'
+											: 'bg-secondary'
 								]}
 							></span>
 						{/each}
@@ -209,14 +283,106 @@
 							{/if}
 						{/each}
 					</div>
+
+					{#if currentStep.miniQuiz}
+						<div
+							class="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4"
+							data-testid="mini-quiz"
+						>
+							<div class="flex flex-col gap-1">
+								<h2 class="text-base font-semibold">{m.mini_quiz_title()}</h2>
+								<p class="text-sm text-muted-foreground">{m.mini_quiz_description()}</p>
+							</div>
+
+							{#if showPassed}
+								<p
+									class="text-sm font-medium text-emerald-600 dark:text-emerald-400"
+									data-testid="mini-quiz-feedback"
+								>
+									{m.mini_quiz_pass_feedback()}
+								</p>
+							{:else if showSkipped}
+								<p
+									class="text-sm font-medium text-amber-600 dark:text-amber-400"
+									data-testid="mini-quiz-feedback"
+								>
+									{m.mini_quiz_skipped_feedback()}
+								</p>
+							{:else}
+								<ol class="flex flex-col gap-3">
+									{#each currentStep.miniQuiz.questions as question, questionIndex (question.id)}
+										<li
+											class="flex flex-col gap-2"
+											data-testid={`mini-quiz-question-${question.id}`}
+										>
+											<p class="text-sm font-medium">
+												{questionIndex + 1}. {questionText(question)}
+											</p>
+											<div class="flex flex-col gap-1.5" role="group">
+												{#each questionOptions(question) as option (option.id)}
+													<button
+														type="button"
+														class={[
+															'rounded-md border px-3 py-2 text-left text-sm transition-colors',
+															selectedAnswers[question.id] === option.id
+																? 'border-primary bg-primary/10 font-medium'
+																: 'bg-card hover:bg-accent'
+														]}
+														aria-pressed={selectedAnswers[question.id] === option.id}
+														data-testid={`mini-quiz-option-${question.id}-${option.id}`}
+														onclick={() => selectAnswer(question.id, option.id)}
+													>
+														{optionText(question, option)}
+													</button>
+												{/each}
+											</div>
+										</li>
+									{/each}
+								</ol>
+								{#if showFail}
+									<p class="text-sm font-medium text-destructive" data-testid="mini-quiz-feedback">
+										{m.mini_quiz_fail_feedback()}
+									</p>
+								{/if}
+								<div class="flex flex-wrap items-center gap-2">
+									<Button
+										disabled={!canCheckAnswers}
+										onclick={checkMiniQuiz}
+										data-testid="mini-quiz-check"
+									>
+										{m.mini_quiz_check()}
+									</Button>
+									<Button variant="outline" onclick={skipMiniQuiz} data-testid="mini-quiz-skip">
+										{m.mini_quiz_skip()}
+									</Button>
+								</div>
+							{/if}
+						</div>
+					{/if}
 				</Card.Content>
 				<Card.Footer class="flex flex-wrap items-center justify-between gap-3">
-					<Button variant="outline" disabled={!hasPrevious} onclick={() => go('previous')}>
+					<Button
+						variant="outline"
+						disabled={!hasPrevious}
+						onclick={() => go('previous')}
+						data-testid="tutorial-previous"
+					>
 						← {m.tutorial_previous()}
 					</Button>
-					<Button disabled={!hasNext} onclick={() => go('next')}>
-						{m.tutorial_next()} →
-					</Button>
+					<div class="flex flex-wrap items-center gap-2">
+						{#if hasNext && !nextUnlocked}
+							<span class="text-xs text-muted-foreground" data-testid="mini-quiz-gating">
+								{m.mini_quiz_locked_next()}
+							</span>
+						{/if}
+						<Button
+							disabled={!hasNext || !nextUnlocked}
+							onclick={() => go('next')}
+							data-testid="tutorial-next"
+						>
+							{m.tutorial_next()} →
+						</Button>
+					</div>
 				</Card.Footer>
 			</Card.Root>
 		{/if}
