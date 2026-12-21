@@ -76,7 +76,7 @@ export type MiniQuiz = {
 };
 
 export type Block =
-	| { kind: 'text'; content: string }
+	| { kind: 'text'; content: string; messageKey?: string }
 	| { kind: 'oscillator'; frequency?: number; minFrequency?: number; maxFrequency?: number }
 	| { kind: 'audio'; frequency?: number; note?: string }
 	| { kind: 'keyboard'; highlightedNotes?: string[] }
@@ -148,6 +148,12 @@ export type PracticeSession = {
 
 export type ProgressStatus = 'not-started' | 'in-progress' | 'done';
 
+export type TutorialStepProgress = {
+	reached: boolean;
+	passed?: boolean;
+	skipped?: boolean;
+};
+
 export type ProgressRecord = {
 	activityId: string;
 	status: ProgressStatus;
@@ -156,6 +162,7 @@ export type ProgressRecord = {
 	lastPracticedAt?: string;
 	recentSessions: PracticeSession[];
 	tutorialStepId?: string;
+	tutorialSteps?: Record<string, TutorialStepProgress>;
 	visited?: boolean;
 };
 

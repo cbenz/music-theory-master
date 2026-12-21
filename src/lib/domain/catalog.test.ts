@@ -284,3 +284,83 @@ describe('catalog validation', () => {
 		);
 	});
 });
+
+describe('tutorial catalog content and validation', () => {
+	const baseCatalog = (
+		activities: ContentCatalog['activities'],
+		topics: Topic[] = [{ id: 't', title: 'Topic', layers: [] }]
+	): ContentCatalog => ({
+		topics: [...topics],
+		activities
+	});
+
+	it('ships the From vibration to pitch tutorial under Sound & acoustics', () => {
+		const activity = getActivity(contentCatalog, 'tutorial-vibration-to-pitch');
+		expect(activity).toMatchObject({
+			kind: 'tutorial',
+			id: 'tutorial-vibration-to-pitch',
+			topicId: 'sound-acoustics',
+			layer: 'physical',
+			level: 1
+		});
+		if (!activity || activity.kind !== 'tutorial') throw new Error('expected tutorial activity');
+		expect(getTopicActivities(contentCatalog, 'sound-acoustics')).toContain(activity);
+		expect(activity.steps.length).toBeGreaterThanOrEqual(2);
+		expect(new Set(activity.steps.map((step) => step.id)).size).toBe(activity.steps.length);
+		expect(
+			activity.steps.flatMap((step) => step.blocks).some((block) => block.kind === 'text')
+		).toBe(true);
+		expect(
+			activity.steps.flatMap((step) => step.blocks).some((block) => block.kind === 'oscillator')
+		).toBe(true);
+	});
+
+	it('rejects tutorials without steps or with duplicate step ids', () => {
+		const tutorial = (id: string, steps: TutorialActivity['steps']): TutorialActivity => ({
+			kind: 'tutorial',
+			id,
+			topicId: 't',
+			layer: 'physical',
+			level: 1,
+			steps
+		});
+		const catalog = baseCatalog([
+			tutorial('empty', []),
+			tutorial('duplicate-steps', [
+				{ id: 'same', blocks: [{ kind: 'text', content: 'One' }] },
+				{ id: 'same', blocks: [{ kind: 'text', content: 'Two' }] }
+			])
+		]);
+		const codes = validateCatalog(catalog).map((issue) => issue.code);
+		expect(codes).toContain('tutorial-without-steps');
+		expect(codes).toContain('duplicate-step-id');
+	});
+
+	it('rejects oscillator blocks with an impossible frequency range', () => {
+		const catalog = baseCatalog([
+			{
+				kind: 'tutorial',
+				id: 'bad-oscillator',
+				topicId: 't',
+				layer: 'physical',
+				level: 1,
+				steps: [
+					{
+						id: 'step',
+						blocks: [
+							{
+								kind: 'oscillator',
+								frequency: 2000,
+								minFrequency: 100,
+								maxFrequency: 1000
+							}
+						]
+					}
+				]
+			}
+		]);
+		expect(validateCatalog(catalog).map((issue) => issue.code)).toContain(
+			'invalid-oscillator-range'
+		);
+	});
+});

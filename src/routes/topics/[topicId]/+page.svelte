@@ -107,7 +107,9 @@
 									<a
 										href={activity.kind === 'explore'
 											? resolve('/explore/[activityId]', { activityId: activity.id })
-											: resolve('/topics/[topicId]', { topicId: topic.id })}
+											: activity.kind === 'tutorial'
+												? resolve('/tutorials/[activityId]', { activityId: activity.id })
+												: resolve('/topics/[topicId]', { topicId: topic.id })}
 										class={buttonVariants({ variant: 'default', size: 'sm' }) + ' no-underline'}
 									>
 										{m.open_activity()}

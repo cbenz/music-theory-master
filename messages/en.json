@@ -43,5 +43,21 @@
 	"audio_hint": "The tone plays for a few moments after each tap according to the displayed frequency. Use the volume control of your device.",
 	"loading": "Loading your local data…",
 	"storage_error": "Local storage is unavailable. Your progress will not be saved after this session.",
-	"footer_license": "Free software under GPL-3.0-or-later"
+	"footer_license": "Free software under GPL-3.0-or-later",
+	"activity_tutorial_vibration_to_pitch": "From vibration to pitch",
+	"tutorial_vibration_description": "Discover how a vibration becomes a frequency, then a perceived pitch, by playing with an oscillator at each step.",
+	"tutorial_vibration_step_vibration_text": "Every sound starts with a vibration. A drum skin, a guitar string or a column of air moves back and forth and pushes the air around it. Play the oscillator below: move the frequency and listen to how the vibration becomes a sound.",
+	"tutorial_vibration_step_frequency_text": "Frequency is the number of vibrations per second, measured in hertz (Hz). Doubling the number of vibrations produces a wave that repeats twice as fast. Try 220 Hz, then 440 Hz, then 880 Hz: each doubling is one octave higher.",
+	"tutorial_vibration_step_pitch_text": "Our ear hears frequency as pitch: more vibrations per second sound higher, fewer sound lower. That is why a short flute sounds bright and high while a large drum sounds deep and low. Listen to one last time and notice where the pitch sits.",
+	"tutorial_step_of": "Step",
+	"tutorial_previous": "Previous",
+	"tutorial_next": "Next",
+	"tutorial_completed": "All steps reached",
+	"tutorial_status_not_started": "Not started",
+	"tutorial_status_in_progress": "In progress",
+	"tutorial_status_done": "Done",
+	"oscillator_play": "Play",
+	"oscillator_stop": "Stop",
+	"oscillator_frequency_label": "Frequency",
+	"oscillator_hint": "Move the slider to change the vibration speed."
 }
