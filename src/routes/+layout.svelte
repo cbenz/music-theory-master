@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, locales, type Locale } from '#lib/paraglide/runtime.js';
+	import { getDueReviewItems } from '#lib/domain/index.ts';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { LayoutProps } from './$types';
@@ -29,6 +30,10 @@
 		en: m.language_en,
 		fr: m.language_fr
 	};
+
+	const dueReviewCount = $derived(
+		userDataStore.data ? getDueReviewItems(userDataStore.data, new Date().toISOString()).length : 0
+	);
 </script>
 
 <div class="flex min-h-screen flex-col">
@@ -52,6 +57,27 @@
 					]}
 				>
 					{m.nav_topics()}
+				</a>
+
+				<a
+					href={resolve('/review')}
+					class={[
+						'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium no-underline transition-colors hover:bg-accent hover:text-accent-foreground',
+						page.url.pathname === '/review'
+							? 'bg-accent text-accent-foreground'
+							: 'text-muted-foreground'
+					]}
+					data-testid="nav-review"
+				>
+					{m.nav_review()}
+					{#if dueReviewCount > 0}
+						<span
+							class="rounded-full bg-primary px-1.5 py-0.5 text-xs leading-none font-semibold text-primary-foreground tabular-nums"
+							data-testid="nav-review-due-count"
+						>
+							{dueReviewCount}
+						</span>
+					{/if}
 				</a>
 
 				<div

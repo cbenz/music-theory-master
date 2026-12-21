@@ -1,0 +1,113 @@
+import type { Question, ReviewItem, UserData } from './types';
+
+// Fixed spaced-repetition intervals, in days, indexed by ReviewItem.intervalIndex.
+export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30] as const;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function clone<T>(value: T): T {
+	return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function addDays(now: string, days: number): string {
+	const timestamp = Date.parse(now);
+	if (Number.isNaN(timestamp)) {
+		throw new Error(`Invalid review clock: ${now}`);
+	}
+	return new Date(timestamp + days * DAY_MS).toISOString();
+}
+
+function intervalDaysAt(intervalIndex: number): number {
+	const clamped = Math.min(
+		Math.max(0, Math.trunc(intervalIndex)),
+		REVIEW_INTERVALS_DAYS.length - 1
+	);
+	return REVIEW_INTERVALS_DAYS[clamped];
+}
+
+export function reviewIntervalDays(intervalIndex: number): number {
+	return intervalDaysAt(intervalIndex);
+}
+
+export function createReviewItem(question: Question, now: string): ReviewItem {
+	return {
+		id: `review-${question.id}`,
+		question: clone(question),
+		intervalIndex: 0,
+		dueAt: addDays(now, intervalDaysAt(0)),
+		lastResult: 'fail'
+	};
+}
+
+export function upsertMissedQuestionReview(
+	data: UserData,
+	question: Question,
+	now: string
+): UserData {
+	const next = clone(data);
+	const existingIndex = next.reviewItems.findIndex((item) => item.question.id === question.id);
+	const item = createReviewItem(question, now);
+	if (existingIndex === -1) {
+		next.reviewItems.push(item);
+	} else {
+		const existing = next.reviewItems[existingIndex];
+		next.reviewItems[existingIndex] = { ...item, id: existing.id };
+	}
+	return next;
+}
+
+export function getReviewItem(data: UserData, reviewItemId: string): ReviewItem | undefined {
+	return data.reviewItems.find((item) => item.id === reviewItemId);
+}
+
+export function isReviewItemDue(item: ReviewItem, now: string): boolean {
+	return Date.parse(item.dueAt) <= Date.parse(now);
+}
+
+export function getDueReviewItems(data: UserData, now: string): ReviewItem[] {
+	return clone(data.reviewItems)
+		.filter((item) => isReviewItemDue(item, now))
+		.sort((left, right) => {
+			const dueDifference = Date.parse(left.dueAt) - Date.parse(right.dueAt);
+			return dueDifference !== 0 ? dueDifference : left.id.localeCompare(right.id);
+		});
+}
+
+function updateReviewItem(
+	data: UserData,
+	reviewItemId: string,
+	now: string,
+	update: (item: ReviewItem) => ReviewItem
+): UserData {
+	const next = clone(data);
+	const index = next.reviewItems.findIndex((item) => item.id === reviewItemId);
+	if (index === -1) {
+		throw new Error(`Unknown review item: ${reviewItemId}`);
+	}
+	const current = next.reviewItems[index];
+	next.reviewItems[index] = update(current);
+	return next;
+}
+
+export function passReviewItem(data: UserData, reviewItemId: string, now: string): UserData {
+	return updateReviewItem(data, reviewItemId, now, (item) => {
+		const intervalIndex = Math.min(item.intervalIndex + 1, REVIEW_INTERVALS_DAYS.length - 1);
+		return {
+			...item,
+			question: clone(item.question),
+			intervalIndex,
+			dueAt: addDays(now, intervalDaysAt(intervalIndex)),
+			lastResult: 'pass'
+		};
+	});
+}
+
+export function failReviewItem(data: UserData, reviewItemId: string, now: string): UserData {
+	return updateReviewItem(data, reviewItemId, now, (item) => ({
+		...item,
+		question: clone(item.question),
+		intervalIndex: 0,
+		dueAt: addDays(now, intervalDaysAt(0)),
+		lastResult: 'fail'
+	}));
+}
