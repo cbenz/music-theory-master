@@ -59,5 +59,12 @@
 	"oscillator_play": "Jouer",
 	"oscillator_stop": "Arrêter",
 	"oscillator_frequency_label": "Fréquence",
-	"oscillator_hint": "Déplacez le curseur pour changer la vitesse de vibration."
+	"oscillator_hint": "Déplacez le curseur pour changer la vitesse de vibration.",
+	"topic_note_names": "Nom des notes",
+	"activity_tutorial_note_names": "Nom des notes dans la tradition occidentale",
+	"tradition_label": "Tradition",
+	"tradition_western_common_practice": "Pratique commune occidentale",
+	"layer_filter_label": "Filtrer par couche",
+	"layer_filter_all": "Toutes les couches",
+	"no_activities_for_layer": "Aucune activité ne correspond à cette couche."
 }

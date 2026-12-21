@@ -59,5 +59,12 @@
 	"oscillator_play": "Play",
 	"oscillator_stop": "Stop",
 	"oscillator_frequency_label": "Frequency",
-	"oscillator_hint": "Move the slider to change the vibration speed."
+	"oscillator_hint": "Move the slider to change the vibration speed.",
+	"topic_note_names": "Note names",
+	"activity_tutorial_note_names": "Note names in the Western tradition",
+	"tradition_label": "Tradition",
+	"tradition_western_common_practice": "Western common practice",
+	"layer_filter_label": "Filter by layer",
+	"layer_filter_all": "All layers",
+	"no_activities_for_layer": "No activities match this layer."
 }

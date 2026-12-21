@@ -8,7 +8,7 @@
 		getTopicActivities,
 		type Topic
 	} from '#lib/domain/index.ts';
-	import { activityKindLabel, activityTitle, topicTitle } from '#lib/i18n/labels.ts';
+	import { activityKindLabel, activityTitle, layerLabel, topicTitle } from '#lib/i18n/labels.ts';
 
 	let { class: className = '' }: { class?: string } = $props();
 
@@ -58,6 +58,9 @@
 								{activityKindLabel(activity.kind)}
 							</span>
 							{activityTitle(activity)}
+							<span class="text-[0.68rem] font-medium text-muted-foreground">
+								{layerLabel(activity.layer)}
+							</span>
 						</a>
 					</li>
 				{/each}
