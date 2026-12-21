@@ -3,7 +3,9 @@ import {
 	contentCatalog,
 	createIndexedDbAdapter,
 	createInMemoryAdapter,
+	failReviewItem as failReviewItemInData,
 	loadUserData,
+	passReviewItem as passReviewItemInData,
 	pinQuestion as pinQuestionInData,
 	recordExploreVisit,
 	recordQuizSession as recordQuizSessionInData,
@@ -98,7 +100,7 @@ class UserDataStore {
 
 	async recordQuizResult(
 		activityId: string,
-		result: { score: number; total: number }
+		result: { score: number; total: number; missedQuestions?: Question[] }
 	): Promise<void> {
 		await this.init();
 		if (!this.data) return;
@@ -117,6 +119,20 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = unpinQuestionInData(this.data, pinnedId);
+		await this.#persist();
+	}
+
+	async passReviewItem(reviewItemId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = passReviewItemInData(this.data, reviewItemId, new Date().toISOString());
+		await this.#persist();
+	}
+
+	async failReviewItem(reviewItemId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = failReviewItemInData(this.data, reviewItemId, new Date().toISOString());
 		await this.#persist();
 	}
 
