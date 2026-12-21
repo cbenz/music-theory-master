@@ -53,6 +53,18 @@
 				>
 					{m.nav_topics()}
 				</a>
+				<a
+					href={resolve('/pinned')}
+					class={[
+						'rounded-md px-2.5 py-1.5 text-sm font-medium no-underline transition-colors hover:bg-accent hover:text-accent-foreground',
+						page.url.pathname === '/pinned'
+							? 'bg-accent text-accent-foreground'
+							: 'text-muted-foreground'
+					]}
+					data-testid="nav-pinned"
+				>
+					{m.nav_pinned()}
+				</a>
 
 				<div
 					class="flex items-center rounded-lg border bg-card p-0.5"
