@@ -28,7 +28,7 @@ A scored **Activity** that tests one **Skill** at a **Level**, generating **Ques
 _Avoid_: Test, exam.
 
 **Topic quiz**:
-A **Quiz** marked as a recap, covering all quiz **Activities** of a **Topic**; it has no **Skill** or **Level** of its own.
+A **Quiz** marked as a recap, covering all regular quiz **Activities** of a **Topic** and its descendant **Topics** (the same scope as Topic completion); it never includes another Topic quiz and has no **Skill** or **Level** of its own.
 
 **Explore**:
 An unscored **Activity** for free manipulation of a **Topic** (for example an interval explorer or the impulse tapper). It has no **Level** and no **Series**, is always accessible without prerequisites, and is tracked only as visited.

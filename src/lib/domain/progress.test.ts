@@ -72,7 +72,7 @@ describe('derived Activity status', () => {
 });
 
 describe('derived Topic status and completion', () => {
-	it('completes Sound & acoustics once its Tutorial and Quiz are done, ignoring its Explore subtopic', () => {
+	it('completes Sound & acoustics only once its Tutorial, Quiz and Topic quiz are done, ignoring its Explore subtopic', () => {
 		const empty = createDefaultUserData();
 		expect(deriveActivityStatus(getActivity(contentCatalog, 'explore-frequency')!, empty)).toBe(
 			'not-started'
@@ -81,7 +81,7 @@ describe('derived Topic status and completion', () => {
 		expect(deriveTopicProgress(contentCatalog, empty, 'sound-acoustics')).toEqual({
 			status: 'not-started',
 			completed: 0,
-			total: 2
+			total: 3
 		});
 
 		const tutorialDone = completeVibrationTutorial();
@@ -89,7 +89,7 @@ describe('derived Topic status and completion', () => {
 		expect(deriveTopicProgress(contentCatalog, tutorialDone, 'sound-acoustics')).toEqual({
 			status: 'in-progress',
 			completed: 1,
-			total: 2
+			total: 3
 		});
 
 		const quizDone = recordQuizSession(
@@ -98,12 +98,24 @@ describe('derived Topic status and completion', () => {
 			'quiz-sound-acoustics-compare-1',
 			{ score: 3, total: 4 }
 		);
-		expect(deriveTopicStatus(contentCatalog, quizDone, 'sound-acoustics')).toBe('done');
-		expect(isTopicDone(contentCatalog, quizDone, 'sound-acoustics')).toBe(true);
+		expect(deriveTopicStatus(contentCatalog, quizDone, 'sound-acoustics')).toBe('in-progress');
+		expect(isTopicDone(contentCatalog, quizDone, 'sound-acoustics')).toBe(false);
 		expect(deriveTopicProgress(contentCatalog, quizDone, 'sound-acoustics')).toEqual({
-			status: 'done',
+			status: 'in-progress',
 			completed: 2,
-			total: 2
+			total: 3
+		});
+
+		const recapDone = recordQuizSession(contentCatalog, quizDone, 'quiz-sound-acoustics-recap', {
+			score: 3,
+			total: 4
+		});
+		expect(deriveTopicStatus(contentCatalog, recapDone, 'sound-acoustics')).toBe('done');
+		expect(isTopicDone(contentCatalog, recapDone, 'sound-acoustics')).toBe(true);
+		expect(deriveTopicProgress(contentCatalog, recapDone, 'sound-acoustics')).toEqual({
+			status: 'done',
+			completed: 3,
+			total: 3
 		});
 	});
 

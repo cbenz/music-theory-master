@@ -1,4 +1,10 @@
-import { COMPARE_PITCH_GENERATOR_KEY, getQuestionGenerator } from './question-generators';
+import {
+	COMPARE_PITCH_GENERATOR_KEY,
+	createTopicRecapQuestionGenerator,
+	getQuestionGenerator,
+	registerQuestionGenerator,
+	quizGeneratorKey
+} from './question-generators';
 import type {
 	Activity,
 	ContentCatalog,
@@ -195,13 +201,70 @@ const SOUND_ACOUSTICS_COMPARE_QUIZ: QuizActivity = {
 	requiresNotation: false
 };
 
+export const SOUND_ACOUSTICS_RECAP_GENERATOR_KEY = quizGeneratorKey(
+	'sound-acoustics',
+	undefined,
+	undefined
+);
+
+function collectTopicScopeActivities(
+	catalog: ContentCatalog,
+	topicId: string,
+	seen: Set<string>,
+	collected: Activity[]
+): void {
+	if (seen.has(topicId)) return;
+	seen.add(topicId);
+	collected.push(...getTopicActivities(catalog, topicId));
+	for (const child of getChildTopics(catalog, topicId)) {
+		collectTopicScopeActivities(catalog, child.id, seen, collected);
+	}
+}
+
+/**
+ * Sound & acoustics Topic quiz sources: every regular quiz in the Topic's
+ * subtree, matching the scope used for Topic completion. Recap quizzes are
+ * filtered out by the generator to prevent recursion.
+ */
+function getSoundAcousticsQuizSources(): QuizActivity[] {
+	const activities: Activity[] = [];
+	collectTopicScopeActivities(contentCatalog, 'sound-acoustics', new Set(), activities);
+	return activities.filter(
+		(activity): activity is QuizActivity => activity.kind === 'quiz' && activity.recap !== true
+	);
+}
+
+const generateSoundAcousticsRecapQuestions = createTopicRecapQuestionGenerator(
+	getSoundAcousticsQuizSources
+);
+
+registerQuestionGenerator(
+	SOUND_ACOUSTICS_RECAP_GENERATOR_KEY,
+	generateSoundAcousticsRecapQuestions
+);
+
+const SOUND_ACOUSTICS_TOPIC_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-sound-acoustics-recap',
+	topicId: 'sound-acoustics',
+	layer: 'psychoacoustic',
+	recap: true,
+	generator: generateSoundAcousticsRecapQuestions,
+	representations: {
+		default: 'audio',
+		allowed: ['audio']
+	},
+	requiresNotation: false
+};
+
 export const contentCatalog: ContentCatalog = {
 	topics: [...ROOT_TOPICS, FREQUENCY_TOPIC, NOTE_NAMES_TOPIC],
 	activities: [
 		FREQUENCY_EXPLORE,
 		NOTE_NAMES_TUTORIAL,
 		VIBRATION_TO_PITCH_TUTORIAL,
-		SOUND_ACOUSTICS_COMPARE_QUIZ
+		SOUND_ACOUSTICS_COMPARE_QUIZ,
+		SOUND_ACOUSTICS_TOPIC_QUIZ
 	]
 };
 

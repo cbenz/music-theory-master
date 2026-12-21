@@ -1,4 +1,10 @@
-import type { Question, QuestionGenerator, QuestionGeneratorContext, Skill } from './types';
+import type {
+	Question,
+	QuestionGenerator,
+	QuestionGeneratorContext,
+	QuizActivity,
+	Skill
+} from './types';
 
 export const DEFAULT_QUIZ_QUESTION_COUNT = 4;
 
@@ -136,3 +142,58 @@ export const generateComparePitchQuestions: QuestionGenerator = (
 };
 
 registerQuestionGenerator(COMPARE_PITCH_GENERATOR_KEY, generateComparePitchQuestions);
+
+/**
+ * Builds a Topic quiz generator from the Topic's regular quiz Activities.
+ *
+ * Sources with `recap: true` are ignored, so a Topic quiz never recurses into
+ * itself or into another recap. Selection is deterministic for a given seed:
+ * sources are shuffled, each source receives its own derived seed, and the
+ * selected Questions are drawn round-robin from the shuffled source order.
+ */
+export function createTopicRecapQuestionGenerator(
+	getSourceQuizzes: () => QuizActivity[]
+): QuestionGenerator {
+	return (context: QuestionGeneratorContext): Question[] => {
+		const seed = normalizeSeed(context.seed);
+		const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+		const sources = getSourceQuizzes().filter((activity) => activity.recap !== true);
+		if (sources.length === 0) return [];
+
+		const random = createSeededRandom(seed);
+		const order = sources.map((_, index) => index);
+		for (let index = order.length - 1; index > 0; index -= 1) {
+			const swapIndex = Math.floor(random() * (index + 1));
+			[order[index], order[swapIndex]] = [order[swapIndex], order[index]];
+		}
+
+		const pools = sources.map((source, sourceIndex) => {
+			const sourceSeed = (seed ^ Math.imul(sourceIndex + 1, 0x9e3779b9)) >>> 0;
+			return source.generator({
+				topicId: source.topicId,
+				skill: source.skill,
+				level: source.level,
+				seed: sourceSeed,
+				count
+			});
+		});
+
+		const selected: Question[] = [];
+		const cursors = new Array<number>(sources.length).fill(0);
+		let madeProgress = true;
+		while (selected.length < count && madeProgress) {
+			madeProgress = false;
+			for (const sourceIndex of order) {
+				if (selected.length >= count) break;
+				const pool = pools[sourceIndex];
+				const cursor = cursors[sourceIndex];
+				if (cursor < pool.length) {
+					selected.push(pool[cursor]);
+					cursors[sourceIndex] = cursor + 1;
+					madeProgress = true;
+				}
+			}
+		}
+		return selected;
+	};
+}

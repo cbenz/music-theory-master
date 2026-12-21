@@ -32,7 +32,8 @@ const activityTitleLookup: Record<string, () => string> = {
 	'explore-frequency': m.activity_explore_frequency,
 	'tutorial-note-names': m.activity_tutorial_note_names,
 	'tutorial-vibration-to-pitch': m.activity_tutorial_vibration_to_pitch,
-	'quiz-sound-acoustics-compare-1': m.activity_quiz_sound_acoustics_compare_1
+	'quiz-sound-acoustics-compare-1': m.activity_quiz_sound_acoustics_compare_1,
+	'quiz-sound-acoustics-recap': m.activity_quiz_sound_acoustics_recap
 };
 
 export function activityTitle(activity: Activity): string {
