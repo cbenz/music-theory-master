@@ -40,6 +40,15 @@ export type Topic = {
 	tradition?: string;
 };
 
+export type ChoiceOption = {
+	id: string;
+	text: string;
+};
+
+export type ChoiceQuestionPayload = {
+	options: ChoiceOption[];
+};
+
 export type Statement = {
 	text?: string;
 	representation?: Representation;

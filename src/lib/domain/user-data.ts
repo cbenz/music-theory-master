@@ -176,6 +176,28 @@ function getTutorialActivity(catalog: ContentCatalog, activityId: string): Tutor
 	return activity;
 }
 
+export function isTutorialStepComplete(state: TutorialStepProgress | undefined): boolean {
+	return state?.passed === true || state?.skipped === true;
+}
+
+export function isTutorialComplete(activity: TutorialActivity, data: UserData): boolean {
+	const steps = data.progress[activity.id]?.tutorialSteps ?? {};
+	return activity.steps.every((step) => isTutorialStepComplete(steps[step.id]));
+}
+
+export function isStepUnlocked(
+	activity: TutorialActivity,
+	data: UserData,
+	stepId: string
+): boolean {
+	const index = activity.steps.findIndex((step) => step.id === stepId);
+	if (index === -1) return false;
+	const steps = data.progress[activity.id]?.tutorialSteps ?? {};
+	return activity.steps
+		.slice(0, index)
+		.every((step) => !step.miniQuiz || isTutorialStepComplete(steps[step.id]));
+}
+
 export function getTutorialCurrentStep(
 	activity: TutorialActivity,
 	data: UserData
@@ -198,30 +220,28 @@ export function getAdjacentTutorialStep(
 	return activity.steps[index + (direction === 'next' ? 1 : -1)];
 }
 
-export function recordTutorialStep(
-	catalog: ContentCatalog,
-	data: UserData,
-	activityId: string,
-	stepId: string,
-	at: string = new Date().toISOString()
-): UserData {
-	const activity = getTutorialActivity(catalog, activityId);
-	if (!activity.steps.some((step) => step.id === stepId)) {
-		throw new Error(`Unknown tutorial step: ${stepId}`);
-	}
-
-	const existing = data.progress[activityId];
+function cloneTutorialSteps(
+	existing: ProgressRecord | undefined
+): Record<string, TutorialStepProgress> {
 	const steps: Record<string, TutorialStepProgress> = {};
 	for (const [id, state] of Object.entries(existing?.tutorialSteps ?? {})) {
 		steps[id] = { ...state };
 	}
-	steps[stepId] = { ...steps[stepId], reached: true };
+	return steps;
+}
 
-	const allStepsReached = activity.steps.every((step) => steps[step.id]?.reached === true);
-	const status = existing?.status === 'done' || allStepsReached ? 'done' : 'in-progress';
+function buildTutorialRecord(
+	activity: TutorialActivity,
+	existing: ProgressRecord | undefined,
+	steps: Record<string, TutorialStepProgress>,
+	stepId: string,
+	at: string
+): ProgressRecord {
+	const allStepsComplete = activity.steps.every((step) => isTutorialStepComplete(steps[step.id]));
+	const status = existing?.status === 'done' || allStepsComplete ? 'done' : 'in-progress';
 
-	const record: ProgressRecord = {
-		activityId,
+	return {
+		activityId: activity.id,
 		status,
 		attempts: existing?.attempts ?? 0,
 		successes: existing?.successes ?? 0,
@@ -231,12 +251,128 @@ export function recordTutorialStep(
 		tutorialSteps: steps,
 		...(existing?.visited !== undefined ? { visited: existing.visited } : {})
 	};
+}
 
+function withTutorialRecord(data: UserData, record: ProgressRecord): UserData {
 	return {
 		...clone(data),
 		progress: {
 			...clone(data.progress),
-			[activityId]: record
+			[record.activityId]: record
 		}
 	};
+}
+
+function getTutorialStep(activity: TutorialActivity, stepId: string): Step {
+	const step = activity.steps.find((candidate) => candidate.id === stepId);
+	if (!step) {
+		throw new Error(`Unknown tutorial step: ${stepId}`);
+	}
+	return step;
+}
+
+export function recordTutorialStep(
+	catalog: ContentCatalog,
+	data: UserData,
+	activityId: string,
+	stepId: string,
+	at: string = new Date().toISOString()
+): UserData {
+	const activity = getTutorialActivity(catalog, activityId);
+	const step = getTutorialStep(activity, stepId);
+	if (!isStepUnlocked(activity, data, stepId)) {
+		throw new Error(`Tutorial step ${stepId} is locked until its mini-quiz is passed or skipped`);
+	}
+
+	const existing = data.progress[activityId];
+	const steps = cloneTutorialSteps(existing);
+	steps[stepId] = {
+		...steps[stepId],
+		reached: true,
+		...(step.miniQuiz ? {} : { passed: true })
+	};
+
+	const record = buildTutorialRecord(activity, existing, steps, stepId, at);
+	return withTutorialRecord(data, record);
+}
+
+export type MiniQuizEvaluation = {
+	passed: boolean;
+	results: Record<string, boolean>;
+};
+
+export function evaluateMiniQuiz(step: Step, answers: Record<string, string>): MiniQuizEvaluation {
+	const miniQuiz = step.miniQuiz;
+	if (!miniQuiz) {
+		throw new Error(`Tutorial step ${step.id} has no mini-quiz`);
+	}
+
+	const results: Record<string, boolean> = {};
+	let passed = true;
+	for (const question of miniQuiz.questions) {
+		const correct =
+			question.expectedAnswer.type === 'choice' &&
+			answers[question.id] === String(question.expectedAnswer.value);
+		results[question.id] = correct;
+		if (!correct) passed = false;
+	}
+	return { passed, results };
+}
+
+export type MiniQuizSubmission = MiniQuizEvaluation & {
+	data: UserData;
+};
+
+export function submitMiniQuizAnswers(
+	catalog: ContentCatalog,
+	data: UserData,
+	activityId: string,
+	stepId: string,
+	answers: Record<string, string>,
+	at: string = new Date().toISOString()
+): MiniQuizSubmission {
+	const activity = getTutorialActivity(catalog, activityId);
+	const step = getTutorialStep(activity, stepId);
+	if (!step.miniQuiz) {
+		throw new Error(`Tutorial step ${stepId} has no mini-quiz`);
+	}
+
+	const evaluation = evaluateMiniQuiz(step, answers);
+	if (!evaluation.passed) {
+		return { ...evaluation, data };
+	}
+
+	const existing = data.progress[activityId];
+	if (existing?.tutorialSteps?.[stepId]?.reached !== true) {
+		throw new Error(`Tutorial step ${stepId} has not been reached`);
+	}
+
+	const steps = cloneTutorialSteps(existing);
+	steps[stepId] = { ...steps[stepId], reached: true, passed: true, skipped: false };
+	const record = buildTutorialRecord(activity, existing, steps, stepId, at);
+	return { ...evaluation, data: withTutorialRecord(data, record) };
+}
+
+export function skipMiniQuiz(
+	catalog: ContentCatalog,
+	data: UserData,
+	activityId: string,
+	stepId: string,
+	at: string = new Date().toISOString()
+): UserData {
+	const activity = getTutorialActivity(catalog, activityId);
+	const step = getTutorialStep(activity, stepId);
+	if (!step.miniQuiz) {
+		throw new Error(`Tutorial step ${stepId} has no mini-quiz`);
+	}
+
+	const existing = data.progress[activityId];
+	if (existing?.tutorialSteps?.[stepId]?.reached !== true) {
+		throw new Error(`Tutorial step ${stepId} has not been reached`);
+	}
+
+	const steps = cloneTutorialSteps(existing);
+	steps[stepId] = { ...steps[stepId], reached: true, skipped: true, passed: false };
+	const record = buildTutorialRecord(activity, existing, steps, stepId, at);
+	return withTutorialRecord(data, record);
 }

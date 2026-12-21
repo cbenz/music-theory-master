@@ -12,6 +12,7 @@ import {
 	recordExploreVisit,
 	recordTutorialStep,
 	saveUserData,
+	skipMiniQuiz,
 	setUserDataLocale,
 	type UserData
 } from './index';
@@ -133,7 +134,7 @@ describe('tutorial step progress', () => {
 		expect(getAdjacentTutorialStep(tutorial, lastStep.id, 'previous')).toBeDefined();
 	});
 
-	it('moves a tutorial from not-started to in-progress to done as steps are reached', () => {
+	it('moves a tutorial from not-started to in-progress to done as steps are passed or skipped', () => {
 		const before = createDefaultUserData();
 		expect(getProgress(before, tutorialId)).toBeUndefined();
 
@@ -154,9 +155,18 @@ describe('tutorial step progress', () => {
 			}
 		});
 
-		const middle = recordTutorialStep(
+		const skipped = skipMiniQuiz(
 			contentCatalog,
 			started,
+			tutorialId,
+			firstStep.id,
+			'2026-12-21T10:03:00.000Z'
+		);
+		expect(getProgress(skipped, tutorialId)?.status).toBe('in-progress');
+
+		const middle = recordTutorialStep(
+			contentCatalog,
+			skipped,
 			tutorialId,
 			lastStep.id,
 			'2026-12-21T10:05:00.000Z'
@@ -178,9 +188,9 @@ describe('tutorial step progress', () => {
 			status: 'done',
 			tutorialStepId: secondStep.id,
 			tutorialSteps: {
-				[firstStep.id]: { reached: true },
-				[secondStep.id]: { reached: true },
-				[lastStep.id]: { reached: true }
+				[firstStep.id]: { reached: true, skipped: true },
+				[secondStep.id]: { reached: true, passed: true },
+				[lastStep.id]: { reached: true, passed: true }
 			}
 		});
 		expect(before.progress).toEqual({});
@@ -188,12 +198,26 @@ describe('tutorial step progress', () => {
 
 	it('restores the current step from persisted progress on reload', async () => {
 		const adapter = createInMemoryAdapter();
-		const data = recordTutorialStep(
+		const started = recordTutorialStep(
 			contentCatalog,
 			createDefaultUserData(),
 			tutorialId,
-			secondStep.id,
+			firstStep.id,
 			'2026-12-21T10:00:00.000Z'
+		);
+		const skipped = skipMiniQuiz(
+			contentCatalog,
+			started,
+			tutorialId,
+			firstStep.id,
+			'2026-12-21T10:01:00.000Z'
+		);
+		const data = recordTutorialStep(
+			contentCatalog,
+			skipped,
+			tutorialId,
+			secondStep.id,
+			'2026-12-21T10:02:00.000Z'
 		);
 		await saveUserData(adapter, data);
 		const loaded = await loadUserData(adapter);

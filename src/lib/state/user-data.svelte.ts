@@ -7,6 +7,8 @@ import {
 	recordExploreVisit,
 	recordTutorialStep as recordTutorialStepInData,
 	saveUserData,
+	skipMiniQuiz as skipMiniQuizInData,
+	submitMiniQuizAnswers as submitMiniQuizAnswersInData,
 	setUserDataLocale,
 	type Locale,
 	type PersistenceAdapter,
@@ -61,6 +63,32 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordTutorialStepInData(contentCatalog, this.data, activityId, stepId);
+		await this.#persist();
+	}
+
+	async submitMiniQuizAnswers(
+		activityId: string,
+		stepId: string,
+		answers: Record<string, string>
+	): Promise<boolean> {
+		await this.init();
+		if (!this.data) return false;
+		const result = submitMiniQuizAnswersInData(
+			contentCatalog,
+			this.data,
+			activityId,
+			stepId,
+			answers
+		);
+		this.data = result.data;
+		if (result.passed) await this.#persist();
+		return result.passed;
+	}
+
+	async skipMiniQuiz(activityId: string, stepId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = skipMiniQuizInData(contentCatalog, this.data, activityId, stepId);
 		await this.#persist();
 	}
 

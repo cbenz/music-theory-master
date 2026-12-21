@@ -98,7 +98,48 @@ const VIBRATION_TO_PITCH_TUTORIAL: TutorialActivity = {
 					minFrequency: 100,
 					maxFrequency: 880
 				}
-			]
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'vibration-q1',
+						topicId: 'sound-acoustics',
+						layer: 'physical',
+						skill: 'identify',
+						statement: {
+							text: 'What does a vibrating guitar string do to the air around it?',
+							payload: {
+								options: [
+									{ id: 'pushes-air', text: 'It pushes the air back and forth' },
+									{ id: 'leaves-air-still', text: 'It leaves the air still' },
+									{ id: 'removes-air', text: 'It removes the air around it' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'pushes-air' },
+						representations: { default: 'audio', allowed: ['audio', 'waveform'] }
+					},
+					{
+						id: 'vibration-q2',
+						topicId: 'sound-acoustics',
+						layer: 'physical',
+						skill: 'identify',
+						statement: {
+							text: 'A string vibrates faster. What happens to the pitch you hear?',
+							payload: {
+								options: [
+									{ id: 'higher-pitch', text: 'The pitch sounds higher' },
+									{ id: 'lower-pitch', text: 'The pitch sounds lower' },
+									{ id: 'same-pitch', text: 'The pitch stays the same' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'higher-pitch' },
+						representations: { default: 'audio', allowed: ['audio', 'waveform'] }
+					}
+				]
+			}
 		},
 		{
 			id: 'frequency',
@@ -268,6 +309,23 @@ function validateStepBlocks(
 	step: Step,
 	issues: ValidationIssue[]
 ): void {
+	if (step.miniQuiz) {
+		if ((step.miniQuiz.allowSkip as boolean) !== true) {
+			issues.push({
+				code: 'mini-quiz-must-allow-skip',
+				message: `Mini-quiz in tutorial ${activity.id} step ${step.id} must allow skipping`,
+				path: `activities.${activity.id}.steps.${step.id}.miniQuiz.allowSkip`
+			});
+		}
+		if (step.miniQuiz.questions.length === 0) {
+			issues.push({
+				code: 'empty-mini-quiz',
+				message: `Mini-quiz in tutorial ${activity.id} step ${step.id} must have questions`,
+				path: `activities.${activity.id}.steps.${step.id}.miniQuiz.questions`
+			});
+		}
+	}
+
 	for (const block of step.blocks) {
 		if (block.kind !== 'oscillator') continue;
 		const { frequency, minFrequency, maxFrequency } = block;
