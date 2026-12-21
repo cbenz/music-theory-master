@@ -5,6 +5,7 @@ import type {
 	Layer,
 	LayerFilter,
 	Series,
+	Step,
 	Topic,
 	TutorialActivity,
 	ValidationIssue
@@ -75,9 +76,70 @@ const NOTE_NAMES_TUTORIAL: TutorialActivity = {
 	]
 };
 
+const VIBRATION_TO_PITCH_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-vibration-to-pitch',
+	topicId: 'sound-acoustics',
+	layer: 'physical',
+	level: 1,
+	steps: [
+		{
+			id: 'vibration',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_vibration_step_vibration_text',
+					content:
+						'Every sound starts with a vibration. A drum skin, a guitar string or a column of air moves back and forth and pushes the air around it. Play the oscillator below: move the frequency and listen to how the vibration becomes a sound.'
+				},
+				{
+					kind: 'oscillator',
+					frequency: 220,
+					minFrequency: 100,
+					maxFrequency: 880
+				}
+			]
+		},
+		{
+			id: 'frequency',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_vibration_step_frequency_text',
+					content:
+						'Frequency is the number of vibrations per second, measured in hertz (Hz). Doubling the number of vibrations produces a wave that repeats twice as fast. Try 220 Hz, then 440 Hz, then 880 Hz: each doubling is one octave higher.'
+				},
+				{
+					kind: 'oscillator',
+					frequency: 440,
+					minFrequency: 110,
+					maxFrequency: 1760
+				}
+			]
+		},
+		{
+			id: 'pitch',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_vibration_step_pitch_text',
+					content:
+						'Our ear hears frequency as pitch: more vibrations per second sound higher, fewer sound lower. That is why a short flute sounds bright and high while a large drum sounds deep and low. Listen to one last time and notice where the pitch sits.'
+				},
+				{
+					kind: 'oscillator',
+					frequency: 880,
+					minFrequency: 220,
+					maxFrequency: 1760
+				}
+			]
+		}
+	]
+};
+
 export const contentCatalog: ContentCatalog = {
 	topics: [...ROOT_TOPICS, FREQUENCY_TOPIC, NOTE_NAMES_TOPIC],
-	activities: [FREQUENCY_EXPLORE, NOTE_NAMES_TUTORIAL]
+	activities: [FREQUENCY_EXPLORE, NOTE_NAMES_TUTORIAL, VIBRATION_TO_PITCH_TUTORIAL]
 };
 
 export function getTopic(catalog: ContentCatalog, topicId: string): Topic | undefined {
@@ -175,6 +237,53 @@ export function seriesKey(activity: Activity): string | undefined {
 
 function isNonStaffRepresentation(representation: string): boolean {
 	return representation !== 'staff';
+}
+
+function validateTutorialSteps(activity: TutorialActivity, issues: ValidationIssue[]): void {
+	if (activity.steps.length === 0) {
+		issues.push({
+			code: 'tutorial-without-steps',
+			message: `Tutorial ${activity.id} must have at least one step`,
+			path: `activities.${activity.id}.steps`
+		});
+		return;
+	}
+
+	const stepIds = new Set<string>();
+	for (const step of activity.steps) {
+		if (stepIds.has(step.id)) {
+			issues.push({
+				code: 'duplicate-step-id',
+				message: `Duplicate step id ${step.id} in tutorial ${activity.id}`,
+				path: `activities.${activity.id}.steps.${step.id}`
+			});
+		}
+		stepIds.add(step.id);
+		validateStepBlocks(activity, step, issues);
+	}
+}
+
+function validateStepBlocks(
+	activity: TutorialActivity,
+	step: Step,
+	issues: ValidationIssue[]
+): void {
+	for (const block of step.blocks) {
+		if (block.kind !== 'oscillator') continue;
+		const { frequency, minFrequency, maxFrequency } = block;
+		const min = minFrequency ?? 20;
+		const max = maxFrequency ?? 20000;
+		const invalidRange = min > max || min <= 0;
+		const invalidFrequency =
+			frequency !== undefined && (frequency < min || frequency > max || frequency <= 0);
+		if (invalidRange || invalidFrequency) {
+			issues.push({
+				code: 'invalid-oscillator-range',
+				message: `Oscillator block in tutorial ${activity.id} step ${step.id} has an invalid frequency range`,
+				path: `activities.${activity.id}.steps.${step.id}.blocks`
+			});
+		}
+	}
 }
 
 export function validateCatalog(catalog: ContentCatalog): ValidationIssue[] {
@@ -305,6 +414,7 @@ export function validateCatalog(catalog: ContentCatalog): ValidationIssue[] {
 				});
 			}
 			seriesLevels.add(key);
+			validateTutorialSteps(activity, issues);
 			continue;
 		}
 

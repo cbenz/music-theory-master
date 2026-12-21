@@ -39,12 +39,16 @@
 						<a
 							href={activity.kind === 'explore'
 								? resolve('/explore/[activityId]', { activityId: activity.id })
-								: resolve('/topics/[topicId]', { topicId: topic.id })}
+								: activity.kind === 'tutorial'
+									? resolve('/tutorials/[activityId]', { activityId: activity.id })
+									: resolve('/topics/[topicId]', { topicId: topic.id })}
 							class="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
 							aria-current={currentPath ===
 							(activity.kind === 'explore'
 								? resolve('/explore/[activityId]', { activityId: activity.id })
-								: resolve('/topics/[topicId]', { topicId: topic.id }))
+								: activity.kind === 'tutorial'
+									? resolve('/tutorials/[activityId]', { activityId: activity.id })
+									: resolve('/topics/[topicId]', { topicId: topic.id }))
 								? 'page'
 								: undefined}
 						>

@@ -3,8 +3,15 @@ import {
 	CURRENT_USER_DATA_VERSION,
 	contentCatalog,
 	createDefaultUserData,
+	createInMemoryAdapter,
+	getActivity,
+	getAdjacentTutorialStep,
 	getProgress,
+	getTutorialCurrentStep,
+	loadUserData,
 	recordExploreVisit,
+	recordTutorialStep,
+	saveUserData,
 	setUserDataLocale,
 	type UserData
 } from './index';
@@ -104,5 +111,106 @@ describe('user data', () => {
 		expect(changed.locale).toBe('fr');
 		expect(data.locale).toBe('en');
 		expect(changed).not.toBe(data);
+	});
+});
+
+describe('tutorial step progress', () => {
+	const tutorialId = 'tutorial-vibration-to-pitch';
+	const tutorial = getActivity(contentCatalog, tutorialId);
+	if (!tutorial || tutorial.kind !== 'tutorial') throw new Error('expected tutorial');
+	const [firstStep, secondStep, lastStep] = [
+		tutorial.steps[0],
+		tutorial.steps[1],
+		tutorial.steps[tutorial.steps.length - 1]
+	];
+
+	it('resumes on the first step and navigates between adjacent steps', () => {
+		const data = createDefaultUserData();
+		expect(getTutorialCurrentStep(tutorial, data)).toEqual(firstStep);
+		expect(getAdjacentTutorialStep(tutorial, firstStep.id, 'next')?.id).toBe(secondStep.id);
+		expect(getAdjacentTutorialStep(tutorial, firstStep.id, 'previous')).toBeUndefined();
+		expect(getAdjacentTutorialStep(tutorial, lastStep.id, 'next')).toBeUndefined();
+		expect(getAdjacentTutorialStep(tutorial, lastStep.id, 'previous')).toBeDefined();
+	});
+
+	it('moves a tutorial from not-started to in-progress to done as steps are reached', () => {
+		const before = createDefaultUserData();
+		expect(getProgress(before, tutorialId)).toBeUndefined();
+
+		const started = recordTutorialStep(
+			contentCatalog,
+			before,
+			tutorialId,
+			firstStep.id,
+			'2026-12-21T10:00:00.000Z'
+		);
+		expect(getProgress(started, tutorialId)).toMatchObject({
+			activityId: tutorialId,
+			status: 'in-progress',
+			tutorialStepId: firstStep.id,
+			lastPracticedAt: '2026-12-21T10:00:00.000Z',
+			tutorialSteps: {
+				[firstStep.id]: { reached: true }
+			}
+		});
+
+		const middle = recordTutorialStep(
+			contentCatalog,
+			started,
+			tutorialId,
+			lastStep.id,
+			'2026-12-21T10:05:00.000Z'
+		);
+		expect(getProgress(middle, tutorialId)).toMatchObject({
+			status: 'in-progress',
+			tutorialStepId: lastStep.id
+		});
+		expect(getTutorialCurrentStep(tutorial, middle)).toEqual(lastStep);
+
+		const finished = recordTutorialStep(
+			contentCatalog,
+			middle,
+			tutorialId,
+			secondStep.id,
+			'2026-12-21T10:10:00.000Z'
+		);
+		expect(getProgress(finished, tutorialId)).toMatchObject({
+			status: 'done',
+			tutorialStepId: secondStep.id,
+			tutorialSteps: {
+				[firstStep.id]: { reached: true },
+				[secondStep.id]: { reached: true },
+				[lastStep.id]: { reached: true }
+			}
+		});
+		expect(before.progress).toEqual({});
+	});
+
+	it('restores the current step from persisted progress on reload', async () => {
+		const adapter = createInMemoryAdapter();
+		const data = recordTutorialStep(
+			contentCatalog,
+			createDefaultUserData(),
+			tutorialId,
+			secondStep.id,
+			'2026-12-21T10:00:00.000Z'
+		);
+		await saveUserData(adapter, data);
+		const loaded = await loadUserData(adapter);
+		expect(getTutorialCurrentStep(tutorial, loaded)).toEqual(secondStep);
+		expect(getProgress(loaded, tutorialId)?.status).toBe('in-progress');
+	});
+
+	it('rejects unknown activities, non-tutorials and unknown steps', () => {
+		const data = createDefaultUserData();
+		expect(() => recordTutorialStep(contentCatalog, data, 'nope', firstStep.id)).toThrow(
+			/unknown activity/i
+		);
+		expect(() =>
+			recordTutorialStep(contentCatalog, data, 'explore-frequency', firstStep.id)
+		).toThrow(/not a tutorial activity/i);
+		expect(() => recordTutorialStep(contentCatalog, data, tutorialId, 'missing-step')).toThrow(
+			/unknown tutorial step/i
+		);
 	});
 });

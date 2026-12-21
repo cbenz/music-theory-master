@@ -1,5 +1,12 @@
 import { m } from '#lib/paraglide/messages.js';
-import type { Activity, ActivityKind, Layer, Topic } from '#lib/domain/index.ts';
+import type {
+	Activity,
+	ActivityKind,
+	Block,
+	Layer,
+	ProgressStatus,
+	Topic
+} from '#lib/domain/index.ts';
 
 const topicTitleLookup: Record<string, () => string> = {
 	'sound-acoustics': m.topic_sound_acoustics,
@@ -19,7 +26,8 @@ export function topicTitle(topic: Topic): string {
 
 const activityTitleLookup: Record<string, () => string> = {
 	'explore-frequency': m.activity_explore_frequency,
-	'tutorial-note-names': m.activity_tutorial_note_names
+	'tutorial-note-names': m.activity_tutorial_note_names,
+	'tutorial-vibration-to-pitch': m.activity_tutorial_vibration_to_pitch
 };
 
 export function activityTitle(activity: Activity): string {
@@ -52,4 +60,28 @@ const traditionLabelLookup: Record<string, () => string> = {
 
 export function traditionLabel(tradition: string): string {
 	return (traditionLabelLookup[tradition] ?? (() => tradition))();
+}
+
+const textBlockLookup: Record<string, () => string> = {
+	tutorial_vibration_step_vibration_text: m.tutorial_vibration_step_vibration_text,
+	tutorial_vibration_step_frequency_text: m.tutorial_vibration_step_frequency_text,
+	tutorial_vibration_step_pitch_text: m.tutorial_vibration_step_pitch_text
+};
+
+export function textBlockContent(block: Extract<Block, { kind: 'text' }>): string {
+	if (block.messageKey) {
+		const localized = textBlockLookup[block.messageKey];
+		if (localized) return localized();
+	}
+	return block.content;
+}
+
+const progressStatusLookup: Record<ProgressStatus, () => string> = {
+	'not-started': m.tutorial_status_not_started,
+	'in-progress': m.tutorial_status_in_progress,
+	done: m.tutorial_status_done
+};
+
+export function progressStatusLabel(status: ProgressStatus): string {
+	return progressStatusLookup[status]();
 }

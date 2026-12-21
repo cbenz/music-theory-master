@@ -1,7 +1,16 @@
 import { getActivity } from './catalog';
-import type { ContentCatalog, Locale, ProgressRecord, UserData, UserSettings } from './types';
+import type {
+	ContentCatalog,
+	Locale,
+	ProgressRecord,
+	Step,
+	TutorialActivity,
+	TutorialStepProgress,
+	UserData,
+	UserSettings
+} from './types';
 
-export const CURRENT_USER_DATA_VERSION = 1;
+export const CURRENT_USER_DATA_VERSION = 2;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -31,6 +40,11 @@ const MIGRATIONS: Record<number, Migration> = {
 		progress: isRecord(document.progress) ? document.progress : {},
 		reviewItems: Array.isArray(document.reviewItems) ? document.reviewItems : [],
 		pinnedQuestions: Array.isArray(document.pinnedQuestions) ? document.pinnedQuestions : []
+	}),
+	// Version 1 -> 2: progress records gain per-step tutorial state; existing records stay valid.
+	1: (document) => ({
+		...document,
+		version: 2
 	})
 };
 
@@ -140,6 +154,82 @@ export function recordExploreVisit(
 		recentSessions: existing ? existing.recentSessions.map((session) => ({ ...session })) : [],
 		...(existing?.tutorialStepId !== undefined ? { tutorialStepId: existing.tutorialStepId } : {}),
 		visited: true
+	};
+
+	return {
+		...clone(data),
+		progress: {
+			...clone(data.progress),
+			[activityId]: record
+		}
+	};
+}
+
+function getTutorialActivity(catalog: ContentCatalog, activityId: string): TutorialActivity {
+	const activity = getActivity(catalog, activityId);
+	if (!activity) {
+		throw new Error(`Unknown activity: ${activityId}`);
+	}
+	if (activity.kind !== 'tutorial') {
+		throw new Error(`Activity ${activityId} is not a tutorial activity`);
+	}
+	return activity;
+}
+
+export function getTutorialCurrentStep(
+	activity: TutorialActivity,
+	data: UserData
+): Step | undefined {
+	const storedStepId = data.progress[activity.id]?.tutorialStepId;
+	if (storedStepId) {
+		const storedStep = activity.steps.find((step) => step.id === storedStepId);
+		if (storedStep) return storedStep;
+	}
+	return activity.steps[0];
+}
+
+export function getAdjacentTutorialStep(
+	activity: TutorialActivity,
+	stepId: string,
+	direction: 'previous' | 'next'
+): Step | undefined {
+	const index = activity.steps.findIndex((step) => step.id === stepId);
+	if (index === -1) return undefined;
+	return activity.steps[index + (direction === 'next' ? 1 : -1)];
+}
+
+export function recordTutorialStep(
+	catalog: ContentCatalog,
+	data: UserData,
+	activityId: string,
+	stepId: string,
+	at: string = new Date().toISOString()
+): UserData {
+	const activity = getTutorialActivity(catalog, activityId);
+	if (!activity.steps.some((step) => step.id === stepId)) {
+		throw new Error(`Unknown tutorial step: ${stepId}`);
+	}
+
+	const existing = data.progress[activityId];
+	const steps: Record<string, TutorialStepProgress> = {};
+	for (const [id, state] of Object.entries(existing?.tutorialSteps ?? {})) {
+		steps[id] = { ...state };
+	}
+	steps[stepId] = { ...steps[stepId], reached: true };
+
+	const allStepsReached = activity.steps.every((step) => steps[step.id]?.reached === true);
+	const status = existing?.status === 'done' || allStepsReached ? 'done' : 'in-progress';
+
+	const record: ProgressRecord = {
+		activityId,
+		status,
+		attempts: existing?.attempts ?? 0,
+		successes: existing?.successes ?? 0,
+		lastPracticedAt: at,
+		recentSessions: existing ? existing.recentSessions.map((session) => ({ ...session })) : [],
+		tutorialStepId: stepId,
+		tutorialSteps: steps,
+		...(existing?.visited !== undefined ? { visited: existing.visited } : {})
 	};
 
 	return {
