@@ -2,6 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ImpulseTapper from '#lib/components/ImpulseTapper.svelte';
+	import LayerBadge from '#lib/components/LayerBadge.svelte';
+	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
@@ -11,7 +13,7 @@
 		getTopic,
 		getTopicPath
 	} from '#lib/domain/index.ts';
-	import { activityKindLabel, activityTitle, layerLabel, topicTitle } from '#lib/i18n/labels.ts';
+	import { activityKindLabel, activityTitle, topicTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
@@ -85,11 +87,10 @@
 				>
 					{activityKindLabel(activity.kind)}
 				</span>
-				<span
-					class="rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
-				>
-					{layerLabel(activity.layer)}
-				</span>
+				<LayerBadge layer={activity.layer} />
+				{#if activity.tradition}
+					<TraditionBadge tradition={activity.tradition} />
+				{/if}
 			</div>
 			<h1 class="text-3xl font-semibold tracking-tight">{m.explore_frequency_title()}</h1>
 			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
