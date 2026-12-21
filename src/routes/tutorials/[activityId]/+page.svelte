@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import LayerBadge from '#lib/components/LayerBadge.svelte';
+	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -18,7 +20,6 @@
 	import {
 		activityKindLabel,
 		activityTitle,
-		layerLabel,
 		progressStatusLabel,
 		textBlockContent,
 		topicTitle
@@ -131,11 +132,10 @@
 				>
 					{activityKindLabel(tutorial.kind)}
 				</span>
-				<span
-					class="rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
-				>
-					{layerLabel(tutorial.layer)}
-				</span>
+				<LayerBadge layer={tutorial.layer} />
+				{#if tutorial.tradition}
+					<TraditionBadge tradition={tutorial.tradition} />
+				{/if}
 				<span
 					class="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
 					data-testid="tutorial-status"

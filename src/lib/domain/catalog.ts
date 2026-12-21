@@ -4,6 +4,7 @@ import type {
 	ContentCatalog,
 	ExploreActivity,
 	Layer,
+	LayerFilter,
 	QuizActivity,
 	Series,
 	Step,
@@ -11,6 +12,12 @@ import type {
 	TutorialActivity,
 	ValidationIssue
 } from './types';
+
+export const LAYERS: readonly Layer[] = ['physical', 'psychoacoustic', 'cultural'];
+
+export function isLayer(value: unknown): value is Layer {
+	return typeof value === 'string' && (LAYERS as readonly string[]).includes(value);
+}
 
 const ROOT_TOPICS: Topic[] = [
 	{ id: 'sound-acoustics', title: 'Sound & acoustics', layers: [] },
@@ -29,6 +36,14 @@ const FREQUENCY_TOPIC: Topic = {
 	layers: []
 };
 
+const NOTE_NAMES_TOPIC: Topic = {
+	id: 'note-names',
+	parentId: 'notes-notation',
+	title: 'Note names',
+	layers: [],
+	tradition: 'western-common-practice'
+};
+
 const FREQUENCY_EXPLORE: ExploreActivity = {
 	kind: 'explore',
 	id: 'explore-frequency',
@@ -40,6 +55,27 @@ const FREQUENCY_EXPLORE: ExploreActivity = {
 		allowed: ['waveform', 'spectrum', 'audio', 'staff']
 	},
 	requiresNotation: false
+};
+
+const NOTE_NAMES_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-note-names',
+	topicId: 'note-names',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	level: 1,
+	steps: [
+		{
+			id: 'note-names-step-1',
+			blocks: [
+				{
+					kind: 'text',
+					content:
+						'In Western common-practice music, the seven note names repeat across octaves. Other traditions use different names and tuning systems.'
+				}
+			]
+		}
+	]
 };
 
 const VIBRATION_TO_PITCH_TUTORIAL: TutorialActivity = {
@@ -119,8 +155,13 @@ const SOUND_ACOUSTICS_COMPARE_QUIZ: QuizActivity = {
 };
 
 export const contentCatalog: ContentCatalog = {
-	topics: [...ROOT_TOPICS, FREQUENCY_TOPIC],
-	activities: [FREQUENCY_EXPLORE, VIBRATION_TO_PITCH_TUTORIAL, SOUND_ACOUSTICS_COMPARE_QUIZ]
+	topics: [...ROOT_TOPICS, FREQUENCY_TOPIC, NOTE_NAMES_TOPIC],
+	activities: [
+		FREQUENCY_EXPLORE,
+		NOTE_NAMES_TUTORIAL,
+		VIBRATION_TO_PITCH_TUTORIAL,
+		SOUND_ACOUSTICS_COMPARE_QUIZ
+	]
 };
 
 export function getTopic(catalog: ContentCatalog, topicId: string): Topic | undefined {
@@ -172,7 +213,30 @@ export function deriveTopicLayers(catalog: ContentCatalog, topicId: string): Lay
 	};
 
 	collect(topic.id, new Set());
-	return (['physical', 'psychoacoustic', 'cultural'] as const).filter((layer) => layers.has(layer));
+	return LAYERS.filter((layer) => layers.has(layer));
+}
+
+export function matchesLayerFilter(layer: Layer, filter: LayerFilter): boolean {
+	return filter === 'all' || layer === filter;
+}
+
+export function filterActivitiesByLayer(
+	catalog: ContentCatalog,
+	topicId: string,
+	filter: LayerFilter
+): Activity[] {
+	return getTopicActivities(catalog, topicId).filter((activity) =>
+		matchesLayerFilter(activity.layer, filter)
+	);
+}
+
+export function filterTopicsByLayer(
+	catalog: ContentCatalog,
+	topics: Topic[],
+	filter: LayerFilter
+): Topic[] {
+	if (filter === 'all') return topics;
+	return topics.filter((topic) => deriveTopicLayers(catalog, topic.id).includes(filter));
 }
 
 export function getActivitySeries(activity: Activity): Series | undefined {
@@ -259,6 +323,14 @@ export function validateCatalog(catalog: ContentCatalog): ValidationIssue[] {
 	const seriesLevels = new Set<string>();
 
 	for (const topic of catalog.topics) {
+		if (topic.tradition !== undefined && topic.tradition.trim().length === 0) {
+			issues.push({
+				code: 'invalid-tradition',
+				message: `Topic ${topic.id} has an empty tradition label`,
+				path: `topics.${topic.id}.tradition`
+			});
+		}
+
 		if (topicIds.has(topic.id)) {
 			issues.push({
 				code: 'duplicate-topic-id',
@@ -280,6 +352,30 @@ export function validateCatalog(catalog: ContentCatalog): ValidationIssue[] {
 	}
 
 	for (const activity of catalog.activities) {
+		if (!isLayer(activity.layer)) {
+			issues.push({
+				code: 'invalid-layer',
+				message: `Activity ${activity.id} has an invalid layer ${String(activity.layer)}`,
+				path: `activities.${activity.id}.layer`
+			});
+		}
+
+		if (activity.tradition !== undefined) {
+			if (activity.tradition.trim().length === 0) {
+				issues.push({
+					code: 'invalid-tradition',
+					message: `Activity ${activity.id} has an empty tradition label`,
+					path: `activities.${activity.id}.tradition`
+				});
+			} else if (activity.layer !== 'cultural') {
+				issues.push({
+					code: 'tradition-requires-cultural-layer',
+					message: `Activity ${activity.id} carries a tradition but is not on the cultural layer`,
+					path: `activities.${activity.id}.tradition`
+				});
+			}
+		}
+
 		if (activityIds.has(activity.id)) {
 			issues.push({
 				code: 'duplicate-activity-id',
