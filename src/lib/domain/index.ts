@@ -1,4 +1,6 @@
 export * from './types';
+export * from './representations';
+export * from './notes';
 export * from './catalog';
 export * from './question-generators';
 export * from './quiz';

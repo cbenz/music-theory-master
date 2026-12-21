@@ -1,4 +1,11 @@
-import { COMPARE_PITCH_GENERATOR_KEY, getQuestionGenerator } from './question-generators';
+import {
+	COMPARE_PITCH_GENERATOR_KEY,
+	NOTE_NAMES_CONSTRUCT_GENERATOR_KEY,
+	NOTE_NAMES_IDENTIFY_GENERATOR_KEY,
+	NOTE_NAMES_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
+	getQuestionGenerator
+} from './question-generators';
+import { isNonStaffRepresentation, isRepresentation } from './representations';
 import type {
 	Activity,
 	ContentCatalog,
@@ -52,7 +59,21 @@ const FREQUENCY_EXPLORE: ExploreActivity = {
 	toolId: 'frequency',
 	representations: {
 		default: 'waveform',
-		allowed: ['waveform', 'spectrum', 'audio', 'staff']
+		allowed: ['waveform', 'spectrum', 'audio']
+	},
+	requiresNotation: false
+};
+
+const NOTE_NAMES_EXPLORE: ExploreActivity = {
+	kind: 'explore',
+	id: 'explore-note-names',
+	topicId: 'note-names',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	toolId: 'note-names',
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'staff', 'degrees']
 	},
 	requiresNotation: false
 };
@@ -64,15 +85,139 @@ const NOTE_NAMES_TUTORIAL: TutorialActivity = {
 	layer: 'cultural',
 	tradition: 'western-common-practice',
 	level: 1,
+	representations: {
+		default: 'staff',
+		allowed: ['staff', 'keyboard', 'degrees']
+	},
+	requiresNotation: false,
 	steps: [
 		{
 			id: 'note-names-step-1',
 			blocks: [
 				{
 					kind: 'text',
+					messageKey: 'tutorial_note_names_step_1_text',
 					content:
-						'In Western common-practice music, the seven note names repeat across octaves. Other traditions use different names and tuning systems.'
-				}
+						'In Western common-practice music, the seven note names C, D, E, F, G, A and B repeat across octaves. Other traditions use different names and tuning systems.'
+				},
+				{ kind: 'note', noteId: 'C4' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'note-names-q1',
+						topicId: 'note-names',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'Which note name comes right after C?',
+							payload: {
+								options: [
+									{ id: 'D', text: 'D' },
+									{ id: 'E', text: 'E' },
+									{ id: 'G', text: 'G' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'D' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'staff', 'degrees']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'note-names-step-2',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_note_names_step_2_text',
+					content:
+						'On a treble-clef staff, the lines from bottom to top are E, G, B, D and F, and the spaces are F, A, C and E. Switch the representation to compare the staff with the keyboard or the scale degrees.'
+				},
+				{ kind: 'note', noteId: 'E4' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'note-names-q2',
+						topicId: 'note-names',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'On the treble staff, which note sits on the bottom line?',
+							payload: {
+								options: [
+									{ id: 'E', text: 'E' },
+									{ id: 'F', text: 'F' },
+									{ id: 'G', text: 'G' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'E' },
+						representations: {
+							default: 'staff',
+							allowed: ['staff', 'keyboard', 'degrees']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'note-names-step-3',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_note_names_step_3_text',
+					content:
+						'Scale degrees number the notes of a major scale from 1 to 7. In C major, C is 1 (do), D is 2 (re), E is 3 (mi), F is 4 (fa), G is 5 (sol), A is 6 (la) and B is 7 (si).'
+				},
+				{ kind: 'note', noteId: 'G4' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'note-names-q3',
+						topicId: 'note-names',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'In C major, which scale degree is G?',
+							payload: {
+								options: [
+									{ id: '4', text: '4' },
+									{ id: '5', text: '5' },
+									{ id: '6', text: '6' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: '5' },
+						representations: {
+							default: 'degrees',
+							allowed: ['degrees', 'keyboard', 'staff']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'note-names-step-4',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_note_names_step_4_text',
+					content:
+						'You can now name notes on the staff, on the keyboard and by scale degree. Keep exploring the same note across the three representations, and listen to its pitch as you go.'
+				},
+				{ kind: 'note', noteId: 'A4' }
 			]
 		}
 	]
@@ -84,6 +229,11 @@ const VIBRATION_TO_PITCH_TUTORIAL: TutorialActivity = {
 	topicId: 'sound-acoustics',
 	layer: 'physical',
 	level: 1,
+	representations: {
+		default: 'audio',
+		allowed: ['audio']
+	},
+	requiresNotation: false,
 	steps: [
 		{
 			id: 'vibration',
@@ -180,6 +330,54 @@ const VIBRATION_TO_PITCH_TUTORIAL: TutorialActivity = {
 	]
 };
 
+const NOTE_NAMES_IDENTIFY_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-note-names-identify-1',
+	topicId: 'note-names',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	skill: 'identify',
+	level: 1,
+	generator: getQuestionGenerator(NOTE_NAMES_IDENTIFY_GENERATOR_KEY),
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'staff', 'degrees']
+	},
+	requiresNotation: false
+};
+
+const NOTE_NAMES_IDENTIFY_STAFF_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-note-names-identify-2',
+	topicId: 'note-names',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	skill: 'identify',
+	level: 2,
+	generator: getQuestionGenerator(NOTE_NAMES_IDENTIFY_LEVEL_TWO_GENERATOR_KEY),
+	representations: {
+		default: 'staff',
+		allowed: ['staff']
+	},
+	requiresNotation: true
+};
+
+const NOTE_NAMES_CONSTRUCT_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-note-names-construct-1',
+	topicId: 'note-names',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	skill: 'construct',
+	level: 1,
+	generator: getQuestionGenerator(NOTE_NAMES_CONSTRUCT_GENERATOR_KEY),
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'staff', 'degrees']
+	},
+	requiresNotation: false
+};
+
 const SOUND_ACOUSTICS_COMPARE_QUIZ: QuizActivity = {
 	kind: 'quiz',
 	id: 'quiz-sound-acoustics-compare-1',
@@ -200,6 +398,10 @@ export const contentCatalog: ContentCatalog = {
 	activities: [
 		FREQUENCY_EXPLORE,
 		NOTE_NAMES_TUTORIAL,
+		NOTE_NAMES_EXPLORE,
+		NOTE_NAMES_IDENTIFY_QUIZ,
+		NOTE_NAMES_IDENTIFY_STAFF_QUIZ,
+		NOTE_NAMES_CONSTRUCT_QUIZ,
 		VIBRATION_TO_PITCH_TUTORIAL,
 		SOUND_ACOUSTICS_COMPARE_QUIZ
 	]
@@ -304,10 +506,6 @@ export function getQuizActivity(
 ): QuizActivity | undefined {
 	const activity = getActivity(catalog, activityId);
 	return activity?.kind === 'quiz' ? activity : undefined;
-}
-
-function isNonStaffRepresentation(representation: string): boolean {
-	return representation !== 'staff';
 }
 
 function validateTutorialSteps(activity: TutorialActivity, issues: ValidationIssue[]): void {
@@ -451,13 +649,38 @@ export function validateCatalog(catalog: ContentCatalog): ValidationIssue[] {
 			});
 		}
 
-		if (activity.kind !== 'tutorial') {
-			const { representations } = activity;
+		const { representations } = activity;
+		if (!representations || !Array.isArray(representations.allowed)) {
+			issues.push({
+				code: 'invalid-representation-spec',
+				message: `Activity ${activity.id} must declare default and allowed representations`,
+				path: `activities.${activity.id}.representations`
+			});
+		} else {
 			if (!representations.allowed.includes(representations.default)) {
 				issues.push({
 					code: 'invalid-representation-default',
 					message: `Activity ${activity.id} default representation must be in allowed representations`,
 					path: `activities.${activity.id}.representations`
+				});
+			}
+
+			for (const representation of [representations.default, ...representations.allowed]) {
+				if (!isRepresentation(representation)) {
+					issues.push({
+						code: 'invalid-representation',
+						message: `Activity ${activity.id} uses unknown representation ${String(representation)}`,
+						path: `activities.${activity.id}.representations`
+					});
+				}
+			}
+
+			const requiresNotation: unknown = activity.requiresNotation;
+			if (typeof requiresNotation !== 'boolean') {
+				issues.push({
+					code: 'invalid-requires-notation',
+					message: `Activity ${activity.id} must declare whether it requires notation`,
+					path: `activities.${activity.id}.requiresNotation`
 				});
 			}
 

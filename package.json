@@ -62,5 +62,8 @@
 			"version": "^26.15.0",
 			"onFail": "download"
 		}
+	},
+	"dependencies": {
+		"vexflow": "^5.12.0"
 	}
 }

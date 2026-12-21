@@ -86,7 +86,9 @@ describe('content catalog', () => {
 			topicId: 'frequency',
 			layer: 'physical',
 			level: 1,
-			steps: []
+			steps: [],
+			representations: { default: 'audio', allowed: ['audio'] },
+			requiresNotation: false
 		};
 		const quiz: QuizActivity = {
 			kind: 'quiz',
@@ -199,8 +201,26 @@ describe('catalog validation', () => {
 		expect(validateCatalog(parallel)).toEqual([]);
 
 		const tutorials = baseCatalog([
-			{ kind: 'tutorial', id: 'tu1', topicId: 't', layer: 'physical', level: 1, steps: [] },
-			{ kind: 'tutorial', id: 'tu2', topicId: 't', layer: 'physical', level: 1, steps: [] }
+			{
+				kind: 'tutorial',
+				id: 'tu1',
+				topicId: 't',
+				layer: 'physical',
+				level: 1,
+				steps: [],
+				representations: { default: 'audio', allowed: ['audio'] },
+				requiresNotation: false
+			},
+			{
+				kind: 'tutorial',
+				id: 'tu2',
+				topicId: 't',
+				layer: 'physical',
+				level: 1,
+				steps: [],
+				representations: { default: 'audio', allowed: ['audio'] },
+				requiresNotation: false
+			}
 		]);
 		expect(validateCatalog(tutorials).map((issue) => issue.code)).toContain(
 			'duplicate-series-level'
@@ -325,7 +345,9 @@ describe('tutorial catalog content and validation', () => {
 			topicId: 't',
 			layer: 'physical',
 			level: 1,
-			steps
+			steps,
+			representations: { default: 'audio', allowed: ['audio'] },
+			requiresNotation: false
 		});
 		const catalog = baseCatalog([
 			tutorial('empty', []),
@@ -347,6 +369,8 @@ describe('tutorial catalog content and validation', () => {
 				topicId: 't',
 				layer: 'physical',
 				level: 1,
+				representations: { default: 'audio', allowed: ['audio'] },
+				requiresNotation: false,
 				steps: [
 					{
 						id: 'step',
