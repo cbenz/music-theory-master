@@ -62,3 +62,18 @@ export function playFrequencySequence(frequencies: number[]): boolean {
 	});
 	return played;
 }
+
+export function playChordNotes(notes: Array<{ frequencyHz: number }>): boolean {
+	if (notes.length === 0) return false;
+	const volume = Math.min(0.16, 0.4 / notes.length);
+	let played = false;
+	for (const note of notes) {
+		played =
+			playFrequencyHz(note.frequencyHz, {
+				duration: 0.9,
+				startDelay: 0.04,
+				volume
+			}) || played;
+	}
+	return played;
+}

@@ -1,7 +1,10 @@
-import { Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow';
-import type { NoteInfo } from '#lib/domain/index.ts';
-
-export type StaffAdapterNote = Pick<NoteInfo, 'id' | 'name' | 'octave'>;
+import { Accidental, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow';
+export type StaffAdapterNote = {
+	id: string;
+	name: string;
+	octave: number;
+	accidental?: number;
+};
 
 export type StaffRenderOptions = {
 	notes: StaffAdapterNote[];
@@ -11,6 +14,7 @@ export type StaffRenderOptions = {
 	onNoteClick?: (noteId: string) => void;
 	width?: number;
 	height?: number;
+	chord?: boolean;
 };
 
 export type StaffRenderHandle = {
@@ -45,19 +49,49 @@ export function renderStaff(
 	stave.addClef(options.clef ?? 'treble');
 	stave.setContext(context).draw();
 
-	const staveNotes = options.notes.map((note) => {
-		const staveNote = new StaveNote({
-			keys: [toVexFlowKey(note)],
-			duration: 'q'
-		});
-		if (options.selectedId === note.id) {
-			staveNote.setStyle({ fillStyle: '#2563eb', strokeStyle: '#2563eb' });
+	function accidentalSymbol(note: StaffAdapterNote): string | undefined {
+		if (note.accidental !== undefined) {
+			if (note.accidental > 0) return '#'.repeat(note.accidental);
+			if (note.accidental < 0) return 'b'.repeat(-note.accidental);
+			return undefined;
 		}
-		return staveNote;
-	});
+		const match = /([#b]+)$/.exec(note.name);
+		return match?.[1];
+	}
+
+	const staveNotes = options.chord
+		? [
+				(() => {
+					const staveNote = new StaveNote({
+						keys: options.notes.map((note) => toVexFlowKey(note)),
+						duration: 'q'
+					});
+					options.notes.forEach((note, index) => {
+						const accidental = accidentalSymbol(note);
+						if (accidental) {
+							staveNote.addModifier(new Accidental(accidental), index);
+						}
+					});
+					return staveNote;
+				})()
+			]
+		: options.notes.map((note) => {
+				const staveNote = new StaveNote({
+					keys: [toVexFlowKey(note)],
+					duration: 'q'
+				});
+				const accidental = accidentalSymbol(note);
+				if (accidental) {
+					staveNote.addModifier(new Accidental(accidental), 0);
+				}
+				if (options.selectedId === note.id) {
+					staveNote.setStyle({ fillStyle: '#2563eb', strokeStyle: '#2563eb' });
+				}
+				return staveNote;
+			});
 
 	const voice = new Voice({
-		numBeats: Math.max(staveNotes.length, 4),
+		numBeats: Math.max(options.chord ? 4 : staveNotes.length, 4),
 		beatValue: 4
 	});
 	voice.setMode(Voice.Mode.SOFT);
@@ -65,26 +99,35 @@ export function renderStaff(
 	new Formatter().joinVoices([voice]).format([voice], Math.max(120, width - 150));
 	voice.draw(context, stave);
 
-	staveNotes.forEach((staveNote, index) => {
-		const note = options.notes[index];
-		const element = staveNote.getSVGElement();
-		if (!note || !element) return;
-		element.setAttribute('data-note-id', note.id);
-		element.setAttribute('data-staff-note', note.id);
-		if (options.interactive) {
-			element.setAttribute('role', 'button');
-			element.setAttribute('tabindex', '0');
-			element.setAttribute('aria-label', note.id);
-			element.classList.add('cursor-pointer');
-			element.addEventListener('click', () => options.onNoteClick?.(note.id));
-			element.addEventListener('keydown', (event) => {
-				if (event.key === 'Enter' || event.key === ' ') {
-					event.preventDefault();
-					options.onNoteClick?.(note.id);
-				}
-			});
+	if (options.chord) {
+		const chordElement = staveNotes[0]?.getSVGElement();
+		if (chordElement) {
+			const noteIds = options.notes.map((note) => note.id).join(' ');
+			chordElement.setAttribute('data-note-id', noteIds);
+			chordElement.setAttribute('data-staff-chord', noteIds);
 		}
-	});
+	} else {
+		staveNotes.forEach((staveNote, index) => {
+			const note = options.notes[index];
+			const element = staveNote.getSVGElement();
+			if (!note || !element) return;
+			element.setAttribute('data-note-id', note.id);
+			element.setAttribute('data-staff-note', note.id);
+			if (options.interactive) {
+				element.setAttribute('role', 'button');
+				element.setAttribute('tabindex', '0');
+				element.setAttribute('aria-label', note.id);
+				element.classList.add('cursor-pointer');
+				element.addEventListener('click', () => options.onNoteClick?.(note.id));
+				element.addEventListener('keydown', (event) => {
+					if (event.key === 'Enter' || event.key === ' ') {
+						event.preventDefault();
+						options.onNoteClick?.(note.id);
+					}
+				});
+			}
+		});
+	}
 
 	return {
 		destroy: () => {

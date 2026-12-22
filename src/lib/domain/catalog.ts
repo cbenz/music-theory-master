@@ -1,4 +1,10 @@
 import {
+	CHORDS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY,
+	CHORDS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY,
+	CHORDS_FIX_LEVEL_ONE_GENERATOR_KEY,
+	CHORDS_FIX_LEVEL_TWO_GENERATOR_KEY,
+	CHORDS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY,
+	CHORDS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
 	COMPARE_PITCH_GENERATOR_KEY,
 	NOTE_NAMES_CONSTRUCT_GENERATOR_KEY,
 	NOTE_NAMES_IDENTIFY_GENERATOR_KEY,
@@ -438,6 +444,268 @@ registerQuestionGenerator(
 	generateSoundAcousticsRecapQuestions
 );
 
+const CHORDS_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-chords',
+	topicId: 'chords',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	level: 1,
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'staff', 'degrees', 'audio']
+	},
+	requiresNotation: false,
+	steps: [
+		{
+			id: 'chords-step-1',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_chords_step_1_text',
+					content:
+						'A chord is a set of notes that sound together. A triad stacks two thirds on top of a root, for example C, E and G for C major, or A, C and E for A minor. Listen to both and notice the different colour.'
+				},
+				{ kind: 'chord', symbol: 'C' },
+				{ kind: 'chord', symbol: 'Am' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'chords-q1',
+						topicId: 'chords',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'Which notes make up a C major triad?',
+							payload: {
+								options: [
+									{ id: 'c-e-g', text: 'C, E, G' },
+									{ id: 'c-eb-g', text: 'C, E♭, G' },
+									{ id: 'c-e-gb', text: 'C, E, G♭' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'c-e-g' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'staff', 'degrees', 'audio']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'chords-step-2',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_chords_step_2_text',
+					content:
+						'Triads come in four qualities. Major and minor are the most common; diminished has a narrow fifth and augmented a wide fifth. Compare B diminished (B, D, F) with F augmented (F, A, C♯), and keep the spelling of every note.'
+				},
+				{ kind: 'chord', symbol: 'Bdim' },
+				{ kind: 'chord', symbol: 'Faug' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'chords-q2',
+						topicId: 'chords',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'Which interval separates the root and the fifth of a diminished triad?',
+							payload: {
+								options: [
+									{ id: 'diminished-fifth', text: 'A diminished fifth' },
+									{ id: 'perfect-fifth', text: 'A perfect fifth' },
+									{ id: 'augmented-fifth', text: 'An augmented fifth' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'diminished-fifth' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'staff', 'degrees', 'audio']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'chords-step-3',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_chords_step_3_text',
+					content:
+						'Add a seventh on top of a triad and you get a seventh chord. The main four are major seventh, dominant seventh, minor seventh and half-diminished seventh. Listen to C major seventh, G dominant seventh and D minor seventh.'
+				},
+				{ kind: 'chord', symbol: 'Cmaj7' },
+				{ kind: 'chord', symbol: 'G7' },
+				{ kind: 'chord', symbol: 'Dm7' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'chords-q3',
+						topicId: 'chords',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'Which chord symbol names a dominant seventh chord?',
+							payload: {
+								options: [
+									{ id: 'g7', text: 'G7' },
+									{ id: 'gmaj7', text: 'Gmaj7' },
+									{ id: 'gm7', text: 'Gm7' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'g7' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'staff', 'degrees', 'audio']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'chords-step-4',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_chords_step_4_text',
+					content:
+						'An inversion moves the lowest note up an octave while keeping the same chord. C major in first inversion has E in the bass and is written C/E; in second inversion G is in the bass and it is written C/G. Flip through the inversions and listen to how the bass changes.'
+				},
+				{ kind: 'chord', symbol: 'C/E' },
+				{ kind: 'chord', symbol: 'C/G' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'chords-q4',
+						topicId: 'chords',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'In the first inversion of a C major triad, which note is in the bass?',
+							payload: {
+								options: [
+									{ id: 'e', text: 'E' },
+									{ id: 'g', text: 'G' },
+									{ id: 'c', text: 'C' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'e' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'staff', 'degrees', 'audio']
+						}
+					}
+				]
+			}
+		}
+	]
+};
+
+const CHORDS_EXPLORE: ExploreActivity = {
+	kind: 'explore',
+	id: 'explore-chords',
+	topicId: 'chords',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	toolId: 'chords',
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'staff', 'degrees', 'audio']
+	},
+	requiresNotation: false
+};
+
+function createChordQuiz(
+	id: string,
+	skill: 'identify' | 'construct' | 'fix',
+	level: number,
+	generatorKey: string
+): QuizActivity {
+	return {
+		kind: 'quiz',
+		id,
+		topicId: 'chords',
+		layer: 'cultural',
+		tradition: 'western-common-practice',
+		skill,
+		level,
+		generator: getQuestionGenerator(generatorKey),
+		representations: {
+			default: 'keyboard',
+			allowed: ['keyboard', 'staff', 'degrees', 'audio']
+		},
+		requiresNotation: false
+	};
+}
+
+const CHORDS_QUIZ_ACTIVITIES: QuizActivity[] = [
+	createChordQuiz('quiz-chords-identify-1', 'identify', 1, CHORDS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY),
+	createChordQuiz('quiz-chords-identify-2', 'identify', 2, CHORDS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY),
+	createChordQuiz(
+		'quiz-chords-construct-1',
+		'construct',
+		1,
+		CHORDS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY
+	),
+	createChordQuiz(
+		'quiz-chords-construct-2',
+		'construct',
+		2,
+		CHORDS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY
+	),
+	createChordQuiz('quiz-chords-fix-1', 'fix', 1, CHORDS_FIX_LEVEL_ONE_GENERATOR_KEY),
+	createChordQuiz('quiz-chords-fix-2', 'fix', 2, CHORDS_FIX_LEVEL_TWO_GENERATOR_KEY)
+];
+
+export const CHORDS_RECAP_GENERATOR_KEY = quizGeneratorKey('chords', undefined, undefined);
+
+function getChordsQuizSources(): QuizActivity[] {
+	const activities: Activity[] = [];
+	collectTopicScopeActivities(contentCatalog, 'chords', new Set(), activities);
+	return activities.filter(
+		(activity): activity is QuizActivity => activity.kind === 'quiz' && activity.recap !== true
+	);
+}
+
+const generateChordsRecapQuestions = createTopicRecapQuestionGenerator(getChordsQuizSources);
+
+registerQuestionGenerator(CHORDS_RECAP_GENERATOR_KEY, generateChordsRecapQuestions);
+
+const CHORDS_TOPIC_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-chords-recap',
+	topicId: 'chords',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	recap: true,
+	generator: generateChordsRecapQuestions,
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'staff', 'degrees', 'audio']
+	},
+	requiresNotation: false
+};
+
 const SOUND_ACOUSTICS_TOPIC_QUIZ: QuizActivity = {
 	kind: 'quiz',
 	id: 'quiz-sound-acoustics-recap',
@@ -463,7 +731,11 @@ export const contentCatalog: ContentCatalog = {
 		NOTE_NAMES_CONSTRUCT_QUIZ,
 		VIBRATION_TO_PITCH_TUTORIAL,
 		SOUND_ACOUSTICS_COMPARE_QUIZ,
-		SOUND_ACOUSTICS_TOPIC_QUIZ
+		SOUND_ACOUSTICS_TOPIC_QUIZ,
+		CHORDS_TUTORIAL,
+		CHORDS_EXPLORE,
+		...CHORDS_QUIZ_ACTIVITIES,
+		CHORDS_TOPIC_QUIZ
 	]
 };
 

@@ -3,8 +3,9 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { playChordNotes, playNoteInfo } from '#lib/audio/note-player.ts';
 	import { createPitchPlayer, getComparePitchPayload } from '#lib/audio/pitch-player.ts';
+	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
@@ -12,6 +13,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		answerCurrentQuestion,
+		chordNoteSetKey,
 		contentCatalog,
 		createQuizSession,
 		getActivity,
@@ -24,7 +26,11 @@
 		isNotationNudgeVisible,
 		isQuestionPinned,
 		resolveActivityRepresentation,
+		type ChordNote,
+		type ConstructChordPayload,
 		type ConstructNotePayload,
+		type FixChordPayload,
+		type IdentifyChordPayload,
 		type IdentifyNotePayload,
 		type NoteInfo,
 		type Question,
@@ -35,9 +41,12 @@
 		activityDescription,
 		activityKindLabel,
 		activityTitle,
+		chordNoteLabel,
 		layerLabel,
 		noteLabel,
+		optionText,
 		progressStatusLabel,
+		questionText,
 		quizAnswerLabel,
 		topicTitle
 	} from '#lib/i18n/labels.ts';
@@ -61,6 +70,7 @@
 	let session = $state<QuizSession | null>(null);
 	let showingFeedback = $state(false);
 	let preferredRepresentation = $state<Representation | null>(null);
+	let constructSelection = $state<string[]>([]);
 
 	const currentRepresentation = $derived(
 		quiz
@@ -108,6 +118,18 @@
 	const currentCompare = $derived(getComparePitchPayload(currentQuestion));
 	const currentIdentify = $derived(identifyPayload(currentQuestion));
 	const currentConstruct = $derived(constructPayload(currentQuestion));
+	const currentIdentifyChord = $derived(identifyChordPayload(currentQuestion));
+	const currentConstructChord = $derived(constructChordPayload(currentQuestion));
+	const currentFixChord = $derived(fixChordPayload(currentQuestion));
+	const selectedConstructNotes = $derived.by((): ChordNote[] => {
+		const payload = currentConstructChord;
+		if (!payload) return [];
+		const byId = new Map(payload.choices.map((note) => [note.id, note]));
+		return constructSelection
+			.map((id) => byId.get(id))
+			.filter((note): note is ChordNote => note !== undefined)
+			.sort((left, right) => left.midi - right.midi);
+	});
 
 	onMount(() => {
 		return () => pitchPlayer.dispose();
@@ -131,6 +153,40 @@
 		return undefined;
 	}
 
+	function identifyChordPayload(question: Question | undefined): IdentifyChordPayload | undefined {
+		if (!question) return undefined;
+		const payload = question.statement.payload as Partial<IdentifyChordPayload> | undefined;
+		if (payload?.kind === 'identify-chord' && payload.chord && payload.options) {
+			return payload as IdentifyChordPayload;
+		}
+		return undefined;
+	}
+
+	function constructChordPayload(
+		question: Question | undefined
+	): ConstructChordPayload | undefined {
+		if (!question) return undefined;
+		const payload = question.statement.payload as Partial<ConstructChordPayload> | undefined;
+		if (payload?.kind === 'construct-chord' && payload.target && payload.choices) {
+			return payload as ConstructChordPayload;
+		}
+		return undefined;
+	}
+
+	function fixChordPayload(question: Question | undefined): FixChordPayload | undefined {
+		if (!question) return undefined;
+		const payload = question.statement.payload as Partial<FixChordPayload> | undefined;
+		if (
+			payload?.kind === 'fix-chord' &&
+			payload.target &&
+			payload.presentedNotes &&
+			payload.choices
+		) {
+			return payload as FixChordPayload;
+		}
+		return undefined;
+	}
+
 	function playQuestion(question: Question | undefined) {
 		if (!question) return;
 		const compare = getComparePitchPayload(question);
@@ -146,6 +202,21 @@
 		const construct = constructPayload(question);
 		if (construct) {
 			playNoteInfo(construct.target);
+			return;
+		}
+		const identifyChord = identifyChordPayload(question);
+		if (identifyChord) {
+			playChordNotes(identifyChord.chord.inversionNotes);
+			return;
+		}
+		const constructChord = constructChordPayload(question);
+		if (constructChord) {
+			playChordNotes(constructChord.target.inversionNotes);
+			return;
+		}
+		const fixChord = fixChordPayload(question);
+		if (fixChord) {
+			playChordNotes(fixChord.presentedNotes);
 		}
 	}
 
@@ -167,7 +238,25 @@
 		const next = createQuizSession(quiz, { seed: randomSeed(), count: QUESTION_COUNT });
 		session = next;
 		showingFeedback = false;
+		constructSelection = [];
 		playQuestion(next.questions[0]);
+	}
+
+	function isConstructSelected(noteId: string): boolean {
+		return constructSelection.includes(noteId);
+	}
+
+	function toggleConstructNote(noteId: string) {
+		constructSelection = constructSelection.includes(noteId)
+			? constructSelection.filter((id) => id !== noteId)
+			: [...constructSelection, noteId];
+	}
+
+	function submitConstruct() {
+		const payload = currentConstructChord;
+		const selectedNotes = selectedConstructNotes;
+		if (!payload || selectedNotes.length !== payload.target.inversionNotes.length) return;
+		void answer(chordNoteSetKey(selectedNotes));
 	}
 
 	async function answer(value: unknown) {
@@ -186,6 +275,7 @@
 	function next() {
 		if (!session) return;
 		showingFeedback = false;
+		constructSelection = [];
 		if (!session.completed) {
 			playQuestion(session.questions[session.currentIndex]);
 		}
@@ -197,6 +287,13 @@
 		if (identify) return m.quiz_prompt_identify_note();
 		const construct = constructPayload(question);
 		if (construct) return m.quiz_prompt_construct_note({ note: noteLabel(construct.target) });
+		if (
+			identifyChordPayload(question) ||
+			constructChordPayload(question) ||
+			fixChordPayload(question)
+		) {
+			return questionText(question);
+		}
 		return question.statement.text ?? '';
 	}
 
@@ -351,7 +448,9 @@
 						</span>
 					</Card.Header>
 					<Card.Content class="flex flex-col gap-4">
-						<p class="text-base leading-relaxed">{promptFor(answeredQuestion)}</p>
+						<p class="text-base leading-relaxed" data-testid="quiz-prompt">
+							{promptFor(answeredQuestion)}
+						</p>
 						<div
 							class={[
 								'rounded-lg border p-4 text-sm',
@@ -409,7 +508,9 @@
 						</div>
 					</Card.Header>
 					<Card.Content class="flex flex-col gap-4">
-						<p class="text-base leading-relaxed">{promptFor(currentQuestion)}</p>
+						<p class="text-base leading-relaxed" data-testid="quiz-prompt">
+							{promptFor(currentQuestion)}
+						</p>
 						<div>
 							<Button
 								variant="outline"
@@ -479,6 +580,87 @@
 								onNoteSelect={(note: NoteInfo) => answer(note.id)}
 							/>
 							<p class="text-xs text-muted-foreground">{m.quiz_construct_hint()}</p>
+						{:else if currentIdentifyChord}
+							<ChordRepresentation
+								representation={currentRepresentation}
+								chord={currentIdentifyChord.chord}
+								playLabel={m.quiz_chord_play()}
+							/>
+							<div class="grid gap-2 sm:grid-cols-2">
+								{#each currentIdentifyChord.options as option (option.id)}
+									<Button
+										variant="outline"
+										size="lg"
+										onclick={() => answer(option.id)}
+										data-testid={`quiz-answer-${option.id}`}
+									>
+										{optionText(currentQuestion, option)}
+									</Button>
+								{/each}
+							</div>
+						{:else if currentConstructChord}
+							<p class="text-xs text-muted-foreground">{m.quiz_chord_construct_hint()}</p>
+							<div class="flex flex-wrap gap-2">
+								{#each currentConstructChord.choices as choice (choice.id)}
+									<button
+										type="button"
+										class={[
+											'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
+											isConstructSelected(choice.id)
+												? 'border-primary bg-primary text-primary-foreground'
+												: 'bg-card text-foreground hover:bg-accent'
+										]}
+										aria-pressed={isConstructSelected(choice.id)}
+										data-testid={`quiz-chord-note-${choice.id}`}
+										onclick={() => toggleConstructNote(choice.id)}
+									>
+										{chordNoteLabel(choice)}
+									</button>
+								{/each}
+							</div>
+							{#if selectedConstructNotes.length > 0}
+								<div class="flex flex-col gap-1">
+									<span class="text-xs text-muted-foreground">
+										{m.quiz_chord_selected_notes()}
+									</span>
+									<ChordRepresentation
+										representation={currentRepresentation}
+										notes={selectedConstructNotes}
+										showPlayButton={false}
+									/>
+								</div>
+							{/if}
+							<div>
+								<Button
+									disabled={constructSelection.length !==
+										currentConstructChord.target.inversionNotes.length}
+									onclick={submitConstruct}
+									data-testid="quiz-chord-construct-check"
+								>
+									{m.quiz_chord_construct_check()}
+								</Button>
+							</div>
+						{:else if currentFixChord}
+							<ChordRepresentation
+								representation={currentRepresentation}
+								notes={currentFixChord.presentedNotes}
+								playLabel={m.quiz_chord_play()}
+							/>
+							<p class="text-xs text-muted-foreground">
+								{m.quiz_chord_choose_replacement()}
+							</p>
+							<div class="grid gap-2 sm:grid-cols-4">
+								{#each currentFixChord.choices as choice (choice.id)}
+									<Button
+										variant="outline"
+										size="lg"
+										onclick={() => answer(choice.id)}
+										data-testid={`quiz-chord-fix-${choice.id}`}
+									>
+										{chordNoteLabel(choice)}
+									</Button>
+								{/each}
+							</div>
 						{/if}
 					</Card.Content>
 				</Card.Root>
