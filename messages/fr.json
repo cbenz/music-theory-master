@@ -256,5 +256,9 @@
 	"quiz_chord_construct_hint": "Sélectionnez les notes qui construisent l’accord dans l’inversion demandée, puis vérifiez votre réponse.",
 	"quiz_chord_construct_check": "Vérifier l’accord",
 	"quiz_chord_selected_notes": "Notes sélectionnées",
-	"quiz_chord_choose_replacement": "Choisissez la note qui remplace la note fausse."
+	"quiz_chord_choose_replacement": "Choisissez la note qui remplace la note fausse.",
+	"quiz_construct_hint": "Cliquez sur la note qui correspond à la cible, ou écoutez la note cible.",
+	"settings_hide_staff": "Masquer la portée",
+	"notation_nudge_message": "Vous utilisez la portée avant d’avoir terminé le tutoriel de lecture des notes. La portée reste optionnelle : vous pouvez changer de représentation à tout moment.",
+	"notation_nudge_link": "Apprendre à lire les notes"
 }

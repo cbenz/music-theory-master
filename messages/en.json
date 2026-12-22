@@ -256,5 +256,9 @@
 	"quiz_chord_construct_hint": "Select the notes that build the chord in the requested inversion, then check your answer.",
 	"quiz_chord_construct_check": "Check the chord",
 	"quiz_chord_selected_notes": "Selected notes",
-	"quiz_chord_choose_replacement": "Choose the note that replaces the wrong one."
+	"quiz_chord_choose_replacement": "Choose the note that replaces the wrong one.",
+	"quiz_construct_hint": "Click the note that matches the target, or play the target note to hear it.",
+	"settings_hide_staff": "Hide staff",
+	"notation_nudge_message": "You are using staff notation before finishing the note-reading tutorial. Staff stays optional: you can switch representation at any time.",
+	"notation_nudge_link": "Learn note reading"
 }

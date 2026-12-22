@@ -7,6 +7,7 @@
 	import { createPitchPlayer, getComparePitchPayload } from '#lib/audio/pitch-player.ts';
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
+	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -22,8 +23,9 @@
 		getQuizSessionScore,
 		getTopic,
 		getTopicPath,
+		isNotationNudgeVisible,
 		isQuestionPinned,
-		resolveRepresentation,
+		resolveActivityRepresentation,
 		type ChordNote,
 		type ConstructChordPayload,
 		type ConstructNotePayload,
@@ -72,12 +74,16 @@
 
 	const currentRepresentation = $derived(
 		quiz
-			? resolveRepresentation(quiz.representations, {
+			? resolveActivityRepresentation(quiz, {
 					preferred: preferredRepresentation ?? undefined,
-					hideStaff,
-					requiresNotation: quiz.requiresNotation
+					hideStaff
 				})
 			: ('audio' as Representation)
+	);
+	const notationNudgeVisible = $derived(
+		userDataStore.data
+			? isNotationNudgeVisible(contentCatalog, userDataStore.data, currentRepresentation)
+			: false
 	);
 
 	const currentQuestion = $derived(session ? getCurrentQuizQuestion(session) : undefined);
@@ -394,6 +400,7 @@
 					{hideStaff}
 					onchange={(next: Representation) => (preferredRepresentation = next)}
 				/>
+				<NotationNudge visible={notationNudgeVisible} />
 			</header>
 
 			{#if showResults && session}

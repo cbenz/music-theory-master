@@ -5,6 +5,7 @@
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
+	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
@@ -19,11 +20,12 @@
 		getTopic,
 		getTopicPath,
 		getTutorialCurrentStep,
+		isNotationNudgeVisible,
 		isStepUnlocked,
 		isTutorialStepComplete,
 		noteFromId,
 		parseChordSymbol,
-		resolveRepresentation,
+		resolveActivityRepresentation,
 		type Representation
 	} from '#lib/domain/index.ts';
 	import {
@@ -54,12 +56,16 @@
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	const currentRepresentation = $derived(
 		tutorial
-			? resolveRepresentation(tutorial.representations, {
+			? resolveActivityRepresentation(tutorial, {
 					preferred: preferredRepresentation ?? undefined,
-					hideStaff,
-					requiresNotation: tutorial.requiresNotation
+					hideStaff
 				})
 			: ('audio' as Representation)
+	);
+	const notationNudgeVisible = $derived(
+		userDataStore.data
+			? isNotationNudgeVisible(contentCatalog, userDataStore.data, currentRepresentation)
+			: false
 	);
 
 	const currentStep = $derived(
@@ -265,6 +271,7 @@
 				{hideStaff}
 				onchange={(next: Representation) => (preferredRepresentation = next)}
 			/>
+			<NotationNudge visible={notationNudgeVisible} />
 		</header>
 
 		{#if !initialized || !currentStep}

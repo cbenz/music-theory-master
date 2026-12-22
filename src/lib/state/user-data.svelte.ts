@@ -13,6 +13,7 @@ import {
 	saveUserData,
 	skipMiniQuiz as skipMiniQuizInData,
 	submitMiniQuizAnswers as submitMiniQuizAnswersInData,
+	setHideStaff as setHideStaffInData,
 	setUserDataLocale,
 	unpinQuestion as unpinQuestionInData,
 	type Locale,
@@ -133,6 +134,13 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = failReviewItemInData(this.data, reviewItemId, new Date().toISOString());
+		await this.#persist();
+	}
+
+	async setHideStaff(hideStaff: boolean): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = setHideStaffInData(this.data, hideStaff);
 		await this.#persist();
 	}
 

@@ -134,6 +134,10 @@ export function setUserDataLocale(data: UserData, locale: Locale): UserData {
 	return { ...clone(data), locale };
 }
 
+export function setHideStaff(data: UserData, hideStaff: boolean): UserData {
+	return { ...clone(data), settings: { ...clone(data.settings), hideStaff } };
+}
+
 export function listPinnedQuestions(data: UserData): PinnedQuestion[] {
 	return data.pinnedQuestions.map((item) => clone(item));
 }
