@@ -8,6 +8,7 @@ import {
 	migrateUserData,
 	recordExploreVisit,
 	saveUserData,
+	setHideStaff,
 	setUserDataLocale
 } from './index';
 
@@ -28,6 +29,14 @@ describe('user data persistence', () => {
 		expect(loaded.version).toBe(CURRENT_USER_DATA_VERSION);
 		expect(loaded.locale).toBe('fr');
 		expect(loaded.progress['explore-frequency'].visited).toBe(true);
+	});
+
+	it('persists the hideStaff setting across a reload', async () => {
+		const adapter = createInMemoryAdapter();
+		await saveUserData(adapter, setHideStaff(createDefaultUserData('fr'), true));
+		const loaded = await loadUserData(adapter);
+		expect(loaded.settings.hideStaff).toBe(true);
+		expect(loaded.locale).toBe('fr');
 	});
 
 	it('starts from a fresh default document when storage is empty', async () => {

@@ -5,6 +5,7 @@
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteNamesExplorer from '#lib/components/NoteNamesExplorer.svelte';
+	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -15,7 +16,8 @@
 		getProgress,
 		getTopic,
 		getTopicPath,
-		resolveRepresentation,
+		isNotationNudgeVisible,
+		resolveActivityRepresentation,
 		type Representation
 	} from '#lib/domain/index.ts';
 	import {
@@ -41,12 +43,16 @@
 	let preferredRepresentation = $state<Representation | null>(null);
 	const currentRepresentation = $derived(
 		activity?.kind === 'explore'
-			? resolveRepresentation(activity.representations, {
+			? resolveActivityRepresentation(activity, {
 					preferred: preferredRepresentation ?? undefined,
-					hideStaff,
-					requiresNotation: activity.requiresNotation
+					hideStaff
 				})
 			: ('waveform' as Representation)
+	);
+	const notationNudgeVisible = $derived(
+		activity?.kind === 'explore' && activity.toolId !== 'note-names' && userDataStore.data
+			? isNotationNudgeVisible(contentCatalog, userDataStore.data, currentRepresentation)
+			: false
 	);
 	const visited = $derived(
 		activity
@@ -142,6 +148,7 @@
 					onchange={(next: Representation) => (preferredRepresentation = next)}
 				/>
 			{/if}
+			<NotationNudge visible={notationNudgeVisible} />
 		</header>
 
 		<Card.Root>
@@ -151,6 +158,7 @@
 						representations={activity.representations}
 						requiresNotation={activity.requiresNotation}
 						{hideStaff}
+						data={userDataStore.data}
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'interval-identification'}
 					<IntervalExplorer

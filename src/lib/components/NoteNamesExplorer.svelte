@@ -1,24 +1,30 @@
 <script lang="ts">
 	import { playNoteInfo } from '#lib/audio/note-player.ts';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
+	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import {
+		contentCatalog,
+		isNotationNudgeVisible,
 		notesInOctave,
 		resolveRepresentation,
 		type NoteInfo,
 		type Representation,
-		type RepresentationSpec
+		type RepresentationSpec,
+		type UserData
 	} from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		representations,
 		requiresNotation = false,
-		hideStaff = false
+		hideStaff = false,
+		data = null
 	}: {
 		representations: RepresentationSpec;
 		requiresNotation?: boolean;
 		hideStaff?: boolean;
+		data?: UserData | null;
 	} = $props();
 
 	let preferred = $state<Representation | null>(null);
@@ -30,6 +36,9 @@
 			hideStaff,
 			requiresNotation
 		})
+	);
+	const notationNudgeVisible = $derived(
+		data ? isNotationNudgeVisible(contentCatalog, data, representation) : false
 	);
 
 	function changeRepresentation(next: Representation) {
@@ -49,6 +58,7 @@
 		{hideStaff}
 		onchange={changeRepresentation}
 	/>
+	<NotationNudge visible={notationNudgeVisible} />
 
 	<NoteRepresentation
 		{representation}

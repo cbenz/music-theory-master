@@ -255,5 +255,8 @@
 	"interval_label_diminished_seventh": "Septième diminuée",
 	"interval_label_augmented_octave": "Octave augmentée",
 	"interval_label_diminished_octave": "Octave diminuée",
-	"interval_identify_unsupported": "Ces deux notes ne forment pas un intervalle simple."
+	"interval_identify_unsupported": "Ces deux notes ne forment pas un intervalle simple.",
+	"settings_hide_staff": "Masquer la portée",
+	"notation_nudge_message": "Vous utilisez la portée avant d’avoir terminé le tutoriel de lecture des notes. La portée reste optionnelle : vous pouvez changer de représentation à tout moment.",
+	"notation_nudge_link": "Apprendre à lire les notes"
 }

@@ -255,5 +255,8 @@
 	"interval_label_diminished_seventh": "Diminished seventh",
 	"interval_label_augmented_octave": "Augmented octave",
 	"interval_label_diminished_octave": "Diminished octave",
-	"interval_identify_unsupported": "These two notes do not form a simple interval."
+	"interval_identify_unsupported": "These two notes do not form a simple interval.",
+	"settings_hide_staff": "Hide staff",
+	"notation_nudge_message": "You are using staff notation before finishing the note-reading tutorial. Staff stays optional: you can switch representation at any time.",
+	"notation_nudge_link": "Learn note reading"
 }

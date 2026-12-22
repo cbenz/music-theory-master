@@ -13,6 +13,7 @@ import {
 	recordTutorialStep,
 	saveUserData,
 	skipMiniQuiz,
+	setHideStaff,
 	setUserDataLocale,
 	type UserData
 } from './index';
@@ -106,6 +107,15 @@ describe('user data', () => {
 		expect(() => recordExploreVisit(withTutorial, data, 'tutorial-frequency')).toThrow(
 			/not an explore activity/i
 		);
+	});
+
+	it('changes hideStaff immutably', () => {
+		const data = createDefaultUserData('en');
+		const hidden = setHideStaff(data, true);
+		expect(hidden.settings.hideStaff).toBe(true);
+		expect(data.settings.hideStaff).toBe(false);
+		expect(hidden).not.toBe(data);
+		expect(setHideStaff(hidden, false).settings.hideStaff).toBe(false);
 	});
 
 	it('changes the locale immutably', () => {
