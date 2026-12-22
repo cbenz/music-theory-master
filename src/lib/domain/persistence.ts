@@ -51,3 +51,43 @@ export async function saveUserData(adapter: PersistenceAdapter, data: UserData):
 	const normalized = migrateUserData(data);
 	await adapter.save(normalized);
 }
+
+export type UserDataImportErrorCode = 'invalid-json' | 'invalid-data' | 'unsupported-version';
+
+export class UserDataImportError extends Error {
+	readonly code: UserDataImportErrorCode;
+
+	constructor(code: UserDataImportErrorCode, message: string) {
+		super(message);
+		this.name = 'UserDataImportError';
+		this.code = code;
+	}
+}
+
+export function exportUserData(data: UserData): string {
+	return JSON.stringify(migrateUserData(data), null, 2);
+}
+
+export function importUserData(raw: string): UserData {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		throw new UserDataImportError('invalid-json', 'Invalid user data file: not valid JSON');
+	}
+	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+		throw new UserDataImportError('invalid-data', 'Invalid user data file: expected an object');
+	}
+	if ((parsed as Record<string, unknown>).version === undefined) {
+		throw new UserDataImportError('invalid-data', 'Invalid user data file: missing schema version');
+	}
+	try {
+		return migrateUserData(parsed);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : 'Invalid user data file';
+		if (/unsupported user data version/i.test(message)) {
+			throw new UserDataImportError('unsupported-version', message);
+		}
+		throw new UserDataImportError('invalid-data', message);
+	}
+}

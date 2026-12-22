@@ -97,6 +97,19 @@
 					{/if}
 				</a>
 
+				<a
+					href={resolve('/settings')}
+					class={[
+						'rounded-md px-2.5 py-1.5 text-sm font-medium no-underline transition-colors hover:bg-accent hover:text-accent-foreground',
+						page.url.pathname === '/settings'
+							? 'bg-accent text-accent-foreground'
+							: 'text-muted-foreground'
+					]}
+					data-testid="nav-settings"
+				>
+					{m.nav_settings()}
+				</a>
+
 				<Button
 					variant={hideStaff ? 'default' : 'outline'}
 					size="sm"

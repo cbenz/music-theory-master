@@ -193,5 +193,17 @@
 	"quiz_construct_hint": "Click the note that matches the target, or play the target note to hear it.",
 	"settings_hide_staff": "Hide staff",
 	"notation_nudge_message": "You are using staff notation before finishing the note-reading tutorial. Staff stays optional: you can switch representation at any time.",
-	"notation_nudge_link": "Learn note reading"
+	"notation_nudge_link": "Learn note reading",
+	"nav_settings": "Data",
+	"settings_title": "Local data",
+	"settings_description": "Your progress, review items, pinned questions and settings stay on this device. Export them to a JSON file to back them up or move them to another device.",
+	"data_export": "Export data",
+	"data_import": "Import data",
+	"data_import_hint": "Choose a JSON file exported from Music Theory Master. Importing replaces your current local data.",
+	"data_export_success": "Export downloaded.",
+	"data_import_success": "Data imported.",
+	"data_importing": "Importing…",
+	"data_import_error_invalid_json": "This file is not valid JSON.",
+	"data_import_error_unsupported_version": "This file was exported by a newer version of the app and cannot be imported.",
+	"data_import_error_invalid_data": "This file does not contain valid Music Theory Master data."
 }
