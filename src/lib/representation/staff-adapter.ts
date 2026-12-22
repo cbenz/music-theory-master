@@ -10,6 +10,7 @@ export type StaffRenderOptions = {
 	notes: StaffAdapterNote[];
 	clef?: 'treble' | 'bass' | 'alto';
 	selectedId?: string | null;
+	selectedIds?: string[];
 	interactive?: boolean;
 	onNoteClick?: (noteId: string) => void;
 	width?: number;
@@ -84,7 +85,8 @@ export function renderStaff(
 				if (accidental) {
 					staveNote.addModifier(new Accidental(accidental), 0);
 				}
-				if (options.selectedId === note.id) {
+				const selectedIds = options.selectedIds ?? (options.selectedId ? [options.selectedId] : []);
+				if (selectedIds.includes(note.id)) {
 					staveNote.setStyle({ fillStyle: '#2563eb', strokeStyle: '#2563eb' });
 				}
 				return staveNote;

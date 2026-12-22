@@ -1,5 +1,9 @@
 import { m } from '#lib/paraglide/messages.js';
 import { parseChordAnswerKey } from '#lib/domain/index.ts';
+import {
+	intervalNatureId,
+	intervalNatureLabel as fallbackIntervalNatureLabel
+} from '#lib/domain/index.ts';
 import type {
 	Activity,
 	ActivityKind,
@@ -8,6 +12,7 @@ import type {
 	ChordNote,
 	ChordType,
 	ChoiceOption,
+	IntervalNature,
 	Layer,
 	NoteInfo,
 	ProgressStatus,
@@ -50,7 +55,10 @@ const activityTitleLookup: Record<string, () => string> = {
 	'quiz-chords-construct-2': m.activity_quiz_chords_construct_2,
 	'quiz-chords-fix-1': m.activity_quiz_chords_fix_1,
 	'quiz-chords-fix-2': m.activity_quiz_chords_fix_2,
-	'quiz-chords-recap': m.activity_quiz_chords_recap
+	'quiz-chords-recap': m.activity_quiz_chords_recap,
+	'tutorial-intervals': m.activity_tutorial_intervals,
+	'explore-interval-identification': m.activity_explore_interval_identification,
+	'explore-interval-construction': m.activity_explore_interval_construction
 };
 
 const activityDescriptionLookup: Record<string, () => string> = {
@@ -71,7 +79,10 @@ const activityDescriptionLookup: Record<string, () => string> = {
 	'quiz-chords-construct-2': m.quiz_chords_construct_description,
 	'quiz-chords-fix-1': m.quiz_chords_fix_description,
 	'quiz-chords-fix-2': m.quiz_chords_fix_description,
-	'quiz-chords-recap': m.quiz_recap_description
+	'quiz-chords-recap': m.quiz_recap_description,
+	'tutorial-intervals': m.tutorial_intervals_description,
+	'explore-interval-identification': m.explore_interval_identification_description,
+	'explore-interval-construction': m.explore_interval_construction_description
 };
 
 export function activityDescription(activity: Activity): string {
@@ -138,7 +149,11 @@ const textBlockLookup: Record<string, () => string> = {
 	tutorial_chords_step_1_text: m.tutorial_chords_step_1_text,
 	tutorial_chords_step_2_text: m.tutorial_chords_step_2_text,
 	tutorial_chords_step_3_text: m.tutorial_chords_step_3_text,
-	tutorial_chords_step_4_text: m.tutorial_chords_step_4_text
+	tutorial_chords_step_4_text: m.tutorial_chords_step_4_text,
+	tutorial_intervals_step_1_text: m.tutorial_intervals_step_1_text,
+	tutorial_intervals_step_2_text: m.tutorial_intervals_step_2_text,
+	tutorial_intervals_step_3_text: m.tutorial_intervals_step_3_text,
+	tutorial_intervals_step_4_text: m.tutorial_intervals_step_4_text
 };
 
 export function textBlockContent(block: Extract<Block, { kind: 'text' }>): string {
@@ -182,7 +197,10 @@ const questionTextLookup: Record<string, () => string> = {
 	'chords-q1': m.mini_quiz_chords_q1,
 	'chords-q2': m.mini_quiz_chords_q2,
 	'chords-q3': m.mini_quiz_chords_q3,
-	'chords-q4': m.mini_quiz_chords_q4
+	'chords-q4': m.mini_quiz_chords_q4,
+	'intervals-q1': m.mini_quiz_intervals_q1,
+	'intervals-q2': m.mini_quiz_intervals_q2,
+	'intervals-q3': m.mini_quiz_intervals_q3
 };
 
 const optionTextLookup: Record<string, () => string> = {
@@ -203,7 +221,13 @@ const optionTextLookup: Record<string, () => string> = {
 	'chords-q3:gm7': m.mini_quiz_chords_q3_gm7,
 	'chords-q4:e': m.mini_quiz_chords_q4_e,
 	'chords-q4:g': m.mini_quiz_chords_q4_g,
-	'chords-q4:c': m.mini_quiz_chords_q4_c
+	'chords-q4:c': m.mini_quiz_chords_q4_c,
+	'intervals-q2:major-third': m.mini_quiz_intervals_q2_major_third,
+	'intervals-q2:minor-third': m.mini_quiz_intervals_q2_minor_third,
+	'intervals-q2:perfect-fourth': m.mini_quiz_intervals_q2_perfect_fourth,
+	'intervals-q3:minor-sixth': m.mini_quiz_intervals_q3_minor_sixth,
+	'intervals-q3:major-sixth': m.mini_quiz_intervals_q3_major_sixth,
+	'intervals-q3:minor-third': m.mini_quiz_intervals_q3_minor_third
 };
 
 const chordTypeLabelLookup: Record<ChordType, () => string> = {
@@ -304,4 +328,40 @@ export function quizAnswerLabel(value: unknown): string {
 
 export function noteLabel(note: NoteInfo, options: { octave?: boolean } = {}): string {
 	return options.octave === false ? note.name : `${note.name}${note.octave}`;
+}
+
+const intervalLabelLookup: Record<string, () => string> = {
+	'perfect-unison': m.interval_label_perfect_unison,
+	'perfect-fourth': m.interval_label_perfect_fourth,
+	'perfect-fifth': m.interval_label_perfect_fifth,
+	'perfect-octave': m.interval_label_perfect_octave,
+	'major-second': m.interval_label_major_second,
+	'minor-second': m.interval_label_minor_second,
+	'major-third': m.interval_label_major_third,
+	'minor-third': m.interval_label_minor_third,
+	'major-sixth': m.interval_label_major_sixth,
+	'minor-sixth': m.interval_label_minor_sixth,
+	'major-seventh': m.interval_label_major_seventh,
+	'minor-seventh': m.interval_label_minor_seventh,
+	'augmented-unison': m.interval_label_augmented_unison,
+	'diminished-unison': m.interval_label_diminished_unison,
+	'augmented-second': m.interval_label_augmented_second,
+	'diminished-second': m.interval_label_diminished_second,
+	'augmented-third': m.interval_label_augmented_third,
+	'diminished-third': m.interval_label_diminished_third,
+	'augmented-fourth': m.interval_label_augmented_fourth,
+	'diminished-fourth': m.interval_label_diminished_fourth,
+	'augmented-fifth': m.interval_label_augmented_fifth,
+	'diminished-fifth': m.interval_label_diminished_fifth,
+	'augmented-sixth': m.interval_label_augmented_sixth,
+	'diminished-sixth': m.interval_label_diminished_sixth,
+	'augmented-seventh': m.interval_label_augmented_seventh,
+	'diminished-seventh': m.interval_label_diminished_seventh,
+	'augmented-octave': m.interval_label_augmented_octave,
+	'diminished-octave': m.interval_label_diminished_octave
+};
+
+export function intervalNatureLabel(nature: IntervalNature): string {
+	const id = intervalNatureId(nature);
+	return (intervalLabelLookup[id] ?? (() => fallbackIntervalNatureLabel(nature)))();
 }

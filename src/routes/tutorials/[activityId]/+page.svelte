@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
+	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
@@ -341,6 +342,17 @@
 										chord={parseChordSymbol(block.symbol ?? 'C')!}
 									/>
 								{/if}
+							{:else if block.kind === 'interval'}
+								<IntervalExplorer
+									mode={block.mode ?? 'identify'}
+									representations={tutorial.representations}
+									requiresNotation={tutorial.requiresNotation}
+									{hideStaff}
+									representation={currentRepresentation}
+									showSwitch={false}
+									initialNatureId={block.natureId}
+									initialRootNoteId={block.rootNoteId}
+								/>
 							{/if}
 						{/each}
 					</div>
