@@ -193,5 +193,17 @@
 	"quiz_construct_hint": "Cliquez sur la note qui correspond à la cible, ou écoutez la note cible.",
 	"settings_hide_staff": "Masquer la portée",
 	"notation_nudge_message": "Vous utilisez la portée avant d’avoir terminé le tutoriel de lecture des notes. La portée reste optionnelle : vous pouvez changer de représentation à tout moment.",
-	"notation_nudge_link": "Apprendre à lire les notes"
+	"notation_nudge_link": "Apprendre à lire les notes",
+	"nav_settings": "Données",
+	"settings_title": "Données locales",
+	"settings_description": "Vos progrès, éléments de révision, questions épinglées et réglages restent sur cet appareil. Exportez-les dans un fichier JSON pour les sauvegarder ou les transférer sur un autre appareil.",
+	"data_export": "Exporter les données",
+	"data_import": "Importer des données",
+	"data_import_hint": "Choisissez un fichier JSON exporté depuis Music Theory Master. L’import remplace vos données locales actuelles.",
+	"data_export_success": "Export téléchargé.",
+	"data_import_success": "Données importées.",
+	"data_importing": "Importation…",
+	"data_import_error_invalid_json": "Ce fichier n’est pas un JSON valide.",
+	"data_import_error_unsupported_version": "Ce fichier provient d’une version plus récente de l’application et ne peut pas être importé.",
+	"data_import_error_invalid_data": "Ce fichier ne contient pas de données Music Theory Master valides."
 }

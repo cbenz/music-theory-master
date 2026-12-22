@@ -14,7 +14,7 @@ import type {
 	UserSettings
 } from './types';
 
-export const CURRENT_USER_DATA_VERSION = 2;
+export const CURRENT_USER_DATA_VERSION = 3;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -49,22 +49,191 @@ const MIGRATIONS: Record<number, Migration> = {
 	1: (document) => ({
 		...document,
 		version: 2
+	}),
+	// Version 2 -> 3: tutorial progress records without per-step state derive it from tutorialStepId.
+	2: (document) => ({
+		...document,
+		version: 3,
+		progress: migrateLegacyTutorialSteps(document.progress)
 	})
 };
+
+function migrateLegacyTutorialSteps(progress: unknown): unknown {
+	if (!isRecord(progress)) return progress;
+	const migrated: JsonRecord = {};
+	for (const [activityId, value] of Object.entries(progress)) {
+		if (!isRecord(value)) {
+			migrated[activityId] = value;
+			continue;
+		}
+		const record: JsonRecord = { ...value };
+		if (typeof record.activityId !== 'string') {
+			record.activityId = activityId;
+		}
+		if (record.tutorialSteps === undefined && typeof record.tutorialStepId === 'string') {
+			record.tutorialSteps = {
+				[record.tutorialStepId]:
+					record.status === 'done' ? { reached: true, passed: true } : { reached: true }
+			};
+		}
+		migrated[activityId] = record;
+	}
+	return migrated;
+}
+
+function invalid(path: string, message: string): never {
+	throw new Error(`Invalid user data: ${message} (${path})`);
+}
+
+function validateQuestionSnapshot(value: unknown, path: string): void {
+	if (!isRecord(value)) invalid(path, 'must be an object');
+	if (typeof value.id !== 'string' || value.id.length === 0) {
+		invalid(`${path}.id`, 'must be a non-empty string');
+	}
+	if (typeof value.topicId !== 'string' || value.topicId.length === 0) {
+		invalid(`${path}.topicId`, 'must be a non-empty string');
+	}
+	if (
+		value.layer !== 'physical' &&
+		value.layer !== 'psychoacoustic' &&
+		value.layer !== 'cultural'
+	) {
+		invalid(`${path}.layer`, 'must be a valid layer');
+	}
+	if (!isRecord(value.statement)) invalid(`${path}.statement`, 'must be an object');
+	if (!isRecord(value.expectedAnswer) || typeof value.expectedAnswer.type !== 'string') {
+		invalid(`${path}.expectedAnswer`, 'must have a string type');
+	}
+	if (
+		!isRecord(value.representations) ||
+		typeof value.representations.default !== 'string' ||
+		!Array.isArray(value.representations.allowed) ||
+		!value.representations.allowed.every((item) => typeof item === 'string')
+	) {
+		invalid(`${path}.representations`, 'must have a default and allowed representations');
+	}
+}
+
+function validateProgressRecord(activityId: string, value: unknown, path: string): void {
+	if (!isRecord(value)) invalid(path, 'must be an object');
+	if (typeof value.activityId !== 'string' || value.activityId !== activityId) {
+		invalid(`${path}.activityId`, 'must match its progress key');
+	}
+	if (value.status !== 'not-started' && value.status !== 'in-progress' && value.status !== 'done') {
+		invalid(`${path}.status`, 'must be a valid progress status');
+	}
+	if (
+		typeof value.attempts !== 'number' ||
+		!Number.isFinite(value.attempts) ||
+		value.attempts < 0
+	) {
+		invalid(`${path}.attempts`, 'must be a non-negative number');
+	}
+	if (
+		typeof value.successes !== 'number' ||
+		!Number.isFinite(value.successes) ||
+		value.successes < 0
+	) {
+		invalid(`${path}.successes`, 'must be a non-negative number');
+	}
+	if (value.lastPracticedAt !== undefined && typeof value.lastPracticedAt !== 'string') {
+		invalid(`${path}.lastPracticedAt`, 'must be a string');
+	}
+	if (
+		!Array.isArray(value.recentSessions) ||
+		!value.recentSessions.every(
+			(session) =>
+				isRecord(session) &&
+				typeof session.at === 'string' &&
+				typeof session.score === 'number' &&
+				typeof session.total === 'number'
+		)
+	) {
+		invalid(`${path}.recentSessions`, 'must be an array of sessions');
+	}
+	if (value.tutorialStepId !== undefined && typeof value.tutorialStepId !== 'string') {
+		invalid(`${path}.tutorialStepId`, 'must be a string');
+	}
+	if (value.tutorialSteps !== undefined) {
+		if (!isRecord(value.tutorialSteps)) invalid(`${path}.tutorialSteps`, 'must be an object');
+		for (const [stepId, state] of Object.entries(value.tutorialSteps)) {
+			if (!isRecord(state)) invalid(`${path}.tutorialSteps.${stepId}`, 'must be an object');
+			if (typeof state.reached !== 'boolean') {
+				invalid(`${path}.tutorialSteps.${stepId}.reached`, 'must be a boolean');
+			}
+			for (const key of ['passed', 'skipped'] as const) {
+				if (state[key] !== undefined && typeof state[key] !== 'boolean') {
+					invalid(`${path}.tutorialSteps.${stepId}.${key}`, 'must be a boolean');
+				}
+			}
+		}
+	}
+	if (value.visited !== undefined && typeof value.visited !== 'boolean') {
+		invalid(`${path}.visited`, 'must be a boolean');
+	}
+}
+
+function validateReviewItems(value: unknown): void {
+	if (!Array.isArray(value)) invalid('reviewItems', 'must be an array');
+	value.forEach((item, index) => {
+		const path = `reviewItems[${index}]`;
+		if (!isRecord(item)) invalid(path, 'must be an object');
+		if (typeof item.id !== 'string' || item.id.length === 0) {
+			invalid(`${path}.id`, 'must be a non-empty string');
+		}
+		validateQuestionSnapshot(item.question, `${path}.question`);
+		if (!Number.isInteger(item.intervalIndex) || (item.intervalIndex as number) < 0) {
+			invalid(`${path}.intervalIndex`, 'must be a non-negative integer');
+		}
+		if (typeof item.dueAt !== 'string' || Number.isNaN(Date.parse(item.dueAt))) {
+			invalid(`${path}.dueAt`, 'must be a valid date string');
+		}
+		if (item.lastResult !== undefined && item.lastResult !== 'pass' && item.lastResult !== 'fail') {
+			invalid(`${path}.lastResult`, 'must be pass or fail');
+		}
+	});
+}
+
+function validatePinnedQuestions(value: unknown): void {
+	if (!Array.isArray(value)) invalid('pinnedQuestions', 'must be an array');
+	value.forEach((item, index) => {
+		const path = `pinnedQuestions[${index}]`;
+		if (!isRecord(item)) invalid(path, 'must be an object');
+		if (typeof item.id !== 'string' || item.id.length === 0) {
+			invalid(`${path}.id`, 'must be a non-empty string');
+		}
+		validateQuestionSnapshot(item.question, `${path}.question`);
+		if (typeof item.pinnedAt !== 'string') {
+			invalid(`${path}.pinnedAt`, 'must be a string');
+		}
+	});
+}
 
 function normalizeUserData(document: JsonRecord): UserData {
 	if (!isLocale(document.locale)) {
 		throw new Error(`Invalid locale: ${String(document.locale)}`);
 	}
+	if (document.settings !== undefined) {
+		if (!isRecord(document.settings)) {
+			invalid('settings', 'must be an object');
+		}
+		if (
+			document.settings.hideStaff !== undefined &&
+			typeof document.settings.hideStaff !== 'boolean'
+		) {
+			invalid('settings.hideStaff', 'must be a boolean');
+		}
+	}
 	if (document.progress !== undefined && !isRecord(document.progress)) {
-		throw new Error('Invalid user data: progress must be an object');
+		invalid('progress', 'must be an object');
 	}
-	if (document.reviewItems !== undefined && !Array.isArray(document.reviewItems)) {
-		throw new Error('Invalid user data: reviewItems must be an array');
+	if (isRecord(document.progress)) {
+		for (const [activityId, record] of Object.entries(document.progress)) {
+			validateProgressRecord(activityId, record, `progress.${activityId}`);
+		}
 	}
-	if (document.pinnedQuestions !== undefined && !Array.isArray(document.pinnedQuestions)) {
-		throw new Error('Invalid user data: pinnedQuestions must be an array');
-	}
+	if (document.reviewItems !== undefined) validateReviewItems(document.reviewItems);
+	if (document.pinnedQuestions !== undefined) validatePinnedQuestions(document.pinnedQuestions);
 	const settings: UserSettings =
 		isRecord(document.settings) && typeof document.settings.hideStaff === 'boolean'
 			? { hideStaff: document.settings.hideStaff }

@@ -5,6 +5,7 @@ import {
 	createInMemoryAdapter,
 	failReviewItem as failReviewItemInData,
 	loadUserData,
+	importUserData as parseImportedUserData,
 	passReviewItem as passReviewItemInData,
 	pinQuestion as pinQuestionInData,
 	recordExploreVisit,
@@ -151,6 +152,17 @@ class UserDataStore {
 			await this.#persist();
 		}
 		await setLocale(locale);
+	}
+
+	async importData(raw: string): Promise<UserData> {
+		await this.init();
+		const imported = parseImportedUserData(raw);
+		this.data = imported;
+		await this.#persist();
+		if (imported.locale !== getLocale()) {
+			await setLocale(imported.locale);
+		}
+		return imported;
 	}
 
 	async #persist(): Promise<void> {
