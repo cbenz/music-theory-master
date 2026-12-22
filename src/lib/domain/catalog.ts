@@ -6,6 +6,15 @@ import {
 	CHORDS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY,
 	CHORDS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
 	COMPARE_PITCH_GENERATOR_KEY,
+	INTERVALS_COMPARE_LEVEL_ONE_GENERATOR_KEY,
+	INTERVALS_COMPARE_LEVEL_TWO_GENERATOR_KEY,
+	INTERVALS_COMPARE_LEVEL_THREE_GENERATOR_KEY,
+	INTERVALS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY,
+	INTERVALS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY,
+	INTERVALS_CONSTRUCT_LEVEL_THREE_GENERATOR_KEY,
+	INTERVALS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY,
+	INTERVALS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
+	INTERVALS_IDENTIFY_LEVEL_THREE_GENERATOR_KEY,
 	NOTE_NAMES_CONSTRUCT_GENERATOR_KEY,
 	NOTE_NAMES_IDENTIFY_GENERATOR_KEY,
 	NOTE_NAMES_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
@@ -753,6 +762,121 @@ const INTERVAL_CONSTRUCTION_EXPLORE: ExploreActivity = {
 	requiresNotation: false
 };
 
+function createIntervalQuiz(
+	id: string,
+	skill: 'identify' | 'construct' | 'compare',
+	level: number,
+	generatorKey: string
+): QuizActivity {
+	const compare = skill === 'compare';
+	return {
+		kind: 'quiz',
+		id,
+		topicId: 'intervals',
+		layer: 'cultural',
+		tradition: 'western-common-practice',
+		skill,
+		level,
+		generator: getQuestionGenerator(generatorKey),
+		representations: compare
+			? {
+					default: 'audio',
+					allowed: ['audio', 'keyboard', 'staff', 'degrees', 'chromatic-circle', 'solfege']
+				}
+			: {
+					default: 'keyboard',
+					allowed: ['keyboard', 'staff', 'degrees', 'chromatic-circle', 'solfege', 'audio']
+				},
+		requiresNotation: false
+	};
+}
+
+const INTERVALS_QUIZ_ACTIVITIES: QuizActivity[] = [
+	createIntervalQuiz(
+		'quiz-intervals-identify-1',
+		'identify',
+		1,
+		INTERVALS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY
+	),
+	createIntervalQuiz(
+		'quiz-intervals-identify-2',
+		'identify',
+		2,
+		INTERVALS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY
+	),
+	createIntervalQuiz(
+		'quiz-intervals-identify-3',
+		'identify',
+		3,
+		INTERVALS_IDENTIFY_LEVEL_THREE_GENERATOR_KEY
+	),
+	createIntervalQuiz(
+		'quiz-intervals-construct-1',
+		'construct',
+		1,
+		INTERVALS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY
+	),
+	createIntervalQuiz(
+		'quiz-intervals-construct-2',
+		'construct',
+		2,
+		INTERVALS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY
+	),
+	createIntervalQuiz(
+		'quiz-intervals-construct-3',
+		'construct',
+		3,
+		INTERVALS_CONSTRUCT_LEVEL_THREE_GENERATOR_KEY
+	),
+	createIntervalQuiz(
+		'quiz-intervals-compare-1',
+		'compare',
+		1,
+		INTERVALS_COMPARE_LEVEL_ONE_GENERATOR_KEY
+	),
+	createIntervalQuiz(
+		'quiz-intervals-compare-2',
+		'compare',
+		2,
+		INTERVALS_COMPARE_LEVEL_TWO_GENERATOR_KEY
+	),
+	createIntervalQuiz(
+		'quiz-intervals-compare-3',
+		'compare',
+		3,
+		INTERVALS_COMPARE_LEVEL_THREE_GENERATOR_KEY
+	)
+];
+
+export const INTERVALS_RECAP_GENERATOR_KEY = quizGeneratorKey('intervals', undefined, undefined);
+
+function getIntervalsQuizSources(): QuizActivity[] {
+	const activities: Activity[] = [];
+	collectTopicScopeActivities(contentCatalog, 'intervals', new Set(), activities);
+	return activities.filter(
+		(activity): activity is QuizActivity => activity.kind === 'quiz' && activity.recap !== true
+	);
+}
+
+const generateIntervalsRecapQuestions = createTopicRecapQuestionGenerator(getIntervalsQuizSources);
+
+registerQuestionGenerator(INTERVALS_RECAP_GENERATOR_KEY, generateIntervalsRecapQuestions);
+
+const INTERVALS_TOPIC_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-intervals-recap',
+	topicId: 'intervals',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	recap: true,
+	generator: generateIntervalsRecapQuestions,
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'staff', 'degrees', 'chromatic-circle', 'solfege', 'audio']
+	},
+	requiresNotation: false
+};
+
 const INTERVALS_TUTORIAL: TutorialActivity = {
 	kind: 'tutorial',
 	id: 'tutorial-intervals',
@@ -925,6 +1049,8 @@ export const contentCatalog: ContentCatalog = {
 		...CHORDS_QUIZ_ACTIVITIES,
 		CHORDS_TOPIC_QUIZ,
 		INTERVALS_TUTORIAL,
+		...INTERVALS_QUIZ_ACTIVITIES,
+		INTERVALS_TOPIC_QUIZ,
 		INTERVAL_IDENTIFICATION_EXPLORE,
 		INTERVAL_CONSTRUCTION_EXPLORE
 	]

@@ -3,9 +3,15 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { playChordNotes, playNoteInfo } from '#lib/audio/note-player.ts';
+	import {
+		playChordNotes,
+		playFrequencyHz,
+		playFrequencySequence,
+		playNoteInfo
+	} from '#lib/audio/note-player.ts';
 	import { createPitchPlayer, getComparePitchPayload } from '#lib/audio/pitch-player.ts';
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
+	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
@@ -23,25 +29,31 @@
 		getQuizSessionScore,
 		getTopic,
 		getTopicPath,
+		intervalNatureFromId,
 		isNotationNudgeVisible,
 		isQuestionPinned,
 		resolveActivityRepresentation,
 		type ChordNote,
+		type CompareIntervalPayload,
 		type ConstructChordPayload,
+		type ConstructIntervalPayload,
 		type ConstructNotePayload,
 		type FixChordPayload,
 		type IdentifyChordPayload,
+		type IdentifyIntervalPayload,
 		type IdentifyNotePayload,
 		type NoteInfo,
 		type Question,
 		type QuizSession,
-		type Representation
+		type Representation,
+		type SpelledNote
 	} from '#lib/domain/index.ts';
 	import {
 		activityDescription,
 		activityKindLabel,
 		activityTitle,
 		chordNoteLabel,
+		intervalNatureLabel,
 		layerLabel,
 		noteLabel,
 		optionText,
@@ -118,9 +130,24 @@
 	const currentCompare = $derived(getComparePitchPayload(currentQuestion));
 	const currentIdentify = $derived(identifyPayload(currentQuestion));
 	const currentConstruct = $derived(constructPayload(currentQuestion));
+	const currentIdentifyInterval = $derived(identifyIntervalPayload(currentQuestion));
+	const currentConstructInterval = $derived(constructIntervalPayload(currentQuestion));
+	const currentCompareInterval = $derived(compareIntervalPayload(currentQuestion));
 	const currentIdentifyChord = $derived(identifyChordPayload(currentQuestion));
 	const currentConstructChord = $derived(constructChordPayload(currentQuestion));
 	const currentFixChord = $derived(fixChordPayload(currentQuestion));
+	const currentConstructIntervalNotes = $derived.by((): SpelledNote[] => {
+		const payload = currentConstructInterval;
+		if (!payload) return [];
+		const notes: SpelledNote[] = [];
+		for (const note of [payload.root, ...payload.choices]) {
+			if (!notes.some((existing) => existing.id === note.id)) notes.push(note);
+		}
+		return notes;
+	});
+	const currentConstructIntervalChoiceIds = $derived(
+		new Set((currentConstructInterval?.choices ?? []).map((note) => note.id))
+	);
 	const selectedConstructNotes = $derived.by((): ChordNote[] => {
 		const payload = currentConstructChord;
 		if (!payload) return [];
@@ -149,6 +176,55 @@
 		const payload = question.statement.payload as Partial<ConstructNotePayload> | undefined;
 		if (payload?.kind === 'construct-note' && payload.target && payload.choices) {
 			return payload as ConstructNotePayload;
+		}
+		return undefined;
+	}
+
+	function identifyIntervalPayload(
+		question: Question | undefined
+	): IdentifyIntervalPayload | undefined {
+		if (!question) return undefined;
+		const payload = question.statement.payload as Partial<IdentifyIntervalPayload> | undefined;
+		if (
+			payload?.kind === 'identify-interval' &&
+			Array.isArray(payload.notes) &&
+			payload.notes.length === 2 &&
+			payload.options
+		) {
+			return payload as IdentifyIntervalPayload;
+		}
+		return undefined;
+	}
+
+	function constructIntervalPayload(
+		question: Question | undefined
+	): ConstructIntervalPayload | undefined {
+		if (!question) return undefined;
+		const payload = question.statement.payload as Partial<ConstructIntervalPayload> | undefined;
+		if (
+			payload?.kind === 'construct-interval' &&
+			payload.root &&
+			payload.target &&
+			payload.natureId &&
+			payload.choices
+		) {
+			return payload as ConstructIntervalPayload;
+		}
+		return undefined;
+	}
+
+	function compareIntervalPayload(
+		question: Question | undefined
+	): CompareIntervalPayload | undefined {
+		if (!question) return undefined;
+		const payload = question.statement.payload as Partial<CompareIntervalPayload> | undefined;
+		if (
+			payload?.kind === 'compare-interval' &&
+			payload.first &&
+			payload.second &&
+			payload.options
+		) {
+			return payload as CompareIntervalPayload;
 		}
 		return undefined;
 	}
@@ -202,6 +278,29 @@
 		const construct = constructPayload(question);
 		if (construct) {
 			playNoteInfo(construct.target);
+			return;
+		}
+		const identifyInterval = identifyIntervalPayload(question);
+		if (identifyInterval) {
+			playFrequencySequence(identifyInterval.notes.map((note) => note.frequencyHz));
+			return;
+		}
+		const constructInterval = constructIntervalPayload(question);
+		if (constructInterval) {
+			playFrequencySequence([
+				constructInterval.root.frequencyHz,
+				constructInterval.target.frequencyHz
+			]);
+			return;
+		}
+		const compareInterval = compareIntervalPayload(question);
+		if (compareInterval) {
+			playFrequencySequence([
+				compareInterval.first.root.frequencyHz,
+				compareInterval.first.second.frequencyHz,
+				compareInterval.second.root.frequencyHz,
+				compareInterval.second.second.frequencyHz
+			]);
 			return;
 		}
 		const identifyChord = identifyChordPayload(question);
@@ -287,6 +386,17 @@
 		if (identify) return m.quiz_prompt_identify_note();
 		const construct = constructPayload(question);
 		if (construct) return m.quiz_prompt_construct_note({ note: noteLabel(construct.target) });
+		const identifyInterval = identifyIntervalPayload(question);
+		if (identifyInterval) return m.quiz_prompt_identify_interval();
+		const constructInterval = constructIntervalPayload(question);
+		if (constructInterval) {
+			const nature = intervalNatureFromId(constructInterval.natureId);
+			return m.quiz_prompt_construct_interval({
+				nature: nature ? intervalNatureLabel(nature) : constructInterval.natureId,
+				root: constructInterval.root.id
+			});
+		}
+		if (compareIntervalPayload(question)) return m.quiz_prompt_compare_intervals();
 		if (
 			identifyChordPayload(question) ||
 			constructChordPayload(question) ||
@@ -580,6 +690,117 @@
 								onNoteSelect={(note: NoteInfo) => answer(note.id)}
 							/>
 							<p class="text-xs text-muted-foreground">{m.quiz_construct_hint()}</p>
+						{:else if currentIdentifyInterval}
+							<div class="flex flex-col gap-3">
+								<Button
+									variant="secondary"
+									size="lg"
+									onclick={() => playQuestion(currentQuestion)}
+									data-testid="quiz-play-interval"
+								>
+									{m.quiz_play_interval()}
+								</Button>
+								{#if currentRepresentation !== 'audio'}
+									<IntervalRepresentation
+										representation={currentRepresentation}
+										notes={currentIdentifyInterval.notes}
+										selectedIds={currentIdentifyInterval.notes.map((note: SpelledNote) => note.id)}
+										showNoteNames={true}
+									/>
+								{/if}
+							</div>
+							<div class="grid gap-2 sm:grid-cols-2">
+								{#each currentIdentifyInterval.options as option (option.id)}
+									<Button
+										variant="outline"
+										size="lg"
+										onclick={() => answer(option.id)}
+										data-testid={`quiz-answer-${option.id}`}
+									>
+										{optionText(currentQuestion, option)}
+									</Button>
+								{/each}
+							</div>
+						{:else if currentConstructInterval}
+							<p class="text-xs text-muted-foreground">
+								{m.quiz_construct_interval_hint()}
+							</p>
+							<div>
+								<Button
+									variant="secondary"
+									size="sm"
+									onclick={() => playFrequencyHz(currentConstructInterval.root.frequencyHz)}
+									data-testid="quiz-play-start-note"
+								>
+									{m.quiz_play_start_note()}
+								</Button>
+							</div>
+							<IntervalRepresentation
+								representation={currentRepresentation}
+								notes={currentConstructIntervalNotes}
+								selectedIds={[currentConstructInterval.root.id]}
+								interactive
+								showNoteNames={true}
+								onNoteSelect={(note: SpelledNote) => {
+									if (!currentConstructIntervalChoiceIds.has(note.id)) return;
+									playFrequencyHz(note.frequencyHz);
+									void answer(note.id);
+								}}
+							/>
+						{:else if currentCompareInterval}
+							<div class="flex flex-col gap-2">
+								<Button
+									variant="secondary"
+									size="lg"
+									onclick={() => playQuestion(currentQuestion)}
+									data-testid="quiz-play-intervals"
+								>
+									{m.quiz_play_intervals()}
+								</Button>
+								<p class="text-xs text-muted-foreground">{m.quiz_play_intervals_hint()}</p>
+								{#if currentRepresentation !== 'audio'}
+									<div class="flex flex-col gap-2">
+										<span class="text-sm font-medium">{m.quiz_interval_first()}</span>
+										<IntervalRepresentation
+											representation={currentRepresentation}
+											notes={[
+												currentCompareInterval.first.root,
+												currentCompareInterval.first.second
+											]}
+											selectedIds={[
+												currentCompareInterval.first.root.id,
+												currentCompareInterval.first.second.id
+											]}
+											showNoteNames={true}
+										/>
+										<span class="text-sm font-medium">{m.quiz_interval_second()}</span>
+										<IntervalRepresentation
+											representation={currentRepresentation}
+											notes={[
+												currentCompareInterval.second.root,
+												currentCompareInterval.second.second
+											]}
+											selectedIds={[
+												currentCompareInterval.second.root.id,
+												currentCompareInterval.second.second.id
+											]}
+											showNoteNames={true}
+										/>
+									</div>
+								{/if}
+							</div>
+							<div class="grid gap-2 sm:grid-cols-3">
+								{#each ['larger', 'smaller', 'equal'] as option (option)}
+									<Button
+										variant="outline"
+										size="lg"
+										onclick={() => answer(option)}
+										data-testid={`quiz-answer-${option}`}
+									>
+										{quizAnswerLabel(option)}
+									</Button>
+								{/each}
+							</div>
 						{:else if currentIdentifyChord}
 							<ChordRepresentation
 								representation={currentRepresentation}

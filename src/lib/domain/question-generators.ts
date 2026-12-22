@@ -8,6 +8,16 @@ import {
 	type ChordNote,
 	type ChordType
 } from './chords';
+import {
+	INTERVAL_NATURES,
+	constructInterval,
+	createSpelledNote,
+	intervalNatureId,
+	intervalNatureLabel,
+	intervalSemitones,
+	type IntervalNature,
+	type SpelledNote
+} from './intervals';
 import { notesInOctave, NOTE_NAMES, type NoteInfo } from './notes';
 import type {
 	ChoiceOption,
@@ -704,3 +714,422 @@ registerQuestionGenerator(
 );
 registerQuestionGenerator(CHORDS_FIX_LEVEL_ONE_GENERATOR_KEY, generateChordFixLevelOneQuestions);
 registerQuestionGenerator(CHORDS_FIX_LEVEL_TWO_GENERATOR_KEY, generateChordFixLevelTwoQuestions);
+
+export const INTERVALS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'identify',
+	1
+);
+export const INTERVALS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'identify',
+	2
+);
+export const INTERVALS_IDENTIFY_LEVEL_THREE_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'identify',
+	3
+);
+export const INTERVALS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'construct',
+	1
+);
+export const INTERVALS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'construct',
+	2
+);
+export const INTERVALS_CONSTRUCT_LEVEL_THREE_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'construct',
+	3
+);
+export const INTERVALS_COMPARE_LEVEL_ONE_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'compare',
+	1
+);
+export const INTERVALS_COMPARE_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'compare',
+	2
+);
+export const INTERVALS_COMPARE_LEVEL_THREE_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'compare',
+	3
+);
+
+export type IdentifyIntervalPayload = {
+	kind: 'identify-interval';
+	notes: [SpelledNote, SpelledNote];
+	options: ChoiceOption[];
+};
+
+export type ConstructIntervalPayload = {
+	kind: 'construct-interval';
+	root: SpelledNote;
+	natureId: string;
+	target: SpelledNote;
+	choices: SpelledNote[];
+};
+
+export type IntervalPayloadPair = {
+	root: SpelledNote;
+	second: SpelledNote;
+	natureId: string;
+	semitones: number;
+};
+
+export type CompareIntervalPayload = {
+	kind: 'compare-interval';
+	first: IntervalPayloadPair;
+	second: IntervalPayloadPair;
+	options: ChoiceOption[];
+};
+
+export type IntervalComparison = 'larger' | 'smaller' | 'equal';
+
+const INTERVAL_QUIZ_REPRESENTATIONS: RepresentationSpec = {
+	default: 'keyboard',
+	allowed: ['keyboard', 'staff', 'degrees', 'chromatic-circle', 'solfege', 'audio']
+};
+
+const INTERVAL_COMPARE_REPRESENTATIONS: RepresentationSpec = {
+	default: 'audio',
+	allowed: ['audio', 'keyboard', 'staff', 'degrees', 'chromatic-circle', 'solfege']
+};
+
+const INTERVAL_ROOT_NOTES: SpelledNote[] = NOTE_NAMES.map((name) => createSpelledNote(name, 0, 4));
+
+const INTERVAL_THIRDS: IntervalNature[] = INTERVAL_NATURES.filter(
+	(nature) => nature.number === 3 && (nature.quality === 'minor' || nature.quality === 'major')
+);
+
+const INTERVAL_PERFECT_CONSONANCES: IntervalNature[] = INTERVAL_NATURES.filter(
+	(nature) =>
+		nature.quality === 'perfect' &&
+		(nature.number === 1 || nature.number === 4 || nature.number === 5 || nature.number === 8)
+);
+
+function intervalNaturesForLevel(level: number | undefined): IntervalNature[] {
+	if (level === 1) return INTERVAL_THIRDS;
+	if (level === 2) return INTERVAL_PERFECT_CONSONANCES;
+	return [...INTERVAL_NATURES];
+}
+
+function intervalQuestionRepresentations(skill: Skill | undefined): RepresentationSpec {
+	const spec =
+		skill === 'compare' ? INTERVAL_COMPARE_REPRESENTATIONS : INTERVAL_QUIZ_REPRESENTATIONS;
+	return { default: spec.default, allowed: [...spec.allowed] };
+}
+
+function pickIntervalNature(
+	pool: IntervalNature[],
+	random: SeededRandom,
+	previousId?: string
+): IntervalNature {
+	const choices =
+		pool.length > 1 ? pool.filter((nature) => intervalNatureId(nature) !== previousId) : pool;
+	return choices[Math.floor(random() * choices.length)] ?? pool[0];
+}
+
+function pickIntervalRoot(random: SeededRandom): SpelledNote {
+	return (
+		INTERVAL_ROOT_NOTES[Math.floor(random() * INTERVAL_ROOT_NOTES.length)] ?? INTERVAL_ROOT_NOTES[0]
+	);
+}
+
+function intervalNatureOptions(
+	target: IntervalNature,
+	pool: IntervalNature[],
+	random: SeededRandom
+): ChoiceOption[] {
+	const targetId = intervalNatureId(target);
+	const chosen: IntervalNature[] = [target];
+	const selectedIds = new Set<string>([targetId]);
+	const addFrom = (candidates: IntervalNature[]) => {
+		for (const nature of shuffle(candidates, random)) {
+			if (chosen.length >= 4) return;
+			const id = intervalNatureId(nature);
+			if (selectedIds.has(id)) continue;
+			selectedIds.add(id);
+			chosen.push(nature);
+		}
+	};
+	addFrom(pool);
+	if (chosen.length < 4) addFrom([...INTERVAL_NATURES]);
+	return shuffle(chosen, random).map((nature) => ({
+		id: intervalNatureId(nature),
+		text: intervalNatureLabel(nature)
+	}));
+}
+
+function constructIntervalChoices(
+	root: SpelledNote,
+	target: SpelledNote,
+	random: SeededRandom
+): SpelledNote[] {
+	const targetId = target.id;
+	const seen = new Set<string>([targetId]);
+	const distractors: SpelledNote[] = [];
+	const candidates = shuffle(
+		INTERVAL_NATURES.map((nature) => constructInterval(root, nature)),
+		random
+	);
+	for (const candidate of candidates) {
+		if (distractors.length >= 3) break;
+		if (seen.has(candidate.id)) continue;
+		seen.add(candidate.id);
+		distractors.push(candidate);
+	}
+	return shuffle([target, ...distractors], random);
+}
+
+function compareIntervalRelation(
+	first: IntervalNature,
+	second: IntervalNature
+): IntervalComparison {
+	const firstSize = intervalSemitones(first);
+	const secondSize = intervalSemitones(second);
+	if (secondSize > firstSize) return 'larger';
+	if (secondSize < firstSize) return 'smaller';
+	return 'equal';
+}
+
+function intervalPayloadPair(
+	root: SpelledNote,
+	nature: IntervalNature
+): { pair: IntervalPayloadPair; second: SpelledNote } {
+	const second = constructInterval(root, nature);
+	return {
+		second,
+		pair: {
+			root,
+			second,
+			natureId: intervalNatureId(nature),
+			semitones: intervalSemitones(nature)
+		}
+	};
+}
+
+function createIntervalIdentifyGenerator(level: number): QuestionGenerator {
+	return (context: QuestionGeneratorContext): Question[] => {
+		const seed = normalizeSeed(context.seed);
+		const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+		const random = createSeededRandom(seed);
+		const pool = intervalNaturesForLevel(level);
+		const representations = intervalQuestionRepresentations(context.skill ?? 'identify');
+		let previousNatureId: string | undefined;
+
+		return Array.from({ length: count }, (_, index) => {
+			const nature = pickIntervalNature(pool, random, previousNatureId);
+			const natureId = intervalNatureId(nature);
+			previousNatureId = natureId;
+			const root = pickIntervalRoot(random);
+			const second = constructInterval(root, nature);
+			const payload: IdentifyIntervalPayload = {
+				kind: 'identify-interval',
+				notes: [root, second],
+				options: intervalNatureOptions(nature, pool, random)
+			};
+			return {
+				id: `intervals-identify-${level}-${seed}-${index}`,
+				topicId: context.topicId,
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				skill: context.skill ?? 'identify',
+				statement: {
+					text: `Identify the interval between ${root.id} and ${second.id}.`,
+					representation: representations.default,
+					payload
+				},
+				expectedAnswer: {
+					type: 'interval-identification',
+					value: natureId
+				},
+				representations: {
+					default: representations.default,
+					allowed: [...representations.allowed]
+				},
+				parameters: {
+					level,
+					rootNoteId: root.id,
+					secondNoteId: second.id,
+					natureId,
+					semitones: intervalSemitones(nature)
+				}
+			};
+		});
+	};
+}
+
+function createIntervalConstructGenerator(level: number): QuestionGenerator {
+	return (context: QuestionGeneratorContext): Question[] => {
+		const seed = normalizeSeed(context.seed);
+		const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+		const random = createSeededRandom(seed);
+		const pool = intervalNaturesForLevel(level);
+		const representations = intervalQuestionRepresentations(context.skill ?? 'construct');
+		let previousNatureId: string | undefined;
+
+		return Array.from({ length: count }, (_, index) => {
+			const nature = pickIntervalNature(pool, random, previousNatureId);
+			const natureId = intervalNatureId(nature);
+			previousNatureId = natureId;
+			const root = pickIntervalRoot(random);
+			const target = constructInterval(root, nature);
+			const payload: ConstructIntervalPayload = {
+				kind: 'construct-interval',
+				root,
+				natureId,
+				target,
+				choices: constructIntervalChoices(root, target, random)
+			};
+			return {
+				id: `intervals-construct-${level}-${seed}-${index}`,
+				topicId: context.topicId,
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				skill: context.skill ?? 'construct',
+				statement: {
+					text: `Build ${intervalNatureLabel(nature)} above ${root.id}.`,
+					representation: representations.default,
+					payload
+				},
+				expectedAnswer: {
+					type: 'interval-construction',
+					value: target.id
+				},
+				representations: {
+					default: representations.default,
+					allowed: [...representations.allowed]
+				},
+				parameters: {
+					level,
+					rootNoteId: root.id,
+					natureId,
+					targetNoteId: target.id,
+					semitones: intervalSemitones(nature)
+				}
+			};
+		});
+	};
+}
+
+function createIntervalCompareGenerator(level: number): QuestionGenerator {
+	return (context: QuestionGeneratorContext): Question[] => {
+		const seed = normalizeSeed(context.seed);
+		const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+		const random = createSeededRandom(seed);
+		const pool = intervalNaturesForLevel(level);
+		const representations = intervalQuestionRepresentations(context.skill ?? 'compare');
+
+		return Array.from({ length: count }, (_, index) => {
+			const roll = random();
+			const relation: IntervalComparison =
+				roll < 1 / 3 ? 'equal' : roll < 2 / 3 ? 'larger' : 'smaller';
+			const pairs: Array<[IntervalNature, IntervalNature]> = [];
+			for (const first of pool) {
+				for (const second of pool) {
+					if (compareIntervalRelation(first, second) === relation) {
+						pairs.push([first, second]);
+					}
+				}
+			}
+			const chosenPairs =
+				pairs.length > 0 ? pairs : [[pool[0], pool[0]] as [IntervalNature, IntervalNature]];
+			const [firstNature, secondNature] =
+				chosenPairs[Math.floor(random() * chosenPairs.length)] ?? chosenPairs[0];
+			const firstRoot = pickIntervalRoot(random);
+			const secondRoot = pickIntervalRoot(random);
+			const first = intervalPayloadPair(firstRoot, firstNature);
+			const second = intervalPayloadPair(secondRoot, secondNature);
+			const options: ChoiceOption[] = [
+				{ id: 'larger', text: 'Larger' },
+				{ id: 'smaller', text: 'Smaller' },
+				{ id: 'equal', text: 'Equal' }
+			];
+			const payload: CompareIntervalPayload = {
+				kind: 'compare-interval',
+				first: first.pair,
+				second: second.pair,
+				options
+			};
+			return {
+				id: `intervals-compare-${level}-${seed}-${index}`,
+				topicId: context.topicId,
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				skill: context.skill ?? 'compare',
+				statement: {
+					text: 'Compare the second interval with the first.',
+					representation: representations.default,
+					payload
+				},
+				expectedAnswer: {
+					type: 'interval-comparison',
+					value: compareIntervalRelation(firstNature, secondNature)
+				},
+				representations: {
+					default: representations.default,
+					allowed: [...representations.allowed]
+				},
+				parameters: {
+					level,
+					firstNatureId: intervalNatureId(firstNature),
+					secondNatureId: intervalNatureId(secondNature),
+					relation: compareIntervalRelation(firstNature, secondNature)
+				}
+			};
+		});
+	};
+}
+
+export const generateIntervalIdentifyLevelOneQuestions = createIntervalIdentifyGenerator(1);
+export const generateIntervalIdentifyLevelTwoQuestions = createIntervalIdentifyGenerator(2);
+export const generateIntervalIdentifyLevelThreeQuestions = createIntervalIdentifyGenerator(3);
+export const generateIntervalConstructLevelOneQuestions = createIntervalConstructGenerator(1);
+export const generateIntervalConstructLevelTwoQuestions = createIntervalConstructGenerator(2);
+export const generateIntervalConstructLevelThreeQuestions = createIntervalConstructGenerator(3);
+export const generateIntervalCompareLevelOneQuestions = createIntervalCompareGenerator(1);
+export const generateIntervalCompareLevelTwoQuestions = createIntervalCompareGenerator(2);
+export const generateIntervalCompareLevelThreeQuestions = createIntervalCompareGenerator(3);
+
+registerQuestionGenerator(
+	INTERVALS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY,
+	generateIntervalIdentifyLevelOneQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
+	generateIntervalIdentifyLevelTwoQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_IDENTIFY_LEVEL_THREE_GENERATOR_KEY,
+	generateIntervalIdentifyLevelThreeQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY,
+	generateIntervalConstructLevelOneQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY,
+	generateIntervalConstructLevelTwoQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_CONSTRUCT_LEVEL_THREE_GENERATOR_KEY,
+	generateIntervalConstructLevelThreeQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_COMPARE_LEVEL_ONE_GENERATOR_KEY,
+	generateIntervalCompareLevelOneQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_COMPARE_LEVEL_TWO_GENERATOR_KEY,
+	generateIntervalCompareLevelTwoQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_COMPARE_LEVEL_THREE_GENERATOR_KEY,
+	generateIntervalCompareLevelThreeQuestions
+);
