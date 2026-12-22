@@ -1,0 +1,306 @@
+<script lang="ts">
+	import {
+		accidentalSuffix,
+		createSpelledNote,
+		spelledNoteFromId,
+		type Representation,
+		type SpelledNote
+	} from '#lib/domain/index.ts';
+	import { renderStaff } from '#lib/representation/staff-adapter.ts';
+
+	let {
+		representation,
+		notes,
+		selectedIds = [],
+		interactive = false,
+		showNoteNames = true,
+		onNoteSelect,
+		class: className = ''
+	}: {
+		representation: Representation;
+		notes: SpelledNote[];
+		selectedIds?: string[];
+		interactive?: boolean;
+		showNoteNames?: boolean;
+		onNoteSelect?: (note: SpelledNote) => void;
+		class?: string;
+	} = $props();
+
+	let staffContainer = $state<HTMLDivElement | null>(null);
+
+	const selectedMidis = $derived(
+		selectedIds
+			.map((id) => spelledNoteFromId(id)?.midi)
+			.filter((midi): midi is number => midi !== undefined)
+	);
+
+	const selectedMidiSet = $derived(new Set(selectedMidis));
+
+	const whiteLetters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
+	const blackKeys: {
+		afterLetter: (typeof whiteLetters)[number];
+		letter: (typeof whiteLetters)[number];
+		accidental: number;
+	}[] = [
+		{ afterLetter: 'C', letter: 'C', accidental: 1 },
+		{ afterLetter: 'D', letter: 'D', accidental: 1 },
+		{ afterLetter: 'F', letter: 'F', accidental: 1 },
+		{ afterLetter: 'G', letter: 'G', accidental: 1 },
+		{ afterLetter: 'A', letter: 'A', accidental: 1 }
+	];
+
+	type KeyboardKey = {
+		id: string;
+		name: string;
+		midi: number;
+		isBlack: boolean;
+		leftPercent?: number;
+	};
+
+	const keyboardOctaves = $derived.by(() => {
+		if (notes.length === 0) return { min: 4, max: 4 };
+		const octaves = notes.map((note) => note.octave);
+		return { min: Math.min(...octaves), max: Math.max(...octaves) };
+	});
+
+	const whiteKeys = $derived.by((): KeyboardKey[] => {
+		const keys: KeyboardKey[] = [];
+		for (let octave = keyboardOctaves.min; octave <= keyboardOctaves.max; octave += 1) {
+			for (const letter of whiteLetters) {
+				const note = createSpelledNote(letter, 0, octave);
+				keys.push({ id: note.id, name: note.name, midi: note.midi, isBlack: false });
+			}
+		}
+		return keys;
+	});
+
+	const blackKeyButtons = $derived.by((): KeyboardKey[] => {
+		const total = whiteKeys.length;
+		if (total === 0) return [];
+		const keys: KeyboardKey[] = [];
+		for (let octave = keyboardOctaves.min; octave <= keyboardOctaves.max; octave += 1) {
+			const octaveOffset = (octave - keyboardOctaves.min) * 7;
+			for (const black of blackKeys) {
+				const afterIndex = whiteLetters.indexOf(black.afterLetter);
+				const whiteIndex = octaveOffset + afterIndex;
+				const note = createSpelledNote(black.letter, black.accidental, octave);
+				keys.push({
+					id: note.id,
+					name: note.name,
+					midi: note.midi,
+					isBlack: true,
+					leftPercent: ((whiteIndex + 1) / total) * 100
+				});
+			}
+		}
+		return keys;
+	});
+
+	const circleEntries = $derived.by(() => {
+		const canonical = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+		return canonical.map((name, pitchClass) => {
+			const poolNote = notes.find((note) => note.pitchClass === pitchClass);
+			const displayNote =
+				notes.find((note) => note.pitchClass === pitchClass && selectedMidiSet.has(note.midi)) ??
+				poolNote ??
+				createSpelledNote(name.slice(0, 1) as 'C', name.length > 1 ? 1 : 0, 4);
+			return {
+				pitchClass,
+				label: displayNote.name,
+				note: poolNote,
+				selected: selectedMidiSet.has(displayNote.midi)
+			};
+		});
+	});
+
+	const selectedPitchClasses = $derived(
+		new Set(selectedMidis.map((midi) => ((midi % 12) + 12) % 12))
+	);
+
+	function keyLabel(key: KeyboardKey): string {
+		return notes.find((note) => note.midi === key.midi)?.name ?? key.name;
+	}
+
+	function isKeySelected(key: KeyboardKey): boolean {
+		return selectedMidiSet.has(key.midi);
+	}
+
+	function selectedOrder(key: KeyboardKey): number | undefined {
+		const index = selectedMidis.indexOf(key.midi);
+		return index === -1 ? undefined : index + 1;
+	}
+
+	function selectKey(key: KeyboardKey) {
+		if (!interactive) return;
+		const note =
+			notes.find((candidate) => candidate.id === key.id) ??
+			notes.find((candidate) => candidate.midi === key.midi);
+		if (note) onNoteSelect?.(note);
+	}
+
+	function selectNote(note: SpelledNote) {
+		if (!interactive) return;
+		onNoteSelect?.(note);
+	}
+
+	function displayLabel(note: SpelledNote): string {
+		if (representation === 'degrees') {
+			return `${note.degree}${accidentalSuffix(note.accidental).replaceAll('b', '♭').replaceAll('#', '♯')}`;
+		}
+		return `${note.solfege}${accidentalSuffix(note.accidental).replaceAll('b', '♭').replaceAll('#', '♯')}`;
+	}
+
+	$effect(() => {
+		if (representation !== 'staff' || !staffContainer) return;
+		const handle = renderStaff(staffContainer, {
+			notes: notes.map((note) => ({ id: note.id, name: note.name, octave: note.octave })),
+			selectedIds: [...selectedIds],
+			interactive,
+			onNoteClick: (noteId) => {
+				const note = notes.find((candidate) => candidate.id === noteId);
+				if (note) onNoteSelect?.(note);
+			}
+		});
+		return () => handle.destroy();
+	});
+</script>
+
+<div class={['flex flex-col gap-3', className]}>
+	{#if representation === 'staff'}
+		<div
+			class="overflow-x-auto rounded-lg border bg-white p-2"
+			data-testid="interval-representation-staff"
+		>
+			<div bind:this={staffContainer}></div>
+		</div>
+	{:else if representation === 'keyboard'}
+		<div
+			class="relative flex h-48 w-full max-w-3xl overflow-hidden rounded-lg border bg-card select-none"
+			data-testid="interval-representation-keyboard"
+		>
+			{#each whiteKeys as key (key.id)}
+				<button
+					type="button"
+					class={[
+						'relative flex flex-1 flex-col items-end justify-end border-r p-2 text-xs font-medium transition-colors last:border-r-0',
+						isKeySelected(key)
+							? 'bg-primary text-primary-foreground'
+							: 'bg-background text-muted-foreground hover:bg-accent',
+						interactive ? 'cursor-pointer' : 'cursor-default'
+					]}
+					aria-pressed={isKeySelected(key)}
+					aria-label={keyLabel(key)}
+					data-testid={`interval-key-${key.id}`}
+					disabled={!interactive}
+					onclick={() => selectKey(key)}
+				>
+					{#if selectedOrder(key)}
+						<span
+							class="absolute top-2 left-1/2 -translate-x-1/2 rounded-full border border-current px-1.5 text-[0.65rem] font-semibold"
+						>
+							{selectedOrder(key)}
+						</span>
+					{/if}
+					{#if showNoteNames || isKeySelected(key)}
+						<span>{keyLabel(key)}</span>
+					{/if}
+				</button>
+			{/each}
+			{#each blackKeyButtons as key (key.id)}
+				<button
+					type="button"
+					class={[
+						'absolute top-0 z-10 h-28 w-[6%] -translate-x-1/2 rounded-b-md border border-zinc-800 transition-colors',
+						isKeySelected(key)
+							? 'bg-primary text-primary-foreground'
+							: 'bg-zinc-900 text-zinc-200 hover:bg-zinc-700',
+						interactive ? 'cursor-pointer' : 'cursor-default'
+					]}
+					style={`left: ${key.leftPercent}%`}
+					aria-pressed={isKeySelected(key)}
+					aria-label={keyLabel(key)}
+					data-testid={`interval-key-${key.id}`}
+					disabled={!interactive}
+					onclick={() => selectKey(key)}
+				>
+					{#if selectedOrder(key)}
+						<span class="mt-1 block text-[0.65rem] font-semibold">{selectedOrder(key)}</span>
+					{/if}
+					{#if showNoteNames || isKeySelected(key)}
+						<span class="block text-[0.65rem]">{keyLabel(key)}</span>
+					{/if}
+				</button>
+			{/each}
+		</div>
+	{:else if representation === 'degrees' || representation === 'solfege'}
+		<div class="flex flex-wrap gap-2" data-testid={`interval-representation-${representation}`}>
+			{#each notes as note (note.id)}
+				<button
+					type="button"
+					class={[
+						'flex min-w-16 flex-col items-center gap-0.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
+						selectedMidiSet.has(note.midi)
+							? 'border-primary bg-primary text-primary-foreground'
+							: 'bg-card text-foreground hover:bg-accent',
+						interactive ? 'cursor-pointer' : 'cursor-default'
+					]}
+					aria-pressed={selectedMidiSet.has(note.midi)}
+					data-testid={`interval-${representation}-${note.id}`}
+					disabled={!interactive}
+					onclick={() => selectNote(note)}
+				>
+					<span class="text-base font-semibold">{displayLabel(note)}</span>
+					{#if showNoteNames || selectedMidiSet.has(note.midi)}
+						<span class="text-[0.68rem] opacity-80">{note.id}</span>
+					{/if}
+				</button>
+			{/each}
+		</div>
+	{:else if representation === 'chromatic-circle'}
+		<div
+			class="relative mx-auto aspect-square w-full max-w-sm rounded-xl border bg-card p-4"
+			data-testid="interval-representation-chromatic-circle"
+		>
+			<div class="absolute inset-6 rounded-full border border-dashed" aria-hidden="true"></div>
+			{#each circleEntries as entry (entry.pitchClass)}
+				<button
+					type="button"
+					class={[
+						'absolute flex h-11 w-11 items-center justify-center rounded-full border text-xs font-semibold transition-colors',
+						selectedPitchClasses.has(entry.pitchClass)
+							? 'border-primary bg-primary text-primary-foreground'
+							: 'bg-background text-foreground hover:bg-accent',
+						interactive ? 'cursor-pointer' : 'cursor-default'
+					]}
+					style={`left: ${50 + 38 * Math.cos(((-90 + entry.pitchClass * 30) * Math.PI) / 180)}%; top: ${50 + 38 * Math.sin(((-90 + entry.pitchClass * 30) * Math.PI) / 180)}%; transform: translate(-50%, -50%);`}
+					aria-pressed={selectedPitchClasses.has(entry.pitchClass)}
+					aria-label={entry.label}
+					data-testid={`interval-circle-${entry.pitchClass}`}
+					disabled={!interactive}
+					onclick={() => entry.note && selectNote(entry.note)}
+				>
+					{entry.label}
+				</button>
+			{/each}
+		</div>
+	{:else}
+		<div class="flex flex-wrap gap-2" data-testid={`interval-representation-${representation}`}>
+			{#each notes as note (note.id)}
+				<button
+					type="button"
+					class={[
+						'rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
+						selectedMidiSet.has(note.midi)
+							? 'border-primary bg-primary text-primary-foreground'
+							: 'bg-card text-foreground hover:bg-accent'
+					]}
+					data-testid={`interval-note-${note.id}`}
+					disabled={!interactive}
+					onclick={() => selectNote(note)}
+				>
+					{note.id}
+				</button>
+			{/each}
+		</div>
+	{/if}
+</div>

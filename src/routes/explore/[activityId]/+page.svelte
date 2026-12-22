@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ImpulseTapper from '#lib/components/ImpulseTapper.svelte';
+	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteNamesExplorer from '#lib/components/NoteNamesExplorer.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
@@ -31,7 +32,10 @@
 	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
 	const supported = $derived(
 		activity?.kind === 'explore' &&
-			(activity.toolId === 'frequency' || activity.toolId === 'note-names')
+			(activity.toolId === 'frequency' ||
+				activity.toolId === 'note-names' ||
+				activity.toolId === 'interval-identification' ||
+				activity.toolId === 'interval-construction')
 	);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	let preferredRepresentation = $state<Representation | null>(null);
@@ -116,9 +120,15 @@
 				{/if}
 			</div>
 			<h1 class="text-3xl font-semibold tracking-tight">
-				{activity.kind === 'explore' && activity.toolId === 'note-names'
-					? m.explore_note_names_title()
-					: m.explore_frequency_title()}
+				{#if activity.kind === 'explore' && activity.toolId === 'note-names'}
+					{m.explore_note_names_title()}
+				{:else if activity.kind === 'explore' && activity.toolId === 'interval-identification'}
+					{m.explore_interval_identification_title()}
+				{:else if activity.kind === 'explore' && activity.toolId === 'interval-construction'}
+					{m.explore_interval_construction_title()}
+				{:else}
+					{m.explore_frequency_title()}
+				{/if}
 			</h1>
 			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
 				{activityDescription(activity)}
@@ -138,6 +148,20 @@
 			<Card.Content class="pt-6">
 				{#if activity.kind === 'explore' && activity.toolId === 'note-names'}
 					<NoteNamesExplorer
+						representations={activity.representations}
+						requiresNotation={activity.requiresNotation}
+						{hideStaff}
+					/>
+				{:else if activity.kind === 'explore' && activity.toolId === 'interval-identification'}
+					<IntervalExplorer
+						mode="identify"
+						representations={activity.representations}
+						requiresNotation={activity.requiresNotation}
+						{hideStaff}
+					/>
+				{:else if activity.kind === 'explore' && activity.toolId === 'interval-construction'}
+					<IntervalExplorer
+						mode="construct"
 						representations={activity.representations}
 						requiresNotation={activity.requiresNotation}
 						{hideStaff}

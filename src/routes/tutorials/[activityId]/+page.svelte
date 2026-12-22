@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
@@ -324,6 +325,17 @@
 									notes={noteFromIdList(block.noteId)}
 									highlightId={block.noteId}
 									showNoteNames={currentRepresentation !== 'staff'}
+								/>
+							{:else if block.kind === 'interval'}
+								<IntervalExplorer
+									mode={block.mode ?? 'identify'}
+									representations={tutorial.representations}
+									requiresNotation={tutorial.requiresNotation}
+									{hideStaff}
+									representation={currentRepresentation}
+									showSwitch={false}
+									initialNatureId={block.natureId}
+									initialRootNoteId={block.rootNoteId}
 								/>
 							{/if}
 						{/each}

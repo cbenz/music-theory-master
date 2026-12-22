@@ -1,12 +1,16 @@
-import { Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow';
-import type { NoteInfo } from '#lib/domain/index.ts';
+import { Accidental, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow';
 
-export type StaffAdapterNote = Pick<NoteInfo, 'id' | 'name' | 'octave'>;
+export type StaffAdapterNote = {
+	id: string;
+	name: string;
+	octave: number;
+};
 
 export type StaffRenderOptions = {
 	notes: StaffAdapterNote[];
 	clef?: 'treble' | 'bass' | 'alto';
 	selectedId?: string | null;
+	selectedIds?: string[];
 	interactive?: boolean;
 	onNoteClick?: (noteId: string) => void;
 	width?: number;
@@ -45,12 +49,17 @@ export function renderStaff(
 	stave.addClef(options.clef ?? 'treble');
 	stave.setContext(context).draw();
 
+	const selectedIds = options.selectedIds ?? (options.selectedId ? [options.selectedId] : []);
 	const staveNotes = options.notes.map((note) => {
 		const staveNote = new StaveNote({
 			keys: [toVexFlowKey(note)],
 			duration: 'q'
 		});
-		if (options.selectedId === note.id) {
+		const accidental = /^[A-G](#+|b+)$/.exec(note.name)?.[1];
+		if (accidental) {
+			staveNote.addModifier(new Accidental(accidental), 0);
+		}
+		if (selectedIds.includes(note.id)) {
 			staveNote.setStyle({ fillStyle: '#2563eb', strokeStyle: '#2563eb' });
 		}
 		return staveNote;
