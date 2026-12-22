@@ -38,8 +38,54 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		// The domain core stays pure TypeScript and platform-independent (ADR 0002/0006).
+		// Tonal is allowed inside the domain and hidden behind it; browser/UI adapters are not.
+		files: ['src/lib/domain/**/*.ts'],
+		ignores: ['src/lib/domain/**/*.test.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'svelte',
+								'svelte/*',
+								'@sveltejs/*',
+								'$app/*',
+								'$env/*',
+								'$lib/components/*',
+								'#lib/components/*',
+								'vexflow',
+								'smplr',
+								'**/persistence/indexed-db*',
+								'../persistence/*',
+								'./indexed-db*'
+							],
+							message:
+								'The domain core must stay platform-independent (ADR 0002/0006); keep browser and UI adapters out of src/lib/domain.'
+						}
+					]
+				}
+			],
+			'no-restricted-globals': [
+				'error',
+				...[
+					'window',
+					'document',
+					'indexedDB',
+					'localStorage',
+					'navigator',
+					'AudioContext',
+					'HTMLElement',
+					'IDBDatabase',
+					'IDBObjectStore'
+				].map((name) => ({
+					name,
+					message:
+						'The domain core must stay platform-independent (ADR 0002/0006); keep browser globals in adapters.'
+				}))
+			]
+		}
 	}
 );
