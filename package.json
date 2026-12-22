@@ -64,6 +64,8 @@
 		}
 	},
 	"dependencies": {
+		"smplr": "^1.3.0",
+		"tonal": "^6.20.0",
 		"vexflow": "^5.12.0"
 	}
 }

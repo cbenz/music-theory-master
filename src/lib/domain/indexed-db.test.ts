@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import { createIndexedDbAdapter } from '#lib/persistence/indexed-db.ts';
 import {
 	CURRENT_USER_DATA_VERSION,
 	contentCatalog,
 	createDefaultUserData,
-	createIndexedDbAdapter,
 	loadUserData,
 	recordExploreVisit,
 	saveUserData

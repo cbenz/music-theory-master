@@ -3,21 +3,26 @@ import {
 	CHORDS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY,
 	CHORDS_FIX_LEVEL_ONE_GENERATOR_KEY,
 	CHORDS_FIX_LEVEL_TWO_GENERATOR_KEY,
+	CHORDS_IDENTIFY_LEVEL_FOUR_GENERATOR_KEY,
 	CHORDS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY,
+	CHORDS_IDENTIFY_LEVEL_THREE_GENERATOR_KEY,
 	CHORDS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
 	COMPARE_PITCH_GENERATOR_KEY,
+	INTERVALS_COMPARE_LEVEL_FOUR_GENERATOR_KEY,
 	INTERVALS_COMPARE_LEVEL_ONE_GENERATOR_KEY,
 	INTERVALS_COMPARE_LEVEL_TWO_GENERATOR_KEY,
 	INTERVALS_COMPARE_LEVEL_THREE_GENERATOR_KEY,
 	INTERVALS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY,
 	INTERVALS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY,
 	INTERVALS_CONSTRUCT_LEVEL_THREE_GENERATOR_KEY,
+	INTERVALS_IDENTIFY_LEVEL_FOUR_GENERATOR_KEY,
 	INTERVALS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY,
-	INTERVALS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
 	INTERVALS_IDENTIFY_LEVEL_THREE_GENERATOR_KEY,
+	INTERVALS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
 	NOTE_NAMES_CONSTRUCT_GENERATOR_KEY,
 	NOTE_NAMES_IDENTIFY_GENERATOR_KEY,
 	NOTE_NAMES_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
+	SOUND_ACOUSTICS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY,
 	createTopicRecapQuestionGenerator,
 	getQuestionGenerator,
 	quizGeneratorKey,
@@ -45,19 +50,30 @@ export function isLayer(value: unknown): value is Layer {
 }
 
 const ROOT_TOPICS: Topic[] = [
-	{ id: 'sound-acoustics', title: 'Sound & acoustics', layers: [] },
-	{ id: 'notes-notation', title: 'Notes & notation', layers: [] },
-	{ id: 'rhythm-meter', title: 'Rhythm & meter', layers: [] },
-	{ id: 'intervals', title: 'Intervals', layers: [] },
-	{ id: 'scales-keys', title: 'Scales & keys', layers: [] },
-	{ id: 'chords', title: 'Chords', layers: [] },
-	{ id: 'harmony-progressions', title: 'Harmony & progressions', layers: [] }
+	{
+		id: 'sound-acoustics',
+		title: 'Sound & acoustics',
+		titleKey: 'topic_sound_acoustics',
+		layers: []
+	},
+	{ id: 'notes-notation', title: 'Notes & notation', titleKey: 'topic_notes_notation', layers: [] },
+	{ id: 'rhythm-meter', title: 'Rhythm & meter', titleKey: 'topic_rhythm_meter', layers: [] },
+	{ id: 'intervals', title: 'Intervals', titleKey: 'topic_intervals', layers: [] },
+	{ id: 'scales-keys', title: 'Scales & keys', titleKey: 'topic_scales_keys', layers: [] },
+	{ id: 'chords', title: 'Chords', titleKey: 'topic_chords', layers: [] },
+	{
+		id: 'harmony-progressions',
+		title: 'Harmony & progressions',
+		titleKey: 'topic_harmony_progressions',
+		layers: []
+	}
 ];
 
 const FREQUENCY_TOPIC: Topic = {
 	id: 'frequency',
 	parentId: 'sound-acoustics',
 	title: 'Frequency',
+	titleKey: 'topic_frequency',
 	layers: []
 };
 
@@ -65,6 +81,7 @@ const NOTE_NAMES_TOPIC: Topic = {
 	id: 'note-names',
 	parentId: 'notes-notation',
 	title: 'Note names',
+	titleKey: 'topic_note_names',
 	layers: [],
 	tradition: 'western-common-practice'
 };
@@ -72,6 +89,8 @@ const NOTE_NAMES_TOPIC: Topic = {
 const FREQUENCY_EXPLORE: ExploreActivity = {
 	kind: 'explore',
 	id: 'explore-frequency',
+	titleKey: 'activity_explore_frequency',
+	descriptionKey: 'explore_frequency_description',
 	topicId: 'frequency',
 	layer: 'physical',
 	toolId: 'frequency',
@@ -85,6 +104,8 @@ const FREQUENCY_EXPLORE: ExploreActivity = {
 const NOTE_NAMES_EXPLORE: ExploreActivity = {
 	kind: 'explore',
 	id: 'explore-note-names',
+	titleKey: 'activity_explore_note_names',
+	descriptionKey: 'explore_note_names_description',
 	topicId: 'note-names',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -99,6 +120,8 @@ const NOTE_NAMES_EXPLORE: ExploreActivity = {
 const NOTE_NAMES_TUTORIAL: TutorialActivity = {
 	kind: 'tutorial',
 	id: 'tutorial-note-names',
+	titleKey: 'activity_tutorial_note_names',
+	descriptionKey: 'tutorial_note_names_description',
 	topicId: 'note-names',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -244,6 +267,8 @@ const NOTE_NAMES_TUTORIAL: TutorialActivity = {
 const VIBRATION_TO_PITCH_TUTORIAL: TutorialActivity = {
 	kind: 'tutorial',
 	id: 'tutorial-vibration-to-pitch',
+	titleKey: 'activity_tutorial_vibration_to_pitch',
+	descriptionKey: 'tutorial_vibration_description',
 	topicId: 'sound-acoustics',
 	layer: 'physical',
 	level: 1,
@@ -348,9 +373,228 @@ const VIBRATION_TO_PITCH_TUTORIAL: TutorialActivity = {
 	]
 };
 
+const SOUND_COLOUR_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-sound-colour',
+	topicId: 'sound-acoustics',
+	layer: 'physical',
+	titleKey: 'activity_tutorial_sound_colour',
+	descriptionKey: 'tutorial_sound_colour_description',
+	level: 2,
+	representations: {
+		default: 'waveform',
+		allowed: ['waveform', 'spectrum', 'audio']
+	},
+	requiresNotation: false,
+	steps: [
+		{
+			id: 'sound-colour-amplitude-timbre',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_sound_colour_step_amplitude_text',
+					content:
+						'Amplitude is how far the air moves back and forth, and we hear it as loudness. Timbre is what makes a piano and a flute sound different even when they play the same pitch: their waveforms have different shapes. Play the oscillator, change its waveform and amplitude, and watch the waveform and spectrum change with the sound.'
+				},
+				{ kind: 'sound-lab', mode: 'timbre', frequencyA: 220, frequencyB: 440 }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'sound-colour-q1',
+						topicId: 'sound-acoustics',
+						layer: 'physical',
+						skill: 'identify',
+						statement: {
+							text: 'What changes when you increase the amplitude of a sound wave?',
+							messageKey: 'mini_quiz_sound_colour_q1',
+							payload: {
+								options: [
+									{
+										id: 'louder',
+										text: 'It sounds louder',
+										messageKey: 'mini_quiz_sound_colour_q1_louder'
+									},
+									{
+										id: 'higher',
+										text: 'It sounds higher',
+										messageKey: 'mini_quiz_sound_colour_q1_higher'
+									},
+									{
+										id: 'longer',
+										text: 'It lasts longer',
+										messageKey: 'mini_quiz_sound_colour_q1_longer'
+									}
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'louder' },
+						representations: {
+							default: 'waveform',
+							allowed: ['waveform', 'spectrum', 'audio']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'sound-colour-harmonics',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_sound_colour_step_harmonics_text',
+					content:
+						'Most musical sounds contain a fundamental frequency plus harmonics at whole-number multiples of it (2x, 3x, 4x...). The spectrum shows those harmonics as separate peaks, and the balance between them shapes the timbre. Compare a sine wave, which has a single peak, with a sawtooth wave, which spreads energy across many harmonics.'
+				},
+				{ kind: 'sound-lab', mode: 'harmonics', frequencyA: 220, frequencyB: 440 }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'sound-colour-q2',
+						topicId: 'sound-acoustics',
+						layer: 'physical',
+						skill: 'identify',
+						statement: {
+							text: 'What are the harmonics of a periodic sound?',
+							messageKey: 'mini_quiz_sound_colour_q2',
+							payload: {
+								options: [
+									{
+										id: 'multiples',
+										text: 'Whole-number multiples of the fundamental',
+										messageKey: 'mini_quiz_sound_colour_q2_multiples'
+									},
+									{
+										id: 'random',
+										text: 'Random frequencies unrelated to the fundamental',
+										messageKey: 'mini_quiz_sound_colour_q2_random'
+									},
+									{
+										id: 'subharmonics',
+										text: 'Only frequencies below the fundamental',
+										messageKey: 'mini_quiz_sound_colour_q2_subharmonics'
+									}
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'multiples' },
+						representations: {
+							default: 'waveform',
+							allowed: ['waveform', 'spectrum', 'audio']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'sound-colour-interference',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_sound_colour_step_interference_text',
+					content:
+						'Play two oscillators at once. When their frequencies are close, the waves drift in and out of phase: they add together and cancel, and you hear slow beating. This interference is the physical reason two mistuned strings sound rough. Move one oscillator slightly and watch the combined waveform and spectrum change.'
+				},
+				{ kind: 'sound-lab', mode: 'interference', frequencyA: 440, frequencyB: 444 }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'sound-colour-q3',
+						topicId: 'sound-acoustics',
+						layer: 'physical',
+						skill: 'identify',
+						statement: {
+							text: 'Two oscillators at slightly different frequencies play together. What do you hear?',
+							messageKey: 'mini_quiz_sound_colour_q3',
+							payload: {
+								options: [
+									{
+										id: 'beating',
+										text: 'Slow beating from interference',
+										messageKey: 'mini_quiz_sound_colour_q3_beating'
+									},
+									{
+										id: 'silence',
+										text: 'Silence',
+										messageKey: 'mini_quiz_sound_colour_q3_silence'
+									},
+									{
+										id: 'pure',
+										text: 'One completely steady pitch',
+										messageKey: 'mini_quiz_sound_colour_q3_pure'
+									}
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'beating' },
+						representations: {
+							default: 'waveform',
+							allowed: ['waveform', 'spectrum', 'audio']
+						}
+					}
+				]
+			}
+		}
+	]
+};
+
+const SOUND_ACOUSTICS_IDENTIFY_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-sound-acoustics-identify-1',
+	titleKey: 'activity_quiz_sound_acoustics_identify_1',
+	descriptionKey: 'quiz_sound_acoustics_identify_description',
+	topicId: 'sound-acoustics',
+	layer: 'physical',
+	skill: 'identify',
+	level: 1,
+	generator: getQuestionGenerator(SOUND_ACOUSTICS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY),
+	representations: {
+		default: 'audio',
+		allowed: ['audio', 'waveform', 'spectrum']
+	},
+	requiresNotation: false
+};
+
+const EXPLORE_INTERFERENCE: ExploreActivity = {
+	kind: 'explore',
+	id: 'explore-interference',
+	titleKey: 'activity_explore_interference',
+	descriptionKey: 'explore_interference_description',
+	topicId: 'sound-acoustics',
+	layer: 'physical',
+	toolId: 'interference',
+	representations: {
+		default: 'waveform',
+		allowed: ['waveform', 'spectrum', 'audio']
+	},
+	requiresNotation: false
+};
+
+const EXPLORE_TIMBRE: ExploreActivity = {
+	kind: 'explore',
+	id: 'explore-timbre',
+	titleKey: 'activity_explore_timbre',
+	descriptionKey: 'explore_timbre_description',
+	topicId: 'sound-acoustics',
+	layer: 'physical',
+	toolId: 'timbre',
+	representations: {
+		default: 'waveform',
+		allowed: ['waveform', 'spectrum', 'audio']
+	},
+	requiresNotation: false
+};
+
 const NOTE_NAMES_IDENTIFY_QUIZ: QuizActivity = {
 	kind: 'quiz',
 	id: 'quiz-note-names-identify-1',
+	titleKey: 'activity_quiz_note_names_identify_1',
+	descriptionKey: 'quiz_note_names_identify_description',
 	topicId: 'note-names',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -359,7 +603,7 @@ const NOTE_NAMES_IDENTIFY_QUIZ: QuizActivity = {
 	generator: getQuestionGenerator(NOTE_NAMES_IDENTIFY_GENERATOR_KEY),
 	representations: {
 		default: 'keyboard',
-		allowed: ['keyboard', 'staff', 'degrees']
+		allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
 	},
 	requiresNotation: false
 };
@@ -367,6 +611,8 @@ const NOTE_NAMES_IDENTIFY_QUIZ: QuizActivity = {
 const NOTE_NAMES_IDENTIFY_STAFF_QUIZ: QuizActivity = {
 	kind: 'quiz',
 	id: 'quiz-note-names-identify-2',
+	titleKey: 'activity_quiz_note_names_identify_2',
+	descriptionKey: 'quiz_note_names_staff_description',
 	topicId: 'note-names',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -383,6 +629,8 @@ const NOTE_NAMES_IDENTIFY_STAFF_QUIZ: QuizActivity = {
 const NOTE_NAMES_CONSTRUCT_QUIZ: QuizActivity = {
 	kind: 'quiz',
 	id: 'quiz-note-names-construct-1',
+	titleKey: 'activity_quiz_note_names_construct_1',
+	descriptionKey: 'quiz_note_names_construct_description',
 	topicId: 'note-names',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -391,14 +639,174 @@ const NOTE_NAMES_CONSTRUCT_QUIZ: QuizActivity = {
 	generator: getQuestionGenerator(NOTE_NAMES_CONSTRUCT_GENERATOR_KEY),
 	representations: {
 		default: 'keyboard',
-		allowed: ['keyboard', 'staff', 'degrees']
+		allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
 	},
 	requiresNotation: false
+};
+
+const STAFF_READING_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-staff-reading',
+	titleKey: 'activity_tutorial_staff_reading',
+	descriptionKey: 'tutorial_staff_reading_description',
+	topicId: 'note-names',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	level: 2,
+	representations: {
+		default: 'staff',
+		allowed: [
+			'staff',
+			'keyboard',
+			'piano-roll',
+			'fretboard',
+			'degrees',
+			'chromatic-circle',
+			'solfege'
+		]
+	},
+	requiresNotation: false,
+	steps: [
+		{
+			id: 'staff-reading-clefs',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_staff_reading_step_clefs_text',
+					content:
+						'A clef tells you which pitches the staff lines represent. The treble clef places G4 on the second line from the bottom; the bass clef places F3 on the second line from the top. Notes outside the five lines use short ledger lines, like middle C (C4) on a ledger line below the treble staff and above the bass staff.'
+				},
+				{ kind: 'note', noteId: 'C4' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'staff-reading-q1',
+						topicId: 'note-names',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'Which pitch does the treble clef place on the second line from the bottom?',
+							messageKey: 'mini_quiz_staff_reading_q1',
+							payload: {
+								options: [
+									{ id: 'G4', text: 'G4', messageKey: 'mini_quiz_staff_reading_q1_g4' },
+									{ id: 'E4', text: 'E4', messageKey: 'mini_quiz_staff_reading_q1_e4' },
+									{ id: 'C4', text: 'C4', messageKey: 'mini_quiz_staff_reading_q1_c4' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'G4' },
+						representations: {
+							default: 'staff',
+							allowed: ['staff', 'keyboard', 'degrees']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'staff-reading-accidentals',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_staff_reading_step_accidentals_text',
+					content:
+						'An accidental changes a note by a semitone. A sharp (♯) raises the written note by one semitone, a flat (♭) lowers it by one semitone, and a natural (♮) cancels an earlier alteration. For example, F sharp is one semitone higher than F natural. Compare the keyboard and the staff to see how the same key can also be spelled as G flat.'
+				},
+				{ kind: 'note', noteId: 'F4' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'staff-reading-q2',
+						topicId: 'note-names',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'What does a sharp sign do to the written note?',
+							messageKey: 'mini_quiz_staff_reading_q2',
+							payload: {
+								options: [
+									{
+										id: 'raises',
+										text: 'Raises it by one semitone',
+										messageKey: 'mini_quiz_staff_reading_q2_raises'
+									},
+									{
+										id: 'lowers',
+										text: 'Lowers it by one semitone',
+										messageKey: 'mini_quiz_staff_reading_q2_lowers'
+									},
+									{
+										id: 'octave',
+										text: 'Raises it by one octave',
+										messageKey: 'mini_quiz_staff_reading_q2_octave'
+									}
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'raises' },
+						representations: {
+							default: 'staff',
+							allowed: ['staff', 'keyboard', 'degrees']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'staff-reading-note-values',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_staff_reading_step_note_values_text',
+					content:
+						'Note values tell you how long a note lasts, not how high it is. A whole note lasts as long as two half notes, four quarter notes or eight eighth notes. A dot adds half the note value again, so a dotted half note equals three quarter notes. The relative lengths stay the same in every tempo.'
+				},
+				{ kind: 'note', noteId: 'G4' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'staff-reading-q3',
+						topicId: 'note-names',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'How many quarter notes equal one half note?',
+							messageKey: 'mini_quiz_staff_reading_q3',
+							payload: {
+								options: [
+									{ id: '2', text: '2', messageKey: 'mini_quiz_staff_reading_q3_2' },
+									{ id: '3', text: '3', messageKey: 'mini_quiz_staff_reading_q3_3' },
+									{ id: '4', text: '4', messageKey: 'mini_quiz_staff_reading_q3_4' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: '2' },
+						representations: {
+							default: 'staff',
+							allowed: ['staff', 'keyboard', 'degrees']
+						}
+					}
+				]
+			}
+		}
+	]
 };
 
 const SOUND_ACOUSTICS_COMPARE_QUIZ: QuizActivity = {
 	kind: 'quiz',
 	id: 'quiz-sound-acoustics-compare-1',
+	titleKey: 'activity_quiz_sound_acoustics_compare_1',
+	descriptionKey: 'quiz_compare_description',
 	topicId: 'sound-acoustics',
 	layer: 'psychoacoustic',
 	skill: 'compare',
@@ -453,9 +861,31 @@ registerQuestionGenerator(
 	generateSoundAcousticsRecapQuestions
 );
 
+export const NOTES_NOTATION_RECAP_GENERATOR_KEY = quizGeneratorKey(
+	'notes-notation',
+	undefined,
+	undefined
+);
+
+function getNotesNotationQuizSources(): QuizActivity[] {
+	const activities: Activity[] = [];
+	collectTopicScopeActivities(contentCatalog, 'notes-notation', new Set(), activities);
+	return activities.filter(
+		(activity): activity is QuizActivity => activity.kind === 'quiz' && activity.recap !== true
+	);
+}
+
+const generateNotesNotationRecapQuestions = createTopicRecapQuestionGenerator(
+	getNotesNotationQuizSources
+);
+
+registerQuestionGenerator(NOTES_NOTATION_RECAP_GENERATOR_KEY, generateNotesNotationRecapQuestions);
+
 const CHORDS_TUTORIAL: TutorialActivity = {
 	kind: 'tutorial',
 	id: 'tutorial-chords',
+	titleKey: 'activity_tutorial_chords',
+	descriptionKey: 'tutorial_chords_description',
 	topicId: 'chords',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -633,6 +1063,8 @@ const CHORDS_TUTORIAL: TutorialActivity = {
 const CHORDS_EXPLORE: ExploreActivity = {
 	kind: 'explore',
 	id: 'explore-chords',
+	titleKey: 'activity_explore_chords',
+	descriptionKey: 'explore_chords_description',
 	topicId: 'chords',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -653,6 +1085,13 @@ function createChordQuiz(
 	return {
 		kind: 'quiz',
 		id,
+		titleKey: `activity_quiz_chords_${skill}_${level}`,
+		descriptionKey:
+			skill === 'identify'
+				? 'quiz_chords_identify_description'
+				: skill === 'construct'
+					? 'quiz_chords_construct_description'
+					: 'quiz_chords_fix_description',
 		topicId: 'chords',
 		layer: 'cultural',
 		tradition: 'western-common-practice',
@@ -703,6 +1142,8 @@ registerQuestionGenerator(CHORDS_RECAP_GENERATOR_KEY, generateChordsRecapQuestio
 const CHORDS_TOPIC_QUIZ: QuizActivity = {
 	kind: 'quiz',
 	id: 'quiz-chords-recap',
+	titleKey: 'activity_quiz_chords_recap',
+	descriptionKey: 'quiz_recap_description',
 	topicId: 'chords',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -718,13 +1159,15 @@ const CHORDS_TOPIC_QUIZ: QuizActivity = {
 const SOUND_ACOUSTICS_TOPIC_QUIZ: QuizActivity = {
 	kind: 'quiz',
 	id: 'quiz-sound-acoustics-recap',
+	titleKey: 'activity_quiz_sound_acoustics_recap',
+	descriptionKey: 'quiz_recap_description',
 	topicId: 'sound-acoustics',
 	layer: 'psychoacoustic',
 	recap: true,
 	generator: generateSoundAcousticsRecapQuestions,
 	representations: {
 		default: 'audio',
-		allowed: ['audio']
+		allowed: ['audio', 'waveform', 'spectrum']
 	},
 	requiresNotation: false
 };
@@ -737,6 +1180,8 @@ const INTERVAL_REPRESENTATIONS = {
 const INTERVAL_IDENTIFICATION_EXPLORE: ExploreActivity = {
 	kind: 'explore',
 	id: 'explore-interval-identification',
+	titleKey: 'activity_explore_interval_identification',
+	descriptionKey: 'explore_interval_identification_description',
 	topicId: 'intervals',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -751,6 +1196,8 @@ const INTERVAL_IDENTIFICATION_EXPLORE: ExploreActivity = {
 const INTERVAL_CONSTRUCTION_EXPLORE: ExploreActivity = {
 	kind: 'explore',
 	id: 'explore-interval-construction',
+	titleKey: 'activity_explore_interval_construction',
+	descriptionKey: 'explore_interval_construction_description',
 	topicId: 'intervals',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -772,6 +1219,8 @@ function createIntervalQuiz(
 	return {
 		kind: 'quiz',
 		id,
+		titleKey: `activity_quiz_intervals_${skill}_${level}`,
+		descriptionKey: `quiz_intervals_${skill}_description`,
 		topicId: 'intervals',
 		layer: 'cultural',
 		tradition: 'western-common-practice',
@@ -865,6 +1314,8 @@ registerQuestionGenerator(INTERVALS_RECAP_GENERATOR_KEY, generateIntervalsRecapQ
 const INTERVALS_TOPIC_QUIZ: QuizActivity = {
 	kind: 'quiz',
 	id: 'quiz-intervals-recap',
+	titleKey: 'activity_quiz_intervals_recap',
+	descriptionKey: 'quiz_recap_description',
 	topicId: 'intervals',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -880,6 +1331,8 @@ const INTERVALS_TOPIC_QUIZ: QuizActivity = {
 const INTERVALS_TUTORIAL: TutorialActivity = {
 	kind: 'tutorial',
 	id: 'tutorial-intervals',
+	titleKey: 'activity_tutorial_intervals',
+	descriptionKey: 'tutorial_intervals_description',
 	topicId: 'intervals',
 	layer: 'cultural',
 	tradition: 'western-common-practice',
@@ -1032,23 +1485,583 @@ const INTERVALS_TUTORIAL: TutorialActivity = {
 	]
 };
 
+const INTERVALS_RATIO_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-intervals-ratios',
+	titleKey: 'activity_tutorial_intervals_ratios',
+	descriptionKey: 'tutorial_intervals_ratios_description',
+	topicId: 'intervals',
+	layer: 'physical',
+	level: 2,
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'degrees', 'audio', 'waveform']
+	},
+	requiresNotation: false,
+	steps: [
+		{
+			id: 'intervals-ratio-step-1',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_intervals_ratios_step_1_text',
+					content:
+						'On the physical layer, an interval is a ratio between two frequencies. An octave is 2:1, a perfect fifth 3:2, a perfect fourth 4:3 and a just major third 5:4. When two strings vibrate in a simple ratio, their waves line up regularly. Listen to the fifth below and notice how stable it sounds.'
+				},
+				{
+					kind: 'interval',
+					mode: 'construct',
+					natureId: 'perfect-fifth',
+					rootNoteId: 'C4'
+				}
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'intervals-ratio-q1',
+						topicId: 'intervals',
+						layer: 'physical',
+						skill: 'identify',
+						statement: {
+							text: 'Which frequency ratio corresponds to an octave?',
+							messageKey: 'mini_quiz_intervals_ratio_q1',
+							payload: {
+								options: [
+									{ id: '2:1', text: '2:1', messageKey: 'mini_quiz_intervals_ratio_q1_2_1' },
+									{ id: '3:2', text: '3:2', messageKey: 'mini_quiz_intervals_ratio_q1_3_2' },
+									{ id: '4:3', text: '4:3', messageKey: 'mini_quiz_intervals_ratio_q1_4_3' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: '2:1' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'degrees', 'audio']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'intervals-ratio-step-2',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_intervals_ratios_step_2_text',
+					content:
+						'In equal temperament, the twelve semitones of an octave are spaced equally. The perfect fifth is close to 3:2, but slightly narrower, and the major third is wider than the just 5:4 ratio. Build a major third below and compare the keyboard and the degrees.'
+				},
+				{
+					kind: 'interval',
+					mode: 'construct',
+					natureId: 'major-third',
+					rootNoteId: 'C4'
+				}
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'intervals-ratio-q2',
+						topicId: 'intervals',
+						layer: 'physical',
+						skill: 'identify',
+						statement: {
+							text: 'Which simple ratio corresponds to a perfect fifth?',
+							messageKey: 'mini_quiz_intervals_ratio_q2',
+							payload: {
+								options: [
+									{ id: '3:2', text: '3:2', messageKey: 'mini_quiz_intervals_ratio_q2_3_2' },
+									{ id: '5:4', text: '5:4', messageKey: 'mini_quiz_intervals_ratio_q2_5_4' },
+									{ id: '2:1', text: '2:1', messageKey: 'mini_quiz_intervals_ratio_q2_2_1' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: '3:2' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'degrees', 'audio']
+						}
+					}
+				]
+			}
+		}
+	]
+};
+
+const INTERVALS_CONSONANCE_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-intervals-consonance',
+	titleKey: 'activity_tutorial_intervals_consonance',
+	descriptionKey: 'tutorial_intervals_consonance_description',
+	topicId: 'intervals',
+	layer: 'psychoacoustic',
+	level: 3,
+	representations: {
+		default: 'audio',
+		allowed: ['audio', 'keyboard', 'degrees', 'chromatic-circle']
+	},
+	requiresNotation: false,
+	steps: [
+		{
+			id: 'intervals-consonance-step-1',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_intervals_consonance_step_1_text',
+					content:
+						'On the psychoacoustic layer, consonance describes how smooth or rough an interval sounds. Two frequencies that are very close overlap in the inner ear and produce slow beats and roughness; wider simple ratios feel more stable. Listen to a perfect fifth and notice how little it beats.'
+				},
+				{
+					kind: 'interval',
+					mode: 'construct',
+					natureId: 'perfect-fifth',
+					rootNoteId: 'C4'
+				}
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'intervals-consonance-q1',
+						topicId: 'intervals',
+						layer: 'psychoacoustic',
+						skill: 'identify',
+						statement: {
+							text: 'Two close frequencies played together create slow beats because of what?',
+							messageKey: 'mini_quiz_intervals_consonance_q1',
+							payload: {
+								options: [
+									{
+										id: 'interference',
+										text: 'Wave interference',
+										messageKey: 'mini_quiz_intervals_consonance_q1_interference'
+									},
+									{
+										id: 'loudness',
+										text: 'Higher loudness',
+										messageKey: 'mini_quiz_intervals_consonance_q1_loudness'
+									},
+									{
+										id: 'octave',
+										text: 'An octave shift',
+										messageKey: 'mini_quiz_intervals_consonance_q1_octave'
+									}
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'interference' },
+						representations: {
+							default: 'audio',
+							allowed: ['audio', 'keyboard', 'degrees']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'intervals-consonance-step-2',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_intervals_consonance_step_2_text',
+					content:
+						'Consonance is not one fixed ranking across cultures and contexts, but octaves and fifths are widely heard as stable while seconds and tritones sound tenser in isolation. Switch to the chromatic circle to see the interval distance and listen again.'
+				},
+				{
+					kind: 'interval',
+					mode: 'construct',
+					natureId: 'minor-second',
+					rootNoteId: 'C4'
+				}
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'intervals-consonance-q2',
+						topicId: 'intervals',
+						layer: 'psychoacoustic',
+						skill: 'identify',
+						statement: {
+							text: 'Which interval is usually heard as the most stable in isolation?',
+							messageKey: 'mini_quiz_intervals_consonance_q2',
+							payload: {
+								options: [
+									{
+										id: 'octave',
+										text: 'An octave',
+										messageKey: 'mini_quiz_intervals_consonance_q2_octave'
+									},
+									{
+										id: 'tritone',
+										text: 'A tritone',
+										messageKey: 'mini_quiz_intervals_consonance_q2_tritone'
+									},
+									{
+										id: 'minor-second',
+										text: 'A minor second',
+										messageKey: 'mini_quiz_intervals_consonance_q2_minor_second'
+									}
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'octave' },
+						representations: {
+							default: 'audio',
+							allowed: ['audio', 'keyboard', 'chromatic-circle']
+						}
+					}
+				]
+			}
+		}
+	]
+};
+
+const INTERVALS_RATIO_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-intervals-ratio-1',
+	titleKey: 'activity_quiz_intervals_ratio_1',
+	descriptionKey: 'quiz_intervals_ratio_description',
+	topicId: 'intervals',
+	layer: 'physical',
+	skill: 'identify',
+	level: 4,
+	generator: getQuestionGenerator(INTERVALS_IDENTIFY_LEVEL_FOUR_GENERATOR_KEY),
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'degrees', 'audio']
+	},
+	requiresNotation: false
+};
+
+const INTERVALS_CONSONANCE_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-intervals-consonance-1',
+	titleKey: 'activity_quiz_intervals_consonance_1',
+	descriptionKey: 'quiz_intervals_consonance_description',
+	topicId: 'intervals',
+	layer: 'psychoacoustic',
+	skill: 'compare',
+	level: 4,
+	generator: getQuestionGenerator(INTERVALS_COMPARE_LEVEL_FOUR_GENERATOR_KEY),
+	representations: {
+		default: 'audio',
+		allowed: ['audio', 'keyboard', 'degrees']
+	},
+	requiresNotation: false
+};
+
+const CHORDS_RATIO_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-chords-ratios',
+	titleKey: 'activity_tutorial_chords_ratios',
+	descriptionKey: 'tutorial_chords_ratios_description',
+	topicId: 'chords',
+	layer: 'physical',
+	level: 2,
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'degrees', 'audio', 'waveform']
+	},
+	requiresNotation: false,
+	steps: [
+		{
+			id: 'chords-ratio-step-1',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_chords_ratios_step_1_text',
+					content:
+						'A chord is also a physical phenomenon: several frequency ratios sounding together. The harmonic series stacks whole-number multiples of a fundamental (1, 2, 3, 4, 5, 6...), and a major triad approximates the simple ratios 4:5:6. Listen to C major and notice how its notes blend.'
+				},
+				{ kind: 'chord', symbol: 'C' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'chords-ratio-q1',
+						topicId: 'chords',
+						layer: 'physical',
+						skill: 'identify',
+						statement: {
+							text: 'In the harmonic series, which interval separates the fundamental from its second partial?',
+							messageKey: 'mini_quiz_chords_ratio_q1',
+							payload: {
+								options: [
+									{
+										id: 'octave',
+										text: 'An octave',
+										messageKey: 'mini_quiz_chords_ratio_q1_octave'
+									},
+									{
+										id: 'fifth',
+										text: 'A perfect fifth',
+										messageKey: 'mini_quiz_chords_ratio_q1_fifth'
+									},
+									{
+										id: 'third',
+										text: 'A major third',
+										messageKey: 'mini_quiz_chords_ratio_q1_third'
+									}
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'octave' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'degrees', 'audio']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'chords-ratio-step-2',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_chords_ratios_step_2_text',
+					content:
+						'Inversions keep the same frequency ratios but change which note is lowest. Listen to the root position and then flip the inversion: the bass moves while the chord keeps its identity.'
+				},
+				{ kind: 'chord', symbol: 'C/E' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'chords-ratio-q2',
+						topicId: 'chords',
+						layer: 'physical',
+						skill: 'identify',
+						statement: {
+							text: 'Which ratios approximate a major triad above its root?',
+							messageKey: 'mini_quiz_chords_ratio_q2',
+							payload: {
+								options: [
+									{ id: '4:5:6', text: '4 : 5 : 6', messageKey: 'mini_quiz_chords_ratio_q2_4_5_6' },
+									{ id: '1:2:3', text: '1 : 2 : 3', messageKey: 'mini_quiz_chords_ratio_q2_1_2_3' },
+									{ id: '2:3:4', text: '2 : 3 : 4', messageKey: 'mini_quiz_chords_ratio_q2_2_3_4' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: '4:5:6' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'degrees', 'audio']
+						}
+					}
+				]
+			}
+		}
+	]
+};
+
+const CHORDS_CONSONANCE_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-chords-consonance',
+	titleKey: 'activity_tutorial_chords_consonance',
+	descriptionKey: 'tutorial_chords_consonance_description',
+	topicId: 'chords',
+	layer: 'psychoacoustic',
+	level: 3,
+	representations: {
+		default: 'audio',
+		allowed: ['audio', 'keyboard', 'degrees']
+	},
+	requiresNotation: false,
+	steps: [
+		{
+			id: 'chords-consonance-step-1',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_chords_consonance_step_1_text',
+					content:
+						'Why does a major triad sound consonant? Its notes share many overtones, so their partials reinforce each other and produce less roughness. Compare C major with C diminished: the diminished fifth is rougher and pulls toward resolution. Listen to both.'
+				},
+				{ kind: 'chord', symbol: 'C' },
+				{ kind: 'chord', symbol: 'Cdim' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'chords-consonance-q1',
+						topicId: 'chords',
+						layer: 'psychoacoustic',
+						skill: 'identify',
+						statement: {
+							text: 'Why does a major triad sound consonant?',
+							messageKey: 'mini_quiz_chords_consonance_q1',
+							payload: {
+								options: [
+									{
+										id: 'overtones',
+										text: 'Its notes share many overtones',
+										messageKey: 'mini_quiz_chords_consonance_q1_overtones'
+									},
+									{
+										id: 'loudness',
+										text: 'Its notes have equal loudness',
+										messageKey: 'mini_quiz_chords_consonance_q1_loudness'
+									},
+									{
+										id: 'duration',
+										text: 'Its notes have the same duration',
+										messageKey: 'mini_quiz_chords_consonance_q1_duration'
+									}
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'overtones' },
+						representations: {
+							default: 'audio',
+							allowed: ['audio', 'keyboard', 'degrees']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'chords-consonance-step-2',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_chords_consonance_step_2_text',
+					content:
+						'Consonance and dissonance also depend on context and culture: a dominant seventh chord sounds tense in a cadence but stable in a blues. Switch representation and listen to how each chord quality changes the colour.'
+				},
+				{ kind: 'chord', symbol: 'G7' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'chords-consonance-q2',
+						topicId: 'chords',
+						layer: 'psychoacoustic',
+						skill: 'identify',
+						statement: {
+							text: 'Which triad contains a clashing tritone between its root and fifth?',
+							messageKey: 'mini_quiz_chords_consonance_q2',
+							payload: {
+								options: [
+									{
+										id: 'diminished',
+										text: 'A diminished triad',
+										messageKey: 'mini_quiz_chords_consonance_q2_diminished'
+									},
+									{
+										id: 'major',
+										text: 'A major triad',
+										messageKey: 'mini_quiz_chords_consonance_q2_major'
+									},
+									{
+										id: 'minor',
+										text: 'A minor triad',
+										messageKey: 'mini_quiz_chords_consonance_q2_minor'
+									}
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'diminished' },
+						representations: {
+							default: 'audio',
+							allowed: ['audio', 'keyboard', 'degrees']
+						}
+					}
+				]
+			}
+		}
+	]
+};
+
+const CHORDS_RATIO_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-chords-ratio-1',
+	titleKey: 'activity_quiz_chords_ratio_1',
+	descriptionKey: 'quiz_chords_ratio_description',
+	topicId: 'chords',
+	layer: 'physical',
+	skill: 'identify',
+	level: 3,
+	generator: getQuestionGenerator(CHORDS_IDENTIFY_LEVEL_THREE_GENERATOR_KEY),
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'degrees', 'audio']
+	},
+	requiresNotation: false
+};
+
+const CHORDS_CONSONANCE_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-chords-consonance-1',
+	titleKey: 'activity_quiz_chords_consonance_1',
+	descriptionKey: 'quiz_chords_consonance_description',
+	topicId: 'chords',
+	layer: 'psychoacoustic',
+	skill: 'identify',
+	level: 4,
+	generator: getQuestionGenerator(CHORDS_IDENTIFY_LEVEL_FOUR_GENERATOR_KEY),
+	representations: {
+		default: 'audio',
+		allowed: ['audio', 'keyboard', 'degrees']
+	},
+	requiresNotation: false
+};
+
+const NOTES_NOTATION_TOPIC_QUIZ: QuizActivity = {
+	kind: 'quiz',
+	id: 'quiz-notes-notation-recap',
+	titleKey: 'activity_quiz_notes_notation_recap',
+	descriptionKey: 'quiz_recap_description',
+	topicId: 'notes-notation',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	recap: true,
+	generator: generateNotesNotationRecapQuestions,
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+	},
+	requiresNotation: false
+};
+
 export const contentCatalog: ContentCatalog = {
 	topics: [...ROOT_TOPICS, FREQUENCY_TOPIC, NOTE_NAMES_TOPIC],
 	activities: [
 		FREQUENCY_EXPLORE,
 		NOTE_NAMES_TUTORIAL,
+		STAFF_READING_TUTORIAL,
 		NOTE_NAMES_EXPLORE,
 		NOTE_NAMES_IDENTIFY_QUIZ,
 		NOTE_NAMES_IDENTIFY_STAFF_QUIZ,
 		NOTE_NAMES_CONSTRUCT_QUIZ,
+		NOTES_NOTATION_TOPIC_QUIZ,
 		VIBRATION_TO_PITCH_TUTORIAL,
+		SOUND_COLOUR_TUTORIAL,
 		SOUND_ACOUSTICS_COMPARE_QUIZ,
+		SOUND_ACOUSTICS_IDENTIFY_QUIZ,
 		SOUND_ACOUSTICS_TOPIC_QUIZ,
+		EXPLORE_INTERFERENCE,
+		EXPLORE_TIMBRE,
 		CHORDS_TUTORIAL,
+		CHORDS_RATIO_TUTORIAL,
+		CHORDS_CONSONANCE_TUTORIAL,
 		CHORDS_EXPLORE,
+		CHORDS_RATIO_QUIZ,
+		CHORDS_CONSONANCE_QUIZ,
 		...CHORDS_QUIZ_ACTIVITIES,
 		CHORDS_TOPIC_QUIZ,
 		INTERVALS_TUTORIAL,
+		INTERVALS_RATIO_TUTORIAL,
+		INTERVALS_CONSONANCE_TUTORIAL,
+		INTERVALS_RATIO_QUIZ,
+		INTERVALS_CONSONANCE_QUIZ,
 		...INTERVALS_QUIZ_ACTIVITIES,
 		INTERVALS_TOPIC_QUIZ,
 		INTERVAL_IDENTIFICATION_EXPLORE,

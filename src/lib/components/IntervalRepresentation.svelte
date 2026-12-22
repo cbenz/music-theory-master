@@ -37,6 +37,24 @@
 	const selectedMidiSet = $derived(new Set(selectedMidis));
 
 	const whiteLetters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
+	const FRET_STRINGS = [
+		{ label: 'E3', baseMidi: 52 },
+		{ label: 'A3', baseMidi: 57 },
+		{ label: 'D4', baseMidi: 62 },
+		{ label: 'G4', baseMidi: 67 },
+		{ label: 'B4', baseMidi: 71 },
+		{ label: 'E5', baseMidi: 76 }
+	] as const;
+	const FRET_NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+	const fretboardStrings = $derived(
+		FRET_STRINGS.map((string) => ({
+			label: string.label,
+			frets: FRET_NUMBERS.map((fret) => ({
+				fret,
+				note: notes.find((candidate) => candidate.midi === string.baseMidi + fret)
+			}))
+		}))
+	);
 	const blackKeys: {
 		afterLetter: (typeof whiteLetters)[number];
 		letter: (typeof whiteLetters)[number];
@@ -231,6 +249,79 @@
 					{/if}
 				</button>
 			{/each}
+		</div>
+	{:else if representation === 'piano-roll'}
+		<div
+			class="flex flex-col gap-1 rounded-lg border bg-card p-3"
+			data-testid="interval-representation-piano-roll"
+		>
+			{#each [...notes].sort((a, b) => b.midi - a.midi) as note (note.id)}
+				<button
+					type="button"
+					class={[
+						'flex h-8 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors',
+						selectedMidiSet.has(note.midi)
+							? 'bg-primary text-primary-foreground'
+							: 'bg-secondary/50 text-foreground hover:bg-accent',
+						interactive ? 'cursor-pointer' : 'cursor-default'
+					]}
+					aria-pressed={selectedMidiSet.has(note.midi)}
+					data-testid={`interval-piano-roll-${note.id}`}
+					disabled={!interactive}
+					onclick={() => selectNote(note)}
+				>
+					<span class="w-12 font-medium">
+						{showNoteNames || selectedMidiSet.has(note.midi) ? note.id : ''}
+					</span>
+					<span
+						class={[
+							'h-5 flex-1 rounded-sm border',
+							selectedMidiSet.has(note.midi)
+								? 'border-primary-foreground/60 bg-primary-foreground/20'
+								: 'border-border bg-card'
+						]}
+					></span>
+				</button>
+			{/each}
+		</div>
+	{:else if representation === 'fretboard'}
+		<div
+			class="overflow-x-auto rounded-lg border bg-card p-3"
+			data-testid="interval-representation-fretboard"
+		>
+			<div class="flex flex-col gap-2">
+				{#each fretboardStrings as string (string.label)}
+					<div class="flex items-center gap-1">
+						<span class="w-7 text-[0.68rem] font-medium text-muted-foreground">{string.label}</span>
+						{#each string.frets as cell (cell.fret)}
+							{#if cell.note}
+								<button
+									type="button"
+									class={[
+										'flex h-8 min-w-9 items-center justify-center rounded-full border px-1 text-[0.65rem] font-medium transition-colors',
+										selectedMidiSet.has(cell.note.midi)
+											? 'border-primary bg-primary text-primary-foreground'
+											: 'bg-secondary/50 text-foreground hover:bg-accent',
+										interactive ? 'cursor-pointer' : 'cursor-default'
+									]}
+									aria-pressed={selectedMidiSet.has(cell.note.midi)}
+									data-testid={`interval-fretboard-${cell.note.id}-${cell.fret}`}
+									disabled={!interactive}
+									onclick={() => {
+										const note = cell.note;
+										if (note) selectNote(note);
+									}}
+								>
+									{showNoteNames || selectedMidiSet.has(cell.note.midi) ? cell.note.name : ''}
+								</button>
+							{:else}
+								<span class="h-8 min-w-9 rounded-full border border-border/40 bg-secondary/20"
+								></span>
+							{/if}
+						{/each}
+					</div>
+				{/each}
+			</div>
 		</div>
 	{:else if representation === 'degrees' || representation === 'solfege'}
 		<div class="flex flex-wrap gap-2" data-testid={`interval-representation-${representation}`}>

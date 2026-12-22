@@ -26,13 +26,28 @@ export function isNoteReadingComplete(catalog: ContentCatalog, data: UserData): 
 }
 
 /**
+ * True for the note-reading tutorial and any quiz in the note-reading topic,
+ * including its recap quiz. The notation nudge must never self-link there.
+ */
+export function isNoteReadingActivity(catalog: ContentCatalog, activityId: string): boolean {
+	return getTopicScopeActivities(catalog, NOTE_READING_TOPIC_ID).some(
+		(activity) => activity.id === activityId
+	);
+}
+
+/**
  * The notation nudge appears whenever staff is the effective representation
  * and the learner has not yet completed the note-reading tutorial and quizzes.
+ * It is hidden on the note-reading tutorial and its own quizzes so it never
+ * links to the page the learner is already on.
  */
 export function isNotationNudgeVisible(
 	catalog: ContentCatalog,
 	data: UserData,
-	representation: Representation
+	representation: Representation,
+	activityId?: string
 ): boolean {
-	return representation === 'staff' && !isNoteReadingComplete(catalog, data);
+	if (representation !== 'staff' || isNoteReadingComplete(catalog, data)) return false;
+	if (activityId && isNoteReadingActivity(catalog, activityId)) return false;
+	return true;
 }

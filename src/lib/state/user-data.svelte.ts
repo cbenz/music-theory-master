@@ -1,7 +1,7 @@
 import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
+import { createIndexedDbAdapter } from '#lib/persistence/indexed-db.ts';
 import {
 	contentCatalog,
-	createIndexedDbAdapter,
 	createInMemoryAdapter,
 	failReviewItem as failReviewItemInData,
 	loadUserData,

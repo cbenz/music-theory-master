@@ -32,7 +32,7 @@ describe('user data', () => {
 		expect(createDefaultUserData().locale).toBe('en');
 	});
 
-	it('records an Explore visit without mutating the previous document', () => {
+	it('records an Explore visit with visit semantics only and without mutating the previous document', () => {
 		const before = createDefaultUserData();
 		const after = recordExploreVisit(
 			contentCatalog,
@@ -43,18 +43,18 @@ describe('user data', () => {
 
 		expect(after).not.toBe(before);
 		expect(before.progress).toEqual({});
-		expect(getProgress(after, 'explore-frequency')).toMatchObject({
+		expect(getProgress(after, 'explore-frequency')).toEqual({
 			activityId: 'explore-frequency',
-			status: 'in-progress',
-			attempts: 0,
-			successes: 0,
-			visited: true,
-			lastPracticedAt: '2026-12-21T10:00:00.000Z',
-			recentSessions: []
+			visited: true
 		});
+		const record = getProgress(after, 'explore-frequency');
+		expect(record?.attempts).toBeUndefined();
+		expect(record?.successes).toBeUndefined();
+		expect(record?.recentSessions).toBeUndefined();
+		expect(record?.lastPracticedAt).toBeUndefined();
 	});
 
-	it('keeps existing progress when an Explore activity is visited again', () => {
+	it('normalizes a legacy Explore record to visit-only fields when visited again', () => {
 		const first: UserData = {
 			...createDefaultUserData(),
 			progress: {
@@ -75,12 +75,9 @@ describe('user data', () => {
 			'explore-frequency',
 			'2026-12-21T10:00:00.000Z'
 		);
-		expect(getProgress(second, 'explore-frequency')).toMatchObject({
-			attempts: 5,
-			successes: 3,
-			lastPracticedAt: '2026-12-21T10:00:00.000Z',
-			visited: true,
-			recentSessions: [{ at: '2026-12-20T10:00:00.000Z', score: 3, total: 5 }]
+		expect(getProgress(second, 'explore-frequency')).toEqual({
+			activityId: 'explore-frequency',
+			visited: true
 		});
 	});
 

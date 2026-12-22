@@ -6,6 +6,7 @@
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteNamesExplorer from '#lib/components/NoteNamesExplorer.svelte';
+	import SoundLab from '#lib/components/SoundLab.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
@@ -39,7 +40,15 @@
 				activity.toolId === 'note-names' ||
 				activity.toolId === 'chords' ||
 				activity.toolId === 'interval-identification' ||
-				activity.toolId === 'interval-construction')
+				activity.toolId === 'interval-construction' ||
+				activity.toolId === 'interference' ||
+				activity.toolId === 'timbre')
+	);
+	const showRepresentationSwitch = $derived(
+		activity?.kind === 'explore' &&
+			(activity.toolId === 'frequency' ||
+				activity.toolId === 'interference' ||
+				activity.toolId === 'timbre')
 	);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	let preferredRepresentation = $state<Representation | null>(null);
@@ -52,8 +61,13 @@
 			: ('waveform' as Representation)
 	);
 	const notationNudgeVisible = $derived(
-		activity?.kind === 'explore' && activity.toolId !== 'note-names' && userDataStore.data
-			? isNotationNudgeVisible(contentCatalog, userDataStore.data, currentRepresentation)
+		activity?.kind === 'explore' && userDataStore.data
+			? isNotationNudgeVisible(
+					contentCatalog,
+					userDataStore.data,
+					currentRepresentation,
+					activity.id
+				)
 			: false
 	);
 	const visited = $derived(
@@ -93,7 +107,7 @@
 {:else}
 	<div class="flex flex-col gap-6">
 		<nav
-			aria-label="Breadcrumb"
+			aria-label={m.nav_breadcrumb()}
 			class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
 		>
 			<a
@@ -136,6 +150,10 @@
 					{m.explore_interval_identification_title()}
 				{:else if activity.kind === 'explore' && activity.toolId === 'interval-construction'}
 					{m.explore_interval_construction_title()}
+				{:else if activity.kind === 'explore' && activity.toolId === 'interference'}
+					{m.activity_explore_interference()}
+				{:else if activity.kind === 'explore' && activity.toolId === 'timbre'}
+					{m.activity_explore_timbre()}
 				{:else}
 					{m.explore_frequency_title()}
 				{/if}
@@ -143,7 +161,7 @@
 			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
 				{activityDescription(activity)}
 			</p>
-			{#if activity.kind === 'explore' && activity.toolId === 'frequency'}
+			{#if showRepresentationSwitch}
 				<RepresentationSwitch
 					spec={activity.representations}
 					value={currentRepresentation}
@@ -183,6 +201,20 @@
 						representations={activity.representations}
 						requiresNotation={activity.requiresNotation}
 						{hideStaff}
+					/>
+				{:else if activity.kind === 'explore' && activity.toolId === 'interference'}
+					<SoundLab
+						mode="interference"
+						frequencyA={440}
+						frequencyB={444}
+						representation={currentRepresentation}
+					/>
+				{:else if activity.kind === 'explore' && activity.toolId === 'timbre'}
+					<SoundLab
+						mode="timbre"
+						frequencyA={220}
+						frequencyB={440}
+						representation={currentRepresentation}
 					/>
 				{:else}
 					<ImpulseTapper representation={currentRepresentation} />

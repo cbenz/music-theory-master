@@ -10,6 +10,7 @@
 		type Topic
 	} from '#lib/domain/index.ts';
 	import { activityKindLabel, activityTitle, layerLabel, topicTitle } from '#lib/i18n/labels.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { class: className = '' }: { class?: string } = $props();
 
@@ -76,7 +77,7 @@
 	</li>
 {/snippet}
 
-<nav class={className} aria-label="Topics">
+<nav class={className} aria-label={m.nav_topics_nav_label()}>
 	<ul class="space-y-1">
 		{#each roots as root (root.id)}
 			{@render branch(root)}

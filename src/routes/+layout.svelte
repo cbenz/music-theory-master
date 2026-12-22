@@ -23,7 +23,14 @@
 	async function switchLocale(nextLocale: Locale) {
 		if (nextLocale === locale || switching) return;
 		switching = nextLocale;
-		await userDataStore.switchLocale(nextLocale);
+		try {
+			await userDataStore.switchLocale(nextLocale);
+			// ADR 0006: the locale switch reloads the document so every translated
+			// string and active language button refreshes from the persisted locale.
+			location.reload();
+		} catch {
+			switching = null;
+		}
 	}
 
 	const localeLabels: Record<Locale, () => string> = {

@@ -1,3 +1,5 @@
+import { Note as TonalNote } from 'tonal';
+
 export const NOTE_NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
 
 export type NoteName = (typeof NOTE_NAMES)[number];
@@ -49,14 +51,16 @@ export function isNoteName(value: unknown): value is NoteName {
 
 export function createNote(name: NoteName, octave = 4): NoteInfo {
 	const pitchClass = SEMITONE_BY_NOTE_NAME[name];
-	const midi = 12 * (octave + 1) + pitchClass;
+	const tonalNote = TonalNote.get(`${name}${octave}`);
+	const midi = tonalNote.midi ?? 12 * (octave + 1) + pitchClass;
+	const frequencyHz = tonalNote.freq ?? 440 * 2 ** ((midi - 69) / 12);
 	return {
 		id: `${name}${octave}`,
 		name,
 		octave,
 		pitchClass,
 		midi,
-		frequencyHz: 440 * 2 ** ((midi - 69) / 12),
+		frequencyHz,
 		degree: DEGREE_BY_NOTE_NAME[name],
 		solfege: SOLFEGE_SYLLABLES[name]
 	};

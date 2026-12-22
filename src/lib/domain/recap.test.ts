@@ -40,7 +40,7 @@ describe('Sound & acoustics topic quiz', () => {
 			topicId: 'sound-acoustics',
 			recap: true,
 			requiresNotation: false,
-			representations: { default: 'audio', allowed: ['audio'] }
+			representations: { default: 'audio', allowed: ['audio', 'waveform', 'spectrum'] }
 		});
 		expect(recap.skill).toBeUndefined();
 		expect(recap.level).toBeUndefined();
@@ -55,31 +55,25 @@ describe('Sound & acoustics topic quiz', () => {
 
 	it('draws deterministic Questions from the quiz Activities of the Topic', () => {
 		const recap = getRecapQuiz();
-		const compareQuiz = getActivity(contentCatalog, 'quiz-sound-acoustics-compare-1');
-		if (!compareQuiz || compareQuiz.kind !== 'quiz') throw new Error('expected compare quiz');
-
 		const questions = generateQuizQuestions(recap, { seed: 42, count: 4 });
 		expect(questions).toHaveLength(4);
 		expect(generateQuizQuestions(recap, { seed: 42, count: 4 })).toEqual(questions);
 		expect(generateQuizQuestions(recap, { seed: 43, count: 4 })).not.toEqual(questions);
 		expect(new Set(questions.map((question) => question.id)).size).toBe(questions.length);
 
-		const sourceExpectedValues = generateQuizQuestions(compareQuiz, { seed: 42, count: 4 }).map(
-			(question) => question.expectedAnswer.value
-		);
-		expect(sourceExpectedValues.length).toBe(4);
 		for (const question of questions) {
-			expect(question).toMatchObject({
-				topicId: 'sound-acoustics',
-				layer: 'psychoacoustic',
-				skill: 'compare',
-				statement: { representation: 'audio' },
-				representations: { default: 'audio', allowed: ['audio'] }
-			});
+			expect(question.topicId).toBe('sound-acoustics');
+			expect(['physical', 'psychoacoustic']).toContain(question.layer);
+			expect(['compare', 'identify']).toContain(question.skill);
 			expect(question.statement.text).toBeTruthy();
-			expect(question.expectedAnswer.type).toBe('pitch-comparison');
-			expect(['higher', 'lower', 'equal']).toContain(question.expectedAnswer.value);
+			expect(question.statement.representation).toBeTruthy();
 		}
+		const skills = new Set(questions.map((question) => question.skill));
+		expect(skills).toEqual(new Set(['compare', 'identify']));
+		expect(questions.some((question) => question.expectedAnswer.type === 'pitch-comparison')).toBe(
+			true
+		);
+		expect(questions.some((question) => question.expectedAnswer.type === 'choice')).toBe(true);
 	});
 
 	it('scores and records a recap session as a quiz activity', () => {

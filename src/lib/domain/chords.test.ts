@@ -215,6 +215,7 @@ import {
 	getQuestionGenerator,
 	getQuizSessionScore,
 	getTopicActivities,
+	getTopicScopeActivities,
 	isAnswerCorrect,
 	isTopicDone,
 	quizGeneratorKey,
@@ -475,40 +476,50 @@ describe('Chords topic quiz and completion', () => {
 
 	it('completes the Chords Topic only once all Tutorials, Quizzes and the Topic quiz are done', () => {
 		let data = createDefaultUserData();
+		const scored = getTopicScopeActivities(contentCatalog, 'chords').filter(
+			(activity) => activity.kind !== 'explore'
+		);
+		const tutorials = scored.filter(
+			(activity): activity is TutorialActivity => activity.kind === 'tutorial'
+		);
+		const regularQuizzes = scored.filter(
+			(activity): activity is QuizActivity => activity.kind === 'quiz' && activity.recap !== true
+		);
 		const initial = deriveTopicProgress(contentCatalog, data, 'chords');
 		expect(initial.status).toBe('not-started');
-		expect(initial.total).toBe(8);
+		expect(initial.total).toBe(scored.length);
+		expect(tutorials.length).toBeGreaterThan(1);
 
-		const tutorial = getChordTutorial();
-		for (const step of tutorial.steps) {
-			data = recordTutorialStep(
-				contentCatalog,
-				data,
-				tutorial.id,
-				step.id,
-				'2026-12-21T09:00:00.000Z'
-			);
-			if (step.miniQuiz) {
-				data = skipMiniQuiz(contentCatalog, data, tutorial.id, step.id, '2026-12-21T09:00:00.000Z');
+		for (const tutorial of tutorials) {
+			for (const step of tutorial.steps) {
+				data = recordTutorialStep(
+					contentCatalog,
+					data,
+					tutorial.id,
+					step.id,
+					'2026-12-21T09:00:00.000Z'
+				);
+				if (step.miniQuiz) {
+					data = skipMiniQuiz(
+						contentCatalog,
+						data,
+						tutorial.id,
+						step.id,
+						'2026-12-21T09:00:00.000Z'
+					);
+				}
 			}
+			expect(getProgress(data, tutorial.id)?.status).toBe('done');
 		}
-		expect(getProgress(data, tutorial.id)?.status).toBe('done');
 
-		for (const id of [
-			'quiz-chords-identify-1',
-			'quiz-chords-identify-2',
-			'quiz-chords-construct-1',
-			'quiz-chords-construct-2',
-			'quiz-chords-fix-1',
-			'quiz-chords-fix-2'
-		]) {
-			data = recordQuizSession(contentCatalog, data, id, { score: 4, total: 4 });
+		for (const quiz of regularQuizzes) {
+			data = recordQuizSession(contentCatalog, data, quiz.id, { score: 4, total: 4 });
 		}
 		expect(isTopicDone(contentCatalog, data, 'chords')).toBe(false);
 		expect(deriveTopicProgress(contentCatalog, data, 'chords')).toMatchObject({
 			status: 'in-progress',
-			completed: 7,
-			total: 8
+			completed: scored.length - 1,
+			total: scored.length
 		});
 
 		data = recordQuizSession(contentCatalog, data, 'quiz-chords-recap', {
@@ -519,8 +530,8 @@ describe('Chords topic quiz and completion', () => {
 		expect(isTopicDone(contentCatalog, data, 'chords')).toBe(true);
 		expect(deriveTopicProgress(contentCatalog, data, 'chords')).toMatchObject({
 			status: 'done',
-			completed: 8,
-			total: 8
+			completed: scored.length,
+			total: scored.length
 		});
 		expect(getProgress(data, 'quiz-chords-recap')?.recentSessions).toHaveLength(1);
 
@@ -545,8 +556,16 @@ describe('Chords topic quiz and completion', () => {
 			'2026-12-21T09:00:00.000Z'
 		);
 		expect(getProgress(visited, 'explore-chords')?.visited).toBe(true);
+		expect(getProgress(visited, 'explore-chords')).toEqual({
+			activityId: 'explore-chords',
+			visited: true
+		});
 		const progress = deriveTopicProgress(contentCatalog, visited, 'chords');
 		expect(progress.status).toBe('not-started');
-		expect(progress.total).toBe(8);
+		expect(progress.total).toBe(
+			getTopicScopeActivities(contentCatalog, 'chords').filter(
+				(activity) => activity.kind !== 'explore'
+			).length
+		);
 	});
 });

@@ -8,6 +8,7 @@
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
+	import SoundLab from '#lib/components/SoundLab.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -64,8 +65,13 @@
 			: ('audio' as Representation)
 	);
 	const notationNudgeVisible = $derived(
-		userDataStore.data
-			? isNotationNudgeVisible(contentCatalog, userDataStore.data, currentRepresentation)
+		tutorial && userDataStore.data
+			? isNotationNudgeVisible(
+					contentCatalog,
+					userDataStore.data,
+					currentRepresentation,
+					tutorial.id
+				)
 			: false
 	);
 
@@ -202,7 +208,7 @@
 {:else}
 	<div class="flex flex-col gap-6">
 		<nav
-			aria-label="Breadcrumb"
+			aria-label={m.nav_breadcrumb()}
 			class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
 		>
 			<a
@@ -342,6 +348,13 @@
 										chord={parseChordSymbol(block.symbol ?? 'C')!}
 									/>
 								{/if}
+							{:else if block.kind === 'sound-lab'}
+								<SoundLab
+									mode={block.mode}
+									frequencyA={block.frequencyA}
+									frequencyB={block.frequencyB}
+									representation={currentRepresentation}
+								/>
 							{:else if block.kind === 'interval'}
 								<IntervalExplorer
 									mode={block.mode ?? 'identify'}

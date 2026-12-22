@@ -38,7 +38,9 @@
 		})
 	);
 	const notationNudgeVisible = $derived(
-		data ? isNotationNudgeVisible(contentCatalog, data, representation) : false
+		data
+			? isNotationNudgeVisible(contentCatalog, data, representation, 'explore-note-names')
+			: false
 	);
 
 	function changeRepresentation(next: Representation) {

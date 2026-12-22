@@ -36,6 +36,7 @@ export type Topic = {
 	id: string;
 	parentId?: string;
 	title: string;
+	titleKey?: string;
 	layers: Layer[];
 	tradition?: string;
 };
@@ -43,6 +44,7 @@ export type Topic = {
 export type ChoiceOption = {
 	id: string;
 	text: string;
+	messageKey?: string;
 };
 
 export type ChoiceQuestionPayload = {
@@ -51,6 +53,7 @@ export type ChoiceQuestionPayload = {
 
 export type Statement = {
 	text?: string;
+	messageKey?: string;
 	representation?: Representation;
 	payload?: unknown;
 };
@@ -97,6 +100,12 @@ export type Block =
 	| { kind: 'chord'; symbol?: string }
 	| { kind: 'interactive'; componentId: string; props?: Record<string, unknown> }
 	| {
+			kind: 'sound-lab';
+			mode?: 'timbre' | 'harmonics' | 'interference';
+			frequencyA?: number;
+			frequencyB?: number;
+	  }
+	| {
 			kind: 'interval';
 			mode?: 'identify' | 'construct';
 			natureId?: string;
@@ -115,6 +124,8 @@ export type TutorialActivity = {
 	topicId: string;
 	layer: Layer;
 	tradition?: string;
+	titleKey?: string;
+	descriptionKey?: string;
 	level: number;
 	steps: Step[];
 	representations: RepresentationSpec;
@@ -127,6 +138,8 @@ export type QuizActivity = {
 	topicId: string;
 	layer: Layer;
 	tradition?: string;
+	titleKey?: string;
+	descriptionKey?: string;
 	skill?: Skill;
 	level?: number;
 	recap?: boolean;
@@ -141,6 +154,8 @@ export type ExploreActivity = {
 	topicId: string;
 	layer: Layer;
 	tradition?: string;
+	titleKey?: string;
+	descriptionKey?: string;
 	toolId: string;
 	representations: RepresentationSpec;
 	requiresNotation: false;
@@ -188,11 +203,11 @@ export type TutorialStepProgress = {
 
 export type ProgressRecord = {
 	activityId: string;
-	status: ProgressStatus;
-	attempts: number;
-	successes: number;
+	status?: ProgressStatus;
+	attempts?: number;
+	successes?: number;
 	lastPracticedAt?: string;
-	recentSessions: PracticeSession[];
+	recentSessions?: PracticeSession[];
 	tutorialStepId?: string;
 	tutorialSteps?: Record<string, TutorialStepProgress>;
 	visited?: boolean;

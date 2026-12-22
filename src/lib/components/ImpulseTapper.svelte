@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import SoundScope from '#lib/components/SoundScope.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
 	import type { Representation } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -13,12 +15,12 @@
 	let now = $state(performance.now());
 	let times = $state<number[]>([]);
 	let frequency = $derived(times.filter((time) => now - time < WINDOW_MS).length);
-	let ticksRatio = $derived(
-		times.map((time) => Math.min(100, Math.max(0, ((now - time) / WINDOW_MS) * 100)))
-	);
+	let analyser = $state<AnalyserNode | null>(null);
+	let playing = $state(false);
 
 	let audioContext: AudioContext | null = null;
 	let animationFrame: number | undefined;
+	let stopTimer: ReturnType<typeof setTimeout> | undefined;
 
 	onMount(() => {
 		const loop = (frameTime: number) => {
@@ -30,6 +32,9 @@
 
 		return () => {
 			if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
+			if (stopTimer !== undefined) clearTimeout(stopTimer);
+			analyser?.disconnect();
+			analyser = null;
 			if (audioContext) {
 				void audioContext.close();
 				audioContext = null;
@@ -37,20 +42,24 @@
 		};
 	});
 
-	function getAudioContext(): AudioContext {
-		if (!audioContext) {
-			const AudioContextConstructor =
-				window.AudioContext ??
-				(window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-			if (!AudioContextConstructor) throw new Error('Web Audio is not available');
-			audioContext = new AudioContextConstructor();
+	function ensureAnalyser(): AudioContext | null {
+		const context = getSharedAudioContext();
+		if (!context) return null;
+		audioContext = context;
+		if (!analyser) {
+			const node = context.createAnalyser();
+			node.fftSize = 2048;
+			node.smoothingTimeConstant = 0.7;
+			node.connect(context.destination);
+			analyser = node;
 		}
-		return audioContext;
+		return context;
 	}
 
 	function playTone(hz: number) {
 		try {
-			const context = getAudioContext();
+			const context = ensureAnalyser();
+			if (!context || !analyser) return;
 			if (context.state === 'suspended') void context.resume();
 
 			const oscillator = context.createOscillator();
@@ -59,19 +68,27 @@
 			oscillator.frequency.value = Math.min(MAX_PLAYABLE_HZ, Math.max(MIN_PLAYABLE_HZ, hz));
 
 			const start = context.currentTime;
-			const duration = 0.2;
+			const duration = 0.25;
 			gain.gain.setValueAtTime(0.0001, start);
 			gain.gain.exponentialRampToValueAtTime(0.16, start + 0.01);
 			gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
 			oscillator.connect(gain);
-			gain.connect(context.destination);
+			gain.connect(analyser);
 			oscillator.start(start);
 			oscillator.stop(start + duration + 0.02);
 			oscillator.onended = () => {
 				oscillator.disconnect();
 				gain.disconnect();
 			};
+			playing = true;
+			if (stopTimer !== undefined) clearTimeout(stopTimer);
+			stopTimer = setTimeout(
+				() => {
+					playing = false;
+				},
+				duration * 1000 + 60
+			);
 		} catch {
 			// Audio feedback is best effort; tapping and display still work without it.
 		}
@@ -112,39 +129,11 @@
 	</div>
 
 	{#if representation !== 'audio'}
-		<div class="flex flex-col gap-2">
-			<div class="flex items-center justify-between text-xs text-muted-foreground">
-				<span>{m.ticks_label()}</span>
-				<span>{m.tap_button_hint()}</span>
-			</div>
-			<svg
-				class="h-12 w-full rounded-lg border bg-secondary/40 px-2 text-primary"
-				viewBox="0 0 100 10"
-				preserveAspectRatio="none"
-				role="img"
-				aria-label={m.ticks_label()}
-			>
-				<line
-					x1="0"
-					y1="5"
-					x2="100"
-					y2="5"
-					class="stroke-current opacity-20"
-					vector-effect="non-scaling-stroke"
-				/>
-				{#each ticksRatio as x, index (index)}
-					<line
-						x1={x}
-						y1="1.5"
-						x2={x}
-						y2="8.5"
-						class="stroke-current"
-						stroke-width="2"
-						vector-effect="non-scaling-stroke"
-					/>
-				{/each}
-			</svg>
-		</div>
+		<SoundScope
+			{analyser}
+			active={playing}
+			view={representation === 'spectrum' ? 'spectrum' : 'waveform'}
+		/>
 	{/if}
 
 	<p class="text-xs text-muted-foreground">{m.audio_hint()}</p>

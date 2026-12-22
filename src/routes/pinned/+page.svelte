@@ -2,8 +2,8 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { getComparePitchPayload, playComparePitch } from '#lib/audio/compare-pitch.ts';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
+	import QuestionView from '#lib/components/QuestionView.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -11,8 +11,7 @@
 		contentCatalog,
 		getTopic,
 		listPinnedQuestions,
-		replayPinnedQuestion,
-		type Question
+		replayPinnedQuestion
 	} from '#lib/domain/index.ts';
 	import {
 		questionText,
@@ -23,67 +22,30 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
-	const ANSWER_OPTIONS = ['higher', 'lower', 'equal'] as const;
-
 	type ReplayState = {
 		correct: boolean;
 		expected: unknown;
 	};
 
 	let replays = $state<Record<string, ReplayState>>({});
-	let audioContext: AudioContext | null = null;
 
 	const pinned = $derived(
 		(userDataStore.data ? [...listPinnedQuestions(userDataStore.data)].reverse() : []).map(
 			(item) => ({
 				...item,
 				topic: getTopic(contentCatalog, item.question.topicId),
-				replay: replays[item.id],
-				isCompare: getComparePitchPayload(item.question) !== undefined
+				replay: replays[item.id]
 			})
 		)
 	);
 	const loading = $derived(!userDataStore.ready || !userDataStore.data);
+	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 
 	onMount(() => {
 		void userDataStore.init();
-		return () => {
-			if (audioContext) {
-				void audioContext.close();
-				audioContext = null;
-			}
-		};
 	});
 
-	function getAudioContext(): AudioContext {
-		if (!audioContext) {
-			const AudioContextConstructor =
-				window.AudioContext ??
-				(window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-			if (!AudioContextConstructor) throw new Error('Web Audio is not available');
-			audioContext = new AudioContextConstructor();
-		}
-		return audioContext;
-	}
-
-	function playQuestion(question: Question) {
-		const payload = getComparePitchPayload(question);
-		if (!payload) return;
-		try {
-			const context = getAudioContext();
-			if (context.state === 'suspended') void context.resume();
-			playComparePitch(context, payload);
-		} catch {
-			// Audio is best effort; the replay still works without sound.
-		}
-	}
-
-	function promptFor(question: Question): string {
-		if (getComparePitchPayload(question)) return m.quiz_prompt_compare();
-		return questionText(question);
-	}
-
-	function answerPinned(pinnedId: string, value: string) {
+	function answerPinned(pinnedId: string, value: unknown) {
 		const data = userDataStore.data;
 		if (!data) return;
 		const result = replayPinnedQuestion(data, pinnedId, value);
@@ -114,7 +76,7 @@
 
 <div class="flex flex-col gap-6">
 	<nav
-		aria-label="Breadcrumb"
+		aria-label={m.nav_breadcrumb()}
 		class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
 	>
 		<a
@@ -169,7 +131,7 @@
 								)}
 							</span>
 						</div>
-						<Card.Title class="text-lg leading-snug">{promptFor(item.question)}</Card.Title>
+						<Card.Title class="text-lg leading-snug">{questionText(item.question)}</Card.Title>
 						<Card.Description class="text-xs">
 							{#if item.topic}
 								{m.pinned_topic()}: {topicTitle(item.topic)}
@@ -180,36 +142,14 @@
 						</Card.Description>
 					</Card.Header>
 					<Card.Content class="flex flex-col gap-4">
-						<div class="flex flex-wrap items-center gap-2">
-							{#if item.isCompare}
-								<Button
-									size="lg"
-									variant="secondary"
-									onclick={() => playQuestion(item.question)}
-									data-testid="pinned-play"
-								>
-									{m.quiz_play_pitches()}
-								</Button>
-								<span class="text-xs text-muted-foreground">{m.quiz_play_hint()}</span>
-							{/if}
-						</div>
-
 						<div class="flex flex-col gap-2">
 							<h2 class="text-sm font-semibold">{m.pinned_replay_title()}</h2>
-							{#if item.isCompare}
-								<div class="grid gap-2 sm:grid-cols-3">
-									{#each ANSWER_OPTIONS as option (option)}
-										<Button
-											variant="outline"
-											size="lg"
-											onclick={() => answerPinned(item.id, option)}
-											data-testid={`pinned-answer-${option}`}
-										>
-											{quizAnswerLabel(option)}
-										</Button>
-									{/each}
-								</div>
-							{/if}
+							<QuestionView
+								question={item.question}
+								mode="pinned"
+								{hideStaff}
+								onAnswer={(value: unknown) => answerPinned(item.id, value)}
+							/>
 							{#if item.replay}
 								<div
 									class={[
