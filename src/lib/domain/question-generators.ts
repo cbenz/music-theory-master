@@ -1,3 +1,13 @@
+import {
+	buildChord,
+	CHORD_ROOTS,
+	chordAnswerKey,
+	chordNoteFromParts,
+	chordNoteSetKey,
+	type Chord,
+	type ChordNote,
+	type ChordType
+} from './chords';
 import { notesInOctave, NOTE_NAMES, type NoteInfo } from './notes';
 import type {
 	ChoiceOption,
@@ -5,6 +15,7 @@ import type {
 	QuestionGenerator,
 	QuestionGeneratorContext,
 	QuizActivity,
+	RepresentationSpec,
 	Skill
 } from './types';
 
@@ -326,3 +337,370 @@ registerQuestionGenerator(
 	generateNoteNamesIdentifyQuestions
 );
 registerQuestionGenerator(NOTE_NAMES_CONSTRUCT_GENERATOR_KEY, generateNoteNamesConstructQuestions);
+
+export const CHORDS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY = quizGeneratorKey('chords', 'identify', 1);
+export const CHORDS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey('chords', 'identify', 2);
+export const CHORDS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY = quizGeneratorKey('chords', 'construct', 1);
+export const CHORDS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey('chords', 'construct', 2);
+export const CHORDS_FIX_LEVEL_ONE_GENERATOR_KEY = quizGeneratorKey('chords', 'fix', 1);
+export const CHORDS_FIX_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey('chords', 'fix', 2);
+
+export type IdentifyChordPayload = {
+	kind: 'identify-chord';
+	chord: Chord;
+	options: ChoiceOption[];
+};
+
+export type ConstructChordPayload = {
+	kind: 'construct-chord';
+	target: Chord;
+	choices: ChordNote[];
+};
+
+export type FixChordPayload = {
+	kind: 'fix-chord';
+	target: Chord;
+	presentedNotes: ChordNote[];
+	wrongNoteId: string;
+	choices: ChordNote[];
+};
+
+const CHORD_QUESTION_REPRESENTATIONS: RepresentationSpec = {
+	default: 'keyboard',
+	allowed: ['keyboard', 'staff', 'degrees', 'audio']
+};
+
+const TRIAD_TYPES: ChordType[] = ['major', 'minor', 'diminished', 'augmented'];
+const SEVENTH_TYPES: ChordType[] = ['major7', 'dominant7', 'minor7', 'half-diminished7'];
+
+const CHORD_TYPE_ENGLISH_LABEL: Record<ChordType, string> = {
+	major: 'major',
+	minor: 'minor',
+	diminished: 'diminished',
+	augmented: 'augmented',
+	major7: 'major 7',
+	dominant7: 'dominant 7',
+	minor7: 'minor 7',
+	'half-diminished7': 'half-diminished 7'
+};
+
+function shuffle<T>(items: T[], random: SeededRandom): T[] {
+	const copy = [...items];
+	for (let index = copy.length - 1; index > 0; index -= 1) {
+		const swapIndex = Math.floor(random() * (index + 1));
+		[copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]];
+	}
+	return copy;
+}
+
+function inversionEnglishLabel(inversion: number): string {
+	if (inversion === 0) return 'root position';
+	if (inversion === 1) return 'first inversion';
+	if (inversion === 2) return 'second inversion';
+	return 'third inversion';
+}
+
+function describeChordEnglish(chord: Chord): string {
+	return `${chord.rootSpelling} ${CHORD_TYPE_ENGLISH_LABEL[chord.type]}, ${inversionEnglishLabel(chord.inversion)}`;
+}
+
+function chordFamilyConfig(level: number): {
+	family: 'triad' | 'seventh';
+	types: ChordType[];
+	inversions: number[];
+} {
+	if (level >= 2) {
+		return { family: 'seventh', types: SEVENTH_TYPES, inversions: [0, 1, 2, 3] };
+	}
+	return { family: 'triad', types: TRIAD_TYPES, inversions: [0, 1, 2] };
+}
+
+function pickChordSequence(
+	count: number,
+	family: 'triad' | 'seventh',
+	types: ChordType[],
+	inversions: number[],
+	random: SeededRandom
+): Chord[] {
+	const shuffledTypes = shuffle(types, random);
+	const shuffledRoots = shuffle([...CHORD_ROOTS], random);
+	const shuffledInversions = shuffle(inversions, random);
+	return Array.from({ length: count }, (_, index) => {
+		const type = shuffledTypes[index % shuffledTypes.length];
+		const root = shuffledRoots[index % shuffledRoots.length];
+		const chordNotes = family === 'triad' ? 3 : 4;
+		const inversion = shuffledInversions[index % shuffledInversions.length] % chordNotes;
+		return buildChord(root, type, inversion);
+	});
+}
+
+function identifyChordOptions(target: Chord, random: SeededRandom): ChoiceOption[] {
+	const targetKey = chordAnswerKey(target);
+	const seen = new Set<string>([targetKey]);
+	const candidates: Chord[] = [];
+	const addCandidate = (root: string, type: ChordType, inversion: number) => {
+		try {
+			const chord = buildChord(root, type, inversion);
+			const key = chordAnswerKey(chord);
+			if (seen.has(key)) return;
+			seen.add(key);
+			candidates.push(chord);
+		} catch {
+			// Inversion does not exist for this chord size; skip.
+		}
+	};
+
+	const typePool = target.family === 'triad' ? TRIAD_TYPES : SEVENTH_TYPES;
+	for (const type of typePool) {
+		addCandidate(target.root, type, target.inversion);
+	}
+	for (const root of CHORD_ROOTS) {
+		if (root !== target.root) addCandidate(root, target.type, target.inversion);
+	}
+	for (let inversion = 0; inversion < target.notes.length; inversion += 1) {
+		addCandidate(target.root, target.type, inversion);
+	}
+	const distractors = shuffle(candidates, random).slice(0, 3);
+	return shuffle([target, ...distractors], random).map((chord) => ({
+		id: chordAnswerKey(chord),
+		text: describeChordEnglish(chord)
+	}));
+}
+
+function wrongNoteVariants(note: ChordNote, forbiddenIds: Set<string>): ChordNote[] {
+	const variants: ChordNote[] = [];
+	for (const delta of [1, -1, 2, -2]) {
+		const accidental = note.accidental + delta;
+		if (Math.abs(accidental) > 2) continue;
+		const candidate = chordNoteFromParts(note.letter, accidental, note.octave, note.chordDegree);
+		if (forbiddenIds.has(candidate.id)) continue;
+		if (variants.some((variant) => variant.id === candidate.id)) continue;
+		variants.push(candidate);
+	}
+	return variants;
+}
+
+function constructChordChoices(target: Chord, random: SeededRandom): ChordNote[] {
+	const targetIds = new Set(target.inversionNotes.map((note) => note.id));
+	const candidates: ChordNote[] = [];
+	for (const note of target.inversionNotes) {
+		candidates.push(...wrongNoteVariants(note, targetIds));
+	}
+	const distractors = shuffle(candidates, random).slice(0, 3);
+	return shuffle([...target.inversionNotes, ...distractors], random);
+}
+
+type FixChordPlan = {
+	presentedNotes: ChordNote[];
+	wrongNoteId: string;
+	correctReplacement: ChordNote;
+	choices: ChordNote[];
+};
+
+function planFixChord(target: Chord, random: SeededRandom): FixChordPlan {
+	const wrongIndex = Math.floor(random() * target.inversionNotes.length);
+	const targetNote = target.inversionNotes[wrongIndex];
+	const deltas = [...shuffle([1, -1], random), 2, -2];
+	let wrongNote: ChordNote | undefined;
+	for (const delta of deltas) {
+		const accidental = targetNote.accidental + delta;
+		if (Math.abs(accidental) > 2) continue;
+		const candidate = chordNoteFromParts(
+			targetNote.letter,
+			accidental,
+			targetNote.octave,
+			targetNote.chordDegree
+		);
+		if (candidate.id !== targetNote.id) {
+			wrongNote = candidate;
+			break;
+		}
+	}
+	if (!wrongNote) {
+		throw new Error(`Cannot build a wrong note for chord ${target.symbol}`);
+	}
+	const presentedNotes = target.inversionNotes.map((note, index) =>
+		index === wrongIndex ? wrongNote : note
+	);
+	const forbiddenIds = new Set([
+		targetNote.id,
+		...target.inversionNotes.map((note) => note.id),
+		...presentedNotes.map((note) => note.id)
+	]);
+	const candidateChoices: ChordNote[] = [wrongNote];
+	for (const note of target.inversionNotes) {
+		candidateChoices.push(...wrongNoteVariants(note, forbiddenIds));
+	}
+	const uniqueChoices: ChordNote[] = [];
+	const seenChoiceIds = new Set<string>([targetNote.id]);
+	for (const choice of candidateChoices) {
+		if (seenChoiceIds.has(choice.id)) continue;
+		seenChoiceIds.add(choice.id);
+		uniqueChoices.push(choice);
+	}
+	const distractors = shuffle(uniqueChoices, random).slice(0, 3);
+	const choices = shuffle([targetNote, ...distractors], random);
+	return {
+		presentedNotes,
+		wrongNoteId: wrongNote.id,
+		correctReplacement: targetNote,
+		choices
+	};
+}
+
+function chordQuestionRepresentations(): RepresentationSpec {
+	return {
+		default: CHORD_QUESTION_REPRESENTATIONS.default,
+		allowed: [...CHORD_QUESTION_REPRESENTATIONS.allowed]
+	};
+}
+
+function createChordIdentifyGenerator(level: number): QuestionGenerator {
+	return (context: QuestionGeneratorContext): Question[] => {
+		const seed = normalizeSeed(context.seed);
+		const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+		const random = createSeededRandom(seed);
+		const config = chordFamilyConfig(level);
+		const chords = pickChordSequence(count, config.family, config.types, config.inversions, random);
+		return chords.map((chord, index) => {
+			const payload: IdentifyChordPayload = {
+				kind: 'identify-chord',
+				chord,
+				options: identifyChordOptions(chord, random)
+			};
+			return {
+				id: `chords-identify-${level}-${seed}-${index}`,
+				topicId: context.topicId,
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				skill: context.skill ?? 'identify',
+				statement: {
+					text: `Identify this chord: ${chord.symbol}`,
+					representation: CHORD_QUESTION_REPRESENTATIONS.default,
+					payload
+				},
+				expectedAnswer: {
+					type: 'chord-identification',
+					value: chordAnswerKey(chord)
+				},
+				representations: chordQuestionRepresentations(),
+				parameters: {
+					root: chord.root,
+					type: chord.type,
+					inversion: chord.inversion,
+					symbol: chord.symbol
+				}
+			};
+		});
+	};
+}
+
+function createChordConstructGenerator(level: number): QuestionGenerator {
+	return (context: QuestionGeneratorContext): Question[] => {
+		const seed = normalizeSeed(context.seed);
+		const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+		const random = createSeededRandom(seed);
+		const config = chordFamilyConfig(level);
+		const chords = pickChordSequence(count, config.family, config.types, config.inversions, random);
+		return chords.map((target, index) => {
+			const payload: ConstructChordPayload = {
+				kind: 'construct-chord',
+				target,
+				choices: constructChordChoices(target, random)
+			};
+			return {
+				id: `chords-construct-${level}-${seed}-${index}`,
+				topicId: context.topicId,
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				skill: context.skill ?? 'construct',
+				statement: {
+					text: `Build ${describeChordEnglish(target)}.`,
+					representation: CHORD_QUESTION_REPRESENTATIONS.default,
+					payload
+				},
+				expectedAnswer: {
+					type: 'chord-notes',
+					value: chordNoteSetKey(target.inversionNotes)
+				},
+				representations: chordQuestionRepresentations(),
+				parameters: {
+					root: target.root,
+					type: target.type,
+					inversion: target.inversion,
+					symbol: target.symbol
+				}
+			};
+		});
+	};
+}
+
+function createChordFixGenerator(level: number): QuestionGenerator {
+	return (context: QuestionGeneratorContext): Question[] => {
+		const seed = normalizeSeed(context.seed);
+		const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+		const random = createSeededRandom(seed);
+		const config = chordFamilyConfig(level);
+		const chords = pickChordSequence(count, config.family, config.types, config.inversions, random);
+		return chords.map((target, index) => {
+			const plan = planFixChord(target, random);
+			const payload: FixChordPayload = {
+				kind: 'fix-chord',
+				target,
+				presentedNotes: plan.presentedNotes,
+				wrongNoteId: plan.wrongNoteId,
+				choices: plan.choices
+			};
+			return {
+				id: `chords-fix-${level}-${seed}-${index}`,
+				topicId: context.topicId,
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				skill: context.skill ?? 'fix',
+				statement: {
+					text: `One note in this chord is wrong. Fix it so it matches ${describeChordEnglish(target)}.`,
+					representation: CHORD_QUESTION_REPRESENTATIONS.default,
+					payload
+				},
+				expectedAnswer: {
+					type: 'chord-fix',
+					value: plan.correctReplacement.id
+				},
+				representations: chordQuestionRepresentations(),
+				parameters: {
+					root: target.root,
+					type: target.type,
+					inversion: target.inversion,
+					symbol: target.symbol,
+					wrongNoteId: plan.wrongNoteId
+				}
+			};
+		});
+	};
+}
+
+export const generateChordIdentifyLevelOneQuestions = createChordIdentifyGenerator(1);
+export const generateChordIdentifyLevelTwoQuestions = createChordIdentifyGenerator(2);
+export const generateChordConstructLevelOneQuestions = createChordConstructGenerator(1);
+export const generateChordConstructLevelTwoQuestions = createChordConstructGenerator(2);
+export const generateChordFixLevelOneQuestions = createChordFixGenerator(1);
+export const generateChordFixLevelTwoQuestions = createChordFixGenerator(2);
+
+registerQuestionGenerator(
+	CHORDS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY,
+	generateChordIdentifyLevelOneQuestions
+);
+registerQuestionGenerator(
+	CHORDS_IDENTIFY_LEVEL_TWO_GENERATOR_KEY,
+	generateChordIdentifyLevelTwoQuestions
+);
+registerQuestionGenerator(
+	CHORDS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY,
+	generateChordConstructLevelOneQuestions
+);
+registerQuestionGenerator(
+	CHORDS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY,
+	generateChordConstructLevelTwoQuestions
+);
+registerQuestionGenerator(CHORDS_FIX_LEVEL_ONE_GENERATOR_KEY, generateChordFixLevelOneQuestions);
+registerQuestionGenerator(CHORDS_FIX_LEVEL_TWO_GENERATOR_KEY, generateChordFixLevelTwoQuestions);

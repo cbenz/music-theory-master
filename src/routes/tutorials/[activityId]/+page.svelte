@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
@@ -21,6 +22,7 @@
 		isStepUnlocked,
 		isTutorialStepComplete,
 		noteFromId,
+		parseChordSymbol,
 		resolveRepresentation,
 		type Representation
 	} from '#lib/domain/index.ts';
@@ -325,6 +327,13 @@
 									highlightId={block.noteId}
 									showNoteNames={currentRepresentation !== 'staff'}
 								/>
+							{:else if block.kind === 'chord'}
+								{#if parseChordSymbol(block.symbol ?? 'C')}
+									<ChordRepresentation
+										representation={currentRepresentation}
+										chord={parseChordSymbol(block.symbol ?? 'C')!}
+									/>
+								{/if}
 							{/if}
 						{/each}
 					</div>
