@@ -1,6 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { parseChordAnswerKey } from '#lib/domain/index.ts';
 import {
+	intervalNatureFromId,
 	intervalNatureId,
 	intervalNatureLabel as fallbackIntervalNatureLabel
 } from '#lib/domain/index.ts';
@@ -58,7 +59,17 @@ const activityTitleLookup: Record<string, () => string> = {
 	'quiz-chords-recap': m.activity_quiz_chords_recap,
 	'tutorial-intervals': m.activity_tutorial_intervals,
 	'explore-interval-identification': m.activity_explore_interval_identification,
-	'explore-interval-construction': m.activity_explore_interval_construction
+	'explore-interval-construction': m.activity_explore_interval_construction,
+	'quiz-intervals-identify-1': m.activity_quiz_intervals_identify_1,
+	'quiz-intervals-identify-2': m.activity_quiz_intervals_identify_2,
+	'quiz-intervals-identify-3': m.activity_quiz_intervals_identify_3,
+	'quiz-intervals-construct-1': m.activity_quiz_intervals_construct_1,
+	'quiz-intervals-construct-2': m.activity_quiz_intervals_construct_2,
+	'quiz-intervals-construct-3': m.activity_quiz_intervals_construct_3,
+	'quiz-intervals-compare-1': m.activity_quiz_intervals_compare_1,
+	'quiz-intervals-compare-2': m.activity_quiz_intervals_compare_2,
+	'quiz-intervals-compare-3': m.activity_quiz_intervals_compare_3,
+	'quiz-intervals-recap': m.activity_quiz_intervals_recap
 };
 
 const activityDescriptionLookup: Record<string, () => string> = {
@@ -82,7 +93,17 @@ const activityDescriptionLookup: Record<string, () => string> = {
 	'quiz-chords-recap': m.quiz_recap_description,
 	'tutorial-intervals': m.tutorial_intervals_description,
 	'explore-interval-identification': m.explore_interval_identification_description,
-	'explore-interval-construction': m.explore_interval_construction_description
+	'explore-interval-construction': m.explore_interval_construction_description,
+	'quiz-intervals-identify-1': m.quiz_intervals_identify_description,
+	'quiz-intervals-identify-2': m.quiz_intervals_identify_description,
+	'quiz-intervals-identify-3': m.quiz_intervals_identify_description,
+	'quiz-intervals-construct-1': m.quiz_intervals_construct_description,
+	'quiz-intervals-construct-2': m.quiz_intervals_construct_description,
+	'quiz-intervals-construct-3': m.quiz_intervals_construct_description,
+	'quiz-intervals-compare-1': m.quiz_intervals_compare_description,
+	'quiz-intervals-compare-2': m.quiz_intervals_compare_description,
+	'quiz-intervals-compare-3': m.quiz_intervals_compare_description,
+	'quiz-intervals-recap': m.quiz_recap_description
 };
 
 export function activityDescription(activity: Activity): string {
@@ -285,24 +306,57 @@ export function questionText(question: Question): string {
 			inversion: chordInversionLabel(payload.target.inversion ?? 0)
 		});
 	}
+	if (payload?.kind === 'identify-interval') return m.quiz_prompt_identify_interval();
+	if (payload?.kind === 'compare-interval') return m.quiz_prompt_compare_intervals();
+	if (payload?.kind === 'construct-interval') {
+		const intervalPayload = question.statement.payload as {
+			kind: 'construct-interval';
+			root?: { id?: string };
+			natureId?: string;
+		};
+		const nature = intervalPayload.natureId
+			? intervalNatureFromId(intervalPayload.natureId)
+			: undefined;
+		if (nature && intervalPayload.root?.id) {
+			return m.quiz_prompt_construct_interval({
+				nature: intervalNatureLabel(nature),
+				root: intervalPayload.root.id
+			});
+		}
+	}
 	return question.statement.text ?? question.id;
 }
 
 export function questionOptions(question: Question): ChoiceOption[] {
-	const payload = question.statement.payload as { options?: ChoiceOption[] } | undefined;
-	return payload?.options ?? [];
+	const payload = question.statement.payload as
+		| {
+				options?: ChoiceOption[];
+				kind?: string;
+				choices?: Array<{ id: string }>;
+		  }
+		| undefined;
+	if (payload?.options) return payload.options;
+	if (payload?.kind === 'construct-interval' && Array.isArray(payload.choices)) {
+		return payload.choices.map((note) => ({ id: note.id, text: note.id }));
+	}
+	return [];
 }
 
 export function optionText(question: Question, option: ChoiceOption): string {
 	const localized = optionTextLookup[`${question.id}:${option.id}`]?.();
 	if (localized) return localized;
 	if (parseChordAnswerKey(option.id)) return chordAnswerLabel(option.id);
+	const intervalNature = intervalNatureFromId(option.id);
+	if (intervalNature) return intervalNatureLabel(intervalNature);
+	if (option.id in quizAnswerLookup) return quizAnswerLookup[option.id]();
 	return option.text;
 }
 
 const quizAnswerLookup: Record<string, () => string> = {
 	higher: m.quiz_answer_higher,
 	lower: m.quiz_answer_lower,
+	larger: m.quiz_answer_larger,
+	smaller: m.quiz_answer_smaller,
 	equal: m.quiz_answer_equal
 };
 
@@ -310,6 +364,8 @@ export function quizAnswerLabel(value: unknown): string {
 	if (typeof value === 'string') {
 		if (quizAnswerLookup[value]) return quizAnswerLookup[value]();
 		if (parseChordAnswerKey(value)) return chordAnswerLabel(value);
+		const intervalNature = intervalNatureFromId(value);
+		if (intervalNature) return intervalNatureLabel(intervalNature);
 		const noteMatch = /^([A-G])(#{1,2}|b{1,2})?(-?\d+)$/.exec(value);
 		if (noteMatch) {
 			const accidental = (noteMatch[2] ?? '').replaceAll('#', '♯').replaceAll('b', '♭');
