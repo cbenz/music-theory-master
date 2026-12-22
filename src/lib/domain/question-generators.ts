@@ -19,8 +19,23 @@ import {
 	type SpelledNote
 } from './intervals';
 import { notesInOctave, NOTE_NAMES, type NoteInfo } from './notes';
+import {
+	stableQuestionId,
+	uniqueQuestionId,
+	type CompareIntervalPayload,
+	type ConceptChoicePayload,
+	type ConstructChordPayload,
+	type ConstructIntervalPayload,
+	type ConstructNotePayload,
+	type FixChordPayload,
+	type IdentifyChordPayload,
+	type IdentifyIntervalPayload,
+	type IdentifyNotePayload,
+	type IntervalPayloadPair
+} from './questions';
 import type {
 	ChoiceOption,
+	Layer,
 	Question,
 	QuestionGenerator,
 	QuestionGeneratorContext,
@@ -133,11 +148,20 @@ export const generateComparePitchQuestions: QuestionGenerator = (
 	const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
 	const random = createSeededRandom(seed);
 
+	const used = new Set<string>();
 	return Array.from({ length: count }, (_, index) => {
-		const relation = pickRelation(random);
-		const pair = pickPitchPair(random, relation);
+		let relation = pickRelation(random);
+		let pair = pickPitchPair(random, relation);
+		let baseId = stableQuestionId('compare-pitch', pair.firstFrequencyHz, pair.secondFrequencyHz);
+		let attempts = 0;
+		while (used.has(baseId) && attempts < 200) {
+			relation = pickRelation(random);
+			pair = pickPitchPair(random, relation);
+			baseId = stableQuestionId('compare-pitch', pair.firstFrequencyHz, pair.secondFrequencyHz);
+			attempts += 1;
+		}
 		return {
-			id: `compare-pitch-${seed}-${index}`,
+			id: uniqueQuestionId(baseId, used, index),
 			topicId: context.topicId,
 			layer: 'psychoacoustic',
 			skill: context.skill ?? 'compare',
@@ -184,35 +208,65 @@ export function createTopicRecapQuestionGenerator(
 		if (sources.length === 0) return [];
 
 		const random = createSeededRandom(seed);
-		const order = sources.map((_, index) => index);
-		for (let index = order.length - 1; index > 0; index -= 1) {
-			const swapIndex = Math.floor(random() * (index + 1));
-			[order[index], order[swapIndex]] = [order[swapIndex], order[index]];
+		const shuffledSources = shuffle(sources, random);
+
+		// Group sources by Skill, preserving the seeded source order.
+		const skillGroups = new Map<string, QuizActivity[]>();
+		for (const source of shuffledSources) {
+			const key = source.skill ?? 'general';
+			const group = skillGroups.get(key);
+			if (group) group.push(source);
+			else skillGroups.set(key, [source]);
 		}
 
-		const pools = sources.map((source, sourceIndex) => {
+		const poolsBySource = new Map<QuizActivity, Question[]>();
+		shuffledSources.forEach((source, sourceIndex) => {
 			const sourceSeed = (seed ^ Math.imul(sourceIndex + 1, 0x9e3779b9)) >>> 0;
-			return source.generator({
-				topicId: source.topicId,
-				skill: source.skill,
-				level: source.level,
-				seed: sourceSeed,
-				count
-			});
+			poolsBySource.set(
+				source,
+				source.generator({
+					topicId: source.topicId,
+					skill: source.skill,
+					level: source.level,
+					seed: sourceSeed,
+					count
+				})
+			);
 		});
 
+		// Interleave each Skill's sources into one queue, then draw round-robin
+		// across Skill queues so the first cycle covers every distinct Skill.
+		const skillQueues: Question[][] = [];
+		for (const group of skillGroups.values()) {
+			const cursors = new Array<number>(group.length).fill(0);
+			const queue: Question[] = [];
+			let madeProgress = true;
+			while (madeProgress) {
+				madeProgress = false;
+				for (let index = 0; index < group.length; index += 1) {
+					const pool = poolsBySource.get(group[index]) ?? [];
+					if (cursors[index] < pool.length) {
+						queue.push(pool[cursors[index]]);
+						cursors[index] += 1;
+						madeProgress = true;
+					}
+				}
+			}
+			if (queue.length > 0) skillQueues.push(queue);
+		}
+
 		const selected: Question[] = [];
-		const cursors = new Array<number>(sources.length).fill(0);
+		const skillCursors = new Array<number>(skillQueues.length).fill(0);
 		let madeProgress = true;
 		while (selected.length < count && madeProgress) {
 			madeProgress = false;
-			for (const sourceIndex of order) {
+			for (let index = 0; index < skillQueues.length; index += 1) {
 				if (selected.length >= count) break;
-				const pool = pools[sourceIndex];
-				const cursor = cursors[sourceIndex];
-				if (cursor < pool.length) {
-					selected.push(pool[cursor]);
-					cursors[sourceIndex] = cursor + 1;
+				const queue = skillQueues[index];
+				const cursor = skillCursors[index];
+				if (cursor < queue.length) {
+					selected.push(queue[cursor]);
+					skillCursors[index] = cursor + 1;
 					madeProgress = true;
 				}
 			}
@@ -220,18 +274,6 @@ export function createTopicRecapQuestionGenerator(
 		return selected;
 	};
 }
-
-export type IdentifyNotePayload = {
-	kind: 'identify-note';
-	note: NoteInfo;
-	options: ChoiceOption[];
-};
-
-export type ConstructNotePayload = {
-	kind: 'construct-note';
-	target: NoteInfo;
-	choices: NoteInfo[];
-};
 
 export const NOTE_NAMES_IDENTIFY_GENERATOR_KEY = quizGeneratorKey('note-names', 'identify', 1);
 export const NOTE_NAMES_IDENTIFY_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey(
@@ -252,7 +294,13 @@ function noteNamesQuestionRepresentations(level: number | undefined, skill: Skil
 	}
 	return {
 		default: 'keyboard' as const,
-		allowed: ['keyboard' as const, 'staff' as const, 'degrees' as const]
+		allowed: [
+			'keyboard' as const,
+			'staff' as const,
+			'degrees' as const,
+			'piano-roll' as const,
+			'fretboard' as const
+		]
 	};
 }
 
@@ -266,14 +314,22 @@ export const generateNoteNamesIdentifyQuestions: QuestionGenerator = (
 	const skill = context.skill ?? 'identify';
 	const representations = noteNamesQuestionRepresentations(context.level, skill);
 	const options: ChoiceOption[] = NOTE_NAMES.map((name) => ({ id: name, text: name }));
+	const used = new Set<string>();
 	let previousId: string | undefined;
 
 	return Array.from({ length: count }, (_, index) => {
-		const note = pickNote(random, notes, previousId);
+		let note = pickNote(random, notes, previousId);
+		let baseId = stableQuestionId('note-names-identify', context.level ?? 1, note.id);
+		let attempts = 0;
+		while (used.has(baseId) && attempts < 200) {
+			note = pickNote(random, notes, previousId);
+			baseId = stableQuestionId('note-names-identify', context.level ?? 1, note.id);
+			attempts += 1;
+		}
 		previousId = note.id;
 		const payload: IdentifyNotePayload = { kind: 'identify-note', note, options };
 		return {
-			id: `note-names-identify-${seed}-${index}`,
+			id: uniqueQuestionId(baseId, used, index),
 			topicId: context.topicId,
 			layer: 'cultural',
 			tradition: 'western-common-practice',
@@ -306,10 +362,18 @@ export const generateNoteNamesConstructQuestions: QuestionGenerator = (
 	const notes = notesInOctave(4);
 	const skill = context.skill ?? 'construct';
 	const representations = noteNamesQuestionRepresentations(context.level, skill);
+	const used = new Set<string>();
 	let previousId: string | undefined;
 
 	return Array.from({ length: count }, (_, index) => {
-		const target = pickNote(random, notes, previousId);
+		let target = pickNote(random, notes, previousId);
+		let baseId = stableQuestionId('note-names-construct', context.level ?? 1, target.id);
+		let attempts = 0;
+		while (used.has(baseId) && attempts < 200) {
+			target = pickNote(random, notes, previousId);
+			baseId = stableQuestionId('note-names-construct', context.level ?? 1, target.id);
+			attempts += 1;
+		}
 		previousId = target.id;
 		const payload: ConstructNotePayload = {
 			kind: 'construct-note',
@@ -317,7 +381,7 @@ export const generateNoteNamesConstructQuestions: QuestionGenerator = (
 			choices: notes
 		};
 		return {
-			id: `note-names-construct-${seed}-${index}`,
+			id: uniqueQuestionId(baseId, used, index),
 			topicId: context.topicId,
 			layer: 'cultural',
 			tradition: 'western-common-practice',
@@ -354,26 +418,6 @@ export const CHORDS_CONSTRUCT_LEVEL_ONE_GENERATOR_KEY = quizGeneratorKey('chords
 export const CHORDS_CONSTRUCT_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey('chords', 'construct', 2);
 export const CHORDS_FIX_LEVEL_ONE_GENERATOR_KEY = quizGeneratorKey('chords', 'fix', 1);
 export const CHORDS_FIX_LEVEL_TWO_GENERATOR_KEY = quizGeneratorKey('chords', 'fix', 2);
-
-export type IdentifyChordPayload = {
-	kind: 'identify-chord';
-	chord: Chord;
-	options: ChoiceOption[];
-};
-
-export type ConstructChordPayload = {
-	kind: 'construct-chord';
-	target: Chord;
-	choices: ChordNote[];
-};
-
-export type FixChordPayload = {
-	kind: 'fix-chord';
-	target: Chord;
-	presentedNotes: ChordNote[];
-	wrongNoteId: string;
-	choices: ChordNote[];
-};
 
 const CHORD_QUESTION_REPRESENTATIONS: RepresentationSpec = {
 	default: 'keyboard',
@@ -572,6 +616,7 @@ function createChordIdentifyGenerator(level: number): QuestionGenerator {
 		const random = createSeededRandom(seed);
 		const config = chordFamilyConfig(level);
 		const chords = pickChordSequence(count, config.family, config.types, config.inversions, random);
+		const used = new Set<string>();
 		return chords.map((chord, index) => {
 			const payload: IdentifyChordPayload = {
 				kind: 'identify-chord',
@@ -579,7 +624,11 @@ function createChordIdentifyGenerator(level: number): QuestionGenerator {
 				options: identifyChordOptions(chord, random)
 			};
 			return {
-				id: `chords-identify-${level}-${seed}-${index}`,
+				id: uniqueQuestionId(
+					stableQuestionId('chords-identify', level, chordAnswerKey(chord)),
+					used,
+					index
+				),
 				topicId: context.topicId,
 				layer: 'cultural',
 				tradition: 'western-common-practice',
@@ -612,6 +661,7 @@ function createChordConstructGenerator(level: number): QuestionGenerator {
 		const random = createSeededRandom(seed);
 		const config = chordFamilyConfig(level);
 		const chords = pickChordSequence(count, config.family, config.types, config.inversions, random);
+		const used = new Set<string>();
 		return chords.map((target, index) => {
 			const payload: ConstructChordPayload = {
 				kind: 'construct-chord',
@@ -619,7 +669,11 @@ function createChordConstructGenerator(level: number): QuestionGenerator {
 				choices: constructChordChoices(target, random)
 			};
 			return {
-				id: `chords-construct-${level}-${seed}-${index}`,
+				id: uniqueQuestionId(
+					stableQuestionId('chords-construct', level, chordAnswerKey(target)),
+					used,
+					index
+				),
 				topicId: context.topicId,
 				layer: 'cultural',
 				tradition: 'western-common-practice',
@@ -652,6 +706,7 @@ function createChordFixGenerator(level: number): QuestionGenerator {
 		const random = createSeededRandom(seed);
 		const config = chordFamilyConfig(level);
 		const chords = pickChordSequence(count, config.family, config.types, config.inversions, random);
+		const used = new Set<string>();
 		return chords.map((target, index) => {
 			const plan = planFixChord(target, random);
 			const payload: FixChordPayload = {
@@ -662,7 +717,11 @@ function createChordFixGenerator(level: number): QuestionGenerator {
 				choices: plan.choices
 			};
 			return {
-				id: `chords-fix-${level}-${seed}-${index}`,
+				id: uniqueQuestionId(
+					stableQuestionId('chords-fix', level, chordAnswerKey(target), plan.wrongNoteId),
+					used,
+					index
+				),
 				topicId: context.topicId,
 				layer: 'cultural',
 				tradition: 'western-common-practice',
@@ -760,34 +819,6 @@ export const INTERVALS_COMPARE_LEVEL_THREE_GENERATOR_KEY = quizGeneratorKey(
 	'compare',
 	3
 );
-
-export type IdentifyIntervalPayload = {
-	kind: 'identify-interval';
-	notes: [SpelledNote, SpelledNote];
-	options: ChoiceOption[];
-};
-
-export type ConstructIntervalPayload = {
-	kind: 'construct-interval';
-	root: SpelledNote;
-	natureId: string;
-	target: SpelledNote;
-	choices: SpelledNote[];
-};
-
-export type IntervalPayloadPair = {
-	root: SpelledNote;
-	second: SpelledNote;
-	natureId: string;
-	semitones: number;
-};
-
-export type CompareIntervalPayload = {
-	kind: 'compare-interval';
-	first: IntervalPayloadPair;
-	second: IntervalPayloadPair;
-	options: ChoiceOption[];
-};
 
 export type IntervalComparison = 'larger' | 'smaller' | 'equal';
 
@@ -921,21 +952,31 @@ function createIntervalIdentifyGenerator(level: number): QuestionGenerator {
 		const random = createSeededRandom(seed);
 		const pool = intervalNaturesForLevel(level);
 		const representations = intervalQuestionRepresentations(context.skill ?? 'identify');
+		const used = new Set<string>();
 		let previousNatureId: string | undefined;
 
 		return Array.from({ length: count }, (_, index) => {
-			const nature = pickIntervalNature(pool, random, previousNatureId);
+			let nature = pickIntervalNature(pool, random, previousNatureId);
+			let root = pickIntervalRoot(random);
+			let second = constructInterval(root, nature);
+			let baseId = stableQuestionId('intervals-identify', level, root.id, intervalNatureId(nature));
+			let attempts = 0;
+			while (used.has(baseId) && attempts < 200) {
+				nature = pickIntervalNature(pool, random, previousNatureId);
+				root = pickIntervalRoot(random);
+				second = constructInterval(root, nature);
+				baseId = stableQuestionId('intervals-identify', level, root.id, intervalNatureId(nature));
+				attempts += 1;
+			}
 			const natureId = intervalNatureId(nature);
 			previousNatureId = natureId;
-			const root = pickIntervalRoot(random);
-			const second = constructInterval(root, nature);
 			const payload: IdentifyIntervalPayload = {
 				kind: 'identify-interval',
 				notes: [root, second],
 				options: intervalNatureOptions(nature, pool, random)
 			};
 			return {
-				id: `intervals-identify-${level}-${seed}-${index}`,
+				id: uniqueQuestionId(baseId, used, index),
 				topicId: context.topicId,
 				layer: 'cultural',
 				tradition: 'western-common-practice',
@@ -972,14 +1013,29 @@ function createIntervalConstructGenerator(level: number): QuestionGenerator {
 		const random = createSeededRandom(seed);
 		const pool = intervalNaturesForLevel(level);
 		const representations = intervalQuestionRepresentations(context.skill ?? 'construct');
+		const used = new Set<string>();
 		let previousNatureId: string | undefined;
 
 		return Array.from({ length: count }, (_, index) => {
-			const nature = pickIntervalNature(pool, random, previousNatureId);
+			let nature = pickIntervalNature(pool, random, previousNatureId);
+			let root = pickIntervalRoot(random);
+			let target = constructInterval(root, nature);
+			let baseId = stableQuestionId(
+				'intervals-construct',
+				level,
+				root.id,
+				intervalNatureId(nature)
+			);
+			let attempts = 0;
+			while (used.has(baseId) && attempts < 200) {
+				nature = pickIntervalNature(pool, random, previousNatureId);
+				root = pickIntervalRoot(random);
+				target = constructInterval(root, nature);
+				baseId = stableQuestionId('intervals-construct', level, root.id, intervalNatureId(nature));
+				attempts += 1;
+			}
 			const natureId = intervalNatureId(nature);
 			previousNatureId = natureId;
-			const root = pickIntervalRoot(random);
-			const target = constructInterval(root, nature);
 			const payload: ConstructIntervalPayload = {
 				kind: 'construct-interval',
 				root,
@@ -988,7 +1044,7 @@ function createIntervalConstructGenerator(level: number): QuestionGenerator {
 				choices: constructIntervalChoices(root, target, random)
 			};
 			return {
-				id: `intervals-construct-${level}-${seed}-${index}`,
+				id: uniqueQuestionId(baseId, used, index),
 				topicId: context.topicId,
 				layer: 'cultural',
 				tradition: 'western-common-practice',
@@ -1025,6 +1081,7 @@ function createIntervalCompareGenerator(level: number): QuestionGenerator {
 		const random = createSeededRandom(seed);
 		const pool = intervalNaturesForLevel(level);
 		const representations = intervalQuestionRepresentations(context.skill ?? 'compare');
+		const used = new Set<string>();
 
 		return Array.from({ length: count }, (_, index) => {
 			const roll = random();
@@ -1040,12 +1097,32 @@ function createIntervalCompareGenerator(level: number): QuestionGenerator {
 			}
 			const chosenPairs =
 				pairs.length > 0 ? pairs : [[pool[0], pool[0]] as [IntervalNature, IntervalNature]];
-			const [firstNature, secondNature] =
-				chosenPairs[Math.floor(random() * chosenPairs.length)] ?? chosenPairs[0];
-			const firstRoot = pickIntervalRoot(random);
-			const secondRoot = pickIntervalRoot(random);
-			const first = intervalPayloadPair(firstRoot, firstNature);
-			const second = intervalPayloadPair(secondRoot, secondNature);
+
+			let firstNature: IntervalNature;
+			let secondNature: IntervalNature;
+			let firstRoot: SpelledNote;
+			let secondRoot: SpelledNote;
+			let first: { pair: IntervalPayloadPair; second: SpelledNote };
+			let second: { pair: IntervalPayloadPair; second: SpelledNote };
+			let baseId: string;
+			let attempts = 0;
+			do {
+				[firstNature, secondNature] =
+					chosenPairs[Math.floor(random() * chosenPairs.length)] ?? chosenPairs[0];
+				firstRoot = pickIntervalRoot(random);
+				secondRoot = pickIntervalRoot(random);
+				first = intervalPayloadPair(firstRoot, firstNature);
+				second = intervalPayloadPair(secondRoot, secondNature);
+				baseId = stableQuestionId(
+					'intervals-compare',
+					level,
+					firstRoot.id,
+					intervalNatureId(firstNature),
+					secondRoot.id,
+					intervalNatureId(secondNature)
+				);
+				attempts += 1;
+			} while (used.has(baseId) && attempts < 200);
 			const options: ChoiceOption[] = [
 				{ id: 'larger', text: 'Larger' },
 				{ id: 'smaller', text: 'Smaller' },
@@ -1058,7 +1135,7 @@ function createIntervalCompareGenerator(level: number): QuestionGenerator {
 				options
 			};
 			return {
-				id: `intervals-compare-${level}-${seed}-${index}`,
+				id: uniqueQuestionId(baseId, used, index),
 				topicId: context.topicId,
 				layer: 'cultural',
 				tradition: 'western-common-practice',
@@ -1132,4 +1209,469 @@ registerQuestionGenerator(
 registerQuestionGenerator(
 	INTERVALS_COMPARE_LEVEL_THREE_GENERATOR_KEY,
 	generateIntervalCompareLevelThreeQuestions
+);
+
+export type ConceptBankOption = {
+	id: string;
+	messageKey: string;
+	text: string;
+};
+
+export type ConceptBankEntry = {
+	id: string;
+	promptKey: string;
+	promptText: string;
+	options: ConceptBankOption[];
+	answer: string;
+};
+
+export type ConceptQuizOptions = {
+	topicId: string;
+	layer: Layer;
+	skill: Skill;
+	level?: number;
+	tradition?: string;
+	representations: RepresentationSpec;
+};
+
+function createConceptQuizGenerator(
+	bank: readonly ConceptBankEntry[],
+	options: ConceptQuizOptions
+): QuestionGenerator {
+	return (context: QuestionGeneratorContext): Question[] => {
+		const seed = normalizeSeed(context.seed);
+		const count = Math.max(1, Math.floor(context.count ?? DEFAULT_QUIZ_QUESTION_COUNT));
+		const random = createSeededRandom(seed);
+		let ordered = shuffle([...bank], random);
+		while (ordered.length < count) {
+			ordered = [...ordered, ...shuffle([...bank], random)];
+		}
+		const used = new Set<string>();
+		return Array.from({ length: count }, (_, index) => {
+			const entry = ordered[index % ordered.length];
+			const payload: ConceptChoicePayload = {
+				kind: 'concept-choice',
+				promptKey: entry.promptKey,
+				options: entry.options.map((option) => ({
+					id: option.id,
+					text: option.text,
+					messageKey: option.messageKey
+				}))
+			};
+			const representations: RepresentationSpec = {
+				default: options.representations.default,
+				allowed: [...options.representations.allowed]
+			};
+			return {
+				id: uniqueQuestionId(stableQuestionId(entry.id), used, index),
+				topicId: context.topicId || options.topicId,
+				layer: options.layer,
+				...(options.tradition ? { tradition: options.tradition } : {}),
+				skill: context.skill ?? options.skill,
+				statement: {
+					text: entry.promptText,
+					messageKey: entry.promptKey,
+					representation: representations.default,
+					payload
+				},
+				expectedAnswer: { type: 'choice', value: entry.answer },
+				representations,
+				parameters: {
+					conceptId: entry.id,
+					...(options.level !== undefined ? { level: options.level } : {})
+				}
+			};
+		});
+	};
+}
+
+const SOUND_CONCEPT_BANK: readonly ConceptBankEntry[] = [
+	{
+		id: 'sound-amplitude-louder',
+		promptKey: 'quiz_sound_amplitude_louder_prompt',
+		promptText: 'You increase the amplitude of a sound wave. What do you hear?',
+		options: [
+			{
+				id: 'louder',
+				messageKey: 'quiz_sound_amplitude_louder_option_louder',
+				text: 'It sounds louder'
+			},
+			{
+				id: 'higher',
+				messageKey: 'quiz_sound_amplitude_louder_option_higher',
+				text: 'It sounds higher'
+			},
+			{
+				id: 'lower',
+				messageKey: 'quiz_sound_amplitude_louder_option_lower',
+				text: 'It sounds lower'
+			}
+		],
+		answer: 'louder'
+	},
+	{
+		id: 'sound-timbre-same-pitch',
+		promptKey: 'quiz_sound_timbre_same_pitch_prompt',
+		promptText:
+			'Two instruments play the same frequency. What differs when their waveforms differ?',
+		options: [
+			{
+				id: 'timbre',
+				messageKey: 'quiz_sound_timbre_same_pitch_option_timbre',
+				text: 'Their timbre'
+			},
+			{ id: 'pitch', messageKey: 'quiz_sound_timbre_same_pitch_option_pitch', text: 'Their pitch' },
+			{
+				id: 'duration',
+				messageKey: 'quiz_sound_timbre_same_pitch_option_duration',
+				text: 'Their duration'
+			}
+		],
+		answer: 'timbre'
+	},
+	{
+		id: 'sound-harmonics-multiples',
+		promptKey: 'quiz_sound_harmonics_multiples_prompt',
+		promptText: 'What are the harmonics of a periodic sound?',
+		options: [
+			{
+				id: 'multiples',
+				messageKey: 'quiz_sound_harmonics_multiples_option_multiples',
+				text: 'Whole-number multiples of the fundamental'
+			},
+			{
+				id: 'random',
+				messageKey: 'quiz_sound_harmonics_multiples_option_random',
+				text: 'Random unrelated frequencies'
+			},
+			{
+				id: 'below',
+				messageKey: 'quiz_sound_harmonics_multiples_option_below',
+				text: 'Frequencies below the fundamental'
+			}
+		],
+		answer: 'multiples'
+	},
+	{
+		id: 'sound-interference-beating',
+		promptKey: 'quiz_sound_interference_beating_prompt',
+		promptText: 'Two sine waves at slightly different frequencies play together. What do you hear?',
+		options: [
+			{
+				id: 'beating',
+				messageKey: 'quiz_sound_interference_beating_option_beating',
+				text: 'Beating from interference'
+			},
+			{
+				id: 'pure',
+				messageKey: 'quiz_sound_interference_beating_option_pure',
+				text: 'One pure steady pitch'
+			},
+			{
+				id: 'silence',
+				messageKey: 'quiz_sound_interference_beating_option_silence',
+				text: 'Silence'
+			}
+		],
+		answer: 'beating'
+	},
+	{
+		id: 'sound-waveform-time',
+		promptKey: 'quiz_sound_waveform_time_prompt',
+		promptText: 'Which view shows how a sound wave changes over time?',
+		options: [
+			{
+				id: 'waveform',
+				messageKey: 'quiz_sound_waveform_time_option_waveform',
+				text: 'The waveform'
+			},
+			{
+				id: 'spectrum',
+				messageKey: 'quiz_sound_waveform_time_option_spectrum',
+				text: 'The spectrum'
+			},
+			{ id: 'staff', messageKey: 'quiz_sound_waveform_time_option_staff', text: 'The staff' }
+		],
+		answer: 'waveform'
+	},
+	{
+		id: 'sound-spectrum-frequency',
+		promptKey: 'quiz_sound_spectrum_frequency_prompt',
+		promptText: 'Which view shows the frequencies contained in a sound?',
+		options: [
+			{
+				id: 'spectrum',
+				messageKey: 'quiz_sound_spectrum_frequency_option_spectrum',
+				text: 'The spectrum'
+			},
+			{
+				id: 'waveform',
+				messageKey: 'quiz_sound_spectrum_frequency_option_waveform',
+				text: 'The waveform'
+			},
+			{
+				id: 'keyboard',
+				messageKey: 'quiz_sound_spectrum_frequency_option_keyboard',
+				text: 'The keyboard'
+			}
+		],
+		answer: 'spectrum'
+	}
+];
+
+const INTERVAL_RATIO_BANK: readonly ConceptBankEntry[] = [
+	{
+		id: 'intervals-ratio-octave',
+		promptKey: 'quiz_intervals_ratio_octave_prompt',
+		promptText: 'Which simple ratio corresponds to an octave?',
+		options: [
+			{ id: '2:1', messageKey: 'quiz_intervals_ratio_octave_option_2_1', text: '2:1' },
+			{ id: '3:2', messageKey: 'quiz_intervals_ratio_octave_option_3_2', text: '3:2' },
+			{ id: '4:3', messageKey: 'quiz_intervals_ratio_octave_option_4_3', text: '4:3' }
+		],
+		answer: '2:1'
+	},
+	{
+		id: 'intervals-ratio-fifth',
+		promptKey: 'quiz_intervals_ratio_fifth_prompt',
+		promptText: 'Which simple ratio corresponds to a perfect fifth?',
+		options: [
+			{ id: '3:2', messageKey: 'quiz_intervals_ratio_fifth_option_3_2', text: '3:2' },
+			{ id: '2:1', messageKey: 'quiz_intervals_ratio_fifth_option_2_1', text: '2:1' },
+			{ id: '5:4', messageKey: 'quiz_intervals_ratio_fifth_option_5_4', text: '5:4' }
+		],
+		answer: '3:2'
+	},
+	{
+		id: 'intervals-ratio-fourth',
+		promptKey: 'quiz_intervals_ratio_fourth_prompt',
+		promptText: 'Which simple ratio corresponds to a perfect fourth?',
+		options: [
+			{ id: '4:3', messageKey: 'quiz_intervals_ratio_fourth_option_4_3', text: '4:3' },
+			{ id: '3:2', messageKey: 'quiz_intervals_ratio_fourth_option_3_2', text: '3:2' },
+			{ id: '5:4', messageKey: 'quiz_intervals_ratio_fourth_option_5_4', text: '5:4' }
+		],
+		answer: '4:3'
+	},
+	{
+		id: 'intervals-ratio-major-third',
+		promptKey: 'quiz_intervals_ratio_major_third_prompt',
+		promptText: 'Which simple ratio corresponds to a just major third?',
+		options: [
+			{ id: '5:4', messageKey: 'quiz_intervals_ratio_major_third_option_5_4', text: '5:4' },
+			{ id: '4:3', messageKey: 'quiz_intervals_ratio_major_third_option_4_3', text: '4:3' },
+			{ id: '2:1', messageKey: 'quiz_intervals_ratio_major_third_option_2_1', text: '2:1' }
+		],
+		answer: '5:4'
+	}
+];
+
+const INTERVAL_CONSONANCE_BANK: readonly ConceptBankEntry[] = [
+	{
+		id: 'intervals-consonance-beating',
+		promptKey: 'quiz_intervals_consonance_beating_prompt',
+		promptText: 'Two close frequencies played together produce slow beats. Why?',
+		options: [
+			{
+				id: 'interference',
+				messageKey: 'quiz_intervals_consonance_beating_option_interference',
+				text: 'Their waves interfere constructively and destructively'
+			},
+			{
+				id: 'louder',
+				messageKey: 'quiz_intervals_consonance_beating_option_louder',
+				text: 'The second wave simply adds volume'
+			},
+			{
+				id: 'pitch',
+				messageKey: 'quiz_intervals_consonance_beating_option_pitch',
+				text: 'The pitch drops by an octave'
+			}
+		],
+		answer: 'interference'
+	},
+	{
+		id: 'intervals-consonance-roughness',
+		promptKey: 'quiz_intervals_consonance_roughness_prompt',
+		promptText: 'Which interval is generally heard as most consonant in isolation?',
+		options: [
+			{
+				id: 'octave',
+				messageKey: 'quiz_intervals_consonance_roughness_option_octave',
+				text: 'An octave'
+			},
+			{
+				id: 'second',
+				messageKey: 'quiz_intervals_consonance_roughness_option_second',
+				text: 'A minor second'
+			},
+			{
+				id: 'tritone',
+				messageKey: 'quiz_intervals_consonance_roughness_option_tritone',
+				text: 'A tritone'
+			}
+		],
+		answer: 'octave'
+	}
+];
+
+const CHORD_SERIES_BANK: readonly ConceptBankEntry[] = [
+	{
+		id: 'chords-series-octave',
+		promptKey: 'quiz_chords_series_octave_prompt',
+		promptText:
+			'In the harmonic series, which interval is the second partial above the fundamental?',
+		options: [
+			{ id: 'octave', messageKey: 'quiz_chords_series_octave_option_octave', text: 'An octave' },
+			{
+				id: 'fifth',
+				messageKey: 'quiz_chords_series_octave_option_fifth',
+				text: 'A perfect fifth'
+			},
+			{ id: 'third', messageKey: 'quiz_chords_series_octave_option_third', text: 'A major third' }
+		],
+		answer: 'octave'
+	},
+	{
+		id: 'chords-series-triads',
+		promptKey: 'quiz_chords_series_triads_prompt',
+		promptText: 'A major triad approximates which simple frequency ratios above its root?',
+		options: [
+			{ id: '4-5-6', messageKey: 'quiz_chords_series_triads_option_4_5_6', text: '4 : 5 : 6' },
+			{ id: '1-2-3', messageKey: 'quiz_chords_series_triads_option_1_2_3', text: '1 : 2 : 3' },
+			{ id: '2-3-4', messageKey: 'quiz_chords_series_triads_option_2_3_4', text: '2 : 3 : 4' }
+		],
+		answer: '4-5-6'
+	}
+];
+
+const CHORD_CONSONANCE_BANK: readonly ConceptBankEntry[] = [
+	{
+		id: 'chords-consonance-triad',
+		promptKey: 'quiz_chords_consonance_triad_prompt',
+		promptText: 'Why does a major triad sound consonant?',
+		options: [
+			{
+				id: 'overtones',
+				messageKey: 'quiz_chords_consonance_triad_option_overtones',
+				text: 'Its notes share many overtones'
+			},
+			{
+				id: 'loudness',
+				messageKey: 'quiz_chords_consonance_triad_option_loudness',
+				text: 'Its notes are equally loud'
+			},
+			{
+				id: 'duration',
+				messageKey: 'quiz_chords_consonance_triad_option_duration',
+				text: 'Its notes have the same duration'
+			}
+		],
+		answer: 'overtones'
+	},
+	{
+		id: 'chords-consonance-roughness',
+		promptKey: 'quiz_chords_consonance_roughness_prompt',
+		promptText: 'Which chord quality contains a clashing tritone between root and fifth?',
+		options: [
+			{
+				id: 'diminished',
+				messageKey: 'quiz_chords_consonance_roughness_option_diminished',
+				text: 'A diminished triad'
+			},
+			{
+				id: 'major',
+				messageKey: 'quiz_chords_consonance_roughness_option_major',
+				text: 'A major triad'
+			},
+			{
+				id: 'minor',
+				messageKey: 'quiz_chords_consonance_roughness_option_minor',
+				text: 'A minor triad'
+			}
+		],
+		answer: 'diminished'
+	}
+];
+
+export const generateSoundAcousticsIdentifyQuestions = createConceptQuizGenerator(
+	SOUND_CONCEPT_BANK,
+	{
+		topicId: 'sound-acoustics',
+		layer: 'physical',
+		skill: 'identify',
+		level: 1,
+		representations: { default: 'audio', allowed: ['audio', 'waveform', 'spectrum'] }
+	}
+);
+
+export const generateIntervalsRatioQuestions = createConceptQuizGenerator(INTERVAL_RATIO_BANK, {
+	topicId: 'intervals',
+	layer: 'physical',
+	skill: 'identify',
+	level: 4,
+	representations: { default: 'keyboard', allowed: ['keyboard', 'degrees', 'audio'] }
+});
+
+export const generateIntervalsConsonanceQuestions = createConceptQuizGenerator(
+	INTERVAL_CONSONANCE_BANK,
+	{
+		topicId: 'intervals',
+		layer: 'psychoacoustic',
+		skill: 'compare',
+		level: 4,
+		representations: { default: 'audio', allowed: ['audio', 'keyboard', 'degrees'] }
+	}
+);
+
+export const generateChordsSeriesQuestions = createConceptQuizGenerator(CHORD_SERIES_BANK, {
+	topicId: 'chords',
+	layer: 'physical',
+	skill: 'identify',
+	level: 3,
+	representations: { default: 'keyboard', allowed: ['keyboard', 'degrees', 'audio'] }
+});
+
+export const generateChordsConsonanceQuestions = createConceptQuizGenerator(CHORD_CONSONANCE_BANK, {
+	topicId: 'chords',
+	layer: 'psychoacoustic',
+	skill: 'identify',
+	level: 4,
+	representations: { default: 'audio', allowed: ['audio', 'keyboard', 'degrees'] }
+});
+
+export const SOUND_ACOUSTICS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY = quizGeneratorKey(
+	'sound-acoustics',
+	'identify',
+	1
+);
+export const INTERVALS_IDENTIFY_LEVEL_FOUR_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'identify',
+	4
+);
+export const INTERVALS_COMPARE_LEVEL_FOUR_GENERATOR_KEY = quizGeneratorKey(
+	'intervals',
+	'compare',
+	4
+);
+export const CHORDS_IDENTIFY_LEVEL_THREE_GENERATOR_KEY = quizGeneratorKey('chords', 'identify', 3);
+export const CHORDS_IDENTIFY_LEVEL_FOUR_GENERATOR_KEY = quizGeneratorKey('chords', 'identify', 4);
+
+registerQuestionGenerator(
+	SOUND_ACOUSTICS_IDENTIFY_LEVEL_ONE_GENERATOR_KEY,
+	generateSoundAcousticsIdentifyQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_IDENTIFY_LEVEL_FOUR_GENERATOR_KEY,
+	generateIntervalsRatioQuestions
+);
+registerQuestionGenerator(
+	INTERVALS_COMPARE_LEVEL_FOUR_GENERATOR_KEY,
+	generateIntervalsConsonanceQuestions
+);
+registerQuestionGenerator(CHORDS_IDENTIFY_LEVEL_THREE_GENERATOR_KEY, generateChordsSeriesQuestions);
+registerQuestionGenerator(
+	CHORDS_IDENTIFY_LEVEL_FOUR_GENERATOR_KEY,
+	generateChordsConsonanceQuestions
 );

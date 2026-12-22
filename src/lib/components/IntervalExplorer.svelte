@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { playFrequencyHz, playFrequencySequence } from '#lib/audio/note-player.ts';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
@@ -128,8 +129,8 @@
 		return intervalNatureFromId(initialNatureId) ?? DEFAULT_NATURE;
 	}
 
-	let natureId = $state(intervalNatureId(initialNature()));
-	let rootInput = $state(initialRootNoteId);
+	let natureId = $state(untrack(() => intervalNatureId(initialNature())));
+	let rootInput = $state(untrack(() => initialRootNoteId));
 
 	function parseRootNote(value: string): SpelledNote | undefined {
 		const trimmed = value.trim();

@@ -11,4 +11,4 @@ export * from './review';
 export * from './user-data';
 export * from './notation';
 export * from './persistence';
-export * from '../persistence/indexed-db';
+export * from './questions';

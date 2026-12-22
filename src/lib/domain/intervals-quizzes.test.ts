@@ -33,7 +33,8 @@ import {
 	type IntervalNature,
 	type Question,
 	type QuizActivity,
-	type SpelledNote
+	type SpelledNote,
+	type TutorialActivity
 } from './index';
 
 const SKILLS = ['identify', 'construct', 'compare'] as const;
@@ -338,19 +339,29 @@ describe('Intervals topic quiz and completion', () => {
 	});
 
 	it('counts the topic quiz toward Intervals completion and not Explore visits', () => {
-		const tutorial = getActivity(contentCatalog, 'tutorial-intervals');
-		if (!tutorial || tutorial.kind !== 'tutorial') throw new Error('expected tutorial');
 		let data = createDefaultUserData();
-		for (const step of tutorial.steps) {
-			data = recordTutorialStep(
-				contentCatalog,
-				data,
-				tutorial.id,
-				step.id,
-				'2026-12-20T10:00:00.000Z'
-			);
-			if (step.miniQuiz) {
-				data = skipMiniQuiz(contentCatalog, data, tutorial.id, step.id, '2026-12-20T10:00:00.000Z');
+		const tutorials = getTopicScopeActivities(contentCatalog, 'intervals').filter(
+			(activity): activity is TutorialActivity => activity.kind === 'tutorial'
+		);
+		expect(tutorials.length).toBeGreaterThan(1);
+		for (const tutorial of tutorials) {
+			for (const step of tutorial.steps) {
+				data = recordTutorialStep(
+					contentCatalog,
+					data,
+					tutorial.id,
+					step.id,
+					'2026-12-20T10:00:00.000Z'
+				);
+				if (step.miniQuiz) {
+					data = skipMiniQuiz(
+						contentCatalog,
+						data,
+						tutorial.id,
+						step.id,
+						'2026-12-20T10:00:00.000Z'
+					);
+				}
 			}
 		}
 

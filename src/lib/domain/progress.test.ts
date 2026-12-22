@@ -72,7 +72,7 @@ describe('derived Activity status', () => {
 });
 
 describe('derived Topic status and completion', () => {
-	it('completes Sound & acoustics only once its Tutorial, Quiz and Topic quiz are done, ignoring its Explore subtopic', () => {
+	it('completes Sound & acoustics only once all its Tutorials, Quizzes and Topic quiz are done, ignoring its Explore subtopic', () => {
 		const empty = createDefaultUserData();
 		expect(deriveActivityStatus(getActivity(contentCatalog, 'explore-frequency')!, empty)).toBe(
 			'not-started'
@@ -81,20 +81,34 @@ describe('derived Topic status and completion', () => {
 		expect(deriveTopicProgress(contentCatalog, empty, 'sound-acoustics')).toEqual({
 			status: 'not-started',
 			completed: 0,
-			total: 3
+			total: 5
 		});
 
 		const tutorialDone = completeVibrationTutorial();
-		expect(deriveTopicStatus(contentCatalog, tutorialDone, 'sound-acoustics')).toBe('in-progress');
-		expect(deriveTopicProgress(contentCatalog, tutorialDone, 'sound-acoustics')).toEqual({
+		// Complete the second sound tutorial as well.
+		let withTutorials = tutorialDone;
+		const soundColour = getActivity(contentCatalog, 'tutorial-sound-colour');
+		if (!soundColour || soundColour.kind !== 'tutorial') throw new Error('expected tutorial');
+		for (const step of soundColour.steps) {
+			withTutorials = recordTutorialStep(contentCatalog, withTutorials, soundColour.id, step.id);
+			if (step.miniQuiz) {
+				withTutorials = skipMiniQuiz(contentCatalog, withTutorials, soundColour.id, step.id);
+			}
+		}
+		expect(deriveTopicProgress(contentCatalog, tutorialDone, 'sound-acoustics')).toMatchObject({
 			status: 'in-progress',
 			completed: 1,
-			total: 3
+			total: 5
+		});
+		expect(deriveTopicProgress(contentCatalog, withTutorials, 'sound-acoustics')).toEqual({
+			status: 'in-progress',
+			completed: 2,
+			total: 5
 		});
 
 		const quizDone = recordQuizSession(
 			contentCatalog,
-			tutorialDone,
+			withTutorials,
 			'quiz-sound-acoustics-compare-1',
 			{ score: 3, total: 4 }
 		);
@@ -102,20 +116,28 @@ describe('derived Topic status and completion', () => {
 		expect(isTopicDone(contentCatalog, quizDone, 'sound-acoustics')).toBe(false);
 		expect(deriveTopicProgress(contentCatalog, quizDone, 'sound-acoustics')).toEqual({
 			status: 'in-progress',
-			completed: 2,
-			total: 3
+			completed: 3,
+			total: 5
 		});
 
-		const recapDone = recordQuizSession(contentCatalog, quizDone, 'quiz-sound-acoustics-recap', {
-			score: 3,
-			total: 4
-		});
+		const identifyDone = recordQuizSession(
+			contentCatalog,
+			quizDone,
+			'quiz-sound-acoustics-identify-1',
+			{ score: 3, total: 4 }
+		);
+		const recapDone = recordQuizSession(
+			contentCatalog,
+			identifyDone,
+			'quiz-sound-acoustics-recap',
+			{ score: 3, total: 4 }
+		);
 		expect(deriveTopicStatus(contentCatalog, recapDone, 'sound-acoustics')).toBe('done');
 		expect(isTopicDone(contentCatalog, recapDone, 'sound-acoustics')).toBe(true);
 		expect(deriveTopicProgress(contentCatalog, recapDone, 'sound-acoustics')).toEqual({
 			status: 'done',
-			completed: 3,
-			total: 3
+			completed: 5,
+			total: 5
 		});
 	});
 

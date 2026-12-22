@@ -1,3 +1,4 @@
+import { Interval as TonalInterval } from 'tonal';
 import {
 	DEGREE_BY_NOTE_NAME,
 	NOTE_NAMES,
@@ -209,12 +210,23 @@ export function toSpelledNote(note: IntervalNoteInput): SpelledNote {
 	throw new Error(`Unknown note name: ${String(note.name)}`);
 }
 
+const QUALITY_ABBREVIATIONS: Record<IntervalQuality, string> = {
+	perfect: 'P',
+	major: 'M',
+	minor: 'm',
+	augmented: 'A',
+	diminished: 'd'
+};
+
 export function intervalSemitones(nature: IntervalNature): number {
 	const offset = qualityOffset(nature.number, nature.quality);
 	if (offset === undefined) {
 		throw new Error(`Invalid interval nature: ${nature.quality} ${NUMBER_WORDS[nature.number]}`);
 	}
-	return BASE_SEMITONES[nature.number] + offset;
+	const tonalSemitones = TonalInterval.semitones(
+		`${nature.number}${QUALITY_ABBREVIATIONS[nature.quality]}`
+	);
+	return tonalSemitones ?? BASE_SEMITONES[nature.number] + offset;
 }
 
 export function intervalNatureId(nature: IntervalNature): string {

@@ -4,7 +4,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import { createPitchPlayer, getComparePitchPayload } from '#lib/audio/pitch-player.ts';
+	import QuestionView from '#lib/components/QuestionView.svelte';
 	import {
 		contentCatalog,
 		getDueReviewItems,
@@ -14,28 +14,18 @@
 		type Question,
 		type ReviewItem
 	} from '#lib/domain/index.ts';
-	import {
-		layerLabel,
-		optionText,
-		questionOptions,
-		questionText,
-		quizAnswerLabel,
-		topicTitle
-	} from '#lib/i18n/labels.ts';
+	import { layerLabel, questionText, topicTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
-
-	const pitchPlayer = createPitchPlayer();
-	const COMPARE_OPTIONS = ['higher', 'lower', 'equal'] as const;
 
 	let now = $state(new Date().toISOString());
 	let initialized = $state(false);
 	let activeId = $state<string | null>(null);
-	let selectedAnswer = $state<string | null>(null);
 	let feedback = $state<{ correct: boolean } | null>(null);
 	let submitting = $state(false);
 
 	const data = $derived(userDataStore.data);
+	const hideStaff = $derived(data?.settings.hideStaff === true);
 	const dueItems = $derived(data ? getDueReviewItems(data, now) : []);
 	const allItems = $derived(
 		data
@@ -58,24 +48,8 @@
 		})();
 		return () => {
 			cancelled = true;
-			pitchPlayer.dispose();
 		};
 	});
-
-	function promptFor(question: Question): string {
-		if (getComparePitchPayload(question)) return m.quiz_prompt_compare();
-		return questionText(question);
-	}
-
-	function optionsFor(question: Question): { value: string; label: string }[] {
-		if (getComparePitchPayload(question)) {
-			return COMPARE_OPTIONS.map((value) => ({ value, label: quizAnswerLabel(value) }));
-		}
-		return questionOptions(question).map((option) => ({
-			value: option.id,
-			label: optionText(question, option)
-		}));
-	}
 
 	function topicNameFor(question: Question): string {
 		const topic = getTopic(contentCatalog, question.topicId);
@@ -84,20 +58,17 @@
 
 	function openItem(itemId: string) {
 		activeId = itemId;
-		selectedAnswer = null;
 		feedback = null;
 	}
 
 	function closeItem() {
 		activeId = null;
-		selectedAnswer = null;
 		feedback = null;
 	}
 
-	async function answer(value: string) {
+	async function answer(value: unknown) {
 		if (!activeItem || submitting || feedback) return;
 		const correct = isAnswerCorrect(activeItem.question, value);
-		selectedAnswer = value;
 		submitting = true;
 		try {
 			if (correct) {
@@ -160,37 +131,13 @@
 					<Card.Title class="text-xl">{m.review_item_question()}</Card.Title>
 				</Card.Header>
 				<Card.Content class="flex flex-col gap-4">
-					<p class="text-base leading-relaxed">{promptFor(activeQuestion)}</p>
-
-					{#if getComparePitchPayload(activeQuestion)}
-						<div class="flex flex-col gap-2">
-							<div>
-								<Button
-									size="lg"
-									variant="secondary"
-									onclick={() => pitchPlayer.playQuestion(activeQuestion)}
-									data-testid="review-play-pitches"
-								>
-									{m.quiz_play_pitches()}
-								</Button>
-							</div>
-							<p class="text-xs text-muted-foreground">{m.quiz_play_hint()}</p>
-						</div>
-					{/if}
-
-					<div class="grid gap-2 sm:grid-cols-3">
-						{#each optionsFor(activeQuestion) as option (option.value)}
-							<Button
-								variant={selectedAnswer === option.value ? 'secondary' : 'outline'}
-								size="lg"
-								disabled={submitting || feedback !== null}
-								onclick={() => answer(option.value)}
-								data-testid={`review-answer-${option.value}`}
-							>
-								{option.label}
-							</Button>
-						{/each}
-					</div>
+					<QuestionView
+						question={activeQuestion}
+						mode="review"
+						disabled={submitting || feedback !== null}
+						{hideStaff}
+						onAnswer={answer}
+					/>
 
 					{#if feedback}
 						<div
@@ -242,7 +189,7 @@
 									class="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between"
 								>
 									<div class="flex flex-col gap-1">
-										<p class="text-sm font-medium">{promptFor(item.question)}</p>
+										<p class="text-sm font-medium">{questionText(item.question)}</p>
 										<p class="text-xs text-muted-foreground">
 											{topicNameFor(item.question)} ·
 											{layerLabel(item.question.layer)} ·
@@ -285,7 +232,7 @@
 							class="flex flex-col gap-1 rounded-lg border bg-card p-3 text-sm"
 							data-testid={`review-all-item-${item.id}`}
 						>
-							<span class="font-medium">{promptFor(item.question)}</span>
+							<span class="font-medium">{questionText(item.question)}</span>
 							<span class="text-xs text-muted-foreground">
 								{statusLabel(item)} · {m.review_interval_label()}:
 								{reviewIntervalDays(item.intervalIndex)}

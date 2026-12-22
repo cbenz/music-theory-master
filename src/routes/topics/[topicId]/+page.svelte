@@ -141,7 +141,7 @@
 	<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
 		<div class="flex flex-col gap-6">
 			<nav
-				aria-label="Breadcrumb"
+				aria-label={m.nav_breadcrumb()}
 				class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
 			>
 				<a

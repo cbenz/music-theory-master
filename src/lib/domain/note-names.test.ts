@@ -105,14 +105,20 @@ describe('Notes & notation catalog slice', () => {
 			skill: 'identify',
 			level: 1,
 			requiresNotation: false,
-			representations: { default: 'keyboard', allowed: ['keyboard', 'staff', 'degrees'] }
+			representations: {
+				default: 'keyboard',
+				allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+			}
 		});
 		expect(construct).toMatchObject({
 			topicId: 'note-names',
 			skill: 'construct',
 			level: 1,
 			requiresNotation: false,
-			representations: { default: 'keyboard', allowed: ['keyboard', 'staff', 'degrees'] }
+			representations: {
+				default: 'keyboard',
+				allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+			}
 		});
 		expect(getTopicActivities(contentCatalog, 'note-names')).toEqual(
 			expect.arrayContaining([identify, construct])
@@ -259,7 +265,10 @@ describe('Notes & notation question generation', () => {
 				tradition: 'western-common-practice',
 				skill: 'identify',
 				statement: { representation: 'keyboard' },
-				representations: { default: 'keyboard', allowed: ['keyboard', 'staff', 'degrees'] }
+				representations: {
+					default: 'keyboard',
+					allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+				}
 			});
 			expect(question.statement.text).toBeTruthy();
 			expect(question.expectedAnswer.type).toBe('note-name');

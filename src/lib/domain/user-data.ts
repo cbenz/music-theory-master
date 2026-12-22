@@ -119,6 +119,23 @@ function validateProgressRecord(activityId: string, value: unknown, path: string
 	if (typeof value.activityId !== 'string' || value.activityId !== activityId) {
 		invalid(`${path}.activityId`, 'must match its progress key');
 	}
+	if (value.visited !== undefined && typeof value.visited !== 'boolean') {
+		invalid(`${path}.visited`, 'must be a boolean');
+	}
+	// An Explore visit only stores `{ activityId, visited: true }`.
+	const visitOnly = value.visited === true && value.status === undefined;
+	if (visitOnly) {
+		if (
+			value.attempts !== undefined ||
+			value.successes !== undefined ||
+			value.lastPracticedAt !== undefined ||
+			value.recentSessions !== undefined ||
+			value.tutorialSteps !== undefined
+		) {
+			invalid(path, 'explore visits must not store scored progress fields');
+		}
+		return;
+	}
 	if (value.status !== 'not-started' && value.status !== 'in-progress' && value.status !== 'done') {
 		invalid(`${path}.status`, 'must be a valid progress status');
 	}
@@ -167,9 +184,6 @@ function validateProgressRecord(activityId: string, value: unknown, path: string
 				}
 			}
 		}
-	}
-	if (value.visited !== undefined && typeof value.visited !== 'boolean') {
-		invalid(`${path}.visited`, 'must be a boolean');
 	}
 }
 
@@ -389,15 +403,11 @@ export function recordExploreVisit(
 		throw new Error(`Activity ${activityId} is not an explore activity`);
 	}
 
-	const existing = data.progress[activityId];
+	// Explore activities record only visit semantics: no attempts, successes,
+	// sessions or practice timestamp. `at` is accepted for API compatibility.
+	void at;
 	const record: ProgressRecord = {
 		activityId,
-		status: existing?.status ?? 'in-progress',
-		attempts: existing?.attempts ?? 0,
-		successes: existing?.successes ?? 0,
-		lastPracticedAt: at,
-		recentSessions: existing ? existing.recentSessions.map((session) => ({ ...session })) : [],
-		...(existing?.tutorialStepId !== undefined ? { tutorialStepId: existing.tutorialStepId } : {}),
 		visited: true
 	};
 
@@ -426,7 +436,11 @@ export function isTutorialStepComplete(state: TutorialStepProgress | undefined):
 }
 
 export function isTutorialComplete(activity: TutorialActivity, data: UserData): boolean {
-	const steps = data.progress[activity.id]?.tutorialSteps ?? {};
+	const record = data.progress[activity.id];
+	// A legacy v2 done tutorial may only carry its last step; status done means
+	// every step was completed when it was recorded.
+	if (record?.status === 'done') return true;
+	const steps = record?.tutorialSteps ?? {};
 	return activity.steps.every((step) => isTutorialStepComplete(steps[step.id]));
 }
 
@@ -437,7 +451,9 @@ export function isStepUnlocked(
 ): boolean {
 	const index = activity.steps.findIndex((step) => step.id === stepId);
 	if (index === -1) return false;
-	const steps = data.progress[activity.id]?.tutorialSteps ?? {};
+	const record = data.progress[activity.id];
+	if (record?.status === 'done') return true;
+	const steps = record?.tutorialSteps ?? {};
 	return activity.steps
 		.slice(0, index)
 		.every((step) => !step.miniQuiz || isTutorialStepComplete(steps[step.id]));
@@ -491,7 +507,7 @@ function buildTutorialRecord(
 		attempts: existing?.attempts ?? 0,
 		successes: existing?.successes ?? 0,
 		lastPracticedAt: at,
-		recentSessions: existing ? existing.recentSessions.map((session) => ({ ...session })) : [],
+		recentSessions: (existing?.recentSessions ?? []).map((session) => ({ ...session })),
 		tutorialStepId: stepId,
 		tutorialSteps: steps,
 		...(existing?.visited !== undefined ? { visited: existing.visited } : {})
