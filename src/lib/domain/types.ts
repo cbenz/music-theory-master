@@ -95,7 +95,13 @@ export type Block =
 	| { kind: 'staff'; notes?: string[] }
 	| { kind: 'note'; noteId: string }
 	| { kind: 'chord'; symbol?: string }
-	| { kind: 'interactive'; componentId: string; props?: Record<string, unknown> };
+	| { kind: 'interactive'; componentId: string; props?: Record<string, unknown> }
+	| {
+			kind: 'interval';
+			mode?: 'identify' | 'construct';
+			natureId?: string;
+			rootNoteId?: string;
+	  };
 
 export type Step = {
 	id: string;

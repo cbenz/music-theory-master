@@ -452,6 +452,194 @@ const SOUND_ACOUSTICS_TOPIC_QUIZ: QuizActivity = {
 	requiresNotation: false
 };
 
+const INTERVAL_REPRESENTATIONS = {
+	default: 'keyboard' as const,
+	allowed: ['keyboard', 'staff', 'degrees', 'chromatic-circle', 'solfege'] as const
+};
+
+const INTERVAL_IDENTIFICATION_EXPLORE: ExploreActivity = {
+	kind: 'explore',
+	id: 'explore-interval-identification',
+	topicId: 'intervals',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	toolId: 'interval-identification',
+	representations: {
+		default: INTERVAL_REPRESENTATIONS.default,
+		allowed: [...INTERVAL_REPRESENTATIONS.allowed]
+	},
+	requiresNotation: false
+};
+
+const INTERVAL_CONSTRUCTION_EXPLORE: ExploreActivity = {
+	kind: 'explore',
+	id: 'explore-interval-construction',
+	topicId: 'intervals',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	toolId: 'interval-construction',
+	representations: {
+		default: INTERVAL_REPRESENTATIONS.default,
+		allowed: [...INTERVAL_REPRESENTATIONS.allowed]
+	},
+	requiresNotation: false
+};
+
+const INTERVALS_TUTORIAL: TutorialActivity = {
+	kind: 'tutorial',
+	id: 'tutorial-intervals',
+	topicId: 'intervals',
+	layer: 'cultural',
+	tradition: 'western-common-practice',
+	level: 1,
+	representations: {
+		default: INTERVAL_REPRESENTATIONS.default,
+		allowed: [...INTERVAL_REPRESENTATIONS.allowed]
+	},
+	requiresNotation: false,
+	steps: [
+		{
+			id: 'intervals-step-1',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_intervals_step_1_text',
+					content:
+						'An interval is the distance between two notes. Its generic size counts letter names from the first note to the second: C to D is a second, C to E is a third, C to G is a fifth. Click two notes on the representation below to see their interval.'
+				},
+				{ kind: 'interval', mode: 'identify' }
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'intervals-q1',
+						topicId: 'intervals',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'How many letter names does a third span, counting both ends?',
+							payload: {
+								options: [
+									{ id: '2', text: '2' },
+									{ id: '3', text: '3' },
+									{ id: '4', text: '4' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: '3' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'staff', 'degrees']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'intervals-step-2',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_intervals_step_2_text',
+					content:
+						'Quality says how wide that distance is inside its size. On C, a third can be minor (E flat) or major (E natural); a fifth is perfect when it spans seven semitones. Switch the representation to compare the same interval on the staff, the keyboard, the degrees, solfège or the chromatic circle.'
+				},
+				{
+					kind: 'interval',
+					mode: 'construct',
+					natureId: 'major-third',
+					rootNoteId: 'C4'
+				}
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'intervals-q2',
+						topicId: 'intervals',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'Which interval is C to E?',
+							payload: {
+								options: [
+									{ id: 'major-third', text: 'Major third' },
+									{ id: 'minor-third', text: 'Minor third' },
+									{ id: 'perfect-fourth', text: 'Perfect fourth' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'major-third' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'staff', 'degrees']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'intervals-step-3',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_intervals_step_3_text',
+					content:
+						'Spelling matters: the minor third above C is E flat, never D sharp, even though they sound the same on a piano. Build a few intervals from a starting note below and listen to the two notes in order.'
+				},
+				{
+					kind: 'interval',
+					mode: 'construct',
+					natureId: 'minor-third',
+					rootNoteId: 'C4'
+				}
+			],
+			miniQuiz: {
+				allowSkip: true,
+				questions: [
+					{
+						id: 'intervals-q3',
+						topicId: 'intervals',
+						layer: 'cultural',
+						tradition: 'western-common-practice',
+						skill: 'identify',
+						statement: {
+							text: 'A major third inverted becomes which interval?',
+							payload: {
+								options: [
+									{ id: 'minor-sixth', text: 'Minor sixth' },
+									{ id: 'major-sixth', text: 'Major sixth' },
+									{ id: 'minor-third', text: 'Minor third' }
+								]
+							}
+						},
+						expectedAnswer: { type: 'choice', value: 'minor-sixth' },
+						representations: {
+							default: 'keyboard',
+							allowed: ['keyboard', 'staff', 'degrees']
+						}
+					}
+				]
+			}
+		},
+		{
+			id: 'intervals-step-4',
+			blocks: [
+				{
+					kind: 'text',
+					messageKey: 'tutorial_intervals_step_4_text',
+					content:
+						'You can now read an interval from two notes and rebuild it from its name and a starting note. Keep exploring intervals freely, across every representation.'
+				},
+				{ kind: 'interval', mode: 'identify' }
+			]
+		}
+	]
+};
+
 export const contentCatalog: ContentCatalog = {
 	topics: [...ROOT_TOPICS, FREQUENCY_TOPIC, NOTE_NAMES_TOPIC],
 	activities: [
@@ -463,7 +651,10 @@ export const contentCatalog: ContentCatalog = {
 		NOTE_NAMES_CONSTRUCT_QUIZ,
 		VIBRATION_TO_PITCH_TUTORIAL,
 		SOUND_ACOUSTICS_COMPARE_QUIZ,
-		SOUND_ACOUSTICS_TOPIC_QUIZ
+		SOUND_ACOUSTICS_TOPIC_QUIZ,
+		INTERVALS_TUTORIAL,
+		INTERVAL_IDENTIFICATION_EXPLORE,
+		INTERVAL_CONSTRUCTION_EXPLORE
 	]
 };
 
