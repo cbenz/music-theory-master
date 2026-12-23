@@ -85,9 +85,7 @@
 				{proto.primaryLabel}
 			</Button>
 			{#if proto.hasDoneTutorial}
-				<Button variant="outline" onclick={() => proto.startMixedQuiz()}>
-					Quiz mixte · {proto.mixedQueue.length} sujets
-				</Button>
+				<Button variant="outline" onclick={() => proto.startMixedQuiz()}>Prochain quiz</Button>
 			{/if}
 			<a
 				href="#vue"

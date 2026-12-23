@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.ts';
 	import { getSection, quizLabel, statusLabels, type Status, type Topic } from './mock-data.ts';
 	import type { PrototypeState } from './state.svelte.ts';
 	import StatusDot from './StatusDot.svelte';
 	import PopoverAction from './PopoverAction.svelte';
+	import StatusMenu from './StatusMenu.svelte';
 
 	let {
 		topic,
@@ -82,20 +82,7 @@
 				>
 					Quiz
 				</PopoverAction>
-				<Button
-					variant="outline"
-					size="sm"
-					class="h-7 px-2.5 text-xs"
-					aria-label={status === 'done'
-						? `Repasser le tutoriel « ${topic.title} » à faire`
-						: `Marquer le tutoriel « ${topic.title} » terminé`}
-					title={status === 'done'
-						? 'Cliquer pour repasser ce tutoriel à faire'
-						: 'Cliquer pour marquer ce tutoriel terminé'}
-					onclick={() => state.toggleTutorial(topic.id)}
-				>
-					{status === 'done' ? 'À refaire' : 'Marquer fait'}
-				</Button>
+				<StatusMenu {topic} {status} {state} />
 			</div>
 		</div>
 	</div>

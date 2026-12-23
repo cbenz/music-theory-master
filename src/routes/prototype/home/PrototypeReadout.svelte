@@ -104,7 +104,7 @@
 		</div>
 		<div>
 			<p class="font-mono text-[0.65rem] tracking-wide text-muted-foreground uppercase">
-				CTA quiz mixte SRS
+				CTA Prochain quiz (SRS)
 			</p>
 			{#if state.hasDoneTutorial}
 				<p class="mt-0.5">
@@ -120,7 +120,7 @@
 		</div>
 	</div>
 	<p class="mt-2 text-[0.7rem] text-muted-foreground">
-		Basculer un tutoriel avec « Marquer fait » / « À refaire » dans les listes, ou changer de vue
-		avec le sélecteur Parcours / Sujets. Scories de prototype, rien n’est persisté.
+		Changer le statut d’un tutoriel via le menu ⋯ dans les listes, ou changer de vue avec le
+		sélecteur Parcours / Sujets. Scories de prototype, rien n’est persisté.
 	</p>
 </section>

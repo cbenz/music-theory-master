@@ -22,19 +22,18 @@ export class PrototypeState {
 	hasDoneTutorial = $derived(this.mixedQueue.length > 0);
 	primaryLabel = $derived.by(() => {
 		if (!this.pathTarget) return 'Parcours terminé';
-		return this.hasDoneTutorial ? 'Continuer' : 'Commencer';
+		return this.hasDoneTutorial ? 'Prochain tutoriel' : 'Commencer';
 	});
 
 	act(kind: string, detail: string) {
 		this.lastAction = `${kind} · ${detail}`;
 	}
 
-	toggleTutorial(topicId: string) {
+	setTutorialStatus(topicId: string, status: Status) {
 		const topic = getTopic(topicId);
 		if (!topic) return;
-		const next: Status = this.statuses[topicId] === 'done' ? 'not-started' : 'done';
-		this.statuses[topicId] = next;
-		this.lastAction = `Tutoriel « ${topic.title} » · ${statusLabels[next]}`;
+		this.statuses[topicId] = status;
+		this.lastAction = `Tutoriel « ${topic.title} » · ${statusLabels[status]}`;
 	}
 
 	startPrimary() {
@@ -56,12 +55,12 @@ export class PrototypeState {
 
 	startMixedQuiz() {
 		if (this.mixedQueue.length === 0) {
-			this.act('Quiz mixte', 'CTA masqué : aucun tutoriel terminé');
+			this.act('Prochain quiz', 'CTA masqué : aucun tutoriel terminé');
 			return;
 		}
 		const queue = this.mixedQueue.map((topic) => topic.title).join(' → ');
 		this.act(
-			'Quiz mixte SRS',
+			'Prochain quiz (SRS)',
 			`file de ${this.mixedQueue.length} sujets mélangés, du plus en retard au plus récent : ${queue}`
 		);
 	}

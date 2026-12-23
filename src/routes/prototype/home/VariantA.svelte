@@ -1,7 +1,6 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
-	import { resolve } from '$app/paths';
 	import type { PrototypeState } from './state.svelte.ts';
 	import type { Surface } from './variants.ts';
 	import SurfaceSwitch from './SurfaceSwitch.svelte';
@@ -41,7 +40,7 @@
 						class="h-11 px-5"
 						onclick={() => proto.startMixedQuiz()}
 					>
-						Quiz mixte · {proto.mixedQueue.length} sujets
+						Prochain quiz
 					</Button>
 				{/if}
 				<a
@@ -87,10 +86,4 @@
 			{/if}
 		</Card.Content>
 	</Card.Root>
-
-	<p class="px-1 text-xs text-muted-foreground">
-		<a href={resolve('/prototype/home/about')} class="underline-offset-4 hover:underline">
-			À propos du périmètre musical
-		</a>
-	</p>
 </div>
