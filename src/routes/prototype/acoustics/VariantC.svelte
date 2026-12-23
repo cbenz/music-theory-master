@@ -5,6 +5,7 @@
 	import HearingRange from './HearingRange.svelte';
 	import LabCanvas from './LabCanvas.svelte';
 	import LabViewToggle from './LabViewToggle.svelte';
+	import LoopSwitch from './LoopSwitch.svelte';
 	import OscillatorRow from './OscillatorRow.svelte';
 	import PropertiesCanvas from './PropertiesCanvas.svelte';
 	import ScaffoldReadout from './ScaffoldReadout.svelte';
@@ -50,7 +51,8 @@
 		oscillators: lab.oscillators,
 		envelope: { ...envelope.env },
 		view: `${mode} · ${lab.view}`,
-		playing: properties.playing || envelope.playing || lab.playing
+		playing: properties.playing || envelope.playing || lab.playing,
+		loop: envelope.loop
 	});
 
 	const pitchPresets = [
@@ -146,6 +148,10 @@
 								Stop
 							</Button>
 						{/if}
+						<LoopSwitch
+							checked={envelope.loop}
+							onChange={(next: boolean) => envelope.setLoop(next)}
+						/>
 					{:else}
 						<Button
 							variant="default"
@@ -307,7 +313,8 @@
 						<h2 class="text-sm font-semibold">Explication</h2>
 						<p class="mt-1 text-xs leading-relaxed text-muted-foreground">
 							L’attaque fait monter le son, la décroissance le stabilise au niveau de maintien, puis
-							le relâchement l’éteint. Choisissez un préréglage ou réglez chaque phase.
+							le relâchement l’éteint. A, D et R règlent des durées (axe horizontal) ; S règle la
+							hauteur du plateau (axe vertical), pas sa durée.
 						</p>
 					</div>
 
@@ -361,7 +368,7 @@
 						</label>
 						<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
 							<span class="flex justify-between">
-								Maintien
+								Maintien (S) — niveau (hauteur)
 								<span class="text-foreground tabular-nums">
 									{formatPercent(envelope.env.sustain)}
 								</span>
@@ -394,8 +401,9 @@
 							/>
 						</label>
 					</div>
-					<p class="text-[11px] text-muted-foreground">
-						Durée totale : {formatSeconds(envelope.duration)}
+					<p class="text-[11px] leading-snug text-muted-foreground">
+						Durée totale : {formatSeconds(envelope.duration)} · maintien fixe 0,5 s · boucle avec pause
+						de 0,3 s entre chaque lecture.
 					</p>
 				</div>
 			{:else}

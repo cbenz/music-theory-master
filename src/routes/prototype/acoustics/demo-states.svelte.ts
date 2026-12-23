@@ -5,6 +5,7 @@ import {
 	type VoiceHandle
 } from './audio-engine.ts';
 import {
+	ENVELOPE_LOOP_PAUSE_MS,
 	MAX_OSCILLATORS,
 	MIN_OSCILLATORS,
 	envelopeDuration,
@@ -84,7 +85,9 @@ export class EnvelopeState {
 	env = $state<Envelope>({ attack: 0.08, decay: 0.2, sustain: 0.6, release: 0.4 });
 	progress = $state<number | null>(null);
 	playing = $state(false);
+	loop = $state(false);
 	rafId = 0;
+	pauseTimer = 0;
 
 	get duration() {
 		return envelopeDuration(this.env);
@@ -99,8 +102,17 @@ export class EnvelopeState {
 		this.env = { ...env };
 	}
 
+	setLoop(next: boolean) {
+		this.loop = next;
+		if (!next) {
+			this.clearPause();
+			if (this.playing && this.progress === null) this.playing = false;
+		}
+	}
+
 	play() {
 		this.cancelAnimation();
+		this.clearPause();
 		const duration = playAdsrEnvelope({ ...this.env });
 		this.playing = true;
 		this.progress = 0;
@@ -111,13 +123,29 @@ export class EnvelopeState {
 			this.progress = next;
 			if (next < 1) {
 				this.rafId = requestAnimationFrame(tick);
+				return;
+			}
+			this.rafId = 0;
+			this.progress = null;
+			if (this.loop) {
+				// Keep playing=true during the short silent gap, then restart the envelope.
+				this.pauseTimer = window.setTimeout(() => {
+					this.pauseTimer = 0;
+					if (this.loop) this.play();
+					else this.playing = false;
+				}, ENVELOPE_LOOP_PAUSE_MS);
 			} else {
 				this.playing = false;
-				this.progress = null;
-				this.rafId = 0;
 			}
 		};
 		this.rafId = requestAnimationFrame(tick);
+	}
+
+	clearPause() {
+		if (this.pauseTimer) {
+			window.clearTimeout(this.pauseTimer);
+			this.pauseTimer = 0;
+		}
 	}
 
 	cancelAnimation() {
@@ -127,6 +155,7 @@ export class EnvelopeState {
 
 	stop() {
 		this.cancelAnimation();
+		this.clearPause();
 		this.playing = false;
 		this.progress = null;
 	}

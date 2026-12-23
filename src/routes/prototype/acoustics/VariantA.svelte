@@ -6,6 +6,7 @@
 	import HearingRange from './HearingRange.svelte';
 	import LabCanvas from './LabCanvas.svelte';
 	import LabViewToggle from './LabViewToggle.svelte';
+	import LoopSwitch from './LoopSwitch.svelte';
 	import OscillatorRow from './OscillatorRow.svelte';
 	import PropertiesCanvas from './PropertiesCanvas.svelte';
 	import ScaffoldReadout from './ScaffoldReadout.svelte';
@@ -39,7 +40,8 @@
 		oscillators: lab.oscillators,
 		envelope: { ...envelope.env },
 		view: `carte · ${lab.view}`,
-		playing: properties.playing || envelope.playing || lab.playing
+		playing: properties.playing || envelope.playing || lab.playing,
+		loop: envelope.loop
 	});
 
 	const frequencyPresets = [
@@ -208,6 +210,11 @@
 					{/each}
 				</div>
 
+				<p class="text-[11px] leading-snug text-muted-foreground">
+					A, D et R règlent des durées (axe horizontal) ; S règle la hauteur du plateau de maintien
+					(axe vertical), pas sa durée.
+				</p>
+
 				<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
 					<span class="flex justify-between">
 						Attaque (A)
@@ -240,7 +247,7 @@
 				</label>
 				<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
 					<span class="flex justify-between">
-						Maintien (S)
+						Maintien (S) — niveau (hauteur)
 						<span class="text-foreground tabular-nums">
 							{formatPercent(envelope.env.sustain)}
 						</span>
@@ -278,7 +285,13 @@
 					{#if envelope.playing}
 						<Button variant="outline" size="sm" onclick={() => envelope.stop()}>Arrêter</Button>
 					{/if}
-					<span class="text-[11px] text-muted-foreground">Maintien fixe : 0,5 s dans la démo.</span>
+					<LoopSwitch
+						checked={envelope.loop}
+						onChange={(next: boolean) => envelope.setLoop(next)}
+					/>
+					<span class="text-[11px] text-muted-foreground">
+						Maintien fixe : 0,5 s · boucle avec pause de 0,3 s.
+					</span>
 				</div>
 			</div>
 

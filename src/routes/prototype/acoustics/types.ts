@@ -23,6 +23,7 @@ export interface ReadoutState {
 	envelope: Envelope;
 	view: string;
 	playing: boolean;
+	loop?: boolean;
 }
 
 export const WAVEFORMS: Array<{ value: Waveform; label: string }> = [
@@ -101,6 +102,7 @@ export const ENVELOPE_PRESETS: EnvelopePreset[] = [
 ];
 
 export const ENVELOPE_HOLD_SECONDS = 0.5;
+export const ENVELOPE_LOOP_PAUSE_MS = 300;
 
 export function envelopeDuration(env: Envelope): number {
 	return env.attack + env.decay + ENVELOPE_HOLD_SECONDS + env.release;
