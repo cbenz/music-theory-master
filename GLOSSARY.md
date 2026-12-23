@@ -106,5 +106,5 @@ A cross-Topic **Quiz** over the **Questions** of all **Topics** whose **Tutorial
 A snapshot of a **Question** kept in the learner's space for later practice.
 
 **Review item**:
-A snapshot of a missed **Question** with a spaced-repetition schedule (fixed intervals at first), replayed when due.
+A snapshot of a missed **Question** kept with a spaced-repetition schedule (fixed intervals at first), replayed when due. Each **Question** has one shared spaced-repetition state: every **Quiz** entry point (per-Topic **Quiz**, **Section quiz**, **Mixed quiz**, virtual collection **Quiz**) reads and updates the same schedule.
 _Avoid_: Anki card, flashcard.
