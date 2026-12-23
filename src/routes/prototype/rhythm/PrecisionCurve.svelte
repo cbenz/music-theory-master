@@ -140,7 +140,7 @@
 				y1={marker.y}
 				x2={CENTER_X + 4}
 				y2={marker.y}
-				stroke="var(--destructive)"
+				stroke="var(--muted-foreground)"
 				stroke-width="2"
 			/>
 		{/each}
@@ -171,11 +171,11 @@
 		</text>
 	</svg>
 	<p class="text-[11px] text-muted-foreground">
-		La note d'une frappe suit une gaussienne centrée sur la cible ; la fenêtre de tir est de ±{Math.round(
+		La note d'une frappe suit une gaussienne centrée sur la cible ; la précision requise est de ±{Math.round(
 			toleranceMs
-		)} ms.
+		)} ms. Vert : à l'heure · orange : léger écart · rouge : écart marqué · gris : hors précision.
 		{#if extraTaps.length > 0}
-			· {extraTaps.length} frappe(s) hors fenêtre.
+			· {extraTaps.length} frappe(s) hors précision.
 		{/if}
 	</p>
 </div>

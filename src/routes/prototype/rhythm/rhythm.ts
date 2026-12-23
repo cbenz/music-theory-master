@@ -16,12 +16,19 @@ export type Segment = {
 
 export type TimbreId = 'wood' | 'bell' | 'kick' | 'snare' | 'hat';
 
+export type LanePoint = {
+	hit: number;
+	colorClass?: string;
+};
+
 export type LaneView = {
 	id: string;
 	label: string;
 	timbre: TimbreId;
 	hits: number[];
 	editable?: boolean;
+	points?: LanePoint[];
+	toleranceBeats?: number;
 };
 
 export type Timbre = {

@@ -9,7 +9,6 @@
 		QUIZ_TARGET,
 		QUIZ_TOLERANCES,
 		QuizEngine,
-		type AttemptStatus,
 		type QuizToleranceId
 	} from './quiz-engine.svelte.ts';
 	import {
@@ -17,21 +16,28 @@
 		formatBeatDuration,
 		formatBeats,
 		formatTempoSeconds,
+		type LanePoint,
 		type LaneView
 	} from './rhythm.ts';
 
-	// Variant E — Quiz: the target rhythm is displayed on the line or circle and
-	// not played. Tap at the right moments; each tap is scored against the
-	// target with a Gaussian precision curve and a configurable hit window.
+	// Variant E — Quiz: 4-beat countdown, target rhythm displayed on the line or
+	// circle and never played. Tap J; points are colored by proximity to the
+	// target within the required precision, and the Gaussian curve summarizes
+	// the attempt.
 	const quiz = new QuizEngine();
-	$effect(() => () => quiz.dispose());
+	let wrapRaf: number | undefined;
+	$effect(() => () => {
+		quiz.dispose();
+		if (wrapRaf !== undefined) cancelAnimationFrame(wrapRaf);
+	});
 
 	let view = $state<'line' | 'circle'>('line');
+	let wrapT = $state(0);
 
 	const secondsPerMeasure = $derived(formatTempoSeconds(quiz.tempo));
 	const beatSeconds = $derived(formatBeatDuration(quiz.tempo));
 	const displayPhase = $derived(Math.min(BEATS, Math.max(0, quiz.phase)));
-	const countIn = $derived(quiz.playing && quiz.phase < 0);
+	const countdown = $derived(quiz.playing && quiz.phase < 0 ? Math.ceil(-quiz.phase) : 0);
 	const totalScore = $derived(
 		quiz.attempts.length === 0
 			? 0
@@ -49,6 +55,26 @@
 		quiz.attempts.filter((attempt) => attempt.status === 'missed').length
 	);
 
+	const recordedErrors = $derived(
+		quiz.attempts
+			.filter((attempt) => attempt.errorMs !== null)
+			.map((attempt) => attempt.errorMs as number)
+	);
+	const averageErrorMs = $derived(
+		recordedErrors.length === 0
+			? null
+			: recordedErrors.reduce((sum, error) => sum + error, 0) / recordedErrors.length
+	);
+	const tendencyLabel = $derived.by(() => {
+		if (averageErrorMs === null) return null;
+		const threshold = Math.max(8, quiz.toleranceMs * 0.08);
+		if (Math.abs(averageErrorMs) < threshold) return 'plutôt à l’heure';
+		if (averageErrorMs < 0) {
+			return `tendance à être en avance (${Math.round(Math.abs(averageErrorMs))} ms en moyenne)`;
+		}
+		return `tendance à être en retard (${Math.round(averageErrorMs)} ms en moyenne)`;
+	});
+
 	const lanes = $derived.by<LaneView[]>(() => {
 		const list: LaneView[] = [
 			{
@@ -56,42 +82,39 @@
 				label: 'Rythme cible',
 				timbre: 'wood',
 				hits: [...QUIZ_TARGET],
-				editable: false
+				editable: false,
+				toleranceBeats: quiz.toleranceBeats
 			}
 		];
-		const taps = [
-			...quiz.attempts
-				.filter((attempt) => attempt.tap !== null)
-				.map((attempt) => attempt.tap as number),
-			...quiz.extraTaps
-		];
-		if (taps.length > 0) {
+
+		const tapPoints: LanePoint[] = [];
+		for (const attempt of quiz.attempts) {
+			if (attempt.tap === null) continue;
+			tapPoints.push({
+				hit: attempt.tap,
+				colorClass:
+					attempt.status === 'hit'
+						? 'text-emerald-600'
+						: attempt.status === 'early'
+							? 'text-amber-500'
+							: 'text-destructive'
+			});
+		}
+		for (const tap of quiz.extraTaps) {
+			tapPoints.push({ hit: tap, colorClass: 'text-muted-foreground' });
+		}
+		if (tapPoints.length > 0) {
 			list.push({
 				id: 'taps',
 				label: 'Vos frappes',
 				timbre: 'bell',
-				hits: taps,
+				hits: tapPoints.map((point) => point.hit),
+				points: tapPoints,
 				editable: false
 			});
 		}
 		return list;
 	});
-
-	const statusLabels: Record<AttemptStatus, string> = {
-		pending: 'en attente',
-		hit: 'à l’heure',
-		early: 'en avance',
-		late: 'en retard',
-		missed: 'ratée'
-	};
-
-	const statusClasses: Record<AttemptStatus, string> = {
-		pending: 'text-muted-foreground',
-		hit: 'text-emerald-700 dark:text-emerald-300',
-		early: 'text-amber-700 dark:text-amber-300',
-		late: 'text-destructive',
-		missed: 'text-muted-foreground'
-	};
 
 	function setTempo(value: number): void {
 		quiz.tempo = value;
@@ -105,6 +128,30 @@
 		return active
 			? 'border-foreground/40 bg-accent text-accent-foreground shadow-inner hover:bg-accent/80'
 			: 'text-muted-foreground';
+	}
+
+	function animateWrap(target: number): void {
+		if (wrapRaf !== undefined) cancelAnimationFrame(wrapRaf);
+		const from = wrapT;
+		const start = performance.now();
+		const duration = 620;
+		const tick = (now: number) => {
+			const ratio = Math.min(1, (now - start) / duration);
+			const eased = ratio * ratio * (3 - 2 * ratio);
+			wrapT = from + (target - from) * eased;
+			if (ratio < 1) {
+				wrapRaf = requestAnimationFrame(tick);
+			} else {
+				wrapRaf = undefined;
+			}
+		};
+		wrapRaf = requestAnimationFrame(tick);
+	}
+
+	function selectView(tab: 'line' | 'circle'): void {
+		if (tab === view) return;
+		view = tab;
+		animateWrap(tab === 'circle' ? 1 : 0);
 	}
 
 	function isTypingTarget(target: EventTarget | null): boolean {
@@ -122,18 +169,10 @@
 	function handleKeydown(event: KeyboardEvent): void {
 		if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
 		if (isTypingTarget(event.target)) return;
-		const key = event.key.toLowerCase();
-		if (event.code === 'Space' || key === ' ' || key === 'j') {
+		if (event.key.toLowerCase() === 'j') {
 			event.preventDefault();
 			quiz.tap();
 		}
-	}
-
-	function errorLabel(errorMs: number | null): string {
-		if (errorMs === null) return '';
-		const rounded = Math.round(errorMs);
-		if (rounded === 0) return '0 ms';
-		return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded)} ms`;
 	}
 </script>
 
@@ -145,10 +184,16 @@
 		patternLabel={`cible ${QUIZ_TARGET.map((hit) => formatBeats(hit)).join(' · ')}`}
 		tempo={quiz.tempo}
 		layerLabel={`${quiz.attempts.length} frappes cibles`}
-		wrapMode={view === 'line' ? 'ligne (onglet)' : 'cercle (onglet)'}
+		wrapMode={view === 'line' ? 'ligne' : 'cercle (concentrique)'}
 		lastTap={quiz.lastTap}
 		extra={`${
-			quiz.finished ? `score ${totalScore}/100` : quiz.playing ? 'essai en cours' : 'prêt'
+			countdown > 0
+				? `countdown ${countdown}/${BEATS}`
+				: quiz.finished
+					? `score ${totalScore}/100`
+					: quiz.playing
+						? 'essai en cours'
+						: 'prêt'
 		} · ${displayPhase.toFixed(2).replace('.', ',')} temps`}
 	/>
 
@@ -160,9 +205,9 @@
 			Taper un rythme visible, sans l'entendre
 		</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">
-			Le rythme cible est affiché sur la ligne ou le cercle et n'est pas joué. Tapez avec Espace ou
-			le pad quand le curseur passe sur chaque point ; chaque frappe est notée selon une gaussienne
-			centrée sur la cible.
+			Le countdown de 4 temps annonce le tempo, puis le rythme cible se déroule sans être joué.
+			Appuyez sur J ou touchez le pad quand le curseur passe sur chaque point ; la couleur de vos
+			frappes et la courbe Gaussienne indiquent leur précision.
 		</p>
 	</header>
 
@@ -174,7 +219,7 @@
 				{quiz.playing ? 'Arrêter' : quiz.finished ? 'Rejouer' : 'Démarrer l’essai'}
 			</Button>
 			<div class="ml-auto flex flex-wrap items-center gap-1.5">
-				<span class="text-xs text-muted-foreground">Fenêtre de tir</span>
+				<span class="text-xs text-muted-foreground">Précision requise</span>
 				{#each QUIZ_TOLERANCES as tolerance (tolerance.id)}
 					<Button
 						size="sm"
@@ -211,7 +256,7 @@
 						? 'bg-card text-foreground shadow-sm'
 						: 'text-muted-foreground hover:text-foreground'
 				]}
-				onclick={() => (view = 'line')}
+				onclick={() => selectView('line')}
 			>
 				Ligne
 			</button>
@@ -225,7 +270,7 @@
 						? 'bg-card text-foreground shadow-sm'
 						: 'text-muted-foreground hover:text-foreground'
 				]}
-				onclick={() => (view = 'circle')}
+				onclick={() => selectView('circle')}
 			>
 				Cercle
 			</button>
@@ -237,7 +282,8 @@
 			{lanes}
 			phase={displayPhase}
 			playing={quiz.playing}
-			progress={view === 'line' ? 0 : 1}
+			progress={wrapT}
+			showSegments={false}
 			label={view === 'line'
 				? 'Rythme cible en lignes avec le curseur'
 				: 'Rythme cible en cercles concentriques avec le rayon'}
@@ -249,24 +295,26 @@
 			<Card.Header class="p-4 pb-2">
 				<Card.Title class="text-base">Votre frappe</Card.Title>
 				<Card.Description>
-					Pad tactile ou clavier : <kbd class="rounded border px-1 text-[10px]">Espace</kbd> ou
-					<kbd class="rounded border px-1 text-[10px]">J</kbd>. Le rythme cible n'est jamais joué.
+					Pad tactile ou clavier : <kbd class="rounded border px-1 text-[10px]">J</kbd>. Le rythme
+					cible n'est jamais joué.
 				</Card.Description>
 			</Card.Header>
 			<Card.Content class="space-y-3 p-4 pt-2">
 				<button
 					type="button"
 					class="flex min-h-40 w-full touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl border-2 border-primary/40 bg-primary/10 px-3 py-5 text-center transition-transform select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98]"
-					aria-label="Frapper le rythme (Espace)"
+					aria-label="Frapper le rythme (touche J)"
 					onpointerdown={() => quiz.tap()}
 				>
 					<span class="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
 						Frapper
 					</span>
-					<span class="text-3xl font-semibold">Espace</span>
+					<span class="text-3xl font-semibold tabular-nums">
+						{countdown > 0 ? countdown : 'J'}
+					</span>
 					<span class="text-[11px] text-muted-foreground">
-						{countIn
-							? 'Préparez-vous…'
+						{countdown > 0
+							? `countdown · ${countdown}/${BEATS} temps`
 							: quiz.playing
 								? 'au passage du curseur'
 								: quiz.finished
@@ -280,6 +328,12 @@
 					<span class="font-medium text-foreground">{quiz.lastTap}</span>
 				</p>
 
+				{#if tendencyLabel}
+					<p class="text-xs text-muted-foreground">
+						Tendance : <span class="font-medium text-foreground">{tendencyLabel}</span>
+					</p>
+				{/if}
+
 				{#if quiz.finished}
 					<div class="rounded-lg border bg-muted/20 p-3 text-center">
 						<p class="text-3xl font-semibold tabular-nums">
@@ -287,10 +341,8 @@
 							<span class="text-sm font-normal text-muted-foreground"> / 100</span>
 						</p>
 						<p class="text-xs text-muted-foreground">
-							{inWindowCount}/{quiz.attempts.length} frappes dans la fenêtre · {missedCount} ratée{missedCount >
-							1
-								? 's'
-								: ''}
+							{inWindowCount}/{quiz.attempts.length} frappes dans la précision requise ·
+							{missedCount} ratée{missedCount > 1 ? 's' : ''}
 						</p>
 					</div>
 				{/if}
@@ -301,8 +353,8 @@
 			<Card.Header class="p-4 pb-2">
 				<Card.Title class="text-base">Précision des frappes</Card.Title>
 				<Card.Description>
-					La note décroît selon une gaussienne autour de la cible ; la fenêtre de tir est réglable
-					ci-dessus.
+					La note décroît selon une gaussienne autour de la cible ; la bande autour des points
+					correspond à la précision requise.
 				</Card.Description>
 			</Card.Header>
 			<Card.Content class="space-y-4 p-4 pt-2">
@@ -312,37 +364,6 @@
 					toleranceBeats={quiz.toleranceBeats}
 					toleranceMs={quiz.toleranceMs}
 				/>
-
-				<div class="grid gap-1.5 sm:grid-cols-2">
-					{#each quiz.attempts as attempt, index (attempt.target)}
-						<div
-							class="flex items-center justify-between gap-2 rounded-md border bg-card px-2 py-1.5 text-xs"
-						>
-							<span class="flex items-center gap-1.5">
-								<span class="font-mono text-muted-foreground">{index + 1}</span>
-								<span>cible {formatBeats(attempt.target)}</span>
-							</span>
-							<span class={['font-medium', statusClasses[attempt.status]]}>
-								{statusLabels[attempt.status]}
-								{#if attempt.status !== 'pending' && attempt.status !== 'missed'}
-									· {attempt.score} %
-									{#if attempt.errorMs !== null}
-										· {errorLabel(attempt.errorMs)}
-									{/if}
-								{/if}
-							</span>
-						</div>
-					{/each}
-				</div>
-
-				{#if quiz.extraTaps.length > 0}
-					<p class="text-xs text-destructive">
-						{quiz.extraTaps.length} frappe{quiz.extraTaps.length > 1 ? 's' : ''} hors fenêtre, non comptée{quiz
-							.extraTaps.length > 1
-							? 's'
-							: ''}.
-					</p>
-				{/if}
 			</Card.Content>
 		</Card.Root>
 	</div>

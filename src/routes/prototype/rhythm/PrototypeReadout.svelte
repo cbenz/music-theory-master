@@ -7,15 +7,17 @@
 		wrapMode,
 		lastTap,
 		lastLabel = 'dernière frappe',
+		layerLabelTitle = 'pistes 3:2',
 		extra = ''
 	}: {
-		variant: 'C' | 'D' | 'E';
+		variant: 'D' | 'E';
 		patternLabel: string;
 		tempo: number;
 		layerLabel: string;
 		wrapMode: string;
 		lastTap: string;
 		lastLabel?: string;
+		layerLabelTitle?: string;
 		extra?: string;
 	} = $props();
 </script>
@@ -48,7 +50,7 @@
 			{tempo} BPM
 		</span>
 		<span data-testid="readout-layer">
-			<span class="font-sans font-semibold">pistes 3:2</span>
+			<span class="font-sans font-semibold">{layerLabelTitle}</span>
 			{layerLabel}
 		</span>
 		<span data-testid="readout-wrap">

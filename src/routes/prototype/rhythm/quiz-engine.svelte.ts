@@ -1,8 +1,8 @@
-import { playPercussion } from './audio.ts';
+import { playPercussion, playTick } from './audio.ts';
 import { BEATS, formatBeats } from './rhythm.ts';
 
 export const QUIZ_TARGET = [0, 1, 1.5, 2.5, 3] as const;
-export const QUIZ_COUNT_IN_BEATS = 1;
+export const QUIZ_COUNT_IN_BEATS = BEATS;
 
 export const QUIZ_TOLERANCES = [
 	{ id: 'large', label: 'Large', beats: 0.35 },
@@ -79,6 +79,8 @@ export class QuizEngine {
 		this.resetAttempt();
 		this.phase = -QUIZ_COUNT_IN_BEATS;
 		this.playing = true;
+		this.lastTap = 'countdown';
+		playTick(true);
 		this.lastFrame = performance.now();
 		this.raf = requestAnimationFrame(this.loop);
 	}
@@ -127,8 +129,9 @@ export class QuizEngine {
 		const errorBeats = tap - attempt.target;
 		const errorMs = (errorBeats * 60000) / this.tempo;
 		const score = quizScoreFor(errorBeats, this.toleranceBeats);
+		const hitThreshold = this.toleranceBeats * 0.15;
 		const status: AttemptStatus =
-			errorBeats < -0.025 ? 'early' : errorBeats > 0.025 ? 'late' : 'hit';
+			errorBeats < -hitThreshold ? 'early' : errorBeats > hitThreshold ? 'late' : 'hit';
 		const nextAttempts = [...this.attempts];
 		nextAttempts[bestIndex] = {
 			...attempt,
@@ -153,7 +156,15 @@ export class QuizEngine {
 		if (!this.playing) return;
 		const deltaSeconds = Math.min((now - this.lastFrame) / 1000, 0.12);
 		this.lastFrame = now;
-		const nextPhase = this.phase + (deltaSeconds * this.tempo) / 60;
+		const previousPhase = this.phase;
+		const nextPhase = previousPhase + (deltaSeconds * this.tempo) / 60;
+
+		if (previousPhase < 0) {
+			for (let beat = -QUIZ_COUNT_IN_BEATS + 1; beat < 0; beat += 1) {
+				if (previousPhase < beat && nextPhase >= beat) playTick(false);
+			}
+		}
+
 		if (nextPhase >= BEATS) {
 			this.phase = BEATS;
 			this.finish();

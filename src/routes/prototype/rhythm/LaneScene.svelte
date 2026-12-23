@@ -8,6 +8,7 @@
 		progress,
 		label,
 		editable = false,
+		showSegments = true,
 		onAddHit,
 		onRemoveHit,
 		onMoveHit,
@@ -19,6 +20,7 @@
 		progress: number;
 		label: string;
 		editable?: boolean;
+		showSegments?: boolean;
 		onAddHit?: (laneId: string, position: number) => void;
 		onRemoveHit?: (laneId: string, position: number) => void;
 		onMoveHit?: (laneId: string, from: number, to: number) => number;
@@ -107,6 +109,20 @@
 			x: originX + arcRadius * Math.sin(sweep * s),
 			y: originY + arcRadius * (1 - Math.cos(sweep * s))
 		};
+	}
+
+	function normalAt(
+		laneIndex: number,
+		laneCount: number,
+		s: number,
+		t: number
+	): { x: number; y: number } {
+		const before = pointAt(laneIndex, laneCount, Math.max(0, s - 0.002), t);
+		const after = pointAt(laneIndex, laneCount, Math.min(1, s + 0.002), t);
+		const dx = after.x - before.x;
+		const dy = after.y - before.y;
+		const length = Math.hypot(dx, dy) || 1;
+		return { x: -dy / length, y: dx / length };
 	}
 
 	function pathFor(
@@ -253,9 +269,16 @@
 		const t = Math.min(1, Math.max(0, progress));
 
 		const laneScenes = lanes.map((lane, laneIndex) => {
-			const hits = [...new Set(lane.hits)]
-				.filter((hit) => hit >= 0 && hit < BEATS)
-				.sort((a, b) => a - b);
+			const sourcePoints =
+				lane.points ??
+				lane.hits.map((hit) => ({
+					hit,
+					colorClass: undefined as string | undefined
+				}));
+			const sortedPoints = [...sourcePoints]
+				.filter((point) => point.hit >= 0 && point.hit < BEATS)
+				.sort((a, b) => a.hit - b.hit);
+			const hits = [...new Set(sortedPoints.map((point) => point.hit))].sort((a, b) => a - b);
 			const segments = hits.map((start, index) => {
 				const end = index + 1 < hits.length ? hits[index + 1] : BEATS;
 				return {
@@ -270,16 +293,46 @@
 					)
 				};
 			});
-			const points = hits.map((hit, index) => {
+			const points = sortedPoints.map((pointSource, index) => {
+				const { hit } = pointSource;
 				const point = pointAt(laneIndex, laneCount, hit / BEATS, t);
 				return {
 					id: `${lane.id}-hit-${index}`,
 					hit,
+					colorClass: pointSource.colorClass ?? null,
 					x: point.x,
 					y: point.y,
 					active: isNear(hit)
 				};
 			});
+			const tolerance = lane.toleranceBeats ?? 0;
+			const windows =
+				tolerance > 0
+					? hits.map((hit) => {
+							const from = Math.max(0, hit - tolerance) / BEATS;
+							const to = Math.min(BEATS, hit + tolerance) / BEATS;
+							const path = pathFor(
+								laneIndex,
+								laneCount,
+								from,
+								to,
+								Math.max(3, Math.ceil((to - from) * 72)),
+								t
+							);
+							const caps = [from, to].map((s, capIndex) => {
+								const point = pointAt(laneIndex, laneCount, s, t);
+								const normal = normalAt(laneIndex, laneCount, s, t);
+								return {
+									id: `${lane.id}-cap-${hit}-${capIndex}`,
+									x1: point.x - normal.x * 9,
+									y1: point.y - normal.y * 9,
+									x2: point.x + normal.x * 9,
+									y2: point.y + normal.y * 9
+								};
+							});
+							return { id: `${lane.id}-win-${hit}`, path, caps };
+						})
+					: [];
 			return {
 				id: lane.id,
 				label: lane.label,
@@ -287,6 +340,7 @@
 				timbre: timbreById(lane.timbre),
 				trackPath: pathFor(laneIndex, laneCount, 0, 1, 72, t),
 				segments,
+				windows,
 				points
 			};
 		});
@@ -369,41 +423,68 @@
 				opacity="0.18"
 				pointer-events="none"
 			/>
-			{#each laneScene.segments as segment (segment.id)}
+			{#each laneScene.windows as window (window.id)}
 				<path
-					d={segment.path}
+					d={window.path}
 					fill="none"
 					stroke="currentColor"
-					stroke-width="7"
-					stroke-linecap="round"
-					opacity="0.42"
+					stroke-width="22"
+					stroke-linecap="butt"
+					opacity="0.12"
 					pointer-events="none"
 				/>
+				{#each window.caps as cap (cap.id)}
+					<line
+						x1={cap.x1}
+						y1={cap.y1}
+						x2={cap.x2}
+						y2={cap.y2}
+						stroke="currentColor"
+						stroke-width="2"
+						opacity="0.55"
+						pointer-events="none"
+					/>
+				{/each}
 			{/each}
+			{#if showSegments}
+				{#each laneScene.segments as segment (segment.id)}
+					<path
+						d={segment.path}
+						fill="none"
+						stroke="currentColor"
+						stroke-width="7"
+						stroke-linecap="round"
+						opacity="0.42"
+						pointer-events="none"
+					/>
+				{/each}
+			{/if}
 			{#each laneScene.points as point (point.id)}
-				<circle
-					cx={point.x}
-					cy={point.y}
-					r={point.active ? 8 : 6}
-					fill="currentColor"
-					stroke="var(--card)"
-					stroke-width="2.5"
-					pointer-events="none"
-				/>
-				{#if canEditHere && laneScene.editable}
+				<g class={point.colorClass ?? laneScene.timbre.textClass}>
 					<circle
 						cx={point.x}
 						cy={point.y}
-						r="15"
-						fill="transparent"
-						pointer-events="all"
-						class="cursor-grab touch-none"
-						role="button"
-						tabindex="-1"
-						aria-label={`${laneScene.label} · frappe à ${point.hit} temps`}
-						onpointerdown={(event) => startDrag(event, laneScene.id, point.hit)}
+						r={point.active ? 8 : 6}
+						fill="currentColor"
+						stroke="var(--card)"
+						stroke-width="2.5"
+						pointer-events="none"
 					/>
-				{/if}
+					{#if canEditHere && laneScene.editable}
+						<circle
+							cx={point.x}
+							cy={point.y}
+							r="15"
+							fill="transparent"
+							pointer-events="all"
+							class="cursor-grab touch-none"
+							role="button"
+							tabindex="-1"
+							aria-label={`${laneScene.label} · frappe à ${point.hit} temps`}
+							onpointerdown={(event) => startDrag(event, laneScene.id, point.hit)}
+						/>
+					{/if}
+				</g>
 			{/each}
 		</g>
 	{/each}

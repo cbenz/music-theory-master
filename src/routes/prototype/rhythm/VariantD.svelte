@@ -1,23 +1,26 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.ts';
+	import AppSwitch from './AppSwitch.svelte';
 	import LaneScene from './LaneScene.svelte';
 	import PrototypeReadout from './PrototypeReadout.svelte';
 	import TempoControl from './TempoControl.svelte';
 	import TrackEditor from './TrackEditor.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { LayerEngine } from './layer-engine.svelte.ts';
 	import { BEATS, formatBeatDuration, formatTempoSeconds, type LaneView } from './rhythm.ts';
 
 	// Variant D — Pistes are defined in an aside (add/remove up to 6, timbre,
 	// per-track grid and tap key) while the main card is the single manipulation
-	// surface that folds into concentric circles.
+	// surface. The view switch shows both line and circle side by side, or a
+	// single tabbed view whose tab change animates the line-to-circle morph.
 	const engine = new LayerEngine();
 	let wrapRaf: number | undefined;
 	$effect(() => () => {
 		engine.dispose();
-		if (wrapRaf !== undefined) cancelAnimationFrame(wrapRaf);
+		stopMorph();
 	});
 
-	let wrapped = $state(false);
+	let dual = $state(true);
+	let activeTab = $state<'line' | 'circle'>('line');
 	let wrapT = $state(0);
 
 	const secondsPerMeasure = $derived(formatTempoSeconds(engine.tempo));
@@ -26,6 +29,9 @@
 	const hasPolyrhythm = $derived(
 		engine.layers.some((layer) => layer.hits.length === 2) &&
 			engine.layers.some((layer) => layer.hits.length === 3)
+	);
+	const wrapModeLabel = $derived(
+		dual ? 'double (gauche / droite)' : activeTab === 'line' ? 'ligne' : 'cercle (concentrique)'
 	);
 
 	const laneViews = $derived<LaneView[]>(
@@ -38,14 +44,15 @@
 		}))
 	);
 
-	function setTempo(value: number): void {
-		engine.tempo = value;
+	function stopMorph(): void {
+		if (wrapRaf !== undefined) {
+			cancelAnimationFrame(wrapRaf);
+			wrapRaf = undefined;
+		}
 	}
 
-	function toggleWrap(): void {
-		wrapped = !wrapped;
-		const target = wrapped ? 1 : 0;
-		if (wrapRaf !== undefined) cancelAnimationFrame(wrapRaf);
+	function animateWrap(target: number): void {
+		stopMorph();
 		const from = wrapT;
 		const start = performance.now();
 		const duration = 620;
@@ -60,6 +67,22 @@
 			}
 		};
 		wrapRaf = requestAnimationFrame(tick);
+	}
+
+	function setDual(next: boolean): void {
+		stopMorph();
+		dual = next;
+		if (!next) wrapT = activeTab === 'circle' ? 1 : 0;
+	}
+
+	function selectTab(tab: 'line' | 'circle'): void {
+		if (tab === activeTab) return;
+		activeTab = tab;
+		animateWrap(tab === 'circle' ? 1 : 0);
+	}
+
+	function setTempo(value: number): void {
+		engine.tempo = value;
 	}
 
 	function handleAddHit(laneId: string, position: number): void {
@@ -87,9 +110,10 @@
 		layerLabel={hasPolyrhythm
 			? '3:2 présent'
 			: `${engine.layers.length} piste${engine.layers.length > 1 ? 's' : ''}`}
-		wrapMode={wrapped ? 'cercle (concentrique)' : 'ligne'}
+		wrapMode={wrapModeLabel}
 		lastTap={engine.lastAction}
 		lastLabel="dernière action"
+		layerLabelTitle="pistes"
 		extra={`${engine.playing ? 'en cours' : 'arrêtée'} · ${engine.phase
 			.toFixed(2)
 			.replace('.', ',')} temps`}
@@ -105,8 +129,8 @@
 		<p class="max-w-2xl text-sm text-muted-foreground">
 			L'aside définit les pistes (timbre, grille, touche de frappe, ajout et suppression). La carte
 			principale est la seule surface de manipulation : cliquer ajoute une frappe quantisée sur la
-			grille de la piste, cliquer un point la retire, glisser le déplace, et la surface se recourbe
-			en cercles concentriques.
+			grille de la piste, cliquer un point la retire, glisser le déplace. Le switch affiche ligne et
+			cercle côte à côte, ou seulement une vue à onglets avec morphing.
 		</p>
 	</header>
 
@@ -145,32 +169,105 @@
 		</aside>
 
 		<section class="space-y-3 rounded-xl border bg-card p-3" data-testid="layer-surface">
-			<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="space-y-0.5">
 					<h3 class="text-sm font-semibold">Surface des pistes · 4 temps</h3>
 					<p class="text-xs text-muted-foreground">
 						Cliquer une piste ajoute une frappe · cliquer un point la retire · glisser le déplace
 					</p>
 				</div>
-				<Button size="sm" variant="outline" onclick={toggleWrap}>
-					{wrapped ? 'Dérouler en ligne' : 'Enrouler en cercle'}
-				</Button>
+				<div class="flex items-center gap-2">
+					<AppSwitch checked={dual} onchange={setDual} label="Afficher les deux vues côte à côte" />
+					<span class="text-xs font-medium">Deux vues</span>
+				</div>
 			</div>
 
-			<LaneScene
-				lanes={laneViews}
-				phase={engine.phase}
-				playing={engine.playing}
-				progress={wrapT}
-				editable
-				onAddHit={handleAddHit}
-				onRemoveHit={handleRemoveHit}
-				onMoveHit={handleMoveHit}
-				onPreviewHit={handlePreviewHit}
-				label={wrapped
-					? 'Pistes rythmiques en cercles concentriques'
-					: 'Pistes rythmiques en lignes'}
-			/>
+			{#if !dual}
+				<div
+					role="tablist"
+					aria-label="Vue du rythme"
+					class="inline-flex rounded-lg border bg-muted/40 p-0.5"
+				>
+					<button
+						type="button"
+						role="tab"
+						aria-selected={activeTab === 'line'}
+						class={[
+							'rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+							activeTab === 'line'
+								? 'bg-card text-foreground shadow-sm'
+								: 'text-muted-foreground hover:text-foreground'
+						]}
+						onclick={() => selectTab('line')}
+					>
+						Ligne
+					</button>
+					<button
+						type="button"
+						role="tab"
+						aria-selected={activeTab === 'circle'}
+						class={[
+							'rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+							activeTab === 'circle'
+								? 'bg-card text-foreground shadow-sm'
+								: 'text-muted-foreground hover:text-foreground'
+						]}
+						onclick={() => selectTab('circle')}
+					>
+						Cercle
+					</button>
+				</div>
+			{/if}
+
+			{#if dual}
+				<div class="grid items-start gap-4 md:grid-cols-2">
+					<div class="rounded-lg border bg-muted/10 p-2">
+						<LaneScene
+							lanes={laneViews}
+							phase={engine.phase}
+							playing={engine.playing}
+							progress={0}
+							editable
+							onAddHit={handleAddHit}
+							onRemoveHit={handleRemoveHit}
+							onMoveHit={handleMoveHit}
+							onPreviewHit={handlePreviewHit}
+							label="Pistes rythmiques en lignes"
+						/>
+					</div>
+					<div class="rounded-lg border bg-muted/10 p-2">
+						<LaneScene
+							lanes={laneViews}
+							phase={engine.phase}
+							playing={engine.playing}
+							progress={1}
+							editable
+							onAddHit={handleAddHit}
+							onRemoveHit={handleRemoveHit}
+							onMoveHit={handleMoveHit}
+							onPreviewHit={handlePreviewHit}
+							label="Pistes rythmiques en cercles concentriques"
+						/>
+					</div>
+				</div>
+			{:else}
+				<div class="rounded-lg border bg-muted/10 p-2">
+					<LaneScene
+						lanes={laneViews}
+						phase={engine.phase}
+						playing={engine.playing}
+						progress={wrapT}
+						editable
+						onAddHit={handleAddHit}
+						onRemoveHit={handleRemoveHit}
+						onMoveHit={handleMoveHit}
+						onPreviewHit={handlePreviewHit}
+						label={activeTab === 'line'
+							? 'Pistes rythmiques en lignes'
+							: 'Pistes rythmiques en cercles concentriques'}
+					/>
+				</div>
+			{/if}
 		</section>
 	</div>
 </div>
