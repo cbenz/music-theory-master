@@ -57,6 +57,9 @@ An atomic generated item inside a **Quiz** or **Mini-quiz**, made of a statement
 **Question pool**:
 The set of **Questions** an **Activity** can ask, shared by its **Quiz** and the **Mini-quizzes** of its **Tutorial**.
 
+**Hint**:
+Optional help attached to a **Question** (shown next to the prompt) that explains or nudges without giving the answer. Using a Hint reduces that Question's score by 10 points.
+
 **Representation**:
 A surface used to present or manipulate musical notions, such as **Sheet music**, piano keyboard, note grid, fretboard, waveform, spectrum, chromatic circle, scale degrees, solfège, or audio only. A **Tutorial Step** or **Question** may declare one or several **Representations** shown together and synchronized on the same note or selection.
 
@@ -71,7 +74,7 @@ _Former name_: Piano roll.
 A **Step** or block of a **Tutorial** that teaches how to read or manipulate one **Representation** for a given notion. It is tagged by that Representation and appears both in its Topic's Tutorial and in the virtual tutorial of that Representation.
 
 **Virtual representation collection**:
-A view in the `Representations` branch that gathers **Representation lessons** and notation activities by surface (`Sheet music`, `Piano keyboard`, `Note grid`, later chromatic circle, fretboard). It holds no duplicated content; its entries point to the source content and its progress is derived. Within `Sheet music`, topics alternate reading and writing; within the other collections, topics alternate reading and manipulation.
+A view in the `Representations` branch that gathers **Representation lessons** and notation activities by surface (`Sheet music`, `Piano keyboard`, `Note grid`, later chromatic circle, fretboard). It holds no duplicated content; its entries point to the source content and its progress is derived. Within `Sheet music`, topics alternate reading and writing; within the other collections, topics alternate reading and manipulation. Virtual collections are outside the **Guided path** and the **Mixed quiz** queue. Each virtual collection offers its own **Quiz** over the Questions of all source **Topics** tagged with that **Representation**; it shares the per-question spaced-repetition schedule with source quizzes and has no separate completion obligation or stored score.
 
 **Notation-dependent activity**:
 An **Activity** whose purpose is reading or writing **Sheet music**. Every other **Activity** must offer at least one non-sheet **Representation**.
@@ -91,7 +94,13 @@ _Avoid_: Genre, style.
 ### Progress
 
 **Progress**:
-The record kept per **Topic** with two separate parts: tutorial state (steps reached, passed or skipped, and tutorial completion) and quiz stats (attempts, successes, last practice date, recent sessions). A **Topic** is `done` once its Tutorial and its Quiz have both been done at least once. A **Section** is `done` once all its descendant Topics are done and, when it has one, its Section quiz is done. **Explore** activities only record a visit and never block completion.
+The record kept per **Topic** with two separate parts: tutorial state (steps reached, passed or skipped, current tutorial completion, and whether the Tutorial has been completed at least once) and quiz stats (attempts, successes, last practice date, recent sessions). The fact that a Tutorial was completed at least once is kept even if its current status is later set back to in progress or to do again. A **Topic** is `done` once its Tutorial and its Quiz have both been done at least once. A **Section** is `done` once all its descendant Topics are done and, when it has one, its Section quiz is done. **Explore** activities only record a visit and never block completion.
+
+**Guided path**:
+A curated ordered sequence of **Tutorials** interleaving **Sections** by difficulty. It excludes **Explore** activities and virtual representation collections. `Prochain tutoriel` targets the first Tutorial in path order whose status is not done, skipping done Tutorials in between; it shows `Commencer` when none is done and `Parcours terminé` when all are done.
+
+**Mixed quiz**:
+A cross-Topic **Quiz** over the **Questions** of all **Topics** whose **Tutorial** is done, ordered by spaced repetition. It is distinct from a per-Topic **Quiz** and from a **Section quiz**, and excluded from virtual representation collections. Its entry point is `Prochain quiz`.
 
 **Pinned question**:
 A snapshot of a **Question** kept in the learner's space for later practice.
