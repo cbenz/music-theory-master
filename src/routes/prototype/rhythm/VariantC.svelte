@@ -8,71 +8,76 @@
 	import { RhythmEngine } from './rhythm-engine.svelte.ts';
 	import {
 		BEATS,
-		POLYRHYTHM,
-		PRESETS,
+		QUANTIZATIONS,
 		formatBeatDuration,
+		formatBeats,
 		formatTempoSeconds,
-		hitsFromPattern,
 		layerActiveLabel,
-		patternSummary,
 		timbreById,
 		type LaneView,
+		type QuantizationId,
 		type TimbreId
 	} from './rhythm.ts';
 
-	// Variant C — Lanes that fold into concentric circles. The same lanes are
-	// rendered side by side (dual view) or morphed between straight lines and
-	// circles when wrapping/unwrapping.
-	type ViewMode = 'dual' | 'single';
-
+	// Variant C — Lanes that curl into concentric circles. Ligne and Cercle are
+	// independent view toggles (at least one stays on, both stack vertically);
+	// the morph animation only runs when moving between single line and single
+	// circle views. Lanes and points are directly editable.
 	const engine = new RhythmEngine();
 	let wrapRaf: number | undefined;
 	$effect(() => () => {
 		engine.dispose();
-		if (wrapRaf !== undefined) cancelAnimationFrame(wrapRaf);
+		stopMorph();
 	});
 
-	let mode = $state<ViewMode>('dual');
-	let wrapped = $state(true);
+	let showLine = $state(true);
+	let showCircle = $state(true);
 	let wrapT = $state(1);
 
 	const secondsPerMeasure = $derived(formatTempoSeconds(engine.tempo));
 	const beatSeconds = $derived(formatBeatDuration(engine.tempo));
-	const wrapModeLabel = $derived(
-		mode === 'dual'
-			? 'double (lignes + cercles)'
-			: wrapped
-				? 'enroulé (cercles concentriques)'
-				: 'déroulé (lignes)'
+	const quantizationLabel = $derived(
+		QUANTIZATIONS.find((quantization) => quantization.id === engine.quantization)?.label ?? ''
 	);
-
-	const cells = $derived(
-		engine.pattern.map((active, index) => ({ id: `slot-${index}`, active, index }))
+	const baseHitsLabel = $derived(
+		engine.baseHits.length === 0
+			? 'aucune frappe'
+			: engine.baseHits.map((hit) => formatBeats(hit)).join(' · ')
+	);
+	const singleView = $derived(
+		showLine !== showCircle ? (showLine ? ('line' as const) : ('circle' as const)) : null
+	);
+	const wrapModeLabel = $derived(
+		showLine && showCircle
+			? 'ligne + cercle (empilés)'
+			: showLine
+				? 'ligne'
+				: 'cercle (concentrique)'
 	);
 
 	const lanes = $derived.by<LaneView[]>(() => {
 		const list: LaneView[] = [
 			{
 				id: 'base',
-				label: 'Motif',
+				label: 'Piste 1',
 				timbre: engine.baseTimbre,
-				hits: hitsFromPattern(engine.pattern)
+				hits: engine.baseHits
 			}
 		];
 		if (engine.layerTwo) {
 			list.push({
 				id: 'two',
-				label: 'Couche 2',
+				label: 'Piste 2',
 				timbre: engine.twoTimbre,
-				hits: [...POLYRHYTHM.two]
+				hits: engine.twoHits
 			});
 		}
 		if (engine.layerThree) {
 			list.push({
 				id: 'three',
-				label: 'Couche 3',
+				label: 'Piste 3',
 				timbre: engine.threeTimbre,
-				hits: [...POLYRHYTHM.three]
+				hits: engine.threeHits
 			});
 		}
 		if (engine.taps.length > 0) {
@@ -80,39 +85,70 @@
 				id: 'taps',
 				label: 'Frappes',
 				timbre: 'bell',
-				hits: engine.taps.map((tap) => tap.position)
+				hits: engine.taps.map((tap) => tap.position),
+				editable: false
 			});
 		}
 		return list;
 	});
 
-	function animateWrap(target: number): void {
-		if (wrapRaf !== undefined) cancelAnimationFrame(wrapRaf);
-		const from = wrapT;
-		const start = performance.now();
-		const duration = 550;
-		const tick = (now: number) => {
-			const ratio = Math.min(1, (now - start) / duration);
-			const eased = ratio * ratio * (3 - 2 * ratio);
-			wrapT = from + (target - from) * eased;
-			if (ratio < 1) wrapRaf = requestAnimationFrame(tick);
-			else wrapRaf = undefined;
-		};
-		wrapRaf = requestAnimationFrame(tick);
-	}
-
-	function showDual(): void {
-		mode = 'dual';
+	function stopMorph(): void {
 		if (wrapRaf !== undefined) {
 			cancelAnimationFrame(wrapRaf);
 			wrapRaf = undefined;
 		}
 	}
 
-	function showSingle(nextWrapped: boolean): void {
-		mode = 'single';
-		wrapped = nextWrapped;
-		animateWrap(nextWrapped ? 1 : 0);
+	function animateWrap(target: number): void {
+		stopMorph();
+		const from = wrapT;
+		const start = performance.now();
+		const duration = 620;
+		const tick = (now: number) => {
+			const ratio = Math.min(1, (now - start) / duration);
+			const eased = ratio * ratio * (3 - 2 * ratio);
+			wrapT = from + (target - from) * eased;
+			if (ratio < 1) {
+				wrapRaf = requestAnimationFrame(tick);
+			} else {
+				wrapRaf = undefined;
+			}
+		};
+		wrapRaf = requestAnimationFrame(tick);
+	}
+
+	function toggleLine(): void {
+		if (showLine && !showCircle) return;
+		showLine = !showLine;
+		stopMorph();
+		if (!showLine && showCircle) wrapT = 1;
+		else if (showLine && !showCircle) wrapT = 0;
+	}
+
+	function toggleCircle(): void {
+		if (showCircle && !showLine) return;
+		showCircle = !showCircle;
+		stopMorph();
+		if (!showLine && showCircle) wrapT = 1;
+		else if (showLine && !showCircle) wrapT = 0;
+	}
+
+	function morphTo(target: 'line' | 'circle'): void {
+		if (target === 'circle') {
+			showLine = false;
+			showCircle = true;
+			animateWrap(1);
+		} else {
+			showLine = true;
+			showCircle = false;
+			animateWrap(0);
+		}
+	}
+
+	function toggleClass(active: boolean): string {
+		return active
+			? 'border-foreground/40 bg-accent text-accent-foreground shadow-inner hover:bg-accent/80'
+			: 'text-muted-foreground';
 	}
 
 	function isTypingTarget(target: EventTarget | null): boolean {
@@ -141,12 +177,12 @@
 		}
 	}
 
-	function applyPreset(preset: readonly boolean[]): void {
-		engine.setPattern(preset);
-	}
-
 	function setTempo(value: number): void {
 		engine.tempo = value;
+	}
+
+	function setQuantization(quantization: QuantizationId): void {
+		engine.quantization = quantization;
 	}
 
 	function setBaseTimbre(timbre: TimbreId): void {
@@ -160,6 +196,22 @@
 	function setThreeTimbre(timbre: TimbreId): void {
 		engine.threeTimbre = timbre;
 	}
+
+	function handleAddHit(laneId: string, position: number): void {
+		engine.addHit(laneId, position);
+	}
+
+	function handleRemoveHit(laneId: string, position: number): void {
+		engine.removeHit(laneId, position);
+	}
+
+	function handleMoveHit(laneId: string, from: number, to: number): number {
+		return engine.moveHit(laneId, from, to);
+	}
+
+	function handlePreviewHit(laneId: string): void {
+		engine.previewLayer(laneId);
+	}
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
@@ -167,34 +219,34 @@
 <div class="space-y-5" data-testid="variant-c">
 	<PrototypeReadout
 		variant="C"
-		patternLabel={patternSummary(engine.pattern)}
+		patternLabel={`${baseHitsLabel} · grille ${quantizationLabel}`}
 		tempo={engine.tempo}
 		layerLabel={layerActiveLabel(engine.layerTwo, engine.layerThree)}
 		wrapMode={wrapModeLabel}
 		lastTap={engine.lastTap}
 		extra={`${engine.playing ? 'en cours' : 'arrêtée'} · ${engine.phase
 			.toFixed(2)
-			.replace('.', ',')} temps · ${lanes.length} voie(s)`}
+			.replace('.', ',')} temps · ${lanes.length} piste${lanes.length > 1 ? 's' : ''}`}
 	/>
 
 	<header class="space-y-1">
 		<p class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-			Variante C · Cercle et double vue
+			Variante C · Lignes et cercles
 		</p>
 		<h2 class="text-2xl font-semibold tracking-tight sm:text-3xl">
-			Les voies s'enroulent en cercles concentriques
+			Les pistes s'enroulent en cercles concentriques
 		</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">
-			Chaque couche est une voie avec ses frappes (points) et ses durées (segments entre deux
-			points). Enrouler anime les voies vers des cercles concentriques ; le curseur devient un rayon
-			tournant.
+			Chaque piste est une voie avec ses frappes (points) et ses durées (segments entre deux
+			points). Activez Ligne, Cercle ou les deux ; le passage entre ligne et cercle en vue unique
+			anime le recourbement.
 		</p>
 	</header>
 
-	<TempoControl tempo={engine.tempo} onchange={setTempo} {secondsPerMeasure} {beatSeconds} />
+	<div class="space-y-2.5 rounded-xl border bg-card px-3 py-2.5">
+		<TempoControl tempo={engine.tempo} onchange={setTempo} {secondsPerMeasure} {beatSeconds} />
 
-	<div class="flex flex-col gap-3 rounded-xl border bg-card px-3 py-2.5">
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2 border-t pt-2.5">
 			<Button size="sm" onclick={() => engine.togglePlay()}>
 				{engine.playing ? 'Pause' : 'Lire'}
 			</Button>
@@ -210,75 +262,111 @@
 					></span>
 				{/each}
 			</div>
-			<div class="ml-auto flex items-center gap-2">
-				<span class="text-xs text-muted-foreground">Timbre du motif</span>
-				<TimbreSelect value={engine.baseTimbre} onchange={setBaseTimbre} label="Timbre du motif" />
+			<div class="ml-auto flex flex-wrap items-center gap-1.5">
+				<span class="text-xs text-muted-foreground">Grille</span>
+				{#each QUANTIZATIONS as quantization (quantization.id)}
+					<Button
+						size="sm"
+						variant="outline"
+						class={toggleClass(engine.quantization === quantization.id)}
+						aria-pressed={engine.quantization === quantization.id}
+						onclick={() => setQuantization(quantization.id)}
+					>
+						{quantization.label}
+					</Button>
+				{/each}
 			</div>
-		</div>
-
-		<div class="flex flex-wrap items-center gap-2 border-t pt-2">
-			<span class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-				Enroulement
-			</span>
-			<div class="flex flex-wrap gap-1.5">
-				<Button
-					size="sm"
-					variant={mode === 'dual' ? 'default' : 'outline'}
-					aria-pressed={mode === 'dual'}
-					onclick={showDual}
-				>
-					Double vue
-				</Button>
-				<Button
-					size="sm"
-					variant={mode === 'single' && wrapped ? 'default' : 'outline'}
-					aria-pressed={mode === 'single' && wrapped}
-					onclick={() => showSingle(true)}
-				>
-					Enrouler
-				</Button>
-				<Button
-					size="sm"
-					variant={mode === 'single' && !wrapped ? 'default' : 'outline'}
-					aria-pressed={mode === 'single' && !wrapped}
-					onclick={() => showSingle(false)}
-				>
-					Dérouler
-				</Button>
-			</div>
-			<span class="ml-auto hidden text-xs text-muted-foreground lg:inline">
-				{lanes.length} voie{lanes.length > 1 ? 's' : ''} ·
-				{lanes.length > 1 ? 'cercles concentriques' : 'cercle'}
-			</span>
 		</div>
 	</div>
 
-	{#if mode === 'dual'}
-		<div class="grid items-start gap-4 md:grid-cols-2">
+	<div class="space-y-2 rounded-xl border bg-card px-3 py-2.5">
+		<div class="flex flex-wrap items-center gap-2">
+			<span class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+				Vues
+			</span>
+			<Button
+				size="sm"
+				variant="outline"
+				class={toggleClass(showLine)}
+				aria-pressed={showLine}
+				aria-disabled={showLine && !showCircle ? 'true' : undefined}
+				title={showLine && !showCircle ? 'Au moins une vue doit rester active' : undefined}
+				onclick={toggleLine}
+			>
+				<span
+					class={[
+						'h-2 w-2 rounded-full border',
+						showLine ? 'border-foreground bg-foreground' : 'border-muted-foreground/60'
+					]}
+				></span>
+				Ligne
+			</Button>
+			<Button
+				size="sm"
+				variant="outline"
+				class={toggleClass(showCircle)}
+				aria-pressed={showCircle}
+				aria-disabled={showCircle && !showLine ? 'true' : undefined}
+				title={showCircle && !showLine ? 'Au moins une vue doit rester active' : undefined}
+				onclick={toggleCircle}
+			>
+				<span
+					class={[
+						'h-2 w-2 rounded-full border',
+						showCircle ? 'border-foreground bg-foreground' : 'border-muted-foreground/60'
+					]}
+				></span>
+				Cercle
+			</Button>
+			{#if singleView}
+				<Button
+					size="sm"
+					variant="outline"
+					onclick={() => morphTo(singleView === 'line' ? 'circle' : 'line')}
+				>
+					{singleView === 'line' ? 'Passer au cercle' : 'Passer à la ligne'}
+				</Button>
+			{/if}
+			<span class="ml-auto text-xs text-muted-foreground"> Activer Ligne, Cercle ou les deux </span>
+		</div>
+	</div>
+
+	{#if showLine && showCircle}
+		<div class="space-y-4">
 			<div class="rounded-xl border bg-card p-3">
 				<div class="mb-1 flex items-center justify-between text-xs text-muted-foreground">
-					<span class="font-semibold text-foreground">Lignes</span>
-					<span>voies superposées</span>
+					<span class="font-semibold text-foreground">Ligne</span>
+					<span>pistes superposées</span>
 				</div>
 				<LaneScene
 					{lanes}
 					phase={engine.phase}
 					playing={engine.playing}
 					progress={0}
-					label="Voies rythmiques en lignes"
+					editable
+					onAddHit={handleAddHit}
+					onRemoveHit={handleRemoveHit}
+					onMoveHit={handleMoveHit}
+					onPreviewHit={handlePreviewHit}
+					label="Pistes rythmiques en lignes"
 				/>
 			</div>
 			<div class="rounded-xl border bg-card p-3">
 				<div class="mb-1 flex items-center justify-between text-xs text-muted-foreground">
-					<span class="font-semibold text-foreground">Cercles concentriques</span>
-					<span>une voie par rayon</span>
+					<span class="font-semibold text-foreground">Cercle</span>
+					<span>une piste par anneau</span>
 				</div>
 				<LaneScene
 					{lanes}
 					phase={engine.phase}
 					playing={engine.playing}
 					progress={1}
-					label="Voies rythmiques en cercles concentriques"
+					editable
+					onAddHit={handleAddHit}
+					onRemoveHit={handleRemoveHit}
+					onMoveHit={handleMoveHit}
+					onPreviewHit={handlePreviewHit}
+					label="Pistes rythmiques en cercles concentriques"
 				/>
 			</div>
 		</div>
@@ -286,16 +374,23 @@
 		<div class="rounded-xl border bg-card p-3">
 			<div class="mb-1 flex items-center justify-between text-xs text-muted-foreground">
 				<span class="font-semibold text-foreground">
-					{wrapped ? 'Cercles concentriques' : 'Lignes'}
+					{showLine ? 'Ligne' : 'Cercle'}
 				</span>
-				<span>{wrapped ? 'enroulé' : 'déroulé'}</span>
+				<span>{showLine ? 'pistes superposées' : 'une piste par anneau'}</span>
 			</div>
 			<LaneScene
 				{lanes}
 				phase={engine.phase}
 				playing={engine.playing}
 				progress={wrapT}
-				label="Voies rythmiques animées entre lignes et cercles"
+				editable
+				onAddHit={handleAddHit}
+				onRemoveHit={handleRemoveHit}
+				onMoveHit={handleMoveHit}
+				onPreviewHit={handlePreviewHit}
+				label={showLine
+					? 'Pistes rythmiques en lignes'
+					: 'Pistes rythmiques en cercles concentriques'}
 			/>
 		</div>
 	{/if}
@@ -309,78 +404,66 @@
 				{lane.label} · {timbreById(lane.timbre).label}
 			</span>
 		{/each}
-		<span class="hidden sm:inline">
-			point = frappe · segment = distance jusqu'à la frappe suivante
+		<span>
+			Cliquer une piste ajoute une frappe · cliquer un point la retire · glisser le déplace
 		</span>
 	</div>
 
 	<div class="grid gap-4 md:grid-cols-2">
 		<Card.Root>
 			<Card.Header class="p-4 pb-2">
-				<Card.Title class="text-base">Motif de base · 4 temps</Card.Title>
+				<Card.Title class="text-base">Pistes</Card.Title>
 				<Card.Description>
-					Cliquez les 8 cases de ½ temps. Le motif boucle pendant que vous frappez par-dessus.
+					Chaque piste a son timbre de percussion. Les pistes 2 et 3 ajoutent respectivement 2 et 3
+					frappes sur la mesure.
 				</Card.Description>
 			</Card.Header>
 			<Card.Content class="space-y-3 p-4 pt-2">
-				<div class="grid grid-cols-8 gap-1">
-					{#each cells as cell (cell.id)}
-						<button
-							type="button"
-							class={[
-								'h-10 rounded-md border text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-								cell.active
-									? 'border-primary bg-primary text-primary-foreground'
-									: 'border-border bg-card text-muted-foreground hover:bg-accent'
-							]}
-							aria-pressed={cell.active}
-							aria-label={`Case ${cell.index + 1} de ½ temps`}
-							onclick={() => engine.toggleSlot(cell.index)}
-						>
-							{cell.active ? '½' : '·'}
-						</button>
-					{/each}
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<span class="inline-flex items-center gap-1.5 text-xs font-medium">
+						<span class={['h-2.5 w-2.5 rounded-full', timbreById(engine.baseTimbre).bgClass]}>
+						</span>
+						Piste 1 · éditable
+					</span>
+					<TimbreSelect
+						value={engine.baseTimbre}
+						onchange={setBaseTimbre}
+						label="Timbre de la piste 1"
+					/>
 				</div>
-				<div class="flex flex-wrap gap-1.5">
-					<Button variant="outline" size="sm" onclick={() => applyPreset(PRESETS.regular)}>
-						Régulier
-					</Button>
-					<Button variant="outline" size="sm" onclick={() => applyPreset(PRESETS.varied)}>
-						Varié
-					</Button>
-					<Button variant="ghost" size="sm" onclick={() => applyPreset(PRESETS.empty)}>
-						Effacer
-					</Button>
-				</div>
-				<div class="flex flex-wrap items-center gap-2 border-t pt-3">
+				<div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
 					<Button
 						size="sm"
-						variant={engine.layerTwo ? 'default' : 'outline'}
+						variant="outline"
+						class={toggleClass(engine.layerTwo)}
 						aria-pressed={engine.layerTwo}
 						onclick={() => engine.toggleLayer('two')}
 					>
-						Couche 2
+						Piste 2 · 2 frappes
 					</Button>
 					{#if engine.layerTwo}
 						<TimbreSelect
 							value={engine.twoTimbre}
 							onchange={setTwoTimbre}
-							label="Timbre de la couche 2"
+							label="Timbre de la piste 2"
 						/>
 					{/if}
+				</div>
+				<div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
 					<Button
 						size="sm"
-						variant={engine.layerThree ? 'default' : 'outline'}
+						variant="outline"
+						class={toggleClass(engine.layerThree)}
 						aria-pressed={engine.layerThree}
 						onclick={() => engine.toggleLayer('three')}
 					>
-						Couche 3
+						Piste 3 · 3 frappes
 					</Button>
 					{#if engine.layerThree}
 						<TimbreSelect
 							value={engine.threeTimbre}
 							onchange={setThreeTimbre}
-							label="Timbre de la couche 3"
+							label="Timbre de la piste 3"
 						/>
 					{/if}
 				</div>
@@ -394,7 +477,8 @@
 					Pads tactiles ou clavier : <kbd class="rounded border px-1 text-[10px]">F</kbd> main
 					gauche, <kbd class="rounded border px-1 text-[10px]">J</kbd> ou
 					<kbd class="rounded border px-1 text-[10px]">Espace</kbd> main droite. En lecture, les frappes
-					rejoignent une voie « Frappes » sur le cercle.
+					rejoignent la voie « Frappes » et y restent. Piste Explorer / quiz : taper puis quantiser, ou
+					comparer à un oracle (hors périmètre ici).
 				</Card.Description>
 			</Card.Header>
 			<Card.Content class="space-y-3 p-4 pt-2">
@@ -425,10 +509,29 @@
 					</button>
 				</div>
 
+				<div class="flex flex-wrap items-center gap-1.5">
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={engine.taps.length === 0}
+						onclick={() => engine.quantizeTaps()}
+					>
+						Quantiser les frappes
+					</Button>
+					<Button
+						variant="ghost"
+						size="sm"
+						disabled={engine.taps.length === 0}
+						onclick={() => engine.clearTaps()}
+					>
+						Effacer les frappes
+					</Button>
+				</div>
+
 				<p class="text-xs text-muted-foreground">
 					Dernière frappe :
 					<span class="font-medium text-foreground">{engine.lastTap}</span>
-					· {engine.taps.length} frappe(s) dans le cycle courant
+					· {engine.taps.length} frappe(s) conservée(s)
 				</p>
 			</Card.Content>
 		</Card.Root>

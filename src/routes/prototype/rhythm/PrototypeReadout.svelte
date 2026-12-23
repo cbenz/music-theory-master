@@ -9,7 +9,7 @@
 		lastLabel = 'dernière frappe',
 		extra = ''
 	}: {
-		variant: 'A' | 'C' | 'D';
+		variant: 'C' | 'D';
 		patternLabel: string;
 		tempo: number;
 		layerLabel: string;
@@ -48,7 +48,7 @@
 			{tempo} BPM
 		</span>
 		<span data-testid="readout-layer">
-			<span class="font-sans font-semibold">couche 3:2</span>
+			<span class="font-sans font-semibold">pistes 3:2</span>
 			{layerLabel}
 		</span>
 		<span data-testid="readout-wrap">

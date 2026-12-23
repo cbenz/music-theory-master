@@ -3,18 +3,17 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
-	type VariantKey = 'A' | 'C' | 'D';
+	type VariantKey = 'C' | 'D';
 
 	let { current }: { current: VariantKey } = $props();
 
 	const variants: { key: VariantKey; label: string }[] = [
-		{ key: 'A', label: 'Segments linéaires' },
-		{ key: 'C', label: 'Cercle et double vue' },
-		{ key: 'D', label: 'Couches et frappes' }
+		{ key: 'C', label: 'Lignes et cercles' },
+		{ key: 'D', label: 'Pistes et frappes' }
 	];
 
 	const currentLabel = $derived(
-		variants.find((variant) => variant.key === current)?.label ?? 'Segments linéaires'
+		variants.find((variant) => variant.key === current)?.label ?? 'Lignes et cercles'
 	);
 
 	function goToVariant(key: VariantKey): void {

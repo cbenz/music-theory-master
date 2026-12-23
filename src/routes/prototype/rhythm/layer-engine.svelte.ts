@@ -25,11 +25,11 @@ function nextLayerId(): string {
 
 function createDefaultLayers(): HitLayer[] {
 	return [
-		{ id: nextLayerId(), label: 'Couche 1', timbre: 'wood', hits: [0, 1, 2, 3] },
-		{ id: nextLayerId(), label: 'Couche 2', timbre: 'kick', hits: [0, 2] },
+		{ id: nextLayerId(), label: 'Piste 1', timbre: 'wood', hits: [0, 1, 2, 3] },
+		{ id: nextLayerId(), label: 'Piste 2', timbre: 'kick', hits: [0, 2] },
 		{
 			id: nextLayerId(),
-			label: 'Couche 3',
+			label: 'Piste 3',
 			timbre: 'snare',
 			hits: [0, BEATS / 3, (BEATS * 2) / 3]
 		}
@@ -78,7 +78,11 @@ export class LayerEngine {
 
 	addLayer(): void {
 		const timbre = TIMBRES[this.layers.length % TIMBRES.length].id;
-		const label = `Couche ${this.layers.length + 1}`;
+		const highest = this.layers.reduce((max, layer) => {
+			const number = Number(layer.label.match(/\d+/)?.[0] ?? 0);
+			return Math.max(max, number);
+		}, 0);
+		const label = `Piste ${highest + 1}`;
 		this.layers = [...this.layers, { id: nextLayerId(), label, timbre, hits: [] }];
 		this.lastAction = `ajout ${label} (${timbre})`;
 	}
@@ -92,7 +96,7 @@ export class LayerEngine {
 
 	setTimbre(layerId: string, timbre: TimbreId): void {
 		this.layers = this.layers.map((layer) => (layer.id === layerId ? { ...layer, timbre } : layer));
-		this.lastAction = `timbre ${timbre}`;
+		this.lastAction = `timbre ${timbre} · ${layerId}`;
 	}
 
 	addHit(layerId: string, position: number): void {
@@ -149,10 +153,10 @@ export class LayerEngine {
 
 	resetPolyrhythm(): void {
 		this.layers = [
-			{ id: nextLayerId(), label: 'Couche 1 (2)', timbre: 'kick', hits: [0, 2] },
+			{ id: nextLayerId(), label: 'Piste 1 (2)', timbre: 'kick', hits: [0, 2] },
 			{
 				id: nextLayerId(),
-				label: 'Couche 2 (3)',
+				label: 'Piste 2 (3)',
 				timbre: 'hat',
 				hits: [0, BEATS / 3, (BEATS * 2) / 3]
 			}
