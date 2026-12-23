@@ -1,5 +1,7 @@
 # Staff notation is an optional representation
 
+_Extended by ADR 0009 (Representations are transverse; collections are virtual)._
+
 Reading staff notation is not a prerequisite for learning music in this app. Staff notation is one **Representation** among others (keyboard, piano roll, fretboard, waveform/spectrum, chromatic circle, scale degrees, solfège, audio only).
 
 - An **Activity** declares its default and allowed **Representations**; only **Notation-dependent activities** (reading/writing staff) require staff.
