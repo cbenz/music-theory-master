@@ -1,16 +1,15 @@
 <script lang="ts">
 	import { QUESTIONS } from './mock-questions';
 	import type { AnswerTypesPrototypeState } from './prototype-state.svelte';
-	import type { VariantKey } from './variants';
 
-	let { state, variant }: { state: AnswerTypesPrototypeState; variant: VariantKey } = $props();
+	let { state }: { state: AnswerTypesPrototypeState } = $props();
 
 	const current = $derived(state.currentQuestion);
 	const summary = $derived(
 		QUESTIONS.map((question) => {
 			const verdict = state.verdict(question.id);
 			const mark = verdict === true ? '✓' : verdict === false ? '✗' : '—';
-			return `${question.id} ${state.answerLabel(question.id)} ${mark}`;
+			return `${question.id} ${state.answerLabel(question.id)} ${mark} (${state.questionScore(question.id)}/100)`;
 		}).join(' · ')
 	);
 </script>
@@ -25,11 +24,8 @@
 		<span class="rounded bg-foreground px-1.5 py-0.5 text-background">
 			Scaffold prototype state
 		</span>
-		<span
-			class="rounded border border-foreground/25 px-1.5 py-0.5 font-mono normal-case"
-			data-testid="prototype-variant-key"
-		>
-			variante {variant}
+		<span class="rounded border border-foreground/25 px-1.5 py-0.5 font-mono normal-case">
+			prototype jetable · aucune persistance
 		</span>
 	</div>
 	<div class="flex flex-wrap gap-x-3 gap-y-1">
@@ -48,6 +44,21 @@
 		<span data-testid="readout-explanation-open">
 			<span class="font-sans font-semibold">explication</span>
 			{state.isExplanationOpen(current.id) ? 'ouverte' : 'fermée'}
+		</span>
+		<span data-testid="readout-hint-used">
+			<span class="font-sans font-semibold">indice</span>
+			{state.hintUsedFor(current.id) ? 'utilisé (−10 pts)' : 'non utilisé'}
+		</span>
+		<span data-testid="readout-score">
+			<span class="font-sans font-semibold">score total</span>
+			{state.totalScore} / {state.maxScore}
+		</span>
+		<span data-testid="readout-question-score">
+			<span class="font-sans font-semibold">points question</span>
+			{state.questionScore(current.id)} / 100
+			{#if state.hintUsedFor(current.id)}· potentiel {state.questionPotentialScore(
+					current.id
+				)}/100{/if}
 		</span>
 		<span>
 			<span class="font-sans font-semibold">tentatives</span>

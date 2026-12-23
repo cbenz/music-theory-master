@@ -2,14 +2,27 @@ import {
 	NOTE_NAMES,
 	QUESTIONS,
 	findOptionLabel,
+	findQualityLabel,
 	getQuestion,
 	type NoteName,
 	type QuestionDef
 } from './mock-questions';
 
-// Throwaway in-memory state shared by the three answer-input variants.
+// Throwaway in-memory state for the answer-types prototype.
 
-export type AnswerDraft = string | string[] | number;
+export interface ChordDraft {
+	root?: string;
+	quality?: string;
+}
+
+export type AnswerDraft = string | string[] | number | ChordDraft;
+
+export const POINTS_PER_QUESTION = 100;
+export const HINT_PENALTY = 10;
+
+function isChordDraft(value: unknown): value is ChordDraft {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 export class AnswerTypesPrototypeState {
 	currentId = $state<string>(QUESTIONS[0].id);
@@ -17,6 +30,7 @@ export class AnswerTypesPrototypeState {
 	verdicts = $state<Record<string, boolean>>({});
 	attempts = $state<Record<string, number>>({});
 	explanationOpen = $state<Record<string, boolean>>({});
+	hintUsed = $state<Record<string, boolean>>({});
 	finished = $state(false);
 	lastAction = $state<string>('initial');
 
@@ -32,12 +46,16 @@ export class AnswerTypesPrototypeState {
 		return QUESTIONS.length;
 	}
 
-	get correctCount(): number {
-		return QUESTIONS.filter((question) => this.verdicts[question.id] === true).length;
+	get maxScore(): number {
+		return QUESTIONS.length * POINTS_PER_QUESTION;
 	}
 
-	get allCorrect(): boolean {
-		return QUESTIONS.every((question) => this.verdicts[question.id] === true);
+	get totalScore(): number {
+		return QUESTIONS.reduce((sum, question) => sum + this.questionScore(question.id), 0);
+	}
+
+	get correctCount(): number {
+		return QUESTIONS.filter((question) => this.verdicts[question.id] === true).length;
 	}
 
 	selectedAnswer(id: string): AnswerDraft | undefined {
@@ -52,13 +70,36 @@ export class AnswerTypesPrototypeState {
 		return this.attempts[id] ?? 0;
 	}
 
+	hintUsedFor(id: string): boolean {
+		return this.hintUsed[id] === true;
+	}
+
+	questionScore(id: string): number {
+		if (this.verdicts[id] !== true) return 0;
+		return this.hintUsed[id] === true ? POINTS_PER_QUESTION - HINT_PENALTY : POINTS_PER_QUESTION;
+	}
+
+	questionPotentialScore(id: string): number {
+		return this.hintUsed[id] === true ? POINTS_PER_QUESTION - HINT_PENALTY : POINTS_PER_QUESTION;
+	}
+
 	isExplanationOpen(id: string): boolean {
 		return this.explanationOpen[id] === true;
 	}
 
 	setExplanationOpen(id: string, open: boolean): void {
 		this.explanationOpen = { ...this.explanationOpen, [id]: open };
-		this.lastAction = `explication ${id} ${open ? 'ouverte' : 'fermée'}`;
+		if (open && !this.hintUsed[id]) {
+			this.hintUsed = { ...this.hintUsed, [id]: true };
+			this.lastAction = `indice ${id} utilisé (−${HINT_PENALTY} pts)`;
+		} else {
+			this.lastAction = `explication ${id} ${open ? 'ouverte' : 'fermée'}`;
+		}
+	}
+
+	chordDraft(id: string): ChordDraft {
+		const answer = this.answers[id];
+		return isChordDraft(answer) ? answer : {};
 	}
 
 	answerLabel(id: string): string {
@@ -68,13 +109,23 @@ export class AnswerTypesPrototypeState {
 		if (question.kind === 'choice' && typeof answer === 'string') {
 			return findOptionLabel(question, answer);
 		}
+		if (question.kind === 'note' && typeof answer === 'string') {
+			return answer;
+		}
+		if (question.kind === 'chord' && isChordDraft(answer)) {
+			const quality = answer.quality
+				? findQualityLabel(question, answer.quality).toLowerCase()
+				: undefined;
+			const parts = [answer.root, quality].filter((part): part is string => Boolean(part));
+			return parts.length > 0 ? parts.join(' ') : '∅';
+		}
 		if (question.kind === 'construct' && Array.isArray(answer)) {
 			return answer.length > 0 ? answer.join(' · ') : '∅';
 		}
-		if (question.kind === 'slider' && typeof answer === 'number') {
-			return `${answer} ${question.slider?.unit ?? ''}`.trim();
+		if (question.kind === 'number' && typeof answer === 'number') {
+			return `${answer} ${question.number?.unit ?? ''}`.trim();
 		}
-		return String(answer);
+		return '∅';
 	}
 
 	verdictLabel(id: string): 'en attente' | 'correct' | 'incorrect' {
@@ -97,6 +148,18 @@ export class AnswerTypesPrototypeState {
 		this.lastAction = `question courante ${id}`;
 	}
 
+	selectNoteAnswer(id: string, value: string): void {
+		const question = getQuestion(id);
+		if (!question || question.kind !== 'note' || !question.note) return;
+		const correct = value === question.note.correct;
+		this.currentId = id;
+		this.finished = false;
+		this.answers = { ...this.answers, [id]: value };
+		this.verdicts = { ...this.verdicts, [id]: correct };
+		this.attempts = { ...this.attempts, [id]: (this.attempts[id] ?? 0) + 1 };
+		this.lastAction = `note ${id}=${value} → ${correct ? 'correct' : 'incorrect'}`;
+	}
+
 	selectChoice(id: string, optionId: string): void {
 		const question = getQuestion(id);
 		if (!question || question.kind !== 'choice') return;
@@ -107,6 +170,35 @@ export class AnswerTypesPrototypeState {
 		this.verdicts = { ...this.verdicts, [id]: correct };
 		this.attempts = { ...this.attempts, [id]: (this.attempts[id] ?? 0) + 1 };
 		this.lastAction = `choix ${id}=${optionId} → ${correct ? 'correct' : 'incorrect'}`;
+	}
+
+	setChordRoot(id: string, root: string): void {
+		this.updateChord(id, { root });
+	}
+
+	setChordQuality(id: string, quality: string): void {
+		this.updateChord(id, { quality });
+	}
+
+	private updateChord(id: string, patch: Partial<ChordDraft>): void {
+		const question = getQuestion(id);
+		if (!question || question.kind !== 'chord' || !question.chord) return;
+		const next: ChordDraft = { ...this.chordDraft(id), ...patch };
+		this.currentId = id;
+		this.finished = false;
+		this.answers = { ...this.answers, [id]: next };
+		if (next.root && next.quality) {
+			const correct =
+				next.root === question.chord.correctRoot && next.quality === question.chord.correctQuality;
+			this.verdicts = { ...this.verdicts, [id]: correct };
+			this.attempts = { ...this.attempts, [id]: (this.attempts[id] ?? 0) + 1 };
+			this.lastAction = `accord ${id}=${next.root} ${next.quality} → ${correct ? 'correct' : 'incorrect'}`;
+		} else {
+			const nextVerdicts = { ...this.verdicts };
+			delete nextVerdicts[id];
+			this.verdicts = nextVerdicts;
+			this.lastAction = `accord ${id} ${JSON.stringify(next)}`;
+		}
 	}
 
 	toggleConstructNote(id: string, note: NoteName): void {
@@ -126,16 +218,22 @@ export class AnswerTypesPrototypeState {
 		this.lastAction = `sélection ${id}=[${sorted.join(', ')}]`;
 	}
 
-	setSlider(id: string, value: number): void {
+	setNumber(id: string, value: number | null): void {
 		this.currentId = id;
 		this.finished = false;
-		this.answers = { ...this.answers, [id]: value };
+		const nextAnswers = { ...this.answers };
+		if (value === null || Number.isNaN(value)) {
+			delete nextAnswers[id];
+		} else {
+			nextAnswers[id] = value;
+		}
+		this.answers = nextAnswers;
 		if (this.verdicts[id] !== undefined) {
 			const nextVerdicts = { ...this.verdicts };
 			delete nextVerdicts[id];
 			this.verdicts = nextVerdicts;
 		}
-		this.lastAction = `curseur ${id}=${value}`;
+		this.lastAction = `nombre ${id}=${value === null ? '∅' : value}`;
 	}
 
 	canSubmit(id: string): boolean {
@@ -145,8 +243,8 @@ export class AnswerTypesPrototypeState {
 		if (question.kind === 'construct') {
 			return Array.isArray(answer) && answer.length > 0;
 		}
-		if (question.kind === 'slider') {
-			return typeof answer === 'number';
+		if (question.kind === 'number') {
+			return typeof answer === 'number' && Number.isFinite(answer);
 		}
 		return false;
 	}
@@ -154,15 +252,17 @@ export class AnswerTypesPrototypeState {
 	submitAnswer(id: string): void {
 		const question = getQuestion(id);
 		if (!question) return;
-		let correct = false;
+		let correct: boolean;
 		if (question.kind === 'construct' && question.construct) {
 			const selected = this.constructSelection(id);
 			const target = question.construct.target;
 			correct =
 				selected.length === target.length && target.every((note) => selected.includes(note));
-		} else if (question.kind === 'slider' && question.slider) {
+		} else if (question.kind === 'number' && question.number) {
 			const value = this.answers[id];
-			correct = typeof value === 'number' && value === question.slider.correct;
+			correct = typeof value === 'number' && value === question.number.correct;
+		} else {
+			return;
 		}
 		this.currentId = id;
 		this.finished = false;
@@ -202,6 +302,7 @@ export class AnswerTypesPrototypeState {
 		this.verdicts = {};
 		this.attempts = {};
 		this.explanationOpen = {};
+		this.hintUsed = {};
 		this.finished = false;
 		this.lastAction = 'réinitialisé';
 	}

@@ -4,23 +4,23 @@ export const NOTE_NAMES = ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si'] as const;
 
 export type NoteName = (typeof NOTE_NAMES)[number];
 
+export type QuestionKind = 'note' | 'choice' | 'chord' | 'construct' | 'number';
+
 export interface ChoiceOption {
 	id: string;
 	label: string;
 }
 
-export interface ChoiceGroup {
-	label?: string;
-	options: readonly ChoiceOption[];
-}
-
 export type QuestionVisual =
-	| { kind: 'note'; note: NoteName }
+	| {
+			kind: 'note';
+			note: NoteName;
+			position: 'line1' | 'space1';
+			accidental?: '♯' | '♭';
+	  }
 	| { kind: 'interval'; root: NoteName; second: NoteName }
 	| { kind: 'chord'; notes: readonly NoteName[] }
 	| { kind: 'none' };
-
-export type QuestionKind = 'choice' | 'construct' | 'slider';
 
 export interface QuestionDef {
 	id: string;
@@ -31,24 +31,28 @@ export interface QuestionDef {
 	helper?: string;
 	explanation: string;
 	visual: QuestionVisual;
-	optionGroups?: readonly ChoiceGroup[];
+	options?: readonly ChoiceOption[];
 	correctOptionId?: string;
+	note?: {
+		correct: string;
+		allowAccidentals: boolean;
+	};
+	chord?: {
+		correctRoot: string;
+		correctQuality: string;
+		allowAccidentals: boolean;
+		qualities: readonly ChoiceOption[];
+	};
 	construct?: {
 		target: readonly NoteName[];
 	};
-	slider?: {
+	number?: {
 		min: number;
 		max: number;
 		step: number;
 		correct: number;
 		unit: string;
-		minLabel: string;
-		maxLabel: string;
 	};
-}
-
-function noteOption(label: NoteName): ChoiceOption {
-	return { id: `note-${label}`, label };
 }
 
 function intervalOption(label: string, id: string): ChoiceOption {
@@ -59,16 +63,24 @@ export const QUESTIONS: readonly QuestionDef[] = [
 	{
 		id: 'q-note',
 		typeLabel: 'Nommer une note',
-		kind: 'choice',
+		kind: 'note',
 		prompt: 'Quelle est cette note ?',
 		shortPrompt: 'Nommer une note',
+		helper: 'Choisissez la note sur le clavier.',
 		explanation: 'En clé de sol, la note placée sur la première ligne est Mi.',
-		visual: { kind: 'note', note: 'Mi' },
-		optionGroups: [
-			{ label: 'De Do à Fa', options: (['Do', 'Ré', 'Mi', 'Fa'] as const).map(noteOption) },
-			{ label: 'De Sol à Si', options: (['Sol', 'La', 'Si'] as const).map(noteOption) }
-		],
-		correctOptionId: 'note-Mi'
+		visual: { kind: 'note', note: 'Mi', position: 'line1' },
+		note: { correct: 'Mi', allowAccidentals: false }
+	},
+	{
+		id: 'q-note-alt',
+		typeLabel: 'Nommer une note altérée',
+		kind: 'note',
+		prompt: 'Quelle est cette note ?',
+		shortPrompt: 'Nommer une note altérée',
+		helper: 'Choisissez le nom puis l’altération (dièse ou bémol).',
+		explanation: 'En clé de sol, la note sur la première espace avec un dièse est Fa♯.',
+		visual: { kind: 'note', note: 'Fa', position: 'space1', accidental: '♯' },
+		note: { correct: 'Fa♯', allowAccidentals: true }
 	},
 	{
 		id: 'q-interval',
@@ -78,51 +90,35 @@ export const QUESTIONS: readonly QuestionDef[] = [
 		shortPrompt: 'Identifier un intervalle',
 		explanation: 'De Do à Sol, on compte cinq degrés : c’est une quinte.',
 		visual: { kind: 'interval', root: 'Do', second: 'Sol' },
-		optionGroups: [
-			{
-				label: 'Intervalles courts',
-				options: [
-					intervalOption('Seconde', 'int-2'),
-					intervalOption('Tierce', 'int-3'),
-					intervalOption('Quarte', 'int-4')
-				]
-			},
-			{
-				label: 'Intervalles larges',
-				options: [
-					intervalOption('Quinte', 'int-5'),
-					intervalOption('Sixte', 'int-6'),
-					intervalOption('Octave', 'int-8')
-				]
-			}
+		options: [
+			intervalOption('Seconde', 'int-2'),
+			intervalOption('Tierce', 'int-3'),
+			intervalOption('Quarte', 'int-4'),
+			intervalOption('Quinte', 'int-5'),
+			intervalOption('Sixte', 'int-6'),
+			intervalOption('Octave', 'int-8')
 		],
 		correctOptionId: 'int-5'
 	},
 	{
 		id: 'q-chord',
 		typeLabel: 'Identifier un accord',
-		kind: 'choice',
+		kind: 'chord',
 		prompt: 'Quel est cet accord ?',
 		shortPrompt: 'Identifier un accord',
 		explanation: 'Do–Mi–Sol forme un accord parfait majeur : tierce majeure puis tierce mineure.',
 		visual: { kind: 'chord', notes: ['Do', 'Mi', 'Sol'] },
-		optionGroups: [
-			{
-				label: 'Fondamentale Do',
-				options: [
-					{ id: 'chord-do-maj', label: 'Do majeur' },
-					{ id: 'chord-do-min', label: 'Do mineur' }
-				]
-			},
-			{
-				label: 'Autres fondamentales',
-				options: [
-					{ id: 'chord-fa-maj', label: 'Fa majeur' },
-					{ id: 'chord-la-min', label: 'La mineur' }
-				]
-			}
-		],
-		correctOptionId: 'chord-do-maj'
+		chord: {
+			correctRoot: 'Do',
+			correctQuality: 'majeur',
+			allowAccidentals: true,
+			qualities: [
+				{ id: 'majeur', label: 'Majeur' },
+				{ id: 'mineur', label: 'Mineur' },
+				{ id: 'diminue', label: 'Diminué' },
+				{ id: 'augmente', label: 'Augmenté' }
+			]
+		}
 	},
 	{
 		id: 'q-construct',
@@ -130,27 +126,26 @@ export const QUESTIONS: readonly QuestionDef[] = [
 		kind: 'construct',
 		prompt: 'Construisez l’accord de Do majeur.',
 		shortPrompt: 'Construire un accord',
-		helper: 'Sélectionnez trois notes.',
+		helper: 'Sélectionnez trois notes sur le clavier.',
 		explanation: 'L’accord de Do majeur contient Do, Mi et Sol.',
 		visual: { kind: 'none' },
 		construct: { target: ['Do', 'Mi', 'Sol'] }
 	},
 	{
-		id: 'q-slider',
+		id: 'q-semitones',
 		typeLabel: 'Ajuster un intervalle',
-		kind: 'slider',
+		kind: 'number',
 		prompt: 'Combien de demi-tons compte une quinte juste ?',
-		shortPrompt: 'Ajuster en demi-tons',
+		shortPrompt: 'Nombre de demi-tons',
+		helper: 'Saisissez un nombre entre 0 et 12.',
 		explanation: 'Une quinte juste compte 7 demi-tons, de Do à Sol.',
 		visual: { kind: 'none' },
-		slider: {
+		number: {
 			min: 0,
 			max: 12,
 			step: 1,
 			correct: 7,
-			unit: 'demi-tons',
-			minLabel: '0',
-			maxLabel: '12'
+			unit: 'demi-tons'
 		}
 	}
 ];
@@ -160,9 +155,11 @@ export function getQuestion(id: string): QuestionDef | undefined {
 }
 
 export function findOptionLabel(question: QuestionDef, optionId: string): string {
-	for (const group of question.optionGroups ?? []) {
-		const match = group.options.find((option) => option.id === optionId);
-		if (match) return match.label;
-	}
-	return optionId;
+	const match = question.options?.find((option) => option.id === optionId);
+	return match?.label ?? optionId;
+}
+
+export function findQualityLabel(question: QuestionDef, qualityId: string): string {
+	const match = question.chord?.qualities.find((option) => option.id === qualityId);
+	return match?.label ?? qualityId;
 }
