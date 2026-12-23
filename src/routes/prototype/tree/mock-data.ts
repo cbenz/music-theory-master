@@ -51,7 +51,7 @@ export const layerLabels: Record<Layer, string> = {
 };
 
 export const statusLabels: Record<Status, string> = {
-	'not-started': 'À faire',
+	'not-started': 'Jamais commencé',
 	'in-progress': 'En cours',
 	done: 'Terminé'
 };
@@ -79,6 +79,12 @@ export function statusDotClass(status: Status): string {
 	if (status === 'done') return 'bg-emerald-600';
 	if (status === 'in-progress') return 'bg-amber-500';
 	return 'bg-muted-foreground/35';
+}
+
+export function statusBadgeClass(status: Status): string {
+	if (status === 'done') return 'border-emerald-600/30 bg-emerald-50 text-emerald-800';
+	if (status === 'in-progress') return 'border-amber-600/30 bg-amber-50 text-amber-800';
+	return 'border-border bg-secondary text-secondary-foreground';
 }
 
 function collectSectionIds(nodes: TreeNode[], ids: string[]) {

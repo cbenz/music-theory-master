@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -21,38 +20,39 @@
 	// Variant A — Section cards with simple Topic rows; ?highlight=<topicId>
 	// opens the topic's sections and keeps its row highlighted.
 	const highlightedId = $derived(page.url.searchParams.get('highlight'));
+	const sectionIds = allSectionIds(tree);
 
-	function initialExpandedWithHighlight(): Record<string, boolean> {
-		const next = { ...initialExpanded };
+	function expandedForHighlight(): Record<string, boolean> {
 		const highlight = page.url.searchParams.get('highlight');
-		if (highlight) {
-			const found = findTopicPath(tree, highlight);
-			if (found) {
-				for (const sectionId of found.sectionIds) next[sectionId] = true;
-			}
-		}
+		const found = highlight ? findTopicPath(tree, highlight) : null;
+		if (!found) return { ...initialExpanded };
+		const next: Record<string, boolean> = {};
+		for (const id of sectionIds) next[id] = false;
+		for (const id of found.sectionIds) next[id] = true;
 		return next;
 	}
 
-	let expanded = $state<Record<string, boolean>>(initialExpandedWithHighlight());
+	let expanded = $state<Record<string, boolean>>(expandedForHighlight());
 	let lastAction = $state('aucune action simulée');
 	let buttonVariant = $state<'secondary' | 'outline' | 'ghost'>('outline');
 	let openMenuId = $state<string | null>(null);
-
-	const sectionIds = allSectionIds(tree);
 
 	$effect(() => {
 		const highlight = highlightedId;
 		if (!highlight) return;
 		const found = findTopicPath(tree, highlight);
 		if (!found) return;
-		for (const sectionId of found.sectionIds) expanded[sectionId] = true;
-		void tick().then(() => {
+		const next: Record<string, boolean> = {};
+		for (const id of sectionIds) next[id] = false;
+		for (const id of found.sectionIds) next[id] = true;
+		expanded = next;
+		const timeout = setTimeout(() => {
 			document.getElementById(`topic-${highlight}`)?.scrollIntoView({
 				block: 'center',
 				behavior: 'smooth'
 			});
-		});
+		}, 250);
+		return () => clearTimeout(timeout);
 	});
 
 	function toggleSection(id: string) {
