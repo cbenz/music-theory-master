@@ -2,7 +2,6 @@
 	import {
 		LESSON_REPRESENTATIONS,
 		NOTES,
-		formatFrequency,
 		isNoteId,
 		noteLabel,
 		type NoteId,
@@ -75,8 +74,6 @@
 		// Pointer interactions already trigger on pointerdown; only keyboard/synthetic clicks remain.
 		if (event.detail === 0) model.selectNote(note);
 	}
-
-	const note = $derived(model.selectedNoteData);
 </script>
 
 <svelte:window
@@ -86,35 +83,12 @@
 />
 
 <div class="select-none" data-testid="note-playground">
-	<div class="mb-3 flex flex-wrap items-end justify-between gap-2">
-		<div>
-			<p class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-				Note sélectionnée
-			</p>
-			<p
-				class={['font-semibold tracking-tight', large ? 'text-2xl' : 'text-lg']}
-				data-testid="selected-note-label"
-			>
-				{noteLabel(note)}
-			</p>
-		</div>
-		<span
-			class={[
-				'rounded-full border bg-background/80 px-2.5 py-1 font-mono text-muted-foreground tabular-nums',
-				large ? 'text-sm' : 'text-xs'
-			]}
-			data-testid="selected-note-frequency"
-		>
-			{formatFrequency(note.frequency)}
-		</span>
-	</div>
-
 	{#each LESSON_REPRESENTATIONS as representation (representation)}
 		{#if representation === 'keyboard'}
 			<div class="mb-4" data-representation="keyboard">
 				<div class="relative w-full touch-none">
 					<div
-						class="grid w-full grid-cols-8 overflow-hidden rounded-b-lg border border-border shadow-sm"
+						class="grid w-full grid-cols-8 overflow-hidden rounded-b-lg border border-border bg-card shadow-sm"
 						style:height={large ? '9rem' : '7.5rem'}
 						role="group"
 						aria-label="Clavier d'une octave"
@@ -129,10 +103,10 @@
 								onpointerdown={(event) => handlePointerDown(event, key.id)}
 								onclick={(event) => handleClick(event, key.id)}
 								class={[
-									'relative flex h-full min-w-0 touch-none flex-col items-center justify-end overflow-hidden border-r border-border transition-colors select-none last:border-r-0 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+									'relative flex h-full min-w-0 touch-none appearance-none flex-col items-center justify-end overflow-hidden border-r border-border transition-colors outline-none select-none first:rounded-bl-lg last:rounded-br-lg last:border-r-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
 									model.selectedNote === key.id
-										? 'bg-accent text-foreground ring-2 ring-primary ring-inset'
-										: 'bg-card text-foreground hover:bg-accent'
+										? 'bg-gradient-to-b from-accent to-accent/70 text-foreground ring-2 ring-primary ring-inset'
+										: 'bg-gradient-to-b from-card to-muted/40 text-foreground hover:from-card hover:to-accent/60'
 								]}
 							>
 								<span
@@ -149,7 +123,7 @@
 					{#each blackKeys as blackKey (blackKey.id)}
 						<div
 							aria-hidden="true"
-							class="pointer-events-none absolute top-0 z-10 rounded-b-md border border-slate-950 bg-gradient-to-b from-slate-800 to-slate-950 shadow-[0_2px_4px_rgba(0,0,0,0.35)]"
+							class="piano-black-key pointer-events-none absolute top-0 z-30 rounded-b-md border"
 							style:left={`${blackKeyLeft(blackKey.afterWhite)}%`}
 							style:width={`${blackWidth}%`}
 							style:height={large ? '62%' : '60%'}
@@ -175,11 +149,11 @@
 							onpointerdown={(event) => handlePointerDown(event, cell.id)}
 							onclick={(event) => handleClick(event, cell.id)}
 							class={[
-								'flex touch-none flex-col items-center justify-center gap-0.5 rounded-lg border px-1 transition-colors select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+								'flex touch-none appearance-none flex-col items-center justify-center gap-0.5 rounded-lg border px-1 transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
 								'min-h-12 py-2',
 								model.selectedNote === cell.id
-									? 'border-primary bg-accent text-foreground shadow-sm ring-2 ring-primary/40 ring-inset'
-									: 'border-border bg-card text-foreground hover:bg-accent'
+									? 'border-primary bg-gradient-to-b from-accent to-accent/70 text-foreground'
+									: 'border-border bg-gradient-to-b from-card to-muted/60 text-foreground hover:border-ring/60 hover:from-card hover:to-accent/60'
 							]}
 						>
 							<span class={['leading-none font-semibold', large ? 'text-base' : 'text-sm']}>
@@ -192,3 +166,22 @@
 		{/if}
 	{/each}
 </div>
+
+<style>
+	.piano-black-key {
+		border-color: var(--color-foreground);
+		background-color: var(--color-foreground);
+		background-image:
+			repeating-linear-gradient(
+				135deg,
+				color-mix(in oklab, var(--color-background) 42%, transparent) 0 2px,
+				transparent 2px 7px
+			),
+			linear-gradient(
+				to bottom,
+				color-mix(in oklab, var(--color-foreground) 82%, var(--color-muted-foreground)),
+				var(--color-foreground)
+			);
+		box-shadow: 0 2px 4px color-mix(in oklab, var(--color-foreground) 35%, transparent);
+	}
+</style>

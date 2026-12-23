@@ -94,7 +94,7 @@ export class TutorialPrototypeState {
 	quizAnswers = $state<Record<string, string>>({});
 	quizSkipped = $state(false);
 	quizLocked = $state(false);
-	quizExpanded = $state(false);
+	quizFocusRequest = $state(0);
 
 	finished = $state(false);
 	stepReward = $state(false);
@@ -135,6 +135,11 @@ export class TutorialPrototypeState {
 
 	get quizGate(): boolean {
 		return this.quizSkipped || this.quizPassed;
+	}
+
+	/** The checkpoint stays a locked teaser until the manipulation gate is met. */
+	get quizRevealed(): boolean {
+		return this.manipulationGate || this.step1Skipped || this.quizLocked || this.quizPassed;
 	}
 
 	get quizSolvedCount(): number {
@@ -183,9 +188,13 @@ export class TutorialPrototypeState {
 	}
 
 	selectNote(note: NoteId) {
+		const wasManipulationGate = this.manipulationGate;
 		this.selectedNote = note;
 		if (!this.playedNotes.includes(note)) this.playedNotes.push(note);
 		playSine(NOTE_BY_ID[note].frequency);
+		if (!wasManipulationGate && this.manipulationGate && !this.step1Skipped) {
+			this.quizFocusRequest += 1;
+		}
 	}
 
 	triggerRelative(delta: number) {
@@ -205,10 +214,6 @@ export class TutorialPrototypeState {
 		this.quizAnswers = { ...this.quizAnswers, [questionId]: option };
 	}
 
-	toggleQuizExpanded() {
-		this.quizExpanded = !this.quizExpanded;
-	}
-
 	requestSkip() {
 		if (this.finished || this.step >= LESSON.totalSteps || this.step1Skipped) return;
 		this.confirmSkipOpen = true;
@@ -223,6 +228,7 @@ export class TutorialPrototypeState {
 		if (this.step === 1) {
 			this.step1Skipped = true;
 			this.quizSkipped = true;
+			this.quizLocked = true;
 		}
 	}
 
@@ -236,7 +242,6 @@ export class TutorialPrototypeState {
 	next() {
 		if (this.step === 1 && this.nextEnabled) {
 			this.quizLocked = true;
-			if (this.quizPassed || this.quizSkipped) this.quizExpanded = true;
 			this.step = 2;
 			this.stepReward = !this.step1Skipped;
 			this.clearRewardTimer();
@@ -254,9 +259,6 @@ export class TutorialPrototypeState {
 		this.step = 1;
 		this.stepReward = false;
 		this.clearRewardTimer();
-		if (this.quizLocked && (this.quizPassed || this.quizSkipped)) {
-			this.quizExpanded = true;
-		}
 	}
 
 	finish() {

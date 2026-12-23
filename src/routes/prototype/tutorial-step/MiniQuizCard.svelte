@@ -1,60 +1,98 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import MiniQuiz from './MiniQuiz.svelte';
 	import RewardBadge from './RewardBadge.svelte';
 	import { MINI_QUIZ, type TutorialPrototypeState } from './prototype-state.svelte';
 
-	let { state, compact = false }: { state: TutorialPrototypeState; compact?: boolean } = $props();
+	let { state: model, compact = false }: { state: TutorialPrototypeState; compact?: boolean } =
+		$props();
+
+	let rootEl = $state<HTMLDivElement | undefined>(undefined);
+	let lastFocusRequest = 0;
+
+	$effect(() => {
+		const request = model.quizFocusRequest;
+		if (request === 0 || request === lastFocusRequest) return;
+		lastFocusRequest = request;
+		if (model.quizLocked) return;
+		void tick().then(() => {
+			requestAnimationFrame(() => {
+				if (!rootEl) return;
+				rootEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				rootEl
+					.querySelector<HTMLButtonElement>('[data-quiz-option]:not(:disabled)')
+					?.focus({ preventScroll: true });
+			});
+		});
+	});
 </script>
 
-<Card.Root
-	class={compact ? 'overflow-hidden shadow-none' : 'overflow-hidden shadow-sm'}
+<div
+	bind:this={rootEl}
+	class="min-w-0"
 	data-testid="mini-quiz-card"
+	data-revealed={model.quizRevealed}
 >
-	<Card.Header class="p-0">
-		<button
-			type="button"
-			class={[
-				'flex w-full items-center justify-between gap-3 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-				compact ? 'p-3' : 'p-4'
-			]}
-			aria-expanded={state.quizExpanded}
-			aria-controls="mini-quiz-panel"
-			onclick={() => state.toggleQuizExpanded()}
-			data-testid="mini-quiz-toggle"
-		>
-			<span class="flex min-w-0 flex-col items-start gap-1">
-				<span class={['font-semibold', compact ? 'text-sm' : 'text-base']}>
-					Mini-quiz — {MINI_QUIZ.length} questions pour débloquer la suite
-				</span>
-				<span class="text-xs text-muted-foreground">
-					{#if state.quizPassed}
-						<RewardBadge>Checkpoint réussi</RewardBadge>
-					{:else if state.quizSkipped && state.quizLocked}
-						Étape passée : réponses verrouillées
-					{:else if state.quizSkipped}
-						Étape passée
-					{:else if state.quizLocked}
-						Réponses verrouillées
-					{:else}
-						{state.quizSolvedCount}/{MINI_QUIZ.length} réponses justes
-					{/if}
-				</span>
-			</span>
-			<span
-				class={[
-					'shrink-0 text-base text-muted-foreground transition-transform duration-200',
-					state.quizExpanded ? 'rotate-180' : ''
-				]}
-				aria-hidden="true"
+	<Card.Root
+		class={model.quizRevealed
+			? compact
+				? 'overflow-hidden shadow-none'
+				: 'overflow-hidden shadow-sm'
+			: 'overflow-hidden border-dashed bg-muted/30 text-muted-foreground shadow-none'}
+	>
+		<Card.Header class={compact ? 'space-y-1 p-3' : 'space-y-1 p-4'}>
+			<h2 class={['leading-snug font-semibold', compact ? 'text-sm' : 'text-base']}>
+				Mini-quiz — {MINI_QUIZ.length} questions pour débloquer la suite
+			</h2>
+			<div class="text-xs text-muted-foreground" data-testid="mini-quiz-status">
+				{#if !model.quizRevealed}
+					Verrouillé : jouez Do puis une autre note pour l'ouvrir.
+				{:else if model.quizPassed}
+					<RewardBadge>Checkpoint réussi</RewardBadge>
+				{:else if model.quizSkipped && model.quizLocked}
+					Étape passée : réponses verrouillées
+				{:else if model.quizSkipped}
+					Étape passée
+				{:else if model.quizLocked}
+					Réponses verrouillées
+				{:else}
+					{model.quizSolvedCount}/{MINI_QUIZ.length} réponses justes
+				{/if}
+			</div>
+		</Card.Header>
+		{#if model.quizRevealed}
+			<Card.Content
+				id="mini-quiz-panel"
+				class={compact ? 'border-t p-3 pt-3' : 'border-t p-4 pt-4'}
 			>
-				⌄
-			</span>
-		</button>
-	</Card.Header>
-	{#if state.quizExpanded}
-		<Card.Content id="mini-quiz-panel" class={compact ? 'border-t p-3 pt-3' : 'border-t p-4 pt-4'}>
-			<MiniQuiz {state} />
-		</Card.Content>
-	{/if}
-</Card.Root>
+				<div class="quiz-reveal">
+					<MiniQuiz state={model} />
+				</div>
+			</Card.Content>
+		{/if}
+	</Card.Root>
+</div>
+
+<style>
+	@keyframes quiz-reveal {
+		from {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	.quiz-reveal {
+		animation: quiz-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.quiz-reveal {
+			animation: none;
+		}
+	}
+</style>

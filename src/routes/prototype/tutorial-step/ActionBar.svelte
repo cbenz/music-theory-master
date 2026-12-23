@@ -16,7 +16,10 @@
 <div class={['space-y-2', flush ? '' : 'border-t pt-5']} data-testid="action-bar">
 	{#if state.step < LESSON.totalSteps}
 		<p
-			class={['text-xs', state.hintIsSuccess ? 'font-medium text-emerald-700' : 'text-amber-700']}
+			class={[
+				'ml-auto max-w-xl text-right text-xs',
+				state.hintIsSuccess ? 'font-medium text-emerald-700' : 'text-amber-700'
+			]}
 			data-testid="gate-hint"
 		>
 			{state.currentHint}

@@ -54,7 +54,7 @@
 		<span><span class="font-sans font-semibold">quiz</span> {quiz}</span>
 		<span>
 			<span class="font-sans font-semibold">mini-quiz</span>
-			{state.quizExpanded ? 'ouvert' : 'replié'}
+			{state.quizRevealed ? 'ouvert' : 'verrouillé'}
 		</span>
 		<span><span class="font-sans font-semibold">suivant</span> {next}</span>
 		<span>
