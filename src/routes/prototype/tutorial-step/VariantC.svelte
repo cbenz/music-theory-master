@@ -1,27 +1,33 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import ActionBar from './ActionBar.svelte';
+	import Confetti from './Confetti.svelte';
 	import HelpPopoverButton from './HelpPopoverButton.svelte';
 	import LessonBreadcrumb from './LessonBreadcrumb.svelte';
-	import MiniQuiz from './MiniQuiz.svelte';
+	import MiniQuizCard from './MiniQuizCard.svelte';
 	import NotePlayground from './NotePlayground.svelte';
 	import Progress from './Progress.svelte';
+	import RewardBadge from './RewardBadge.svelte';
 	import { LESSON, STEP_CONTENT, type TutorialPrototypeState } from './prototype-state.svelte';
 
 	let { state }: { state: TutorialPrototypeState } = $props();
 	const content = $derived(STEP_CONTENT[state.step]);
 </script>
 
-<div class="-mx-4 pb-24 sm:-mx-10" data-testid="variant-c">
+<div class="relative w-full max-w-full min-w-0 overflow-x-clip pb-24" data-testid="variant-c">
 	{#if state.finished}
 		<div class="flex min-h-[60vh] items-center justify-center px-4">
-			<div class="w-full max-w-lg rounded-3xl border bg-card p-8 text-center shadow-xl">
+			<div
+				class="relative w-full max-w-lg overflow-hidden rounded-3xl border bg-card p-8 text-center shadow-xl"
+			>
+				<Confetti />
 				<div
 					class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-4xl text-emerald-700"
 				>
 					✓
 				</div>
-				<h1 class="text-3xl font-semibold tracking-tight">Leçon terminée !</h1>
+				<h1 class="text-3xl font-semibold tracking-tight">Tutoriel terminé</h1>
 				<p class="mt-2 text-sm text-muted-foreground">
 					Vous savez maintenant nommer les notes sur le clavier.
 				</p>
@@ -45,14 +51,16 @@
 		</div>
 	{:else}
 		<section
-			class="border-b border-border/60 bg-gradient-to-b from-primary/10 via-background to-background px-3 pt-3 pb-5 sm:px-6"
+			class="w-full max-w-full border-b border-border/60 bg-gradient-to-b from-primary/10 via-background to-background px-3 pt-3 pb-4 sm:px-6"
 		>
-			<div class="mx-auto max-w-5xl">
+			<div class="mx-auto w-full max-w-5xl min-w-0">
 				<header class="mb-2 space-y-1.5">
 					<LessonBreadcrumb />
-					<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-						<h1 class="text-xl font-semibold tracking-tight sm:text-2xl">{LESSON.title}</h1>
-						<div class="flex items-center gap-3 sm:w-72">
+					<div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+						<h1 class="min-w-0 text-xl font-semibold tracking-tight sm:text-2xl">
+							{LESSON.title}
+						</h1>
+						<div class="flex min-w-0 items-center gap-3 sm:w-72">
 							<span
 								class="shrink-0 text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase"
 							>
@@ -61,15 +69,18 @@
 							<Progress
 								value={state.step}
 								max={LESSON.totalSteps}
-								class="h-2 flex-1"
-								aria-label="Progression de la leçon"
+								class="h-2 min-w-0 flex-1"
+								aria-label="Progression du tutoriel"
 							/>
 						</div>
 					</div>
+					{#if state.stepReward}
+						<RewardBadge>Étape précédente validée</RewardBadge>
+					{/if}
 				</header>
 
 				<div
-					class="rounded-3xl border bg-card/95 p-3 shadow-xl sm:p-5"
+					class="w-full max-w-full min-w-0 rounded-3xl border bg-card/95 p-3 shadow-xl"
 					data-testid="representation-block"
 				>
 					{#if !state.representationLessonCompleted}
@@ -82,70 +93,33 @@
 			</div>
 		</section>
 
-		<div
-			class="sticky bottom-[4.75rem] z-30 mx-auto mt-4 w-[calc(100%-1.5rem)] max-w-3xl sm:w-auto sm:px-6"
-		>
+		<div class="sticky bottom-[4.75rem] z-30 mx-auto mt-4 w-full max-w-3xl px-3 sm:px-6">
 			<div
-				class="max-h-[min(70vh,36rem)] overflow-y-auto rounded-2xl border bg-card/95 p-4 shadow-2xl backdrop-blur"
+				class="flex max-h-[min(62vh,32rem)] w-full max-w-full min-w-0 flex-col overflow-hidden rounded-2xl border bg-card/95 shadow-2xl backdrop-blur"
 				data-testid="floating-panel"
 			>
-				<div class="flex flex-col gap-4">
-					<div class="space-y-1">
-						<h2 class="text-base font-semibold tracking-tight">{content.title}</h2>
-						<p class="text-sm leading-snug text-muted-foreground">{content.body}</p>
+				<div class="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3">
+					<div
+						class={[
+							'min-w-0',
+							state.step === 1
+								? 'grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)] sm:items-start'
+								: 'space-y-3'
+						]}
+					>
+						<div class="min-w-0 space-y-1">
+							<h2 class="text-base font-semibold tracking-tight">{content.title}</h2>
+							<p class="text-sm leading-snug text-muted-foreground">{content.body}</p>
+						</div>
+						{#if state.step === 1}
+							<div class="min-w-0">
+								<MiniQuizCard {state} compact />
+							</div>
+						{/if}
 					</div>
-
-					{#if state.step === 2}
-						<MiniQuiz {state} />
-					{:else if state.step === 3}
-						<div class="rounded-lg border-l-4 border-primary bg-accent/40 p-3 text-sm">
-							Vous pouvez encore revenir au mini-quiz avec « Précédent » avant de terminer.
-						</div>
-					{/if}
-
-					<div class="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-						<div class="flex items-center gap-2">
-							{#if state.step > 1}
-								<Button
-									variant="outline"
-									size="sm"
-									onclick={() => state.previous()}
-									data-testid="prev-button"
-								>
-									Précédent
-								</Button>
-							{/if}
-							{#if state.step < 3}
-								<button
-									type="button"
-									class="px-2 py-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-									onclick={() => state.requestSkip()}
-									data-testid="skip-button"
-								>
-									Passer
-								</button>
-							{/if}
-						</div>
-
-						<div class="flex flex-col items-end gap-1">
-							{#if state.step < 3}
-								<Button
-									disabled={!state.nextEnabled}
-									onclick={() => state.next()}
-									data-testid="next-button"
-								>
-									Suivant
-								</Button>
-							{:else}
-								<Button onclick={() => state.finish()} data-testid="finish-button">Terminer</Button>
-							{/if}
-							{#if state.step < 3 && !state.nextEnabled}
-								<p class="max-w-xs text-right text-[11px] text-amber-700" data-testid="gate-hint">
-									{state.currentHint}
-								</p>
-							{/if}
-						</div>
-					</div>
+				</div>
+				<div class="shrink-0 border-t p-3">
+					<ActionBar {state} compact flush />
 				</div>
 			</div>
 		</div>

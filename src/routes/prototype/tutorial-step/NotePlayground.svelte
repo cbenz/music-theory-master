@@ -115,11 +115,11 @@
 				<div class="relative w-full touch-none">
 					<div
 						class="grid w-full grid-cols-8 overflow-hidden rounded-b-lg border border-border shadow-sm"
-						style:height={large ? '9.5rem' : '7.5rem'}
+						style:height={large ? '9rem' : '7.5rem'}
 						role="group"
 						aria-label="Clavier d'une octave"
 					>
-						{#each whiteKeys as key, index (key.id)}
+						{#each whiteKeys as key (key.id)}
 							<button
 								type="button"
 								data-note={key.id}
@@ -131,7 +131,7 @@
 								class={[
 									'relative flex h-full min-w-0 touch-none flex-col items-center justify-end overflow-hidden border-r border-border transition-colors select-none last:border-r-0 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
 									model.selectedNote === key.id
-										? 'bg-primary text-primary-foreground'
+										? 'bg-accent text-foreground ring-2 ring-primary ring-inset'
 										: 'bg-card text-foreground hover:bg-accent'
 								]}
 							>
@@ -141,17 +141,7 @@
 										large ? 'text-base' : 'text-[11px] sm:text-xs'
 									]}
 								>
-									<span
-										class={[
-											'leading-none font-semibold',
-											index === whiteKeyCount - 1 ? 'opacity-90' : ''
-										]}
-									>
-										{key.name}
-									</span>
-									<span class="font-mono text-[9px] leading-none opacity-70 sm:text-[10px]">
-										{key.latin}{key.octave}
-									</span>
+									<span class="leading-none font-semibold">{key.name}</span>
 								</span>
 							</button>
 						{/each}
@@ -186,17 +176,14 @@
 							onclick={(event) => handleClick(event, cell.id)}
 							class={[
 								'flex touch-none flex-col items-center justify-center gap-0.5 rounded-lg border px-1 transition-colors select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-								large ? 'min-h-14 py-2' : 'min-h-12 py-2',
+								'min-h-12 py-2',
 								model.selectedNote === cell.id
-									? 'border-primary bg-primary text-primary-foreground shadow-sm'
+									? 'border-primary bg-accent text-foreground shadow-sm ring-2 ring-primary/40 ring-inset'
 									: 'border-border bg-card text-foreground hover:bg-accent'
 							]}
 						>
 							<span class={['leading-none font-semibold', large ? 'text-base' : 'text-sm']}>
 								{cell.name}
-							</span>
-							<span class="font-mono text-[10px] leading-none opacity-70">
-								{cell.latin}{cell.octave}
 							</span>
 						</button>
 					{/each}

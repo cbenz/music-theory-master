@@ -1,7 +1,9 @@
 <script lang="ts">
 	import {
 		formatFrequency,
+		LESSON,
 		MINI_QUIZ,
+		NOTE_BY_ID,
 		noteLabel,
 		type TutorialPrototypeState
 	} from './prototype-state.svelte';
@@ -10,14 +12,15 @@
 	let { state, variant }: { state: TutorialPrototypeState; variant: VariantKey } = $props();
 
 	const note = $derived(state.selectedNoteData);
+	const played = $derived(
+		state.playedNotes.length ? state.playedNotes.map((id) => NOTE_BY_ID[id].name).join(', ') : '∅'
+	);
 	const gate = $derived(
 		state.step === 1
-			? `${state.step1Skipped ? 'passée' : state.step1Gate ? 'ouverte' : 'fermée'} (C ${state.hasPlayedC ? '✓' : '✗'}, ${state.playedCount}/2 notes)`
-			: state.step === 2
-				? `${state.quizSkipped ? 'passée (skip)' : state.quizGate ? 'réussie' : 'fermée'}${state.quizLocked ? ' · verrouillée' : ''}`
-				: state.finished
-					? 'terminée'
-					: 'dernière étape'
+			? `${state.step1Skipped ? 'passée' : state.nextEnabled ? 'ouverte' : 'fermée'} (Do ${state.hasPlayedC ? '✓' : '✗'}, ${state.playedCount}/2 notes, quiz ${state.quizPassed ? '✓' : state.quizSkipped ? 'passé' : state.quizLocked ? 'verrouillé' : 'à faire'})${state.quizLocked ? ' · verrouillée' : ''}`
+			: state.finished
+				? 'terminée'
+				: 'dernière étape'
 	);
 	const quiz = $derived(
 		MINI_QUIZ.map((question) => {
@@ -40,18 +43,19 @@
 		>
 			Proto {variant}
 		</span>
-		<span><span class="font-sans font-semibold">étape</span> {state.step}/3</span>
+		<span><span class="font-sans font-semibold">étape</span> {state.step}/{LESSON.totalSteps}</span>
 		<span>
 			<span class="font-sans font-semibold">note</span>
 			{noteLabel(note)}
 			{formatFrequency(note.frequency)}
 		</span>
-		<span>
-			<span class="font-sans font-semibold">jouées</span>
-			{state.playedNotes.length ? state.playedNotes.join(', ') : '∅'}
-		</span>
+		<span><span class="font-sans font-semibold">jouées</span> {played}</span>
 		<span><span class="font-sans font-semibold">verrou</span> {gate}</span>
 		<span><span class="font-sans font-semibold">quiz</span> {quiz}</span>
+		<span>
+			<span class="font-sans font-semibold">mini-quiz</span>
+			{state.quizExpanded ? 'ouvert' : 'replié'}
+		</span>
 		<span><span class="font-sans font-semibold">suivant</span> {next}</span>
 		<span>
 			<span class="font-sans font-semibold">aide</span>
@@ -73,7 +77,7 @@
 		>
 			{state.representationLessonCompleted
 				? 'Rendre l’aide requise'
-				: 'Marquer la leçon clavier terminée'}
+				: 'Marquer le tutoriel Clavier terminé'}
 		</button>
 	</div>
 </div>

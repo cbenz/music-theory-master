@@ -26,11 +26,10 @@
 			</h2>
 			<p id="skip-dialog-description" class="mt-2 text-sm leading-relaxed text-muted-foreground">
 				{#if state.step === 1}
-					Vous pourrez continuer vers le mini-quiz sans avoir joué les notes. L'étape sera marquée
-					comme passée.
+					Vous pourrez continuer vers l'étape suivante sans avoir joué les notes ni répondu au
+					mini-quiz. L'étape sera marquée comme passée.
 				{:else}
-					Vous pourrez continuer vers la dernière étape sans avoir validé le mini-quiz. Vos réponses
-					seront verrouillées.
+					Vous pourrez continuer vers l'étape suivante sans avoir complété cette étape.
 				{/if}
 			</p>
 			<div class="mt-5 flex flex-wrap justify-end gap-2">
