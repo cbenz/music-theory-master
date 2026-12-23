@@ -7,7 +7,7 @@
 	import ExplorerButton from '../ExplorerButton.svelte';
 	import PrototypeReadout from '../PrototypeReadout.svelte';
 	import StatusDot from '../StatusDot.svelte';
-	import TooltipButton from '../TooltipButton.svelte';
+	import PopoverButton from '../PopoverButton.svelte';
 	import {
 		findTopicPath,
 		statusBadgeClass,
@@ -129,22 +129,24 @@
 					<span class="text-xl font-semibold tracking-tight">{bestScore}</span>
 				</div>
 				<div class="flex flex-wrap items-center gap-2">
-					<TooltipButton
+					<PopoverButton
 						variant={buttonVariant}
 						class="h-7 cursor-default px-2.5 text-xs"
-						tooltip={`Ouvrir le tutoriel « ${topic.title} »`}
+						title="Tutoriel"
+						description={`Parcourir les étapes guidées de « ${topic.title} » : manipulation, explications et mini-quiz.`}
 						onclick={() => act('Tutoriel', topic.title)}
 					>
 						Tutoriel
-					</TooltipButton>
-					<TooltipButton
+					</PopoverButton>
+					<PopoverButton
 						variant={buttonVariant}
 						class="h-7 cursor-default px-2.5 text-xs"
-						tooltip={`Lancer le quiz de « ${topic.title} »`}
+						title="Quiz"
+						description={`Lancer une série de questions sur « ${topic.title} » et enregistrer le score.`}
 						onclick={() => act('Quiz', topic.title)}
 					>
 						Quiz
-					</TooltipButton>
+					</PopoverButton>
 					<ExplorerButton
 						explorers={topic.explore}
 						variant={buttonVariant}

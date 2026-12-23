@@ -3,10 +3,11 @@
 	import { page } from '$app/state';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import { cn } from '#lib/utils.ts';
 	import ExplorerButton from './ExplorerButton.svelte';
 	import PrototypeReadout from './PrototypeReadout.svelte';
 	import StatusDot from './StatusDot.svelte';
-	import TooltipButton from './TooltipButton.svelte';
+	import PopoverButton from './PopoverButton.svelte';
 	import {
 		allSectionIds,
 		findTopicPath,
@@ -119,28 +120,32 @@
 			<div class="flex flex-wrap items-center gap-1.5">
 				<a
 					href={resolve('/prototype/tree/[topicId]', { topicId: node.id })}
-					class={buttonVariants({ variant: 'outline', size: 'sm' }) +
-						' h-7 px-2.5 text-xs no-underline'}
+					class={cn(
+						buttonVariants({ variant: 'outline', size: 'sm' }),
+						'h-7 px-2.5 text-xs no-underline'
+					)}
 					aria-label={`Ouvrir la page du sujet « ${node.title} »`}
 				>
 					Ouvrir
 				</a>
-				<TooltipButton
+				<PopoverButton
 					variant={buttonVariant}
 					class="h-7 cursor-default px-2.5 text-xs"
-					tooltip={`Ouvrir le tutoriel « ${node.title} »`}
+					title="Tutoriel"
+					description={`Parcourir les étapes guidées de « ${node.title} » : manipulation, explications et mini-quiz.`}
 					onclick={() => act('Tutoriel', node.title)}
 				>
 					Tutoriel
-				</TooltipButton>
-				<TooltipButton
+				</PopoverButton>
+				<PopoverButton
 					variant={buttonVariant}
 					class="h-7 cursor-default px-2.5 text-xs"
-					tooltip={`Lancer le quiz de « ${node.title} »`}
+					title="Quiz"
+					description={`Lancer une série de questions sur « ${node.title} » et enregistrer le score.`}
 					onclick={() => act('Quiz', node.title)}
 				>
 					Quiz
-				</TooltipButton>
+				</PopoverButton>
 				<ExplorerButton
 					explorers={node.explore}
 					variant={buttonVariant}
@@ -186,10 +191,11 @@
 					<span class="text-base font-semibold">{section.title}</span>
 				</button>
 				<div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-					<TooltipButton
+					<PopoverButton
 						variant={buttonVariant}
 						class="h-7 cursor-default px-2.5 text-xs"
-						tooltip={`Tutoriel de section — enchaîne les tutoriels de « ${section.title} » et de ses sous-sections, en sautant ceux déjà faits`}
+						title="Tutoriel de section"
+						description={`Enchaîne les tutoriels de « ${section.title} », sous-sections incluses, en sautant ceux déjà faits.`}
 						ariaLabel={`Tutoriel de section · ${section.title}`}
 						onclick={(event: MouseEvent) => {
 							event.stopPropagation();
@@ -197,12 +203,13 @@
 						}}
 					>
 						Tutoriel
-					</TooltipButton>
+					</PopoverButton>
 					{#if section.sectionQuiz}
-						<TooltipButton
+						<PopoverButton
 							variant={buttonVariant}
 							class="h-7 cursor-default px-2.5 text-xs"
-							tooltip={`Quiz de section — interroge tous les sujets de « ${section.title} »`}
+							title="Quiz de section"
+							description={`Interroge tous les sujets de « ${section.title} » pour vérifier ce qui est retenu.`}
 							ariaLabel={`Quiz de section · ${section.title}`}
 							onclick={(event: MouseEvent) => {
 								event.stopPropagation();
@@ -210,7 +217,7 @@
 							}}
 						>
 							Quiz
-						</TooltipButton>
+						</PopoverButton>
 					{/if}
 					<ExplorerButton
 						explorers={section.explore}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import TooltipButton from './TooltipButton.svelte';
+	import PopoverButton from './PopoverButton.svelte';
 	import type { ExploreEntry } from './mock-data.ts';
 
 	type ActionVariant = 'secondary' | 'outline' | 'ghost';
@@ -22,10 +22,11 @@
 </script>
 
 {#if explorers.length === 1}
-	<TooltipButton
+	<PopoverButton
 		{variant}
 		class="h-7 cursor-default px-2.5 text-xs"
-		tooltip={explorers[0].label}
+		title={explorers[0].label}
+		description="Explorer librement ce concept, sans score ni évaluation."
 		ariaLabel={`Explorer · ${explorers[0].label}`}
 		onclick={(event: MouseEvent) => {
 			event.stopPropagation();
@@ -33,13 +34,14 @@
 		}}
 	>
 		Explorer
-	</TooltipButton>
+	</PopoverButton>
 {:else if explorers.length > 1}
 	<div class="relative inline-flex">
-		<TooltipButton
+		<PopoverButton
 			{variant}
 			class="h-7 cursor-default px-2.5 text-xs"
-			tooltip={`Choisir un explorer : ${explorers.map((entry) => entry.label).join(', ')}`}
+			title="Explorer"
+			description={`Choisir un explorer : ${explorers.map((entry) => entry.label).join(', ')}.`}
 			ariaLabel="Explorer"
 			onclick={(event: MouseEvent) => {
 				event.stopPropagation();
@@ -48,7 +50,7 @@
 		>
 			Explorer
 			<span class="text-[0.6rem]" aria-hidden="true">▾</span>
-		</TooltipButton>
+		</PopoverButton>
 		{#if open}
 			<div
 				role="menu"

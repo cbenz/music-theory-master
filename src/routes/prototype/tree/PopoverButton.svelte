@@ -1,13 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+	import * as Popover from '#lib/components/ui/popover/index.ts';
 
 	type ActionVariant = 'secondary' | 'outline' | 'ghost';
 	type TriggerProps = { onclick?: (event: MouseEvent) => void; [key: string]: unknown };
 
 	let {
-		tooltip,
+		title,
+		description,
 		variant = 'outline',
 		class: className = '',
 		ariaLabel,
@@ -15,7 +16,8 @@
 		onclick,
 		children
 	}: {
-		tooltip: string;
+		title: string;
+		description: string;
 		variant?: ActionVariant;
 		class?: string;
 		ariaLabel?: string;
@@ -30,12 +32,13 @@
 	}
 </script>
 
-<Tooltip.Root>
-	<Tooltip.Trigger>
+<Popover.Root>
+	<Popover.Trigger openOnHover openDelay={150} closeDelay={80}>
 		{#snippet child({ props })}
 			<Button
 				{...props as TriggerProps}
 				{variant}
+				size="sm"
 				class={className}
 				aria-label={ariaLabel}
 				{disabled}
@@ -44,6 +47,11 @@
 				{@render children()}
 			</Button>
 		{/snippet}
-	</Tooltip.Trigger>
-	<Tooltip.Content>{tooltip}</Tooltip.Content>
-</Tooltip.Root>
+	</Popover.Trigger>
+	<Popover.Content side="top" align="center" sideOffset={8} collisionPadding={8}>
+		<Popover.Header>
+			<Popover.Title>{title}</Popover.Title>
+			<Popover.Description>{description}</Popover.Description>
+		</Popover.Header>
+	</Popover.Content>
+</Popover.Root>
