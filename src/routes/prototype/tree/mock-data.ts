@@ -179,6 +179,11 @@ export const tree: TreeNode[] = [
 						id: 'explore-harmonic-mixer',
 						label: 'Mélangeur d’harmoniques',
 						layers: ['physical', 'psychoacoustic']
+					},
+					{
+						id: 'explore-live-spectrum',
+						label: 'Spectre en temps réel',
+						layers: ['physical']
 					}
 				],
 				items: [
@@ -235,6 +240,11 @@ export const tree: TreeNode[] = [
 				id: 'explore-frequency-table',
 				label: 'Table des fréquences',
 				layers: ['physical', 'cultural']
+			},
+			{
+				id: 'explore-scale-table',
+				label: 'Table des gammes',
+				layers: ['psychoacoustic', 'cultural']
 			}
 		],
 		sectionQuiz: { id: 'quiz-notes', label: 'Quiz de section' },

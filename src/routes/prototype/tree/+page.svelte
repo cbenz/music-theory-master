@@ -17,8 +17,8 @@
 		Arbre des savoirs et activités mixtes
 	</h1>
 	<p class="max-w-2xl text-sm text-muted-foreground">
-		Cartes de section avec cartes Topic dépliables sur place. État en mémoire uniquement, aucune
-		persistance.
+		Cartes de section avec lignes Topic et accès à la page du sujet. État en mémoire uniquement,
+		aucune persistance.
 	</p>
 </div>
 

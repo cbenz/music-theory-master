@@ -1,0 +1,77 @@
+<script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import type { ExploreEntry } from './mock-data.ts';
+
+	type ActionVariant = 'secondary' | 'outline' | 'ghost';
+
+	let {
+		explorers,
+		variant,
+		menuId,
+		open,
+		onToggle,
+		onSelect
+	}: {
+		explorers: ExploreEntry[];
+		variant: ActionVariant;
+		menuId: string;
+		open: boolean;
+		onToggle: (id: string) => void;
+		onSelect: (entry: ExploreEntry) => void;
+	} = $props();
+</script>
+
+{#if explorers.length === 1}
+	<Button
+		size="sm"
+		{variant}
+		class="h-7 cursor-default px-2.5 text-xs"
+		title={explorers[0].label}
+		aria-label={`Explorer · ${explorers[0].label}`}
+		onclick={(event: MouseEvent) => {
+			event.stopPropagation();
+			onSelect(explorers[0]);
+		}}
+	>
+		Explorer
+	</Button>
+{:else if explorers.length > 1}
+	<div class="relative inline-flex">
+		<Button
+			size="sm"
+			{variant}
+			class="h-7 cursor-default px-2.5 text-xs"
+			aria-haspopup="menu"
+			aria-expanded={open}
+			title={`Explorer : ${explorers.map((entry) => entry.label).join(', ')}`}
+			onclick={(event: MouseEvent) => {
+				event.stopPropagation();
+				onToggle(menuId);
+			}}
+		>
+			Explorer
+			<span class="text-[0.6rem]" aria-hidden="true">▾</span>
+		</Button>
+		{#if open}
+			<div
+				role="menu"
+				tabindex="-1"
+				class="absolute top-full right-0 z-20 mt-1 min-w-44 rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+			>
+				{#each explorers as entry (entry.id)}
+					<button
+						type="button"
+						role="menuitem"
+						class="block w-full cursor-default rounded-sm px-2 py-1.5 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+						onclick={(event) => {
+							event.stopPropagation();
+							onSelect(entry);
+						}}
+					>
+						{entry.label}
+					</button>
+				{/each}
+			</div>
+		{/if}
+	</div>
+{/if}
