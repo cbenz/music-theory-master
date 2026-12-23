@@ -9,7 +9,7 @@
 		lastLabel = 'dernière frappe',
 		extra = ''
 	}: {
-		variant: 'A' | 'B' | 'C' | 'D';
+		variant: 'A' | 'C' | 'D';
 		patternLabel: string;
 		tempo: number;
 		layerLabel: string;
