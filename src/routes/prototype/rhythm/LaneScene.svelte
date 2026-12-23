@@ -111,20 +111,6 @@
 		};
 	}
 
-	function normalAt(
-		laneIndex: number,
-		laneCount: number,
-		s: number,
-		t: number
-	): { x: number; y: number } {
-		const before = pointAt(laneIndex, laneCount, Math.max(0, s - 0.002), t);
-		const after = pointAt(laneIndex, laneCount, Math.min(1, s + 0.002), t);
-		const dx = after.x - before.x;
-		const dy = after.y - before.y;
-		const length = Math.hypot(dx, dy) || 1;
-		return { x: -dy / length, y: dx / length };
-	}
-
 	function pathFor(
 		laneIndex: number,
 		laneCount: number,
@@ -309,28 +295,29 @@
 			const windows =
 				tolerance > 0
 					? hits.map((hit) => {
-							const from = Math.max(0, hit - tolerance) / BEATS;
-							const to = Math.min(BEATS, hit + tolerance) / BEATS;
-							const path = pathFor(
-								laneIndex,
-								laneCount,
-								from,
-								to,
-								Math.max(3, Math.ceil((to - from) * 72)),
-								t
-							);
-							const caps = [from, to].map((s, capIndex) => {
-								const point = pointAt(laneIndex, laneCount, s, t);
-								const normal = normalAt(laneIndex, laneCount, s, t);
-								return {
-									id: `${lane.id}-cap-${hit}-${capIndex}`,
-									x1: point.x - normal.x * 9,
-									y1: point.y - normal.y * 9,
-									x2: point.x + normal.x * 9,
-									y2: point.y + normal.y * 9
-								};
-							});
-							return { id: `${lane.id}-win-${hit}`, path, caps };
+							const fromBeat = Math.max(0, hit - tolerance);
+							const toBeat = Math.min(BEATS, hit + tolerance);
+							const span = toBeat - fromBeat;
+							const sliceCount = 11;
+							const sigma = tolerance / 1.5;
+							const edgeWeight = Math.exp(-0.5 * 1.5 ** 2);
+							const slices: { id: string; path: string; opacity: number }[] = [];
+							if (span > 0) {
+								for (let sliceIndex = 0; sliceIndex < sliceCount; sliceIndex += 1) {
+									const sliceStart = fromBeat + (span * sliceIndex) / sliceCount;
+									const sliceEnd = fromBeat + (span * (sliceIndex + 1)) / sliceCount;
+									const centerError = (sliceStart + sliceEnd) / 2 - hit;
+									const weight =
+										(Math.exp(-0.5 * (centerError / sigma) ** 2) - edgeWeight) / (1 - edgeWeight);
+									const clamped = Math.max(0, Math.min(1, weight));
+									slices.push({
+										id: `${lane.id}-win-${hit}-${sliceIndex}`,
+										path: pathFor(laneIndex, laneCount, sliceStart / BEATS, sliceEnd / BEATS, 2, t),
+										opacity: 0.04 + 0.38 * clamped
+									});
+								}
+							}
+							return { id: `${lane.id}-win-${hit}`, slices };
 						})
 					: [];
 			return {
@@ -488,27 +475,18 @@
 				pointer-events="none"
 			/>
 			{#each laneScene.windows as window (window.id)}
-				<path
-					d={window.path}
-					fill="none"
-					stroke="currentColor"
-					stroke-width="22"
-					stroke-linecap="butt"
-					opacity="0.12"
-					pointer-events="none"
-				/>
-				{#each window.caps as cap (cap.id)}
-					<line
-						x1={cap.x1}
-						y1={cap.y1}
-						x2={cap.x2}
-						y2={cap.y2}
-						stroke="currentColor"
-						stroke-width="2"
-						opacity="0.55"
-						pointer-events="none"
-					/>
-				{/each}
+				<g class="text-emerald-600" pointer-events="none">
+					{#each window.slices as slice (slice.id)}
+						<path
+							d={slice.path}
+							fill="none"
+							stroke="currentColor"
+							stroke-width="22"
+							stroke-linecap="butt"
+							opacity={slice.opacity}
+						/>
+					{/each}
+				</g>
 			{/each}
 			{#if showSegments}
 				{#each laneScene.segments as segment (segment.id)}

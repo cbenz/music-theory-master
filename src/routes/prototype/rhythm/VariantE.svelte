@@ -366,8 +366,8 @@
 			<Card.Header class="p-4 pb-2">
 				<Card.Title class="text-base">Précision des frappes</Card.Title>
 				<Card.Description>
-					La note décroît selon une gaussienne autour de la cible ; la bande autour des points
-					correspond à la précision requise.
+					La note décroît selon une gaussienne autour de la cible ; la bande dégradée autour des
+					points correspond à la précision requise.
 				</Card.Description>
 			</Card.Header>
 			<Card.Content class="space-y-4 p-4 pt-2">
