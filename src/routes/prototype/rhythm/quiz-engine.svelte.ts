@@ -3,6 +3,7 @@ import { BEATS, formatBeats } from './rhythm.ts';
 
 export const QUIZ_TARGET = [0, 1, 1.5, 2.5, 3] as const;
 export const QUIZ_COUNT_IN_BEATS = BEATS;
+export const QUIZ_ATTEMPT_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 export const QUIZ_TOLERANCES = [
 	{ id: 'large', label: 'Large', beats: 0.35 },
@@ -21,6 +22,15 @@ export type QuizAttempt = {
 	errorMs: number | null;
 	score: number;
 	status: AttemptStatus;
+};
+
+export type QuizRun = {
+	index: number;
+	attempts: QuizAttempt[];
+	score: number;
+	inWindowCount: number;
+	missedCount: number;
+	averageErrorMs: number | null;
 };
 
 function createAttempts(): QuizAttempt[] {
@@ -43,22 +53,25 @@ export class QuizEngine {
 	tempo = $state(96);
 	toleranceId = $state<QuizToleranceId>('normal');
 	metronome = $state(true);
+	attemptsLimit = $state(3);
 	playing = $state(false);
 	finished = $state(false);
 	phase = $state(0);
 	attempts = $state<QuizAttempt[]>(createAttempts());
 	extraTaps = $state<number[]>([]);
+	runs = $state<QuizRun[]>([]);
 	lastTap = $state('aucune frappe');
 
 	toleranceBeats = $derived(
 		QUIZ_TOLERANCES.find((tolerance) => tolerance.id === this.toleranceId)?.beats ?? 0.25
 	);
 	toleranceMs = $derived((this.toleranceBeats * 60000) / this.tempo);
+	sessionComplete = $derived(this.finished && this.runs.length >= this.attemptsLimit);
 
 	private raf: number | undefined;
 	private lastFrame = 0;
 
-	resetAttempt(): void {
+	resetSession(): void {
 		this.playing = false;
 		if (this.raf !== undefined) {
 			cancelAnimationFrame(this.raf);
@@ -68,22 +81,27 @@ export class QuizEngine {
 		this.phase = 0;
 		this.attempts = createAttempts();
 		this.extraTaps = [];
+		this.runs = [];
 		this.lastTap = 'aucune frappe';
 	}
 
 	setTolerance(id: QuizToleranceId): void {
 		this.toleranceId = id;
-		this.resetAttempt();
+		this.resetSession();
+	}
+
+	setAttemptsLimit(limit: number): void {
+		const clamped = Math.min(5, Math.max(1, Math.round(limit)));
+		this.attemptsLimit = clamped;
+		this.resetSession();
 	}
 
 	start(): void {
-		this.resetAttempt();
-		this.phase = -QUIZ_COUNT_IN_BEATS;
-		this.playing = true;
-		this.lastTap = 'countdown';
-		playTick(true);
-		this.lastFrame = performance.now();
-		this.raf = requestAnimationFrame(this.loop);
+		if (this.playing) return;
+		if (this.sessionComplete) {
+			this.runs = [];
+		}
+		this.beginRun();
 	}
 
 	stop(): void {
@@ -101,8 +119,8 @@ export class QuizEngine {
 	tap(): void {
 		if (!this.playing) return;
 		const tap = this.phase;
-		if (tap < 0) {
-			this.lastTap = 'trop tôt, avant le départ';
+		if (tap < -this.toleranceBeats) {
+			this.lastTap = 'trop tôt, avant la fenêtre';
 			playPercussion('wood');
 			return;
 		}
@@ -174,23 +192,70 @@ export class QuizEngine {
 
 		if (nextPhase >= BEATS) {
 			this.phase = BEATS;
-			this.finish();
+			this.recordRun();
+			if (this.runs.length < this.attemptsLimit) {
+				this.beginRun();
+			} else {
+				this.playing = false;
+				this.finished = true;
+				if (this.raf !== undefined) {
+					cancelAnimationFrame(this.raf);
+					this.raf = undefined;
+				}
+				this.lastTap = 'quiz terminé';
+			}
 			return;
 		}
 		this.phase = nextPhase;
 		this.raf = requestAnimationFrame(this.loop);
 	};
 
-	private finish(): void {
-		this.playing = false;
-		this.finished = true;
-		if (this.raf !== undefined) {
-			cancelAnimationFrame(this.raf);
-			this.raf = undefined;
-		}
-		this.attempts = this.attempts.map((attempt) =>
-			attempt.status === 'pending' ? { ...attempt, status: 'missed', score: 0 } : attempt
+	private beginRun(): void {
+		this.finished = false;
+		this.attempts = createAttempts();
+		this.extraTaps = [];
+		this.phase = -QUIZ_COUNT_IN_BEATS;
+		this.playing = true;
+		this.lastTap = 'countdown';
+		playTick(true);
+		this.lastFrame = performance.now();
+		this.raf = requestAnimationFrame(this.loop);
+	}
+
+	private recordRun(): void {
+		const finalAttempts = this.attempts.map((attempt) =>
+			attempt.status === 'pending' ? { ...attempt, status: 'missed' as const, score: 0 } : attempt
 		);
+		this.attempts = finalAttempts;
+
+		const score =
+			finalAttempts.length === 0
+				? 0
+				: Math.round(
+						finalAttempts.reduce((sum, attempt) => sum + attempt.score, 0) / finalAttempts.length
+					);
+		const errors = finalAttempts
+			.filter((attempt) => attempt.errorMs !== null)
+			.map((attempt) => attempt.errorMs as number);
+		const averageErrorMs =
+			errors.length === 0 ? null : errors.reduce((sum, error) => sum + error, 0) / errors.length;
+		const inWindowCount = finalAttempts.filter(
+			(attempt) =>
+				attempt.status === 'hit' || attempt.status === 'early' || attempt.status === 'late'
+		).length;
+		const missedCount = finalAttempts.filter((attempt) => attempt.status === 'missed').length;
+
+		this.runs = [
+			...this.runs,
+			{
+				index: this.runs.length + 1,
+				attempts: finalAttempts,
+				score,
+				inWindowCount,
+				missedCount,
+				averageErrorMs
+			}
+		];
 		this.lastTap = 'essai terminé';
 	}
 }

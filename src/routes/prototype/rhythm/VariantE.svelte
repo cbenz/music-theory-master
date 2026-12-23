@@ -7,9 +7,11 @@
 	import PrototypeReadout from './PrototypeReadout.svelte';
 	import TempoControl from './TempoControl.svelte';
 	import {
+		QUIZ_ATTEMPT_OPTIONS,
 		QUIZ_TARGET,
 		QUIZ_TOLERANCES,
 		QuizEngine,
+		type QuizRun,
 		type QuizToleranceId
 	} from './quiz-engine.svelte.ts';
 	import {
@@ -76,6 +78,36 @@
 		return `tendance à être en retard (${Math.round(averageErrorMs)} ms en moyenne)`;
 	});
 
+	const bestRun = $derived(
+		quiz.runs.length === 0
+			? null
+			: quiz.runs.reduce((best, run) => (run.score > best.score ? run : best), quiz.runs[0])
+	);
+	const bestScore = $derived(bestRun?.score ?? null);
+	const displayedRunNumber = $derived(
+		quiz.playing
+			? Math.min(quiz.runs.length + 1, quiz.attemptsLimit)
+			: Math.max(1, quiz.runs.length)
+	);
+	const startLabel = $derived(
+		quiz.playing
+			? 'Arrêter'
+			: quiz.sessionComplete
+				? 'Rejouer le quiz'
+				: `Démarrer l’essai ${Math.min(quiz.runs.length + 1, quiz.attemptsLimit)}/${quiz.attemptsLimit}`
+	);
+	const readoutStatus = $derived(
+		countdown > 0
+			? `countdown ${countdown}/${BEATS}`
+			: quiz.sessionComplete
+				? `meilleur ${bestScore ?? 0}/100`
+				: quiz.finished
+					? `score ${totalScore}/100`
+					: quiz.playing
+						? 'essai en cours'
+						: 'prêt'
+	);
+
 	const lanes = $derived.by<LaneView[]>(() => {
 		const list: LaneView[] = [
 			{
@@ -127,6 +159,21 @@
 
 	function setMetronome(metronome: boolean): void {
 		quiz.metronome = metronome;
+	}
+
+	function setAttemptsLimit(event: Event): void {
+		const value = Number((event.currentTarget as HTMLSelectElement).value);
+		quiz.setAttemptsLimit(value);
+	}
+
+	function tendencyFor(run: QuizRun): string {
+		const errorMs = run.averageErrorMs;
+		if (errorMs === null) return 'aucune frappe';
+		const threshold = Math.max(8, quiz.toleranceMs * 0.08);
+		if (Math.abs(errorMs) < threshold) return 'plutôt à l’heure';
+		return errorMs < 0
+			? `en avance (${Math.round(Math.abs(errorMs))} ms)`
+			: `en retard (${Math.round(errorMs)} ms)`;
 	}
 
 	function toggleToleranceClass(active: boolean): string {
@@ -191,15 +238,9 @@
 		layerLabel={`${quiz.attempts.length} frappes cibles`}
 		wrapMode={view === 'line' ? 'ligne' : 'cercle (concentrique)'}
 		lastTap={quiz.lastTap}
-		extra={`${
-			countdown > 0
-				? `countdown ${countdown}/${BEATS}`
-				: quiz.finished
-					? `score ${totalScore}/100`
-					: quiz.playing
-						? 'essai en cours'
-						: 'prêt'
-		} · ${displayPhase.toFixed(2).replace('.', ',')} temps`}
+		extra={`essai ${displayedRunNumber}/${quiz.attemptsLimit} · ${readoutStatus} · ${displayPhase
+			.toFixed(2)
+			.replace('.', ',')} temps · métronome ${quiz.metronome ? 'activé' : 'coupé'}`}
 	/>
 
 	<header class="space-y-1">
@@ -221,7 +262,7 @@
 
 		<div class="flex flex-wrap items-center gap-2 border-t pt-2.5">
 			<Button size="sm" onclick={() => (quiz.playing ? quiz.stop() : quiz.start())}>
-				{quiz.playing ? 'Arrêter' : quiz.finished ? 'Rejouer' : 'Démarrer l’essai'}
+				{startLabel}
 			</Button>
 			<div class="flex items-center gap-2">
 				<AppSwitch
@@ -231,23 +272,39 @@
 				/>
 				<span class="text-xs font-medium">Métronome</span>
 			</div>
-			<div class="ml-auto flex flex-wrap items-center gap-1.5">
-				<span class="text-xs text-muted-foreground">Précision requise</span>
-				{#each QUIZ_TOLERANCES as tolerance (tolerance.id)}
-					<Button
-						size="sm"
-						variant="outline"
-						class={toggleToleranceClass(quiz.toleranceId === tolerance.id)}
-						aria-pressed={quiz.toleranceId === tolerance.id}
+			<div class="ml-auto flex flex-wrap items-center gap-2">
+				<label class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+					Essais
+					<select
+						class="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+						value={quiz.attemptsLimit}
 						disabled={quiz.playing}
-						onclick={() => setTolerance(tolerance.id)}
+						onchange={setAttemptsLimit}
+						aria-label="Nombre d'essais"
 					>
-						{tolerance.label}
-					</Button>
-				{/each}
-				<span class="text-xs text-muted-foreground tabular-nums">
-					±{Math.round(quiz.toleranceMs)} ms
-				</span>
+						{#each QUIZ_ATTEMPT_OPTIONS as option (option)}
+							<option value={option}>{option}</option>
+						{/each}
+					</select>
+				</label>
+				<div class="flex flex-wrap items-center gap-1.5">
+					<span class="text-xs text-muted-foreground">Précision requise</span>
+					{#each QUIZ_TOLERANCES as tolerance (tolerance.id)}
+						<Button
+							size="sm"
+							variant="outline"
+							class={toggleToleranceClass(quiz.toleranceId === tolerance.id)}
+							aria-pressed={quiz.toleranceId === tolerance.id}
+							disabled={quiz.playing}
+							onclick={() => setTolerance(tolerance.id)}
+						>
+							{tolerance.label}
+						</Button>
+					{/each}
+					<span class="text-xs text-muted-foreground tabular-nums">
+						±{Math.round(quiz.toleranceMs)} ms
+					</span>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -306,7 +363,9 @@
 	<div class="grid gap-4 lg:grid-cols-[19rem_1fr]">
 		<Card.Root>
 			<Card.Header class="p-4 pb-2">
-				<Card.Title class="text-base">Votre frappe</Card.Title>
+				<Card.Title class="text-base">
+					Votre frappe · essai {displayedRunNumber}/{quiz.attemptsLimit}
+				</Card.Title>
 				<Card.Description>
 					Pad tactile ou clavier : <kbd class="rounded border px-1 text-[10px]">J</kbd>. Le rythme
 					cible n'est jamais joué.
@@ -348,7 +407,7 @@
 				{/if}
 
 				{#if quiz.finished}
-					<div class="rounded-lg border bg-muted/20 p-3 text-center">
+					<div class="space-y-1 rounded-lg border bg-muted/20 p-3 text-center">
 						<p class="text-3xl font-semibold tabular-nums">
 							{totalScore}
 							<span class="text-sm font-normal text-muted-foreground"> / 100</span>
@@ -357,6 +416,12 @@
 							{inWindowCount}/{quiz.attempts.length} frappes dans la précision requise ·
 							{missedCount} ratée{missedCount > 1 ? 's' : ''}
 						</p>
+						{#if bestRun}
+							<p class="text-xs font-medium">
+								{quiz.sessionComplete ? 'Meilleur' : 'Meilleur actuel'} : {bestScore}/100 (essai
+								{bestRun.index})
+							</p>
+						{/if}
 					</div>
 				{/if}
 			</Card.Content>
@@ -377,6 +442,37 @@
 					toleranceBeats={quiz.toleranceBeats}
 					toleranceMs={quiz.toleranceMs}
 				/>
+
+				{#if quiz.runs.length > 0}
+					<div class="space-y-1.5">
+						<p class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+							Essais
+						</p>
+						{#each quiz.runs as run (run.index)}
+							<div
+								class={[
+									'flex flex-wrap items-center justify-between gap-2 rounded-md border px-2 py-1.5 text-xs',
+									run.score === bestScore ? 'border-emerald-600/50 bg-emerald-500/10' : 'bg-card'
+								]}
+							>
+								<span class="flex items-center gap-2">
+									<span class="font-medium">Essai {run.index}</span>
+									{#if run.score === bestScore}
+										<span
+											class="rounded bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+										>
+											Meilleur
+										</span>
+									{/if}
+								</span>
+								<span class="text-muted-foreground">
+									{run.inWindowCount}/{run.attempts.length} dans la précision · {tendencyFor(run)}
+								</span>
+								<span class="font-semibold tabular-nums">{run.score}/100</span>
+							</div>
+						{/each}
+					</div>
+				{/if}
 			</Card.Content>
 		</Card.Root>
 	</div>

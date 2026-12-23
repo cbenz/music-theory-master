@@ -1,3 +1,7 @@
+<script module lang="ts">
+	let sceneSequence = 0;
+</script>
+
 <script lang="ts">
 	import { BEATS, timbreById, type LaneView } from './rhythm.ts';
 
@@ -38,6 +42,19 @@
 	const CENTER_Y = 180;
 	const MAX_RADIUS = 116;
 	const RADIUS_STEP = 23;
+
+	sceneSequence += 1;
+	const gradientPrefix = `lane-gradient-${sceneSequence}`;
+	const gradientStops = Array.from({ length: 9 }, (_, index) => {
+		const offset = index / 8;
+		const sigma = 1 / 1.5;
+		const edgeWeight = Math.exp(-0.5 * 1.5 ** 2);
+		const weight = Math.max(
+			0,
+			(Math.exp(-0.5 * (offset / sigma) ** 2) - edgeWeight) / (1 - edgeWeight)
+		);
+		return { offset, opacity: Number((0.45 * weight).toFixed(3)) };
+	});
 
 	let svgElement: SVGSVGElement | undefined = $state();
 	let drag = $state<{
@@ -262,7 +279,7 @@
 					colorClass: undefined as string | undefined
 				}));
 			const sortedPoints = [...sourcePoints]
-				.filter((point) => point.hit >= 0 && point.hit < BEATS)
+				.filter((point) => Number.isFinite(point.hit) && point.hit >= -BEATS && point.hit <= BEATS)
 				.sort((a, b) => a.hit - b.hit);
 			const hits = [...new Set(sortedPoints.map((point) => point.hit))].sort((a, b) => a - b);
 			const segments = hits.map((start, index) => {
@@ -294,30 +311,32 @@
 			const tolerance = lane.toleranceBeats ?? 0;
 			const windows =
 				tolerance > 0
-					? hits.map((hit) => {
-							const fromBeat = Math.max(0, hit - tolerance);
-							const toBeat = Math.min(BEATS, hit + tolerance);
-							const span = toBeat - fromBeat;
-							const sliceCount = 11;
-							const sigma = tolerance / 1.5;
-							const edgeWeight = Math.exp(-0.5 * 1.5 ** 2);
-							const slices: { id: string; path: string; opacity: number }[] = [];
-							if (span > 0) {
-								for (let sliceIndex = 0; sliceIndex < sliceCount; sliceIndex += 1) {
-									const sliceStart = fromBeat + (span * sliceIndex) / sliceCount;
-									const sliceEnd = fromBeat + (span * (sliceIndex + 1)) / sliceCount;
-									const centerError = (sliceStart + sliceEnd) / 2 - hit;
-									const weight =
-										(Math.exp(-0.5 * (centerError / sigma) ** 2) - edgeWeight) / (1 - edgeWeight);
-									const clamped = Math.max(0, Math.min(1, weight));
-									slices.push({
-										id: `${lane.id}-win-${hit}-${sliceIndex}`,
-										path: pathFor(laneIndex, laneCount, sliceStart / BEATS, sliceEnd / BEATS, 2, t),
-										opacity: 0.04 + 0.38 * clamped
-									});
-								}
-							}
-							return { id: `${lane.id}-win-${hit}`, slices };
+					? hits.map((hit, hitIndex) => {
+							const fromS = (hit - tolerance) / BEATS;
+							const toS = (hit + tolerance) / BEATS;
+							const path = pathFor(
+								laneIndex,
+								laneCount,
+								fromS,
+								toS,
+								Math.max(6, Math.ceil((toS - fromS) * 160)),
+								t
+							);
+							const center = pointAt(laneIndex, laneCount, hit / BEATS, t);
+							const startPoint = pointAt(laneIndex, laneCount, fromS, t);
+							const endPoint = pointAt(laneIndex, laneCount, toS, t);
+							const radius = Math.max(
+								1,
+								Math.hypot(center.x - startPoint.x, center.y - startPoint.y),
+								Math.hypot(center.x - endPoint.x, center.y - endPoint.y)
+							);
+							return {
+								id: `${lane.id}-win-${hitIndex}`,
+								path,
+								cx: center.x,
+								cy: center.y,
+								radius
+							};
 						})
 					: [];
 			return {
@@ -403,6 +422,28 @@
 	role="img"
 	aria-label={label}
 >
+	<defs>
+		{#each scene.laneScenes as laneScene (laneScene.id)}
+			{#each laneScene.windows as window (window.id)}
+				<radialGradient
+					id={`${gradientPrefix}-${window.id}`}
+					gradientUnits="userSpaceOnUse"
+					cx={window.cx}
+					cy={window.cy}
+					r={window.radius}
+				>
+					{#each gradientStops as stop (stop.offset)}
+						<stop
+							offset={stop.offset}
+							stop-opacity={stop.opacity}
+							style="stop-color: var(--color-emerald-600)"
+						/>
+					{/each}
+				</radialGradient>
+			{/each}
+		{/each}
+	</defs>
+
 	{#if editable}
 		<!-- svelte-ignore a11y_click_events_have_key_events -->
 		<rect
@@ -475,18 +516,14 @@
 				pointer-events="none"
 			/>
 			{#each laneScene.windows as window (window.id)}
-				<g class="text-emerald-600" pointer-events="none">
-					{#each window.slices as slice (slice.id)}
-						<path
-							d={slice.path}
-							fill="none"
-							stroke="currentColor"
-							stroke-width="22"
-							stroke-linecap="butt"
-							opacity={slice.opacity}
-						/>
-					{/each}
-				</g>
+				<path
+					d={window.path}
+					fill="none"
+					stroke={`url(#${gradientPrefix}-${window.id})`}
+					stroke-width="22"
+					stroke-linecap="butt"
+					pointer-events="none"
+				/>
 			{/each}
 			{#if showSegments}
 				{#each laneScene.segments as segment (segment.id)}
