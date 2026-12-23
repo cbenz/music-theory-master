@@ -70,7 +70,7 @@ export const QUESTIONS: readonly QuestionDef[] = [
 		kind: 'note',
 		prompt: 'Quelle est cette note ?',
 		shortPrompt: 'Nommer une note',
-		helper: 'Choisissez la note sur le clavier.',
+		helper: 'Choisissez la note.',
 		explanation: 'En clé de sol, la note placée sur la première ligne est Mi.',
 		visual: { kind: 'note', note: 'Mi', position: 'line1' },
 		note: { correct: 'Mi', allowAccidentals: false }
@@ -81,7 +81,7 @@ export const QUESTIONS: readonly QuestionDef[] = [
 		kind: 'note',
 		prompt: 'Quelle est cette note ?',
 		shortPrompt: 'Nommer une note altérée',
-		helper: 'Choisissez le nom puis l’altération (dièse ou bémol).',
+		helper: 'Choisissez le nom puis l’altération.',
 		explanation: 'En clé de sol, la note sur la première espace avec un dièse est Fa♯.',
 		visual: { kind: 'note', note: 'Fa', position: 'space1', accidental: '♯' },
 		note: {
@@ -137,7 +137,7 @@ export const QUESTIONS: readonly QuestionDef[] = [
 		kind: 'construct',
 		prompt: 'Construisez l’accord de Do majeur.',
 		shortPrompt: 'Construire un accord',
-		helper: 'Sélectionnez trois notes sur le clavier.',
+		helper: 'Sélectionnez trois notes.',
 		explanation: 'L’accord de Do majeur contient Do, Mi et Sol.',
 		visual: { kind: 'none' },
 		construct: { target: ['Do', 'Mi', 'Sol'] }

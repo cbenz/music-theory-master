@@ -101,9 +101,6 @@
 				</span>
 			{/each}
 		</div>
-		<span class="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-			Notes de l’accord
-		</span>
 	</div>
 {:else}
 	<div class={className}></div>

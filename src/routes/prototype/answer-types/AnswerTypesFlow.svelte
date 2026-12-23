@@ -296,64 +296,63 @@
 								Accord sélectionné : {state.answerLabel(current.id)}
 							</p>
 						{:else if current.kind === 'construct'}
-							<div class="flex flex-col gap-3">
-								<p class="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-									Notes de l’accord
-								</p>
-								<NoteButtons
-									selected={state.constructSelection(current.id)}
-									{verdict}
-									prefix={current.id}
-									ariaLabel="Notes de l’accord"
-									onnoteclick={(note: NoteName) => state.toggleConstructNote(current.id, note)}
-								/>
-								<p class="text-xs text-muted-foreground" data-testid="construct-selection">
-									Notes sélectionnées : {state.answerLabel(current.id)}
-								</p>
+							<div class="flex flex-wrap items-start gap-2">
+								<div class="min-w-0 flex-1">
+									<NoteButtons
+										selected={state.constructSelection(current.id)}
+										{verdict}
+										prefix={current.id}
+										ariaLabel="Notes de l’accord"
+										onnoteclick={(note: NoteName) => state.toggleConstructNote(current.id, note)}
+									/>
+								</div>
+								<Button
+									size="sm"
+									disabled={!state.canSubmit(current.id) || verdict === true}
+									onclick={() => state.submitAnswer(current.id)}
+									data-testid="validate"
+								>
+									Valider
+								</Button>
 							</div>
 						{:else if current.kind === 'number' && current.number}
-							<div class="flex flex-wrap items-end gap-3">
-								<label class="flex flex-col gap-1" for="answer-number">
-									<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-										Nombre de demi-tons
-									</span>
-									<span class="flex items-center gap-2">
-										<input
-											id="answer-number"
-											type="number"
-											min={current.number.min}
-											max={current.number.max}
-											step={current.number.step}
-											value={numberValue(current)}
-											placeholder={`${current.number.min}–${current.number.max}`}
-											class="h-10 w-28 rounded-md border border-input bg-card px-3 text-center font-mono text-base shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-											data-testid={`number-${current.id}`}
-											oninput={(event) =>
-												state.setNumber(
-													current.id,
-													event.currentTarget.value === ''
-														? null
-														: Number(event.currentTarget.value)
-												)}
-										/>
-										<span class="text-sm text-muted-foreground">{current.number.unit}</span>
-									</span>
+							<div class="flex flex-col gap-1.5">
+								<label
+									class="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+									for="answer-number"
+								>
+									Nombre de demi-tons
 								</label>
+								<div class="flex w-fit flex-wrap items-center gap-1.5">
+									<input
+										id="answer-number"
+										type="number"
+										min={current.number.min}
+										max={current.number.max}
+										step={current.number.step}
+										value={numberValue(current)}
+										placeholder={`${current.number.min}–${current.number.max}`}
+										class="h-10 w-24 rounded-md border border-input bg-card px-3 text-center font-mono text-base shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+										data-testid={`number-${current.id}`}
+										oninput={(event) =>
+											state.setNumber(
+												current.id,
+												event.currentTarget.value === '' ? null : Number(event.currentTarget.value)
+											)}
+									/>
+									<span class="text-sm text-muted-foreground">{current.number.unit}</span>
+									<Button
+										size="sm"
+										disabled={!state.canSubmit(current.id) || verdict === true}
+										onclick={() => state.submitAnswer(current.id)}
+										data-testid="validate"
+									>
+										Valider
+									</Button>
+								</div>
 							</div>
 						{/if}
 					{/key}
-					{#if current.kind === 'construct' || current.kind === 'number'}
-						<div class="flex justify-end">
-							<Button
-								size="sm"
-								disabled={!state.canSubmit(current.id) || verdict === true}
-								onclick={() => state.submitAnswer(current.id)}
-								data-testid="validate"
-							>
-								Valider
-							</Button>
-						</div>
-					{/if}
 				</Card.Content>
 			</Card.Root>
 

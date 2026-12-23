@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { noteInputButtonClass, type NoteInputTone } from './note-input-styles';
 	import { NOTE_NAMES, type NoteName } from './mock-questions';
 
 	let {
@@ -17,19 +18,11 @@
 		onnoteclick: (note: NoteName) => void;
 	} = $props();
 
-	function buttonClass(note: NoteName): string {
-		const base =
-			'inline-flex min-w-11 items-center justify-center rounded-lg border-2 px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60';
-		if (!selected.includes(note)) {
-			return `${base} border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/70`;
-		}
-		if (verdict === true) {
-			return `${base} border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm`;
-		}
-		if (verdict === false) {
-			return `${base} border-red-600 bg-red-50 text-red-900 shadow-sm`;
-		}
-		return `${base} border-primary bg-primary text-primary-foreground shadow-sm`;
+	function toneFor(note: NoteName): NoteInputTone {
+		if (!selected.includes(note)) return 'default';
+		if (verdict === true) return 'correct';
+		if (verdict === false) return 'incorrect';
+		return 'selected';
 	}
 </script>
 
@@ -42,7 +35,7 @@
 	{#each NOTE_NAMES as note (note)}
 		<button
 			type="button"
-			class={buttonClass(note)}
+			class={noteInputButtonClass(toneFor(note))}
 			aria-pressed={selected.includes(note)}
 			{disabled}
 			data-testid={`note-button-${prefix}-${note}`}
