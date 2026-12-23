@@ -1,12 +1,11 @@
-import { playTick, playTone } from './audio.ts';
+import { playPercussion, playTick } from './audio.ts';
 import {
 	BEATS,
 	POLYRHYTHM,
 	PRESETS,
-	frequencyForSegment,
 	segmentsFromPattern,
 	type Pattern,
-	type Segment
+	type TimbreId
 } from './rhythm.ts';
 
 export type Hand = 'left' | 'right';
@@ -24,6 +23,9 @@ export class RhythmEngine {
 	phase = $state(0);
 	layerTwo = $state(false);
 	layerThree = $state(false);
+	baseTimbre = $state<TimbreId>('wood');
+	twoTimbre = $state<TimbreId>('kick');
+	threeTimbre = $state<TimbreId>('snare');
 	taps = $state<TapHit[]>([]);
 	lastTap = $state('aucune frappe');
 
@@ -85,11 +87,7 @@ export class RhythmEngine {
 		} else {
 			this.lastTap = `${label} (hors lecture)`;
 		}
-		playTone(hand === 'left' ? 329.63 : 440, {
-			duration: 0.16,
-			volume: 0.12,
-			waveform: hand === 'left' ? 'sine' : 'triangle'
-		});
+		playPercussion(hand === 'left' ? 'wood' : 'bell');
 	}
 
 	private loop = (now: number): void => {
@@ -119,20 +117,18 @@ export class RhythmEngine {
 			if (beat > from && beat <= to) playTick(false);
 		}
 		for (const segment of this.segments) {
-			if (segment.start > from && segment.start <= to) this.playSegment(segment);
+			if (segment.start > from && segment.start <= to) {
+				playPercussion(this.baseTimbre);
+			}
 		}
 		if (this.layerTwo) {
 			for (const hit of POLYRHYTHM.two) {
-				if (hit > from && hit <= to) {
-					playTone(392, { duration: 0.12, volume: 0.07, waveform: 'sine' });
-				}
+				if (hit > from && hit <= to) playPercussion(this.twoTimbre);
 			}
 		}
 		if (this.layerThree) {
 			for (const hit of POLYRHYTHM.three) {
-				if (hit > from && hit <= to) {
-					playTone(523.25, { duration: 0.12, volume: 0.07, waveform: 'sine' });
-				}
+				if (hit > from && hit <= to) playPercussion(this.threeTimbre);
 			}
 		}
 	}
@@ -140,29 +136,19 @@ export class RhythmEngine {
 	private fireAt(position: number): void {
 		playTick(position === 0);
 		for (const segment of this.segments) {
-			if (Math.abs(segment.start - position) < 0.0001) this.playSegment(segment);
+			if (Math.abs(segment.start - position) < 0.0001) {
+				playPercussion(this.baseTimbre);
+			}
 		}
 		if (this.layerTwo) {
 			for (const hit of POLYRHYTHM.two) {
-				if (Math.abs(hit - position) < 0.0001) {
-					playTone(392, { duration: 0.12, volume: 0.07, waveform: 'sine' });
-				}
+				if (Math.abs(hit - position) < 0.0001) playPercussion(this.twoTimbre);
 			}
 		}
 		if (this.layerThree) {
 			for (const hit of POLYRHYTHM.three) {
-				if (Math.abs(hit - position) < 0.0001) {
-					playTone(523.25, { duration: 0.12, volume: 0.07, waveform: 'sine' });
-				}
+				if (Math.abs(hit - position) < 0.0001) playPercussion(this.threeTimbre);
 			}
 		}
-	}
-
-	private playSegment(segment: Segment): void {
-		playTone(frequencyForSegment(segment), {
-			duration: Math.min(0.9, 0.16 + segment.length * 0.14),
-			volume: 0.1,
-			waveform: 'triangle'
-		});
 	}
 }

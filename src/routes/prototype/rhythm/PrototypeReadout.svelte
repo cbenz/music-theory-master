@@ -1,28 +1,21 @@
 <script lang="ts">
-	import {
-		layerActiveLabel,
-		patternDurationsLabel,
-		patternSlotsLabel,
-		type Pattern
-	} from './rhythm.ts';
-
 	let {
 		variant,
-		pattern,
+		patternLabel,
 		tempo,
-		layerTwo,
-		layerThree,
+		layerLabel,
 		wrapMode,
 		lastTap,
+		lastLabel = 'dernière frappe',
 		extra = ''
 	}: {
-		variant: 'A' | 'B' | 'C';
-		pattern: Pattern;
+		variant: 'A' | 'B' | 'C' | 'D';
+		patternLabel: string;
 		tempo: number;
-		layerTwo: boolean;
-		layerThree: boolean;
+		layerLabel: string;
 		wrapMode: string;
 		lastTap: string;
+		lastLabel?: string;
 		extra?: string;
 	} = $props();
 </script>
@@ -48,7 +41,7 @@
 		</span>
 		<span data-testid="readout-pattern">
 			<span class="font-sans font-semibold">motif</span>
-			[{patternSlotsLabel(pattern)}] · durées {patternDurationsLabel(pattern)}
+			{patternLabel}
 		</span>
 		<span data-testid="readout-tempo">
 			<span class="font-sans font-semibold">tempo</span>
@@ -56,14 +49,14 @@
 		</span>
 		<span data-testid="readout-layer">
 			<span class="font-sans font-semibold">couche 3:2</span>
-			{layerActiveLabel(layerTwo, layerThree)}
+			{layerLabel}
 		</span>
 		<span data-testid="readout-wrap">
 			<span class="font-sans font-semibold">enroulement</span>
 			{wrapMode}
 		</span>
 		<span data-testid="readout-last-tap">
-			<span class="font-sans font-semibold">dernière frappe</span>
+			<span class="font-sans font-semibold">{lastLabel}</span>
 			{lastTap}
 		</span>
 		{#if extra}

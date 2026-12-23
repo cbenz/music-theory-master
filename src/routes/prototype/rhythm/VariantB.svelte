@@ -2,6 +2,8 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import PrototypeReadout from './PrototypeReadout.svelte';
+	import TempoControl from './TempoControl.svelte';
+	import TimbreSelect from './TimbreSelect.svelte';
 	import { RhythmEngine } from './rhythm-engine.svelte.ts';
 	import {
 		BEATS,
@@ -10,11 +12,14 @@
 		formatBeatDuration,
 		formatBeats,
 		formatTempoSeconds,
-		noteForSegment
+		layerActiveLabel,
+		patternSummary,
+		timbreById,
+		type TimbreId
 	} from './rhythm.ts';
 
-	// Variant B — The measure is one large rectangle; notes are nested rectangles
-	// sized by their duration, built by clicking a 2-column-per-beat cell grid.
+	// Variant B — The measure is a large rectangle; inside it, four dashed beat
+	// rectangles, and solid note rectangles that can cross the beat boundaries.
 	const engine = new RhythmEngine();
 	$effect(() => () => engine.dispose());
 
@@ -22,9 +27,9 @@
 	const activeBeat = $derived(Math.floor(engine.phase) % BEATS);
 	const secondsPerMeasure = $derived(formatTempoSeconds(engine.tempo));
 	const beatSeconds = $derived(formatBeatDuration(engine.tempo));
-	const pendulumAngle = $derived(
-		engine.playing ? Math.sin((engine.phase % 1) * Math.PI * 2) * 32 : 0
-	);
+	const baseTimbre = $derived(timbreById(engine.baseTimbre));
+	const twoTimbre = $derived(timbreById(engine.twoTimbre));
+	const threeTimbre = $derived(timbreById(engine.threeTimbre));
 
 	const beatCells = $derived(
 		[0, 1, 2, 3].map((beat) => ({
@@ -50,15 +55,30 @@
 	function applyPreset(preset: readonly boolean[]): void {
 		engine.setPattern(preset);
 	}
+
+	function setTempo(value: number): void {
+		engine.tempo = value;
+	}
+
+	function setBaseTimbre(timbre: TimbreId): void {
+		engine.baseTimbre = timbre;
+	}
+
+	function setTwoTimbre(timbre: TimbreId): void {
+		engine.twoTimbre = timbre;
+	}
+
+	function setThreeTimbre(timbre: TimbreId): void {
+		engine.threeTimbre = timbre;
+	}
 </script>
 
-<div class="space-y-6" data-testid="variant-b">
+<div class="space-y-5" data-testid="variant-b">
 	<PrototypeReadout
 		variant="B"
-		pattern={engine.pattern}
+		patternLabel={patternSummary(engine.pattern)}
 		tempo={engine.tempo}
-		layerTwo={engine.layerTwo}
-		layerThree={engine.layerThree}
+		layerLabel={layerActiveLabel(engine.layerTwo, engine.layerThree)}
 		wrapMode="linéaire (pas de cercle)"
 		lastTap={engine.lastTap}
 		extra={`${engine.playing ? 'en cours' : 'arrêtée'} · ${engine.phase
@@ -70,81 +90,71 @@
 		<p class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
 			Variante B · Rectangles imbriqués
 		</p>
-		<h2 class="text-2xl font-semibold tracking-tight sm:text-3xl">La mesure comme une boîte</h2>
+		<h2 class="text-2xl font-semibold tracking-tight sm:text-3xl">
+			Mesure, temps, notes : trois niveaux de rectangles
+		</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">
-			La mesure est un grand rectangle découpé en 4 temps. Chaque note est un rectangle imbriqué
-			dont la largeur suit sa durée ; on construit le motif en cliquant les cases.
+			Le grand cadre est la mesure. Les quatre colonnes en pointillés sont les temps. Les rectangles
+			pleins sont les notes et peuvent dépasser d'un temps ou le traverser.
 		</p>
 	</header>
 
+	<TempoControl tempo={engine.tempo} onchange={setTempo} {secondsPerMeasure} {beatSeconds} />
+
 	<div
-		class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3"
+		class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2.5"
 	>
-		<div class="flex items-center gap-3">
+		<div class="flex items-center gap-2">
+			<Button size="sm" onclick={() => engine.togglePlay()}>
+				{engine.playing ? 'Pause' : 'Lire'}
+			</Button>
 			<div
-				class="relative h-16 w-24 overflow-hidden rounded-lg border bg-muted/30"
+				class="flex items-center gap-1.5"
 				role="img"
-				aria-label={`Métronome à balancier, temps ${activeBeat + 1}`}
+				aria-label={`Métronome, temps ${activeBeat + 1}`}
 			>
-				<span
-					class="absolute top-2 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-muted-foreground/50"
-				>
-				</span>
-				<span
-					class="absolute top-2 left-1/2 h-12 w-0.5 origin-top bg-primary"
-					style:transform={`rotate(${pendulumAngle}deg)`}
-				>
-					<span class="absolute -bottom-1.5 -left-1.5 h-3.5 w-3.5 rounded-full bg-primary"></span>
-				</span>
-			</div>
-			<div class="space-y-0.5">
-				<p class="text-sm font-semibold">Métronome à balancier</p>
-				<p class="text-xs text-muted-foreground">
-					1 temps = {beatSeconds} · mesure = {secondsPerMeasure}
-				</p>
+				{#each [0, 1, 2, 3] as beat (beat)}
+					<span
+						class={[
+							'h-3 w-3 rounded-full border transition-all duration-75',
+							beat === activeBeat && engine.playing
+								? 'scale-125 border-primary bg-primary'
+								: 'border-border bg-muted'
+						]}
+					></span>
+				{/each}
 			</div>
 		</div>
-		<Button size="sm" onclick={() => engine.togglePlay()}>
-			{engine.playing ? 'Pause' : 'Lire'}
-		</Button>
+		<div class="flex items-center gap-2">
+			<span class="text-xs text-muted-foreground">Timbre</span>
+			<TimbreSelect value={engine.baseTimbre} onchange={setBaseTimbre} label="Timbre du motif" />
+		</div>
 	</div>
 
 	<Card.Root>
 		<Card.Content class="space-y-5 pt-6">
 			<div>
-				<div class="relative mb-1 h-5 text-[11px] text-muted-foreground">
-					{#each [0, 1, 2, 3, 4] as boundary (boundary)}
-						<span
-							class="absolute top-2 h-2.5 w-px bg-border"
-							style:left={`${(boundary / BEATS) * 100}%`}
-						></span>
-					{/each}
-					{#each [0, 1, 2, 3] as beat (beat)}
-						<span
-							class="absolute top-0 -translate-x-1/2"
-							style:left={`${((beat + 0.5) / BEATS) * 100}%`}
-						>
-							temps {beat + 1}
-						</span>
-					{/each}
+				<div class="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+					<span class="font-semibold tracking-wider text-foreground uppercase">Mesure</span>
+					<span>{secondsPerMeasure}</span>
 				</div>
 
-				<div class="relative h-48 rounded-2xl border-2 border-primary/30 bg-muted/20 p-2 sm:h-56">
-					<div class="relative h-full w-full">
+				<div class="rounded-2xl border-2 border-primary/35 bg-muted/20 p-3">
+					<div class="relative h-32 sm:h-36">
 						<div class="grid h-full grid-cols-4 gap-1">
 							{#each [0, 1, 2, 3] as beat (beat)}
 								<div
 									class={[
-										'relative rounded-xl border border-dashed transition-colors',
+										'relative rounded-lg border border-dashed transition-colors',
 										engine.playing && beat === activeBeat
 											? 'border-primary/60 bg-primary/5'
-											: 'border-border'
+											: 'border-border bg-card/40'
 									]}
 								>
 									<span
 										class="absolute top-1.5 left-2 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
 									>
-										{beat + 1}
+										Temps {beat + 1}
 									</span>
 								</div>
 							{/each}
@@ -158,30 +168,42 @@
 							>
 								<div
 									class={[
-										'flex h-full w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 px-1 text-center shadow-sm transition-colors',
-										isNear(segment.start, 0.22)
-											? 'border-primary bg-primary/35'
-											: 'border-primary/50 bg-primary/20'
+										'flex h-full w-full items-center justify-center overflow-hidden rounded-lg border-2 px-1 shadow-sm transition-colors',
+										baseTimbre.borderClass,
+										isNear(segment.start, 0.22) ? baseTimbre.strongBgClass : baseTimbre.softBgClass
 									]}
 								>
-									<span class="text-xs font-semibold sm:text-sm">
+									<span class="truncate text-xs font-semibold whitespace-nowrap text-foreground">
 										{formatBeats(segment.length)}
 									</span>
-									<span class="text-[10px] text-muted-foreground sm:text-xs">
-										{noteForSegment(segment)}
-									</span>
-									<span class="hidden h-1.5 w-8 rounded-full bg-primary/40 sm:block"></span>
 								</div>
 							</div>
 						{/each}
 
 						<div
-							class="pointer-events-none absolute inset-y-1 z-10 w-0.5 -translate-x-1/2 bg-destructive"
+							class="pointer-events-none absolute inset-y-0 z-10 w-0.5 -translate-x-1/2 bg-destructive"
 							style:left={`${phasePercent}%`}
 						>
 							<span class="absolute -top-1 -left-1 h-2.5 w-2.5 rounded-full bg-destructive"></span>
 						</div>
 					</div>
+				</div>
+
+				<div
+					class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground"
+				>
+					<span class="inline-flex items-center gap-1.5">
+						<span class="h-3 w-5 rounded border-2 border-primary/35"></span> mesure
+					</span>
+					<span class="inline-flex items-center gap-1.5">
+						<span class="h-3 w-5 rounded border border-dashed border-border"></span> temps
+					</span>
+					<span class="inline-flex items-center gap-1.5">
+						<span
+							class={['h-3 w-5 rounded border-2', baseTimbre.borderClass, baseTimbre.softBgClass]}
+						></span>
+						note (peut traverser les temps)
+					</span>
 				</div>
 			</div>
 
@@ -238,149 +260,93 @@
 			</div>
 
 			<div class="space-y-2">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<span class="text-sm font-medium">Polyrythmie 3:2 · rectangles proportionnels</span>
-					<div class="flex flex-wrap gap-1.5">
-						<Button
-							size="sm"
-							variant={engine.layerTwo ? 'default' : 'outline'}
-							aria-pressed={engine.layerTwo}
-							onclick={() => engine.toggleLayer('two')}
-						>
-							Couche 2
-						</Button>
-						<Button
-							size="sm"
-							variant={engine.layerThree ? 'default' : 'outline'}
-							aria-pressed={engine.layerThree}
-							onclick={() => engine.toggleLayer('three')}
-						>
-							Couche 3
-						</Button>
-					</div>
-				</div>
-
-				<div class="space-y-1.5 rounded-xl border bg-muted/20 p-2">
-					<div class="grid grid-cols-[6.5rem_1fr] items-center gap-2">
-						<span class="truncate text-xs text-muted-foreground">Votre rythme</span>
-						<div class="relative h-9 overflow-hidden rounded-md border bg-card">
-							{#each engine.segments as segment (segment.id)}
-								<div
-									class={[
-										'absolute inset-y-1 flex items-center justify-center overflow-hidden rounded border text-[10px] font-semibold transition-colors',
-										isNear(segment.start)
-											? 'border-primary bg-primary/35 text-primary'
-											: 'border-primary/40 bg-primary/15 text-primary'
-									]}
-									style:left={`${(segment.start / BEATS) * 100}%`}
-									style:width={`${(segment.length / BEATS) * 100}%`}
-								>
-									<span class="truncate px-1">{noteForSegment(segment)}</span>
-								</div>
-							{/each}
-							<div
-								class="absolute inset-y-0 w-px bg-destructive/80"
-								style:left={`${phasePercent}%`}
-							></div>
-						</div>
-					</div>
-
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="text-sm font-medium">Polyrythmie 3:2</span>
+					<Button
+						size="sm"
+						variant={engine.layerTwo ? 'default' : 'outline'}
+						aria-pressed={engine.layerTwo}
+						onclick={() => engine.toggleLayer('two')}
+					>
+						Couche 2
+					</Button>
 					{#if engine.layerTwo}
-						<div class="grid grid-cols-[6.5rem_1fr] items-center gap-2">
-							<span class="truncate text-xs text-muted-foreground">Couche 2</span>
-							<div class="relative h-9 overflow-hidden rounded-md border bg-card">
-								{#each POLYRHYTHM.two as position, index (position)}
-									<div
-										class={[
-											'absolute inset-y-1 flex items-center justify-center rounded border text-[10px] font-semibold transition-colors',
-											isNear(position)
-												? 'border-emerald-600 bg-emerald-500/30 text-emerald-800 dark:text-emerald-200'
-												: 'border-emerald-600/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-										]}
-										style:left={`${(position / BEATS) * 100}%`}
-										style:width={`${100 / POLYRHYTHM.two.length}%`}
-									>
-										{index + 1}
-									</div>
-								{/each}
-								<div
-									class="absolute inset-y-0 w-px bg-destructive/80"
-									style:left={`${phasePercent}%`}
-								></div>
-							</div>
-						</div>
+						<TimbreSelect
+							value={engine.twoTimbre}
+							onchange={setTwoTimbre}
+							label="Timbre de la couche 2"
+						/>
 					{/if}
-
+					<Button
+						size="sm"
+						variant={engine.layerThree ? 'default' : 'outline'}
+						aria-pressed={engine.layerThree}
+						onclick={() => engine.toggleLayer('three')}
+					>
+						Couche 3
+					</Button>
 					{#if engine.layerThree}
-						<div class="grid grid-cols-[6.5rem_1fr] items-center gap-2">
-							<span class="truncate text-xs text-muted-foreground">Couche 3</span>
-							<div class="relative h-9 overflow-hidden rounded-md border bg-card">
-								{#each POLYRHYTHM.three as position, index (position)}
-									<div
-										class={[
-											'absolute inset-y-1 flex items-center justify-center rounded border text-[10px] font-semibold transition-colors',
-											isNear(position)
-												? 'border-amber-600 bg-amber-500/30 text-amber-900 dark:text-amber-100'
-												: 'border-amber-600/40 bg-amber-500/15 text-amber-800 dark:text-amber-200'
-										]}
-										style:left={`${(position / BEATS) * 100}%`}
-										style:width={`${100 / POLYRHYTHM.three.length}%`}
-									>
-										{index + 1}
-									</div>
-								{/each}
-								<div
-									class="absolute inset-y-0 w-px bg-destructive/80"
-									style:left={`${phasePercent}%`}
-								></div>
-							</div>
-						</div>
+						<TimbreSelect
+							value={engine.threeTimbre}
+							onchange={setThreeTimbre}
+							label="Timbre de la couche 3"
+						/>
 					{/if}
 				</div>
 
-				{#if !engine.layerTwo && !engine.layerThree}
-					<p class="text-xs text-muted-foreground">
-						Les couches s'empilent dans la même mesure : 2 blocs de 2 temps ou 3 blocs de 4/3 de
-						temps.
-					</p>
+				{#if engine.layerTwo || engine.layerThree}
+					<div class="space-y-1.5 rounded-xl border bg-muted/20 p-2">
+						{#if engine.layerTwo}
+							<div class="grid grid-cols-[6.5rem_1fr] items-center gap-2">
+								<span class="truncate text-xs text-muted-foreground">Couche 2 · 2 frappes</span>
+								<div class="relative h-9 overflow-hidden rounded-md border bg-card">
+									{#each POLYRHYTHM.two as position, index (position)}
+										<div
+											class={[
+												'absolute inset-y-1 flex items-center justify-center rounded border text-[10px] font-semibold transition-colors',
+												twoTimbre.borderClass,
+												isNear(position) ? twoTimbre.strongBgClass : twoTimbre.softBgClass
+											]}
+											style:left={`${(position / BEATS) * 100}%`}
+											style:width={`${100 / POLYRHYTHM.two.length}%`}
+										>
+											{index + 1}
+										</div>
+									{/each}
+									<div
+										class="absolute inset-y-0 w-px bg-destructive/80"
+										style:left={`${phasePercent}%`}
+									></div>
+								</div>
+							</div>
+						{/if}
+						{#if engine.layerThree}
+							<div class="grid grid-cols-[6.5rem_1fr] items-center gap-2">
+								<span class="truncate text-xs text-muted-foreground">Couche 3 · 3 frappes</span>
+								<div class="relative h-9 overflow-hidden rounded-md border bg-card">
+									{#each POLYRHYTHM.three as position, index (position)}
+										<div
+											class={[
+												'absolute inset-y-1 flex items-center justify-center rounded border text-[10px] font-semibold transition-colors',
+												threeTimbre.borderClass,
+												isNear(position) ? threeTimbre.strongBgClass : threeTimbre.softBgClass
+											]}
+											style:left={`${(position / BEATS) * 100}%`}
+											style:width={`${100 / POLYRHYTHM.three.length}%`}
+										>
+											{index + 1}
+										</div>
+									{/each}
+									<div
+										class="absolute inset-y-0 w-px bg-destructive/80"
+										style:left={`${phasePercent}%`}
+									></div>
+								</div>
+							</div>
+						{/if}
+					</div>
 				{/if}
-			</div>
-
-			<div
-				class="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center"
-			>
-				<label class="flex flex-1 items-center gap-3 text-sm">
-					<span class="font-medium whitespace-nowrap">Tempo</span>
-					<input
-						type="range"
-						min="40"
-						max="180"
-						step="1"
-						class="w-full accent-[var(--primary)]"
-						bind:value={engine.tempo}
-					/>
-					<span class="w-20 text-right font-mono text-sm tabular-nums">{engine.tempo} BPM</span>
-				</label>
-				<span class="text-xs text-muted-foreground">1 mesure = {secondsPerMeasure}</span>
 			</div>
 		</Card.Content>
 	</Card.Root>
-
-	<section class="space-y-2 rounded-lg border bg-muted/20 p-3">
-		<p class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-			Notes (solfège)
-		</p>
-		{#if engine.segments.length === 0}
-			<p class="text-sm text-muted-foreground">Aucune note active dans la mesure.</p>
-		{:else}
-			<div class="flex flex-wrap gap-2">
-				{#each engine.segments as segment (segment.id)}
-					<span class="rounded-md border bg-card px-2 py-1 text-sm">
-						<span class="font-semibold">{noteForSegment(segment)}</span>
-						<span class="text-muted-foreground"> · {formatBeats(segment.length)}</span>
-					</span>
-				{/each}
-			</div>
-		{/if}
-	</section>
 </div>
