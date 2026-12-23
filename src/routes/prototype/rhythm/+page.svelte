@@ -3,15 +3,16 @@
 	import PrototypeSwitcher from './PrototypeSwitcher.svelte';
 	import VariantC from './VariantC.svelte';
 	import VariantD from './VariantD.svelte';
+	import VariantE from './VariantE.svelte';
 
-	// Throwaway UI prototype: two variants of Rhythm & meter representation
-	// on the existing app shell at /prototype/rhythm?variant=C|D.
+	// Throwaway UI prototype: three variants of Rhythm & meter representation
+	// on the existing app shell at /prototype/rhythm?variant=C|D|E.
 
-	type VariantKey = 'C' | 'D';
+	type VariantKey = 'C' | 'D' | 'E';
 
 	const variant = $derived.by<VariantKey>(() => {
 		const raw = page.url.searchParams.get('variant');
-		return raw === 'D' ? 'D' : 'C';
+		return raw === 'D' || raw === 'E' ? raw : 'C';
 	});
 </script>
 
@@ -28,16 +29,19 @@
 			Représenter et manipuler le rythme
 		</h1>
 		<p class="max-w-2xl text-sm text-muted-foreground">
-			Deux variantes structurelles pour la section Rythme et mesure : pistes en lignes et cercles
-			concentriques avec frappes libres, et surface unique de pistes quantisées et déplaçables qui
-			se recourbe en cercles. Données factices en mémoire, aucune persistance.
+			Trois variantes structurelles pour la section Rythme et mesure : explorer en lignes et cercles
+			concentriques avec pistes éditables, surface unique de pistes qui se recourbe en cercles, et
+			quiz de frappe avec fenêtre de tir et courbe de précision. Données factices en mémoire, aucune
+			persistance.
 		</p>
 	</div>
 
 	{#if variant === 'C'}
 		<VariantC />
-	{:else}
+	{:else if variant === 'D'}
 		<VariantD />
+	{:else}
+		<VariantE />
 	{/if}
 </div>
 

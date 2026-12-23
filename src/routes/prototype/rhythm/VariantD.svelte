@@ -3,23 +3,13 @@
 	import LaneScene from './LaneScene.svelte';
 	import PrototypeReadout from './PrototypeReadout.svelte';
 	import TempoControl from './TempoControl.svelte';
-	import TimbreSelect from './TimbreSelect.svelte';
+	import TrackEditor from './TrackEditor.svelte';
 	import { LayerEngine } from './layer-engine.svelte.ts';
-	import {
-		BEATS,
-		QUANTIZATIONS,
-		formatBeatDuration,
-		formatTempoSeconds,
-		timbreById,
-		type LaneView,
-		type QuantizationId,
-		type TimbreId
-	} from './rhythm.ts';
+	import { BEATS, formatBeatDuration, formatTempoSeconds, type LaneView } from './rhythm.ts';
 
-	// Variant D — Pistes are defined in an aside (label, timbre, removal) while
-	// the main card is the single manipulation surface: click to add a quantized
-	// hit, click a hit to remove it, drag a hit to move it, and fold the whole
-	// set of lanes into concentric circles.
+	// Variant D — Pistes are defined in an aside (add/remove up to 6, timbre,
+	// per-track grid and tap key) while the main card is the single manipulation
+	// surface that folds into concentric circles.
 	const engine = new LayerEngine();
 	let wrapRaf: number | undefined;
 	$effect(() => () => {
@@ -33,9 +23,6 @@
 	const secondsPerMeasure = $derived(formatTempoSeconds(engine.tempo));
 	const beatSeconds = $derived(formatBeatDuration(engine.tempo));
 	const totalHits = $derived(engine.layers.reduce((sum, layer) => sum + layer.hits.length, 0));
-	const quantizationLabel = $derived(
-		QUANTIZATIONS.find((quantization) => quantization.id === engine.quantization)?.label ?? ''
-	);
 	const hasPolyrhythm = $derived(
 		engine.layers.some((layer) => layer.hits.length === 2) &&
 			engine.layers.some((layer) => layer.hits.length === 3)
@@ -51,29 +38,8 @@
 		}))
 	);
 
-	const laneRows = $derived(
-		engine.layers.map((layer) => ({
-			layer,
-			timbre: timbreById(layer.timbre),
-			setTimbre: (timbre: TimbreId) => engine.setTimbre(layer.id, timbre)
-		}))
-	);
-
 	function setTempo(value: number): void {
 		engine.tempo = value;
-	}
-
-	function setQuantization(quantization: QuantizationId): void {
-		engine.quantization = quantization;
-		engine.lastAction = `quantisation ${
-			QUANTIZATIONS.find((item) => item.id === quantization)?.label ?? ''
-		}`;
-	}
-
-	function toggleClass(active: boolean): string {
-		return active
-			? 'border-foreground/40 bg-accent text-accent-foreground shadow-inner hover:bg-accent/80'
-			: 'text-muted-foreground';
 	}
 
 	function toggleWrap(): void {
@@ -116,7 +82,7 @@
 <div class="space-y-5" data-testid="variant-d">
 	<PrototypeReadout
 		variant="D"
-		patternLabel={`${engine.layers.length} piste${engine.layers.length > 1 ? 's' : ''} · ${totalHits} frappe${totalHits > 1 ? 's' : ''} · grille ${quantizationLabel}`}
+		patternLabel={`${engine.layers.length} piste${engine.layers.length > 1 ? 's' : ''} · ${totalHits} frappe${totalHits > 1 ? 's' : ''}`}
 		tempo={engine.tempo}
 		layerLabel={hasPolyrhythm
 			? '3:2 présent'
@@ -137,9 +103,10 @@
 			Les pistes se définissent à côté, la surface reste unique
 		</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">
-			L'aside définit les pistes (timbre, ajout, suppression). La carte principale est la seule
-			surface de manipulation : cliquer ajoute une frappe quantisée, cliquer un point la retire,
-			glisser le déplace, et la surface se recourbe en cercles concentriques.
+			L'aside définit les pistes (timbre, grille, touche de frappe, ajout et suppression). La carte
+			principale est la seule surface de manipulation : cliquer ajoute une frappe quantisée sur la
+			grille de la piste, cliquer un point la retire, glisser le déplace, et la surface se recourbe
+			en cercles concentriques.
 		</p>
 	</header>
 
@@ -162,76 +129,19 @@
 					></span>
 				{/each}
 			</div>
-			<div class="ml-auto flex flex-wrap items-center gap-1.5">
-				<span class="text-xs text-muted-foreground">Quantisation</span>
-				{#each QUANTIZATIONS as quantization (quantization.id)}
-					<Button
-						size="sm"
-						variant="outline"
-						class={toggleClass(engine.quantization === quantization.id)}
-						aria-pressed={engine.quantization === quantization.id}
-						onclick={() => setQuantization(quantization.id)}
-					>
-						{quantization.label}
-					</Button>
-				{/each}
-			</div>
+			<span class="ml-auto text-xs text-muted-foreground">
+				Grille, timbre et frappe clavier par piste dans l'éditeur
+			</span>
 		</div>
 	</div>
 
 	<div class="grid items-start gap-4 lg:grid-cols-[17rem_1fr]">
 		<aside
-			class="space-y-3 rounded-xl border bg-card p-3"
+			class="rounded-xl border bg-card p-3"
 			aria-label="Définition des pistes"
 			data-testid="track-aside"
 		>
-			<div class="flex items-center justify-between gap-2">
-				<div>
-					<h3 class="text-sm font-semibold">Pistes</h3>
-					<p class="text-[11px] text-muted-foreground">Définition des voix</p>
-				</div>
-				<Button size="sm" variant="outline" onclick={() => engine.addLayer()}>+ Ajouter</Button>
-			</div>
-
-			<div class="space-y-2">
-				{#each laneRows as row (row.layer.id)}
-					<div class="space-y-2 rounded-lg border bg-muted/20 p-2">
-						<div class="flex items-center gap-1.5">
-							<span class={['h-2.5 w-2.5 shrink-0 rounded-full', row.timbre.bgClass]}></span>
-							<span class="min-w-0 flex-1 truncate text-xs font-semibold">
-								{row.layer.label}
-							</span>
-							<span class="text-[10px] whitespace-nowrap text-muted-foreground">
-								{row.layer.hits.length} frappe{row.layer.hits.length > 1 ? 's' : ''}
-							</span>
-							{#if engine.layers.length > 1}
-								<button
-									type="button"
-									class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-input text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-									aria-label={`Supprimer ${row.layer.label}`}
-									onclick={() => engine.removeLayer(row.layer.id)}
-								>
-									×
-								</button>
-							{/if}
-						</div>
-						<TimbreSelect
-							value={row.layer.timbre}
-							onchange={row.setTimbre}
-							label={`Timbre de ${row.layer.label}`}
-						/>
-					</div>
-				{/each}
-			</div>
-
-			<div class="flex flex-wrap gap-1.5 border-t pt-3">
-				<Button variant="outline" size="sm" onclick={() => engine.resetPolyrhythm()}>
-					Exemple 3:2
-				</Button>
-				<Button variant="ghost" size="sm" onclick={() => engine.resetDefault()}>
-					Réinitialiser
-				</Button>
-			</div>
+			<TrackEditor {engine} title="Pistes" subtitle="Définition des voix · 6 pistes maximum" />
 		</aside>
 
 		<section class="space-y-3 rounded-xl border bg-card p-3" data-testid="layer-surface">

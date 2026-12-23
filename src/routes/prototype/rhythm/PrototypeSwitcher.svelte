@@ -3,13 +3,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
-	type VariantKey = 'C' | 'D';
+	type VariantKey = 'C' | 'D' | 'E';
 
 	let { current }: { current: VariantKey } = $props();
 
 	const variants: { key: VariantKey; label: string }[] = [
 		{ key: 'C', label: 'Lignes et cercles' },
-		{ key: 'D', label: 'Pistes et frappes' }
+		{ key: 'D', label: 'Pistes et frappes' },
+		{ key: 'E', label: 'Quiz de frappe' }
 	];
 
 	const currentLabel = $derived(

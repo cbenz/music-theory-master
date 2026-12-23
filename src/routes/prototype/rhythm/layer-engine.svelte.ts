@@ -9,11 +9,16 @@ import {
 	type TimbreId
 } from './rhythm.ts';
 
+export const MAX_TRACKS = 6;
+export const TAP_KEYS = ['f', 'j', 'k', 'l', 'g', 'h'] as const;
+
 export type HitLayer = {
 	id: string;
 	label: string;
 	timbre: TimbreId;
 	hits: number[];
+	quantization: QuantizationId;
+	armed: boolean;
 };
 
 let layerSequence = 0;
@@ -25,13 +30,29 @@ function nextLayerId(): string {
 
 function createDefaultLayers(): HitLayer[] {
 	return [
-		{ id: nextLayerId(), label: 'Piste 1', timbre: 'wood', hits: [0, 1, 2, 3] },
-		{ id: nextLayerId(), label: 'Piste 2', timbre: 'kick', hits: [0, 2] },
+		{
+			id: nextLayerId(),
+			label: 'Piste 1',
+			timbre: 'wood',
+			hits: [0, 1, 2, 3],
+			quantization: 'eighth',
+			armed: true
+		},
+		{
+			id: nextLayerId(),
+			label: 'Piste 2',
+			timbre: 'kick',
+			hits: [0, 2],
+			quantization: 'beat',
+			armed: true
+		},
 		{
 			id: nextLayerId(),
 			label: 'Piste 3',
 			timbre: 'snare',
-			hits: [0, BEATS / 3, (BEATS * 2) / 3]
+			hits: [0, BEATS / 3, (BEATS * 2) / 3],
+			quantization: 'triplet',
+			armed: false
 		}
 	];
 }
@@ -41,10 +62,7 @@ export class LayerEngine {
 	tempo = $state(96);
 	playing = $state(false);
 	phase = $state(0);
-	quantization = $state<QuantizationId>('eighth');
 	lastAction = $state('aucune action');
-
-	divisions = $derived(quantizationDivisions(this.quantization));
 
 	private raf: number | undefined;
 	private lastFrame = 0;
@@ -77,13 +95,27 @@ export class LayerEngine {
 	}
 
 	addLayer(): void {
+		if (this.layers.length >= MAX_TRACKS) {
+			this.lastAction = `limite de ${MAX_TRACKS} pistes atteinte`;
+			return;
+		}
 		const timbre = TIMBRES[this.layers.length % TIMBRES.length].id;
 		const highest = this.layers.reduce((max, layer) => {
 			const number = Number(layer.label.match(/\d+/)?.[0] ?? 0);
 			return Math.max(max, number);
 		}, 0);
 		const label = `Piste ${highest + 1}`;
-		this.layers = [...this.layers, { id: nextLayerId(), label, timbre, hits: [] }];
+		this.layers = [
+			...this.layers,
+			{
+				id: nextLayerId(),
+				label,
+				timbre,
+				hits: [],
+				quantization: 'eighth',
+				armed: false
+			}
+		];
 		this.lastAction = `ajout ${label} (${timbre})`;
 	}
 
@@ -95,14 +127,31 @@ export class LayerEngine {
 	}
 
 	setTimbre(layerId: string, timbre: TimbreId): void {
-		this.layers = this.layers.map((layer) => (layer.id === layerId ? { ...layer, timbre } : layer));
-		this.lastAction = `timbre ${timbre} · ${layerId}`;
+		const layer = this.layers.find((item) => item.id === layerId);
+		this.layers = this.layers.map((item) => (item.id === layerId ? { ...item, timbre } : item));
+		this.lastAction = `timbre ${timbre} · ${layer?.label ?? layerId}`;
+	}
+
+	setQuantization(layerId: string, quantization: QuantizationId): void {
+		const layer = this.layers.find((item) => item.id === layerId);
+		this.layers = this.layers.map((item) =>
+			item.id === layerId ? { ...item, quantization } : item
+		);
+		this.lastAction = `grille ${quantization} · ${layer?.label ?? layerId}`;
+	}
+
+	setArmed(layerId: string, armed: boolean): void {
+		const layer = this.layers.find((item) => item.id === layerId);
+		this.layers = this.layers.map((item) => (item.id === layerId ? { ...item, armed } : item));
+		this.lastAction = `frappe clavier ${armed ? 'activée' : 'désactivée'} · ${
+			layer?.label ?? layerId
+		}`;
 	}
 
 	addHit(layerId: string, position: number): void {
 		const layer = this.layers.find((item) => item.id === layerId);
 		if (!layer) return;
-		const snapped = snapToGrid(position, this.divisions);
+		const snapped = snapToGrid(position, quantizationDivisions(layer.quantization));
 		if (layer.hits.some((hit) => Math.abs(hit - snapped) < 0.0001)) return;
 		this.layers = this.layers.map((item) =>
 			item.id === layerId ? { ...item, hits: [...item.hits, snapped].sort((a, b) => a - b) } : item
@@ -125,7 +174,7 @@ export class LayerEngine {
 	moveHit(layerId: string, from: number, to: number): number {
 		const layer = this.layers.find((item) => item.id === layerId);
 		if (!layer) return from;
-		const snapped = snapToGrid(to, this.divisions);
+		const snapped = snapToGrid(to, quantizationDivisions(layer.quantization));
 		const occupied = layer.hits.some(
 			(hit) => Math.abs(hit - snapped) < 0.0001 && Math.abs(hit - from) > 0.0001
 		);
@@ -151,14 +200,38 @@ export class LayerEngine {
 		if (layer) playPercussion(layer.timbre);
 	}
 
+	tapLayer(layerId: string): void {
+		const layer = this.layers.find((item) => item.id === layerId);
+		if (!layer) return;
+		if (!this.playing) {
+			playPercussion(layer.timbre);
+			this.lastAction = `frappe hors lecture · ${layer.label}`;
+			return;
+		}
+		const snapped = snapToGrid(this.phase, quantizationDivisions(layer.quantization));
+		const alreadyThere = layer.hits.some((hit) => Math.abs(hit - snapped) < 0.0001);
+		if (alreadyThere) playPercussion(layer.timbre);
+		else this.addHit(layerId, snapped);
+		this.lastAction = `frappe · ${layer.label} à ${formatBeats(snapped)}`;
+	}
+
 	resetPolyrhythm(): void {
 		this.layers = [
-			{ id: nextLayerId(), label: 'Piste 1 (2)', timbre: 'kick', hits: [0, 2] },
+			{
+				id: nextLayerId(),
+				label: 'Piste 1 (2)',
+				timbre: 'kick',
+				hits: [0, 2],
+				quantization: 'beat',
+				armed: true
+			},
 			{
 				id: nextLayerId(),
 				label: 'Piste 2 (3)',
 				timbre: 'hat',
-				hits: [0, BEATS / 3, (BEATS * 2) / 3]
+				hits: [0, BEATS / 3, (BEATS * 2) / 3],
+				quantization: 'triplet',
+				armed: true
 			}
 		];
 		this.lastAction = 'exemple 3:2 chargé';
