@@ -70,6 +70,8 @@ export class QuizEngine {
 
 	private raf: number | undefined;
 	private lastFrame = 0;
+	private nextAttempts: QuizAttempt[] | null = null;
+	private nextExtraTaps: number[] = [];
 
 	resetSession(): void {
 		this.playing = false;
@@ -82,6 +84,8 @@ export class QuizEngine {
 		this.attempts = createAttempts();
 		this.extraTaps = [];
 		this.runs = [];
+		this.nextAttempts = null;
+		this.nextExtraTaps = [];
 		this.lastTap = 'aucune frappe';
 	}
 
@@ -106,6 +110,8 @@ export class QuizEngine {
 
 	stop(): void {
 		this.playing = false;
+		this.nextAttempts = null;
+		this.nextExtraTaps = [];
 		if (this.raf !== undefined) {
 			cancelAnimationFrame(this.raf);
 			this.raf = undefined;
@@ -122,6 +128,48 @@ export class QuizEngine {
 		if (tap < -this.toleranceBeats) {
 			this.lastTap = 'trop tôt, avant la fenêtre';
 			playPercussion('wood');
+			return;
+		}
+
+		const nextRunExists = this.runs.length + 1 < this.attemptsLimit;
+		if (nextRunExists && tap >= BEATS - this.toleranceBeats) {
+			const relativeTap = tap - BEATS;
+			this.nextAttempts ??= createAttempts();
+			playPercussion('wood');
+			const nextAttempts = [...this.nextAttempts];
+			const firstAttempt = nextAttempts[0];
+			if (firstAttempt && firstAttempt.status === 'pending') {
+				const errorBeats = relativeTap;
+				if (Math.abs(errorBeats) <= this.toleranceBeats) {
+					const errorMs = (errorBeats * 60000) / this.tempo;
+					const score = quizScoreFor(errorBeats, this.toleranceBeats);
+					const hitThreshold = this.toleranceBeats * 0.15;
+					const status: AttemptStatus =
+						errorBeats < -hitThreshold ? 'early' : errorBeats > hitThreshold ? 'late' : 'hit';
+					nextAttempts[0] = {
+						...firstAttempt,
+						tap: relativeTap,
+						errorBeats,
+						errorMs,
+						score,
+						status
+					};
+					this.nextAttempts = nextAttempts;
+					const label =
+						status === 'early'
+							? `en avance de ${Math.abs(Math.round(errorMs))} ms`
+							: status === 'late'
+								? `en retard de ${Math.round(errorMs)} ms`
+								: 'à l’heure';
+					this.lastTap = `${label} · ${score} % (cible ${formatBeats(firstAttempt.target)})`;
+				} else {
+					this.nextExtraTaps = [...this.nextExtraTaps, relativeTap];
+					this.lastTap = 'hors fenêtre';
+				}
+			} else {
+				this.nextExtraTaps = [...this.nextExtraTaps, relativeTap];
+				this.lastTap = 'hors fenêtre';
+			}
 			return;
 		}
 
@@ -191,11 +239,17 @@ export class QuizEngine {
 		}
 
 		if (nextPhase >= BEATS) {
-			this.phase = BEATS;
 			this.recordRun();
 			if (this.runs.length < this.attemptsLimit) {
-				this.beginRun();
+				this.attempts = this.nextAttempts ?? createAttempts();
+				this.extraTaps = this.nextExtraTaps;
+				this.nextAttempts = null;
+				this.nextExtraTaps = [];
+				this.phase = nextPhase - BEATS;
+				if (this.metronome) playTick(true);
+				this.raf = requestAnimationFrame(this.loop);
 			} else {
+				this.phase = BEATS;
 				this.playing = false;
 				this.finished = true;
 				if (this.raf !== undefined) {
@@ -214,6 +268,8 @@ export class QuizEngine {
 		this.finished = false;
 		this.attempts = createAttempts();
 		this.extraTaps = [];
+		this.nextAttempts = null;
+		this.nextExtraTaps = [];
 		this.phase = -QUIZ_COUNT_IN_BEATS;
 		this.playing = true;
 		this.lastTap = 'countdown';

@@ -251,7 +251,7 @@
 			Taper un rythme visible, sans l'entendre
 		</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">
-			Le countdown de 4 temps annonce le tempo, puis le rythme cible se déroule sans être joué.
+			Le countdown initial de 4 temps annonce le tempo, puis les essais s'enchaînent sans pause.
 			Appuyez sur J ou touchez le pad quand le curseur passe sur chaque point ; la couleur de vos
 			frappes et la courbe Gaussienne indiquent leur précision.
 		</p>
