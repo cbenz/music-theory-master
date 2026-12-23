@@ -42,6 +42,7 @@ export function quizScoreFor(errorBeats: number, toleranceBeats: number): number
 export class QuizEngine {
 	tempo = $state(96);
 	toleranceId = $state<QuizToleranceId>('normal');
+	metronome = $state(true);
 	playing = $state(false);
 	finished = $state(false);
 	phase = $state(0);
@@ -162,6 +163,12 @@ export class QuizEngine {
 		if (previousPhase < 0) {
 			for (let beat = -QUIZ_COUNT_IN_BEATS + 1; beat < 0; beat += 1) {
 				if (previousPhase < beat && nextPhase >= beat) playTick(false);
+			}
+		}
+
+		if (this.metronome) {
+			for (let beat = 0; beat < BEATS; beat += 1) {
+				if (previousPhase < beat && nextPhase >= beat) playTick(beat === 0);
 			}
 		}
 

@@ -350,6 +350,30 @@
 			return { beat, x: point.x, y: point.y };
 		});
 
+		const lineSpan = (laneCount / 2) * LINE_SPACING;
+		const lineTicks = [0, 1, 2, 3, 4].map((beat) => ({
+			beat,
+			x: LINE_X0 + (beat / BEATS) * STRAIGHT_LENGTH,
+			y1: LINE_CENTER_Y - lineSpan + 4,
+			y2: LINE_CENTER_Y + lineSpan + 12
+		}));
+		const circleTicks = [
+			{
+				id: 'vertical',
+				x1: CENTER_X,
+				y1: CENTER_Y - (MAX_RADIUS + 6),
+				x2: CENTER_X,
+				y2: CENTER_Y + (MAX_RADIUS + 6)
+			},
+			{
+				id: 'horizontal',
+				x1: CENTER_X - (MAX_RADIUS + 6),
+				y1: CENTER_Y,
+				x2: CENTER_X + (MAX_RADIUS + 6),
+				y2: CENTER_Y
+			}
+		];
+
 		const lineX = LINE_X0 + (phase / BEATS) * STRAIGHT_LENGTH;
 		const circleAngle = (-90 + (phase / BEATS) * 360) * (Math.PI / 180);
 		const circleOuter = {
@@ -367,7 +391,15 @@
 			}
 		};
 
-		return { laneScenes, beatLabels, playhead };
+		return {
+			laneScenes,
+			beatLabels,
+			lineTicks,
+			circleTicks,
+			lineTickOpacity: 1 - t,
+			circleTickOpacity: t,
+			playhead
+		};
 	});
 </script>
 
@@ -399,6 +431,38 @@
 			aria-label="Ajouter une frappe sur la piste la plus proche"
 			onclick={handleBackgroundClick}
 		/>
+	{/if}
+
+	{#if scene.lineTickOpacity > 0.01}
+		<g opacity={scene.lineTickOpacity} pointer-events="none">
+			{#each scene.lineTicks as tick (tick.beat)}
+				<line
+					x1={tick.x}
+					y1={tick.y1}
+					x2={tick.x}
+					y2={tick.y2}
+					stroke="var(--border)"
+					stroke-width="1.5"
+					stroke-dasharray="3 4"
+				/>
+			{/each}
+		</g>
+	{/if}
+
+	{#if scene.circleTickOpacity > 0.01}
+		<g opacity={scene.circleTickOpacity} pointer-events="none">
+			{#each scene.circleTicks as tick (tick.id)}
+				<line
+					x1={tick.x1}
+					y1={tick.y1}
+					x2={tick.x2}
+					y2={tick.y2}
+					stroke="var(--border)"
+					stroke-width="1.5"
+					stroke-dasharray="4 5"
+				/>
+			{/each}
+		</g>
 	{/if}
 
 	{#each scene.beatLabels as beatLabel (beatLabel.beat)}

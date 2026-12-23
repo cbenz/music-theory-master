@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import AppSwitch from './AppSwitch.svelte';
 	import LaneScene from './LaneScene.svelte';
 	import PrecisionCurve from './PrecisionCurve.svelte';
 	import PrototypeReadout from './PrototypeReadout.svelte';
@@ -36,7 +37,7 @@
 
 	const secondsPerMeasure = $derived(formatTempoSeconds(quiz.tempo));
 	const beatSeconds = $derived(formatBeatDuration(quiz.tempo));
-	const displayPhase = $derived(Math.min(BEATS, Math.max(0, quiz.phase)));
+	const displayPhase = $derived(quiz.phase < 0 ? quiz.phase + BEATS : Math.min(BEATS, quiz.phase));
 	const countdown = $derived(quiz.playing && quiz.phase < 0 ? Math.ceil(-quiz.phase) : 0);
 	const totalScore = $derived(
 		quiz.attempts.length === 0
@@ -122,6 +123,10 @@
 
 	function setTolerance(id: QuizToleranceId): void {
 		quiz.setTolerance(id);
+	}
+
+	function setMetronome(metronome: boolean): void {
+		quiz.metronome = metronome;
 	}
 
 	function toggleToleranceClass(active: boolean): string {
@@ -218,6 +223,14 @@
 			<Button size="sm" onclick={() => (quiz.playing ? quiz.stop() : quiz.start())}>
 				{quiz.playing ? 'Arrêter' : quiz.finished ? 'Rejouer' : 'Démarrer l’essai'}
 			</Button>
+			<div class="flex items-center gap-2">
+				<AppSwitch
+					checked={quiz.metronome}
+					onchange={setMetronome}
+					label="Métronome pendant le countdown et l'essai"
+				/>
+				<span class="text-xs font-medium">Métronome</span>
+			</div>
 			<div class="ml-auto flex flex-wrap items-center gap-1.5">
 				<span class="text-xs text-muted-foreground">Précision requise</span>
 				{#each QUIZ_TOLERANCES as tolerance (tolerance.id)}
