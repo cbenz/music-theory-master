@@ -36,11 +36,15 @@ export interface QuestionDef {
 	note?: {
 		correct: string;
 		allowAccidentals: boolean;
+		allowNatural?: boolean;
+		accidentalDisplay?: 'full' | 'symbols';
 	};
 	chord?: {
 		correctRoot: string;
 		correctQuality: string;
 		allowAccidentals: boolean;
+		allowNatural?: boolean;
+		accidentalDisplay?: 'full' | 'symbols';
 		qualities: readonly ChoiceOption[];
 	};
 	construct?: {
@@ -80,7 +84,12 @@ export const QUESTIONS: readonly QuestionDef[] = [
 		helper: 'Choisissez le nom puis l’altération (dièse ou bémol).',
 		explanation: 'En clé de sol, la note sur la première espace avec un dièse est Fa♯.',
 		visual: { kind: 'note', note: 'Fa', position: 'space1', accidental: '♯' },
-		note: { correct: 'Fa♯', allowAccidentals: true }
+		note: {
+			correct: 'Fa♯',
+			allowAccidentals: true,
+			allowNatural: true,
+			accidentalDisplay: 'full'
+		}
 	},
 	{
 		id: 'q-interval',
@@ -112,6 +121,8 @@ export const QUESTIONS: readonly QuestionDef[] = [
 			correctRoot: 'Do',
 			correctQuality: 'majeur',
 			allowAccidentals: true,
+			allowNatural: true,
+			accidentalDisplay: 'symbols',
 			qualities: [
 				{ id: 'majeur', label: 'Majeur' },
 				{ id: 'mineur', label: 'Mineur' },

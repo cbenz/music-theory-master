@@ -1,5 +1,5 @@
 <script lang="ts">
-	import NoteKeyboard from './NoteKeyboard.svelte';
+	import NoteButtons from './NoteButtons.svelte';
 	import { NOTE_NAMES, type NoteName } from './mock-questions';
 
 	type Accidental = '' | '♯' | '♭';
@@ -8,6 +8,8 @@
 		questionId,
 		selected = null,
 		allowAccidentals = false,
+		allowNatural = true,
+		accidentalDisplay = 'symbols',
 		verdict,
 		disabled = false,
 		onselect
@@ -15,6 +17,8 @@
 		questionId: string;
 		selected?: string | null;
 		allowAccidentals?: boolean;
+		allowNatural?: boolean;
+		accidentalDisplay?: 'full' | 'symbols';
 		verdict?: boolean;
 		disabled?: boolean;
 		onselect: (value: string) => void;
@@ -35,11 +39,14 @@
 		parsed.note ? parsed.accidental : pendingAccidental
 	);
 
-	const accidentalButtons: readonly { id: string; value: Accidental; label: string }[] = [
-		{ id: 'natural', value: '', label: '♮ Bécarre' },
-		{ id: 'sharp', value: '♯', label: '♯ Dièse' },
-		{ id: 'flat', value: '♭', label: '♭ Bémol' }
-	];
+	const accidentalButtons = $derived.by(() => {
+		const all: readonly { id: string; value: Accidental; symbol: string; full: string }[] = [
+			{ id: 'natural', value: '', symbol: '♮', full: 'Bécarre' },
+			{ id: 'sharp', value: '♯', symbol: '♯', full: 'Dièse' },
+			{ id: 'flat', value: '♭', symbol: '♭', full: 'Bémol' }
+		];
+		return allowNatural ? all : all.filter((item) => item.value !== '');
+	});
 
 	function handleNoteClick(note: NoteName) {
 		if (disabled) return;
@@ -59,39 +66,43 @@
 </script>
 
 <div class="flex flex-col gap-2" data-testid={`note-selector-${questionId}`}>
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<div class="flex flex-wrap items-center gap-1.5">
-			{#if allowAccidentals}
-				<span class="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-					Altération
-				</span>
+	<div class="flex flex-col gap-1.5">
+		<p class="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+			Nom de la note
+		</p>
+		<NoteButtons
+			selected={parsed.note ? [parsed.note] : []}
+			{verdict}
+			{disabled}
+			prefix={questionId}
+			ariaLabel="Nom de la note"
+			onnoteclick={handleNoteClick}
+		/>
+	</div>
+	{#if allowAccidentals}
+		<div class="flex flex-col gap-1.5">
+			<p class="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+				Altération
+			</p>
+			<div class="flex flex-wrap gap-1.5" role="group" aria-label="Altération">
 				{#each accidentalButtons as item (item.id)}
 					<button
 						type="button"
 						class={[
-							'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+							'rounded-full border-2 px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
 							activeAccidental === item.value
 								? 'border-primary bg-primary text-primary-foreground'
-								: 'border-border bg-card text-foreground hover:bg-accent/70'
+								: 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/70'
 						]}
+						aria-label={item.full}
 						aria-pressed={activeAccidental === item.value}
 						data-testid={`accidental-${questionId}-${item.id}`}
 						onclick={() => chooseAccidental(item.value)}
 					>
-						{item.label}
+						{accidentalDisplay === 'full' ? item.full : item.symbol}
 					</button>
 				{/each}
-			{/if}
+			</div>
 		</div>
-		<span class="text-xs text-muted-foreground" data-testid={`note-selected-${questionId}`}>
-			Note : <strong class="text-foreground">{selected ?? '∅'}</strong>
-		</span>
-	</div>
-	<NoteKeyboard
-		selected={parsed.note ? [parsed.note] : []}
-		{verdict}
-		{disabled}
-		prefix={questionId}
-		onnoteclick={handleNoteClick}
-	/>
+	{/if}
 </div>

@@ -2,7 +2,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import HintPopover from './HintPopover.svelte';
-	import NoteKeyboard from './NoteKeyboard.svelte';
+	import NoteButtons from './NoteButtons.svelte';
 	import NoteSelector from './NoteSelector.svelte';
 	import QuestionFigure from './QuestionFigure.svelte';
 	import { QUESTIONS, type NoteName, type QuestionDef } from './mock-questions';
@@ -224,16 +224,7 @@
 
 			<Card.Root data-testid="response-card">
 				<Card.Header>
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<Card.Title class="text-base">Votre réponse</Card.Title>
-						<span class="text-xs text-muted-foreground">
-							{#if current.kind === 'note' || current.kind === 'choice' || current.kind === 'chord'}
-								Le retour est immédiat.
-							{:else}
-								Validez votre proposition.
-							{/if}
-						</span>
-					</div>
+					<Card.Title class="text-base">Votre réponse</Card.Title>
 				</Card.Header>
 				<Card.Content class="flex flex-col gap-4">
 					{#key current.id}
@@ -242,6 +233,8 @@
 								questionId={current.id}
 								selected={typeof answer === 'string' ? answer : null}
 								allowAccidentals={current.note.allowAccidentals}
+								allowNatural={current.note.allowNatural ?? true}
+								accidentalDisplay={current.note.accidentalDisplay ?? 'symbols'}
 								{verdict}
 								onselect={(value: string) => state.selectNoteAnswer(current.id, value)}
 							/>
@@ -265,7 +258,7 @@
 								{/each}
 							</div>
 						{:else if current.kind === 'chord' && current.chord}
-							<div class="grid gap-4 md:grid-cols-2">
+							<div class="flex flex-col gap-4">
 								<div class="flex min-w-0 flex-col gap-2">
 									<p class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 										Fondamentale
@@ -274,6 +267,8 @@
 										questionId={`${current.id}-root`}
 										selected={chordDraft.root ?? null}
 										allowAccidentals={current.chord.allowAccidentals}
+										allowNatural={current.chord.allowNatural ?? true}
+										accidentalDisplay={current.chord.accidentalDisplay ?? 'symbols'}
 										verdict={chordRootVerdict}
 										onselect={(root: string) => state.setChordRoot(current.id, root)}
 									/>
@@ -282,7 +277,7 @@
 									<p class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 										Nature de l’accord
 									</p>
-									<div class="grid grid-cols-2 gap-2" role="group" aria-label="Nature de l’accord">
+									<div class="flex flex-wrap gap-2" role="group" aria-label="Nature de l’accord">
 										{#each current.chord.qualities as quality (quality.id)}
 											<button
 												type="button"
@@ -302,10 +297,14 @@
 							</p>
 						{:else if current.kind === 'construct'}
 							<div class="flex flex-col gap-3">
-								<NoteKeyboard
+								<p class="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+									Notes de l’accord
+								</p>
+								<NoteButtons
 									selected={state.constructSelection(current.id)}
 									{verdict}
 									prefix={current.id}
+									ariaLabel="Notes de l’accord"
 									onnoteclick={(note: NoteName) => state.toggleConstructNote(current.id, note)}
 								/>
 								<p class="text-xs text-muted-foreground" data-testid="construct-selection">
@@ -343,54 +342,55 @@
 							</div>
 						{/if}
 					{/key}
-				</Card.Content>
-				<Card.Footer class="flex flex-col gap-2 border-t pt-4">
-					<p
-						class={[
-							'text-sm font-medium',
-							verdict === true
-								? 'text-emerald-700'
-								: verdict === false
-									? 'text-red-700'
-									: 'text-muted-foreground'
-						]}
-						data-testid="gate-hint"
-					>
-						{gateHint}
-					</p>
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={currentIndex === 0}
-							onclick={() => state.previousQuestion()}
-							data-testid="prev"
-						>
-							Précédent
-						</Button>
-						<div class="flex items-center gap-2">
-							{#if current.kind === 'construct' || current.kind === 'number'}
-								<Button
-									size="sm"
-									disabled={!state.canSubmit(current.id) || verdict === true}
-									onclick={() => state.submitAnswer(current.id)}
-									data-testid="validate"
-								>
-									Valider
-								</Button>
-							{/if}
+					{#if current.kind === 'construct' || current.kind === 'number'}
+						<div class="flex justify-end">
 							<Button
 								size="sm"
-								disabled={verdict !== true}
-								onclick={() => state.nextQuestion()}
-								data-testid="next"
+								disabled={!state.canSubmit(current.id) || verdict === true}
+								onclick={() => state.submitAnswer(current.id)}
+								data-testid="validate"
 							>
-								{currentIndex === QUESTIONS.length - 1 ? 'Terminer' : 'Suivant'}
+								Valider
 							</Button>
 						</div>
-					</div>
-				</Card.Footer>
+					{/if}
+				</Card.Content>
 			</Card.Root>
+
+			<div class="flex flex-col gap-2 pt-1" data-testid="question-navigation">
+				<p
+					class={[
+						'text-sm font-medium',
+						verdict === true
+							? 'text-emerald-700'
+							: verdict === false
+								? 'text-red-700'
+								: 'text-muted-foreground'
+					]}
+					data-testid="gate-hint"
+				>
+					{gateHint}
+				</p>
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={currentIndex === 0}
+						onclick={() => state.previousQuestion()}
+						data-testid="prev"
+					>
+						Précédent
+					</Button>
+					<Button
+						size="sm"
+						disabled={verdict !== true}
+						onclick={() => state.nextQuestion()}
+						data-testid="next"
+					>
+						{currentIndex === QUESTIONS.length - 1 ? 'Terminer' : 'Suivant'}
+					</Button>
+				</div>
+			</div>
 		</div>
 	{/if}
 </div>

@@ -92,7 +92,7 @@
 		data-testid="figure-chord"
 		aria-label={`Accord composé des notes ${visual.notes.join(', ')} du grave à l’aigu`}
 	>
-		<div class="flex flex-col-reverse gap-1.5">
+		<div class="flex flex-row flex-wrap items-center justify-center gap-1.5">
 			{#each visual.notes as note (note)}
 				<span
 					class="mx-auto w-fit rounded-full border-2 border-primary px-3 py-0.5 text-sm font-semibold"
