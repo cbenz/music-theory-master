@@ -25,7 +25,7 @@
 				Passer l'étape {state.step} ?
 			</h2>
 			<p id="skip-dialog-description" class="mt-2 text-sm leading-relaxed text-muted-foreground">
-				Vous passerez directement à l'étape suivante sans avoir joué les notes ni répondu au
+				Vous passerez directement à l'écran de fin sans avoir joué les notes ni répondu au
 				mini-quiz. L'étape sera marquée comme passée.
 			</p>
 			<div class="mt-5 flex flex-wrap justify-end gap-2">

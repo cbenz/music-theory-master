@@ -46,17 +46,13 @@ export const LESSON = {
 	title: 'Nommer les notes',
 	topicId: 'note-names',
 	nextTopicId: 'rhythm-meter',
-	totalSteps: 2
+	totalSteps: 1
 } as const;
 
 export const STEP_CONTENT = {
 	1: {
 		title: 'Écoutez et nommez les notes',
 		body: 'Touchez une touche du clavier ou un bouton de notes pour entendre la note. Faites glisser le doigt pour explorer : le clavier et les boutons restent synchronisés sur la même note.'
-	},
-	2: {
-		title: 'Dernière étape',
-		body: 'Vous avez exploré le clavier et vérifié vos repères. Terminez le tutoriel pour le marquer comme terminé. Vous pouvez encore revenir en arrière avant de terminer.'
 	}
 } as const;
 
@@ -86,7 +82,7 @@ export const MINI_QUIZ: readonly QuizQuestion[] = [
 ];
 
 export class TutorialPrototypeState {
-	step = $state<1 | 2>(1);
+	step = $state<1>(1);
 	selectedNote = $state<NoteId>('C4');
 	playedNotes = $state<NoteId[]>([]);
 	step1Skipped = $state(false);
@@ -96,12 +92,9 @@ export class TutorialPrototypeState {
 	quizLocked = $state(false);
 
 	finished = $state(false);
-	stepReward = $state(false);
 	helpOpen = $state(false);
 	confirmSkipOpen = $state(false);
 	representationLessonCompleted = $state(false);
-
-	private rewardTimer: ReturnType<typeof setTimeout> | undefined;
 
 	get selectedNoteData(): MockNote {
 		return NOTE_BY_ID[this.selectedNote];
@@ -147,10 +140,11 @@ export class TutorialPrototypeState {
 
 	get nextEnabled(): boolean {
 		if (this.finished) return false;
-		if (this.step === 1) {
-			return this.step1Skipped || (this.manipulationGate && this.quizGate);
-		}
-		return true;
+		return this.step1Skipped || (this.manipulationGate && this.quizGate);
+	}
+
+	get nextBlockedMessage(): string {
+		return "L'étape suivante n'est pas disponible tant que vous n'avez pas terminé l'étape en cours.";
 	}
 
 	get manipulationInstruction(): string {
@@ -171,7 +165,7 @@ export class TutorialPrototypeState {
 	}
 
 	get actionHint(): string {
-		if (this.step !== 1) return '';
+		if (this.finished) return '';
 		if (this.step1Skipped) return 'Étape passée : cliquez sur Suivant.';
 		if (!this.manipulationGate) return '';
 		if (!this.quizGate) return 'Répondez au mini-quiz pour débloquer Suivant.';
@@ -217,7 +211,7 @@ export class TutorialPrototypeState {
 	}
 
 	requestSkip() {
-		if (this.finished || this.step >= LESSON.totalSteps || this.step1Skipped) return;
+		if (this.finished || this.step1Skipped) return;
 		this.confirmSkipOpen = true;
 	}
 
@@ -227,48 +221,42 @@ export class TutorialPrototypeState {
 
 	confirmSkip() {
 		this.confirmSkipOpen = false;
-		if (this.step === 1) {
-			this.step1Skipped = true;
-			this.quizSkipped = true;
-			this.next();
-		}
-	}
-
-	private clearRewardTimer() {
-		if (this.rewardTimer !== undefined) {
-			clearTimeout(this.rewardTimer);
-			this.rewardTimer = undefined;
-		}
+		if (this.step1Skipped) return;
+		this.step1Skipped = true;
+		this.quizSkipped = true;
+		this.next();
 	}
 
 	next() {
-		if (this.step === 1 && this.nextEnabled) {
-			this.quizLocked = true;
-			this.step = 2;
-			this.stepReward = !this.step1Skipped;
-			this.clearRewardTimer();
-			if (this.stepReward) {
-				this.rewardTimer = setTimeout(() => {
-					this.stepReward = false;
-					this.rewardTimer = undefined;
-				}, 2200);
-			}
-		}
-	}
-
-	previous() {
-		if (this.finished || this.step === 1) return;
-		this.step = 1;
-		this.stepReward = false;
-		this.clearRewardTimer();
-	}
-
-	finish() {
-		if (this.step !== LESSON.totalSteps) return;
+		if (!this.nextEnabled) return;
+		this.quizLocked = true;
 		this.finished = true;
 		this.helpOpen = false;
-		this.stepReward = false;
-		this.clearRewardTimer();
+	}
+
+	/** Restore the current step from the prototype URL; earlier locks are considered passed. */
+	hydrateFromUrl(value: string | null) {
+		if (!value) return;
+		const normalized = value.trim().toLowerCase();
+		if (normalized === 'done' || normalized === 'termine' || normalized === 'terminé') {
+			this.markFinishedFromUrl();
+			return;
+		}
+		const numeric = Number.parseInt(normalized, 10);
+		if (!Number.isFinite(numeric) || numeric < 1) return;
+		if (numeric > LESSON.totalSteps) {
+			this.markFinishedFromUrl();
+			return;
+		}
+		this.step = 1;
+	}
+
+	private markFinishedFromUrl() {
+		this.step = 1;
+		this.step1Skipped = true;
+		this.quizSkipped = true;
+		this.quizLocked = true;
+		this.finished = true;
 	}
 
 	openHelp() {

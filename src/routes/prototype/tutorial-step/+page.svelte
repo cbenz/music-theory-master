@@ -1,12 +1,27 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import PrototypeReadout from './PrototypeReadout.svelte';
 	import SkipDialog from './SkipDialog.svelte';
 	import TutorialStep from './TutorialStep.svelte';
-	import { TutorialPrototypeState } from './prototype-state.svelte';
+	import { LESSON, TutorialPrototypeState } from './prototype-state.svelte';
 
 	// Throwaway UI prototype of the tutorial Step experience.
 
 	const prototype = new TutorialPrototypeState();
+	prototype.hydrateFromUrl(page.url.searchParams.get('step'));
+
+	$effect(() => {
+		const target = prototype.finished ? LESSON.totalSteps + 1 : prototype.step;
+		const current = new URL(window.location.href).searchParams.get('step');
+		if (current === String(target)) return;
+		void goto(resolve(`/prototype/tutorial-step?step=${target}`), {
+			replace: true,
+			shallow: true,
+			reset: false
+		});
+	});
 
 	function isTypingTarget(target: EventTarget | null): boolean {
 		if (!(target instanceof HTMLElement)) return false;

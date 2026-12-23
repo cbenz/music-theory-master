@@ -8,7 +8,6 @@
 	import MiniQuizCard from './MiniQuizCard.svelte';
 	import NotePlayground from './NotePlayground.svelte';
 	import Progress from './Progress.svelte';
-	import RewardBadge from './RewardBadge.svelte';
 	import { LESSON, STEP_CONTENT, type TutorialPrototypeState } from './prototype-state.svelte';
 
 	let { state }: { state: TutorialPrototypeState } = $props();
@@ -19,16 +18,32 @@
 	{#if state.finished}
 		<div
 			class="relative mx-auto max-w-xl overflow-hidden rounded-2xl border bg-card p-8 text-center shadow-sm"
+			data-testid="success-screen"
 		>
 			<Confetti />
 			<div
-				class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-700"
+				class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-700"
+				aria-hidden="true"
 			>
-				✓
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.8"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					class="h-8 w-8"
+				>
+					<path d="M8 21h8" />
+					<path d="M12 17v4" />
+					<path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+					<path d="M7 6H4v1a4 4 0 0 0 4 4" />
+					<path d="M17 6h3v1a4 4 0 0 1-4 4" />
+				</svg>
 			</div>
-			<h1 class="text-2xl font-semibold tracking-tight">Tutoriel terminé</h1>
+			<h1 class="text-2xl font-semibold tracking-tight">Vous avez terminé ce tutoriel</h1>
 			<p class="mt-2 text-sm text-muted-foreground">
-				Vous savez maintenant nommer les notes sur le clavier.
+				Bravo ! Vous savez maintenant nommer les notes sur le clavier.
 			</p>
 			<div class="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
 				<a
@@ -67,9 +82,6 @@
 						/>
 					</div>
 				</div>
-				{#if state.stepReward}
-					<RewardBadge>Étape précédente validée</RewardBadge>
-				{/if}
 			</header>
 
 			<div class="min-w-0 space-y-2">
@@ -98,9 +110,7 @@
 				<NotePlayground model={state} />
 			</div>
 
-			{#if state.step === 1}
-				<MiniQuizCard {state} />
-			{/if}
+			<MiniQuizCard {state} />
 
 			<div class="border-t pt-4">
 				<ActionBar {state} flush />

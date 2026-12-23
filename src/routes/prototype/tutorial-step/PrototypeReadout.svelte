@@ -15,11 +15,9 @@
 		state.playedNotes.length ? state.playedNotes.map((id) => NOTE_BY_ID[id].name).join(', ') : '∅'
 	);
 	const gate = $derived(
-		state.step === 1
-			? `${state.step1Skipped ? 'passée' : state.nextEnabled ? 'ouverte' : 'fermée'} (Do ${state.hasPlayedC ? '✓' : '✗'}, ${state.playedCount}/2 notes, quiz ${state.quizPassed ? '✓' : state.quizSkipped ? 'passé' : state.quizLocked ? 'verrouillé' : 'à faire'})${state.quizLocked ? ' · verrouillée' : ''}`
-			: state.finished
-				? 'terminée'
-				: 'dernière étape'
+		state.finished
+			? 'terminée'
+			: `${state.step1Skipped ? 'passée' : state.nextEnabled ? 'ouverte' : 'fermée'} (Do ${state.hasPlayedC ? '✓' : '✗'}, ${state.playedCount}/2 notes, quiz ${state.quizPassed ? '✓' : state.quizSkipped ? 'passé' : state.quizLocked ? 'verrouillé' : 'à faire'})${state.quizLocked ? ' · verrouillée' : ''}`
 	);
 	const quiz = $derived(
 		MINI_QUIZ.map((question) => {
@@ -42,7 +40,10 @@
 		>
 			Proto
 		</span>
-		<span><span class="font-sans font-semibold">étape</span> {state.step}/{LESSON.totalSteps}</span>
+		<span>
+			<span class="font-sans font-semibold">étape</span>
+			{state.finished ? 'terminée' : `${state.step}/${LESSON.totalSteps}`}
+		</span>
 		<span>
 			<span class="font-sans font-semibold">note</span>
 			{noteLabel(note)}
@@ -53,7 +54,7 @@
 		<span><span class="font-sans font-semibold">quiz</span> {quiz}</span>
 		<span>
 			<span class="font-sans font-semibold">mini-quiz</span>
-			{state.step === 1 ? (state.quizRevealed ? 'ouvert' : 'verrouillé') : '—'}
+			{state.finished ? '—' : state.quizRevealed ? 'ouvert' : 'verrouillé'}
 		</span>
 		<span><span class="font-sans font-semibold">suivant</span> {next}</span>
 		<span>
