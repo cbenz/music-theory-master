@@ -69,14 +69,9 @@
 		]}
 		data-testid="figure-interval"
 	>
-		<div class="flex items-center gap-4">
+		<div class="flex flex-row flex-wrap items-center justify-center gap-1.5">
 			<span class="rounded-full border-2 border-primary px-3 py-1 text-sm font-semibold">
 				{visual.root}
-			</span>
-			<span class="flex items-center gap-1 text-primary/70" aria-hidden="true">
-				<span class="h-5 w-px bg-current"></span>
-				<span class="h-px w-12 bg-current"></span>
-				<span class="h-5 w-px bg-current"></span>
 			</span>
 			<span class="rounded-full border-2 border-primary px-3 py-1 text-sm font-semibold">
 				{visual.second}
@@ -94,9 +89,7 @@
 	>
 		<div class="flex flex-row flex-wrap items-center justify-center gap-1.5">
 			{#each visual.notes as note (note)}
-				<span
-					class="mx-auto w-fit rounded-full border-2 border-primary px-3 py-0.5 text-sm font-semibold"
-				>
+				<span class="rounded-full border-2 border-primary px-3 py-1 text-sm font-semibold">
 					{note}
 				</span>
 			{/each}

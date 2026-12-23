@@ -1,9 +1,13 @@
 <script lang="ts">
+	import AnswerButton from './AnswerButton.svelte';
 	import NoteButtons from './NoteButtons.svelte';
-	import { noteInputButtonClass, type NoteInputTone } from './note-input-styles';
-	import { NOTE_NAMES, type NoteName } from './mock-questions';
-
-	type Accidental = '' | '♯' | '♭';
+	import type { AnswerButtonTone } from './answer-button-styles';
+	import {
+		composeNoteAnswer,
+		splitNoteAnswer,
+		type NoteAccidental,
+		type NoteName
+	} from './mock-questions';
 
 	let {
 		questionId,
@@ -13,7 +17,8 @@
 		accidentalDisplay = 'symbols',
 		layout = 'inline',
 		showSubtitles = false,
-		verdict,
+		noteVerdict,
+		accidentalVerdict,
 		disabled = false,
 		onselect
 	}: {
@@ -24,28 +29,26 @@
 		accidentalDisplay?: 'full' | 'symbols';
 		layout?: 'inline' | 'stacked';
 		showSubtitles?: boolean;
-		verdict?: boolean;
+		noteVerdict?: boolean;
+		accidentalVerdict?: boolean;
 		disabled?: boolean;
 		onselect: (value: string) => void;
 	} = $props();
 
-	let pendingAccidental = $state<Accidental>('');
+	let pendingAccidental = $state<NoteAccidental>('');
 
-	function parseNote(value: string | null): { note: NoteName | null; accidental: Accidental } {
-		if (!value) return { note: null, accidental: '' };
-		const accidental: Accidental = value.endsWith('♯') ? '♯' : value.endsWith('♭') ? '♭' : '';
-		const base = accidental ? value.slice(0, -1) : value;
-		const note = NOTE_NAMES.includes(base as NoteName) ? (base as NoteName) : null;
-		return { note, accidental };
-	}
-
-	const parsed = $derived(parseNote(selected));
-	const activeAccidental = $derived<Accidental>(
+	const parsed = $derived(splitNoteAnswer(selected));
+	const activeAccidental = $derived<NoteAccidental>(
 		parsed.note ? parsed.accidental : pendingAccidental
 	);
 
 	const accidentalButtons = $derived.by(() => {
-		const all: readonly { id: string; value: Accidental; symbol: string; full: string }[] = [
+		const all: readonly {
+			id: string;
+			value: NoteAccidental;
+			symbol: string;
+			full: string;
+		}[] = [
 			{ id: 'flat', value: '♭', symbol: '♭', full: 'Bémol' },
 			{ id: 'natural', value: '', symbol: '♮', full: 'Bécarre' },
 			{ id: 'sharp', value: '♯', symbol: '♯', full: 'Dièse' }
@@ -53,24 +56,24 @@
 		return allowNatural ? all : all.filter((item) => item.value !== '');
 	});
 
-	function accidentalTone(value: Accidental): NoteInputTone {
+	function accidentalTone(value: NoteAccidental): AnswerButtonTone {
 		if (activeAccidental !== value) return 'default';
-		if (parsed.note && verdict === true) return 'correct';
-		if (parsed.note && verdict === false) return 'incorrect';
+		if (parsed.note && accidentalVerdict === true) return 'correct';
+		if (parsed.note && accidentalVerdict === false) return 'incorrect';
 		return 'selected';
 	}
 
 	function handleNoteClick(note: NoteName) {
 		if (disabled) return;
 		const accidental = parsed.note ? parsed.accidental : pendingAccidental;
-		onselect(`${note}${accidental}`);
+		onselect(composeNoteAnswer(note, accidental));
 		pendingAccidental = '';
 	}
 
-	function chooseAccidental(accidental: Accidental) {
+	function chooseAccidental(accidental: NoteAccidental) {
 		if (disabled || !allowAccidentals) return;
 		if (parsed.note) {
-			onselect(`${parsed.note}${accidental}`);
+			onselect(composeNoteAnswer(parsed.note, accidental));
 		} else {
 			pendingAccidental = accidental;
 		}
@@ -80,16 +83,15 @@
 {#snippet accidentalGroup()}
 	<div class="flex flex-wrap gap-1.5" role="group" aria-label="Altération">
 		{#each accidentalButtons as item (item.id)}
-			<button
-				type="button"
-				class={noteInputButtonClass(accidentalTone(item.value))}
+			<AnswerButton
+				tone={accidentalTone(item.value)}
 				aria-label={item.full}
 				aria-pressed={activeAccidental === item.value}
 				data-testid={`accidental-${questionId}-${item.id}`}
 				onclick={() => chooseAccidental(item.value)}
 			>
 				{accidentalDisplay === 'full' ? item.full : item.symbol}
-			</button>
+			</AnswerButton>
 		{/each}
 	</div>
 {/snippet}
@@ -105,7 +107,7 @@
 	{/if}
 	<NoteButtons
 		selected={parsed.note ? [parsed.note] : []}
-		{verdict}
+		verdict={noteVerdict}
 		{disabled}
 		prefix={questionId}
 		ariaLabel="Nom de la note"

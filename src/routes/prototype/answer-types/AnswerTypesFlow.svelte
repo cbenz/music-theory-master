@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import AnswerButton from './AnswerButton.svelte';
+	import type { AnswerButtonTone } from './answer-button-styles';
 	import HintPopover from './HintPopover.svelte';
 	import NoteButtons from './NoteButtons.svelte';
 	import NoteSelector from './NoteSelector.svelte';
 	import QuestionFigure from './QuestionFigure.svelte';
-	import { QUESTIONS, type NoteName, type QuestionDef } from './mock-questions';
+	import { QUESTIONS, splitNoteAnswer, type NoteName, type QuestionDef } from './mock-questions';
 	import type { AnswerTypesPrototypeState } from './prototype-state.svelte';
 
 	// Throwaway answer-input prototype: one focused question at a time, split
@@ -19,13 +21,36 @@
 	const currentIndex = $derived(state.currentIndex);
 	const answer = $derived(state.selectedAnswer(current.id));
 	const chordDraft = $derived(state.chordDraft(current.id));
-	const chordRootVerdict = $derived(
-		current.kind === 'chord' && current.chord && chordDraft.root && chordDraft.quality
-			? chordDraft.root === current.chord.correctRoot
+	const noteAnswerParts = $derived(splitNoteAnswer(typeof answer === 'string' ? answer : null));
+	const correctNoteParts = $derived(
+		splitNoteAnswer(current.kind === 'note' && current.note ? current.note.correct : null)
+	);
+	const notePartVerdict = $derived(
+		noteAnswerParts.note && correctNoteParts.note
+			? noteAnswerParts.note === correctNoteParts.note
+			: undefined
+	);
+	const accidentalPartVerdict = $derived(
+		noteAnswerParts.note && correctNoteParts.note
+			? noteAnswerParts.accidental === correctNoteParts.accidental
+			: undefined
+	);
+	const rootAnswerParts = $derived(splitNoteAnswer(chordDraft.root ?? null));
+	const correctRootParts = $derived(
+		splitNoteAnswer(current.kind === 'chord' && current.chord ? current.chord.correctRoot : null)
+	);
+	const chordRootNoteVerdict = $derived(
+		rootAnswerParts.note && correctRootParts.note
+			? rootAnswerParts.note === correctRootParts.note
+			: undefined
+	);
+	const chordRootAccidentalVerdict = $derived(
+		rootAnswerParts.note && correctRootParts.note
+			? rootAnswerParts.accidental === correctRootParts.accidental
 			: undefined
 	);
 	const chordQualityVerdict = $derived(
-		current.kind === 'chord' && current.chord && chordDraft.root && chordDraft.quality
+		current.kind === 'chord' && current.chord && chordDraft.quality
 			? chordDraft.quality === current.chord.correctQuality
 			: undefined
 	);
@@ -46,34 +71,21 @@
 		return 'Saisissez une valeur puis validez.';
 	});
 
-	function optionClass(question: QuestionDef, optionId: string): string {
+	function choiceTone(question: QuestionDef, optionId: string): AnswerButtonTone {
 		const selected = state.selectedAnswer(question.id) === optionId;
+		if (!selected) return 'default';
 		const result = state.verdict(question.id);
-		const base =
-			'inline-flex items-center gap-1.5 rounded-full border-2 px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
-		if (selected && result === true) {
-			return `${base} border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm`;
-		}
-		if (selected && result === false) {
-			return `${base} border-red-600 bg-red-50 text-red-900 shadow-sm`;
-		}
-		return `${base} border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/70`;
+		if (result === true) return 'correct';
+		if (result === false) return 'incorrect';
+		return 'selected';
 	}
 
-	function qualityClass(question: QuestionDef, qualityId: string): string {
+	function qualityTone(question: QuestionDef, qualityId: string): AnswerButtonTone {
 		const selected = state.chordDraft(question.id).quality === qualityId;
-		const base =
-			'rounded-xl border-2 px-3 py-2.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
-		if (selected && chordQualityVerdict === true) {
-			return `${base} border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm`;
-		}
-		if (selected && chordQualityVerdict === false) {
-			return `${base} border-red-600 bg-red-50 text-red-900 shadow-sm`;
-		}
-		if (selected) {
-			return `${base} border-primary bg-accent text-foreground`;
-		}
-		return `${base} border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/70`;
+		if (!selected) return 'default';
+		if (chordQualityVerdict === true) return 'correct';
+		if (chordQualityVerdict === false) return 'incorrect';
+		return 'selected';
 	}
 
 	function numberValue(question: QuestionDef): number | '' {
@@ -235,26 +247,21 @@
 								allowAccidentals={current.note.allowAccidentals}
 								allowNatural={current.note.allowNatural ?? true}
 								accidentalDisplay={current.note.accidentalDisplay ?? 'symbols'}
-								{verdict}
+								noteVerdict={notePartVerdict}
+								accidentalVerdict={accidentalPartVerdict}
 								onselect={(value: string) => state.selectNoteAnswer(current.id, value)}
 							/>
 						{:else if current.kind === 'choice' && current.options}
-							<div class="flex flex-wrap gap-2" role="group" aria-label="Options de réponse">
+							<div class="flex flex-wrap gap-1.5" role="group" aria-label="Options de réponse">
 								{#each current.options as option (option.id)}
-									<button
-										type="button"
-										class={optionClass(current, option.id)}
+									<AnswerButton
+										tone={choiceTone(current, option.id)}
 										aria-pressed={state.selectedAnswer(current.id) === option.id}
 										data-testid={`option-${current.id}-${option.id}`}
 										onclick={() => state.selectChoice(current.id, option.id)}
 									>
-										<span>{option.label}</span>
-										{#if state.selectedAnswer(current.id) === option.id && verdict === true}
-											<span class="text-xs font-bold text-emerald-700">✓</span>
-										{:else if state.selectedAnswer(current.id) === option.id && verdict === false}
-											<span class="text-xs font-bold text-red-700">✗</span>
-										{/if}
-									</button>
+										{option.label}
+									</AnswerButton>
 								{/each}
 							</div>
 						{:else if current.kind === 'chord' && current.chord}
@@ -269,7 +276,8 @@
 										allowAccidentals={current.chord.allowAccidentals}
 										allowNatural={current.chord.allowNatural ?? true}
 										accidentalDisplay={current.chord.accidentalDisplay ?? 'symbols'}
-										verdict={chordRootVerdict}
+										noteVerdict={chordRootNoteVerdict}
+										accidentalVerdict={chordRootAccidentalVerdict}
 										onselect={(root: string) => state.setChordRoot(current.id, root)}
 									/>
 								</div>
@@ -277,17 +285,16 @@
 									<p class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 										Nature de l’accord
 									</p>
-									<div class="flex flex-wrap gap-2" role="group" aria-label="Nature de l’accord">
+									<div class="flex flex-wrap gap-1.5" role="group" aria-label="Nature de l’accord">
 										{#each current.chord.qualities as quality (quality.id)}
-											<button
-												type="button"
-												class={qualityClass(current, quality.id)}
+											<AnswerButton
+												tone={qualityTone(current, quality.id)}
 												aria-pressed={chordDraft.quality === quality.id}
 												data-testid={`quality-${current.id}-${quality.id}`}
 												onclick={() => state.setChordQuality(current.id, quality.id)}
 											>
 												{quality.label}
-											</button>
+											</AnswerButton>
 										{/each}
 									</div>
 								</div>
@@ -332,7 +339,14 @@
 										step={current.number.step}
 										value={numberValue(current)}
 										placeholder={`${current.number.min}–${current.number.max}`}
-										class="h-10 w-24 rounded-md border border-input bg-card px-3 text-center font-mono text-base shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+										class={[
+											'h-10 w-24 rounded-md border px-3 text-center font-mono text-base shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+											verdict === true
+												? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+												: verdict === false
+													? 'border-red-600 bg-red-50 text-red-900'
+													: 'border-input bg-card'
+										]}
 										data-testid={`number-${current.id}`}
 										oninput={(event) =>
 											state.setNumber(

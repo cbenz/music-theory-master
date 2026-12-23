@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { noteInputButtonClass, type NoteInputTone } from './note-input-styles';
+	import AnswerButton from './AnswerButton.svelte';
+	import type { AnswerButtonTone } from './answer-button-styles';
 	import { NOTE_NAMES, type NoteName } from './mock-questions';
 
 	let {
@@ -18,7 +19,7 @@
 		onnoteclick: (note: NoteName) => void;
 	} = $props();
 
-	function toneFor(note: NoteName): NoteInputTone {
+	function toneFor(note: NoteName): AnswerButtonTone {
 		if (!selected.includes(note)) return 'default';
 		if (verdict === true) return 'correct';
 		if (verdict === false) return 'incorrect';
@@ -33,15 +34,14 @@
 	data-testid={`note-buttons-${prefix}`}
 >
 	{#each NOTE_NAMES as note (note)}
-		<button
-			type="button"
-			class={noteInputButtonClass(toneFor(note))}
+		<AnswerButton
+			tone={toneFor(note)}
 			aria-pressed={selected.includes(note)}
 			{disabled}
 			data-testid={`note-button-${prefix}-${note}`}
 			onclick={() => onnoteclick(note)}
 		>
 			{note}
-		</button>
+		</AnswerButton>
 	{/each}
 </div>

@@ -4,6 +4,23 @@ export const NOTE_NAMES = ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si'] as const;
 
 export type NoteName = (typeof NOTE_NAMES)[number];
 
+export type NoteAccidental = '' | '♯' | '♭';
+
+export function splitNoteAnswer(value: string | null | undefined): {
+	note: NoteName | null;
+	accidental: NoteAccidental;
+} {
+	if (!value) return { note: null, accidental: '' };
+	const accidental: NoteAccidental = value.endsWith('♯') ? '♯' : value.endsWith('♭') ? '♭' : '';
+	const base = accidental ? value.slice(0, -1) : value;
+	const note = NOTE_NAMES.includes(base as NoteName) ? (base as NoteName) : null;
+	return { note, accidental };
+}
+
+export function composeNoteAnswer(note: NoteName, accidental: NoteAccidental): string {
+	return `${note}${accidental}`;
+}
+
 export type QuestionKind = 'note' | 'choice' | 'chord' | 'construct' | 'number';
 
 export interface ChoiceOption {
