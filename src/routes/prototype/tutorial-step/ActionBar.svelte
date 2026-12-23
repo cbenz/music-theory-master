@@ -14,7 +14,7 @@
 </script>
 
 <div class={['space-y-2', flush ? '' : 'border-t pt-5']} data-testid="action-bar">
-	{#if state.step < LESSON.totalSteps}
+	{#if state.step < LESSON.totalSteps && state.actionHint}
 		<p
 			class={[
 				'ml-auto max-w-xl text-right text-xs',
@@ -22,7 +22,7 @@
 			]}
 			data-testid="gate-hint"
 		>
-			{state.currentHint}
+			{state.actionHint}
 		</p>
 	{/if}
 

@@ -47,7 +47,7 @@
 			</h2>
 			<div class="text-xs text-muted-foreground" data-testid="mini-quiz-status">
 				{#if !model.quizRevealed}
-					Verrouillé : jouez Do puis une autre note pour l'ouvrir.
+					Verrouillé — en attente de la manipulation.
 				{:else if model.quizPassed}
 					<RewardBadge>Checkpoint réussi</RewardBadge>
 				{:else if model.quizSkipped && model.quizLocked}

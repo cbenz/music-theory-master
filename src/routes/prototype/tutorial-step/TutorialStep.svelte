@@ -15,7 +15,7 @@
 	const content = $derived(STEP_CONTENT[state.step]);
 </script>
 
-<div class="mx-auto w-full max-w-4xl min-w-0 pb-16" data-testid="variant-b">
+<div class="mx-auto w-full max-w-4xl min-w-0 pb-16" data-testid="tutorial-step">
 	{#if state.finished}
 		<div
 			class="relative mx-auto max-w-xl overflow-hidden rounded-2xl border bg-card p-8 text-center shadow-sm"
@@ -81,11 +81,20 @@
 				class="min-w-0 rounded-2xl border bg-card p-4 shadow-sm"
 				data-testid="representation-block"
 			>
-				{#if !state.representationLessonCompleted}
-					<div class="mb-1 flex justify-end">
+				<div class="mb-3 flex items-start justify-between gap-3">
+					<p
+						class={[
+							'min-w-0 text-sm leading-snug',
+							state.manipulationInstructionDone ? 'font-medium text-emerald-700' : 'text-foreground'
+						]}
+						data-testid="manipulation-instruction"
+					>
+						{state.manipulationInstruction}
+					</p>
+					{#if !state.representationLessonCompleted}
 						<HelpPopoverButton {state} />
-					</div>
-				{/if}
+					{/if}
+				</div>
 				<NotePlayground model={state} />
 			</div>
 

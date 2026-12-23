@@ -7,9 +7,8 @@
 		noteLabel,
 		type TutorialPrototypeState
 	} from './prototype-state.svelte';
-	import type { VariantKey } from './variants';
 
-	let { state, variant }: { state: TutorialPrototypeState; variant: VariantKey } = $props();
+	let { state }: { state: TutorialPrototypeState } = $props();
 
 	const note = $derived(state.selectedNoteData);
 	const played = $derived(
@@ -41,7 +40,7 @@
 		<span
 			class="rounded bg-foreground px-1.5 py-0.5 font-sans text-[10px] font-semibold tracking-wider text-background uppercase"
 		>
-			Proto {variant}
+			Proto
 		</span>
 		<span><span class="font-sans font-semibold">étape</span> {state.step}/{LESSON.totalSteps}</span>
 		<span>
@@ -54,7 +53,7 @@
 		<span><span class="font-sans font-semibold">quiz</span> {quiz}</span>
 		<span>
 			<span class="font-sans font-semibold">mini-quiz</span>
-			{state.quizRevealed ? 'ouvert' : 'verrouillé'}
+			{state.step === 1 ? (state.quizRevealed ? 'ouvert' : 'verrouillé') : '—'}
 		</span>
 		<span><span class="font-sans font-semibold">suivant</span> {next}</span>
 		<span>

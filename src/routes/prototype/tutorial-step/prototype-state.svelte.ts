@@ -154,7 +154,7 @@ export class TutorialPrototypeState {
 		return true;
 	}
 
-	get step1Hint(): string {
+	get manipulationInstruction(): string {
 		if (this.step1Skipped) return 'Étape passée : vous pouvez continuer.';
 		if (!this.hasPlayedC) {
 			return this.playedNotes.length === 0
@@ -164,16 +164,23 @@ export class TutorialPrototypeState {
 		if (this.playedCount < 2) {
 			return 'Jouez une deuxième note différente pour débloquer la suite.';
 		}
+		return 'Manipulation validée.';
+	}
+
+	get manipulationInstructionDone(): boolean {
+		return this.manipulationGate || this.step1Skipped;
+	}
+
+	get actionHint(): string {
+		if (this.step !== 1) return '';
+		if (this.step1Skipped) return 'Étape passée : cliquez sur Suivant.';
+		if (!this.manipulationGate) return '';
 		if (!this.quizGate) return 'Répondez au mini-quiz pour débloquer Suivant.';
 		return 'Étape validée : cliquez sur Suivant.';
 	}
 
-	get currentHint(): string {
-		return this.step === 1 ? this.step1Hint : '';
-	}
-
 	get hintIsSuccess(): boolean {
-		return this.step === 1 && this.nextEnabled && !this.finished;
+		return this.actionHint !== '' && this.nextEnabled && !this.finished;
 	}
 
 	isQuestionSolved(question: QuizQuestion): boolean {
@@ -228,7 +235,7 @@ export class TutorialPrototypeState {
 		if (this.step === 1) {
 			this.step1Skipped = true;
 			this.quizSkipped = true;
-			this.quizLocked = true;
+			this.next();
 		}
 	}
 

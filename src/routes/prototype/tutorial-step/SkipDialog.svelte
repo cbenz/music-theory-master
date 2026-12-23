@@ -25,23 +25,19 @@
 				Passer l'étape {state.step} ?
 			</h2>
 			<p id="skip-dialog-description" class="mt-2 text-sm leading-relaxed text-muted-foreground">
-				{#if state.step === 1}
-					Vous pourrez continuer vers l'étape suivante sans avoir joué les notes ni répondu au
-					mini-quiz. L'étape sera marquée comme passée.
-				{:else}
-					Vous pourrez continuer vers l'étape suivante sans avoir complété cette étape.
-				{/if}
+				Vous passerez directement à l'étape suivante sans avoir joué les notes ni répondu au
+				mini-quiz. L'étape sera marquée comme passée.
 			</p>
 			<div class="mt-5 flex flex-wrap justify-end gap-2">
 				<Button variant="outline" onclick={() => state.cancelSkip()} data-testid="cancel-skip">
-					Continuer l'étape
+					Revenir à l'étape en cours
 				</Button>
 				<Button
 					class="bg-destructive text-white hover:bg-destructive/90"
 					onclick={() => state.confirmSkip()}
 					data-testid="confirm-skip"
 				>
-					Passer l'étape
+					Passer à l'étape suivante
 				</Button>
 			</div>
 		</div>
