@@ -15,7 +15,6 @@ export type ExploreEntry = {
 export type PreviewItem = {
 	id: string;
 	label: string;
-	kind: 'Étape' | 'Sous-thème' | 'Activité';
 	layers: Layer[];
 };
 
@@ -23,6 +22,7 @@ export type TopicNode = {
 	kind: 'topic';
 	id: string;
 	title: string;
+	description: string;
 	status: Status;
 	explore: ExploreEntry[];
 	items: PreviewItem[];
@@ -75,14 +75,10 @@ export function toggleLayer(activeLayers: Layer[], layer: Layer): Layer[] {
 		: [...activeLayers, layer];
 }
 
-export function statusBadgeClass(status: Status): string {
-	if (status === 'done') {
-		return 'border-emerald-600/30 bg-emerald-50 text-emerald-800';
-	}
-	if (status === 'in-progress') {
-		return 'border-amber-600/30 bg-amber-50 text-amber-800';
-	}
-	return 'border-border bg-secondary text-muted-foreground';
+export function statusDotClass(status: Status): string {
+	if (status === 'done') return 'bg-emerald-600';
+	if (status === 'in-progress') return 'bg-amber-500';
+	return 'bg-muted-foreground/35';
 }
 
 function collectSectionIds(nodes: TreeNode[], ids: string[]) {
@@ -103,22 +99,27 @@ export function allSectionIds(tree: TreeNode[]): string[] {
 export function findTopicPath(
 	tree: TreeNode[],
 	topicId: string
-): { topic: TopicNode; sectionTitles: string[] } | null {
+): { topic: TopicNode; sectionTitles: string[]; sectionExplore: ExploreEntry[] } | null {
 	function walk(
 		nodes: TreeNode[],
-		sectionTitles: string[]
-	): { topic: TopicNode; sectionTitles: string[] } | null {
+		sectionTitles: string[],
+		sectionExplore: ExploreEntry[]
+	): { topic: TopicNode; sectionTitles: string[]; sectionExplore: ExploreEntry[] } | null {
 		for (const node of nodes) {
 			if (node.kind === 'section') {
-				const found = walk(node.children, [...sectionTitles, node.title]);
+				const found = walk(
+					node.children,
+					[...sectionTitles, node.title],
+					[...sectionExplore, ...node.explore]
+				);
 				if (found) return found;
 			} else if (node.id === topicId) {
-				return { topic: node, sectionTitles };
+				return { topic: node, sectionTitles, sectionExplore };
 			}
 		}
 		return null;
 	}
-	return walk(tree, []);
+	return walk(tree, [], []);
 }
 
 export const tree: TreeNode[] = [
@@ -135,6 +136,7 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'sound-properties',
 				title: 'Propriétés du son',
+				description: 'Ce qu’est un son et comment il se décrit.',
 				status: 'done',
 				explore: [
 					{
@@ -147,25 +149,21 @@ export const tree: TreeNode[] = [
 					{
 						id: 'sound-properties-1',
 						label: 'Onde et vibration',
-						kind: 'Étape',
 						layers: ['physical']
 					},
 					{
 						id: 'sound-properties-2',
 						label: 'Hauteur, intensité, timbre',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					},
 					{
 						id: 'sound-properties-3',
 						label: 'Mots du son',
-						kind: 'Sous-thème',
 						layers: ['cultural']
 					},
 					{
 						id: 'sound-properties-4',
 						label: 'Établir une fréquence',
-						kind: 'Activité',
 						layers: ['physical', 'psychoacoustic']
 					}
 				]
@@ -174,6 +172,7 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'timbre',
 				title: 'Timbre',
+				description: 'Reconnaître la couleur d’un instrument.',
 				status: 'in-progress',
 				explore: [
 					{
@@ -186,19 +185,16 @@ export const tree: TreeNode[] = [
 					{
 						id: 'timbre-1',
 						label: 'Harmoniques d’une corde',
-						kind: 'Étape',
 						layers: ['physical']
 					},
 					{
 						id: 'timbre-2',
 						label: 'Reconnaître une famille d’instruments',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					},
 					{
 						id: 'timbre-3',
 						label: 'Attaque et enveloppe',
-						kind: 'Sous-thème',
 						layers: ['physical', 'psychoacoustic']
 					}
 				]
@@ -207,25 +203,23 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'interference',
 				title: 'Interférences',
+				description: 'Quand deux ondes se rencontrent.',
 				status: 'not-started',
 				explore: [],
 				items: [
 					{
 						id: 'interference-1',
 						label: 'Deux ondes qui s’additionnent',
-						kind: 'Étape',
 						layers: ['physical']
 					},
 					{
 						id: 'interference-2',
 						label: 'Battements',
-						kind: 'Étape',
 						layers: ['physical', 'psychoacoustic']
 					},
 					{
 						id: 'interference-3',
 						label: 'Accord juste et tempéré',
-						kind: 'Sous-thème',
 						layers: ['psychoacoustic', 'cultural']
 					}
 				]
@@ -249,6 +243,7 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'frequency-to-note',
 				title: 'Fréquence vers note',
+				description: 'Passer d’une fréquence à une note nommée.',
 				status: 'in-progress',
 				explore: [
 					{
@@ -261,25 +256,21 @@ export const tree: TreeNode[] = [
 					{
 						id: 'frequency-note-1',
 						label: 'Fréquence pure et hauteur',
-						kind: 'Étape',
 						layers: ['physical', 'psychoacoustic']
 					},
 					{
 						id: 'frequency-note-2',
 						label: 'Repère du la 440',
-						kind: 'Sous-thème',
 						layers: ['cultural']
 					},
 					{
 						id: 'frequency-note-3',
 						label: 'Lire une fréquence sur le clavier',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					},
 					{
 						id: 'frequency-note-4',
 						label: 'Demi-tons égaux',
-						kind: 'Activité',
 						layers: ['physical']
 					}
 				]
@@ -288,25 +279,23 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'note-names',
 				title: 'Nom des notes',
+				description: 'Nommer les notes dans la pratique occidentale.',
 				status: 'done',
 				explore: [],
 				items: [
 					{
 						id: 'note-names-1',
 						label: 'Nommer une note sur la portée',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					},
 					{
 						id: 'note-names-2',
 						label: 'Alphabet musical et altérations',
-						kind: 'Étape',
 						layers: ['cultural']
 					},
 					{
 						id: 'note-names-3',
 						label: 'Lire et écrire une note',
-						kind: 'Activité',
 						layers: ['psychoacoustic', 'cultural']
 					}
 				]
@@ -315,6 +304,7 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'note-length',
 				title: 'Longueur des notes',
+				description: 'Lire et manipuler la durée d’une note.',
 				status: 'not-started',
 				explore: [
 					{
@@ -327,19 +317,16 @@ export const tree: TreeNode[] = [
 					{
 						id: 'note-length-1',
 						label: 'Durée d’une note',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					},
 					{
 						id: 'note-length-2',
 						label: 'Valeurs rythmiques sur la grille',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					},
 					{
 						id: 'note-length-3',
 						label: 'Manipuler une durée',
-						kind: 'Activité',
 						layers: ['psychoacoustic']
 					}
 				]
@@ -348,25 +335,23 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'notes-world',
 				title: 'Dans le monde',
+				description: 'D’autres façons de nommer les hauteurs.',
 				status: 'not-started',
 				explore: [],
 				items: [
 					{
 						id: 'notes-world-1',
 						label: 'Systèmes de noms',
-						kind: 'Sous-thème',
 						layers: ['cultural']
 					},
 					{
 						id: 'notes-world-2',
 						label: 'Gammes non occidentales',
-						kind: 'Sous-thème',
 						layers: ['cultural', 'psychoacoustic']
 					},
 					{
 						id: 'notes-world-3',
 						label: 'Hauteurs de référence',
-						kind: 'Étape',
 						layers: ['cultural']
 					}
 				]
@@ -384,19 +369,18 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'pulse',
 				title: 'Pulsation',
+				description: 'Sentir et tenir la pulsation.',
 				status: 'done',
 				explore: [],
 				items: [
 					{
 						id: 'pulse-1',
 						label: 'Sentir le tempo',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					},
 					{
 						id: 'pulse-2',
 						label: 'Taper la pulsation',
-						kind: 'Activité',
 						layers: ['psychoacoustic']
 					}
 				]
@@ -405,19 +389,18 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'rhythmic-values',
 				title: 'Valeurs rythmiques',
+				description: 'Noires, blanches et croches sur la grille.',
 				status: 'in-progress',
 				explore: [],
 				items: [
 					{
 						id: 'rhythmic-values-1',
 						label: 'Noire, blanche, croche',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					},
 					{
 						id: 'rhythmic-values-2',
 						label: 'Allonger une valeur sur la grille',
-						kind: 'Activité',
 						layers: ['psychoacoustic']
 					}
 				]
@@ -439,19 +422,18 @@ export const tree: TreeNode[] = [
 						kind: 'topic',
 						id: 'time-signature',
 						title: 'Signature rythmique',
+						description: 'Comprendre ce qu’indique une mesure.',
 						status: 'not-started',
 						explore: [],
 						items: [
 							{
 								id: 'time-signature-1',
 								label: 'Compter les temps',
-								kind: 'Étape',
 								layers: ['psychoacoustic']
 							},
 							{
 								id: 'time-signature-2',
 								label: 'Lire une mesure',
-								kind: 'Étape',
 								layers: ['psychoacoustic', 'cultural']
 							}
 						]
@@ -460,19 +442,18 @@ export const tree: TreeNode[] = [
 						kind: 'topic',
 						id: 'accents',
 						title: 'Accents',
+						description: 'Repérer les temps forts d’une mesure.',
 						status: 'not-started',
 						explore: [],
 						items: [
 							{
 								id: 'accents-1',
 								label: 'Accentuer un temps',
-								kind: 'Étape',
 								layers: ['psychoacoustic']
 							},
 							{
 								id: 'accents-2',
 								label: 'Mesures simples et composées',
-								kind: 'Sous-thème',
 								layers: ['cultural']
 							}
 						]
@@ -498,19 +479,18 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'tones-semtones',
 				title: 'Demi-tons et tons',
+				description: 'Mesurer les écarts entre deux notes.',
 				status: 'done',
 				explore: [],
 				items: [
 					{
 						id: 'tones-semtones-1',
 						label: 'Mesurer un demi-ton',
-						kind: 'Étape',
 						layers: ['physical', 'psychoacoustic']
 					},
 					{
 						id: 'tones-semtones-2',
 						label: 'Écarts dans la gamme',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					}
 				]
@@ -519,19 +499,18 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'interval-names',
 				title: 'Nom des intervalles',
+				description: 'Nommer les écarts entre les hauteurs.',
 				status: 'in-progress',
 				explore: [],
 				items: [
 					{
 						id: 'interval-names-1',
 						label: 'Tierce, quinte, octave',
-						kind: 'Étape',
 						layers: ['cultural', 'psychoacoustic']
 					},
 					{
 						id: 'interval-names-2',
 						label: 'Reconnaître à l’oreille',
-						kind: 'Activité',
 						layers: ['psychoacoustic']
 					}
 				]
@@ -540,6 +519,7 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'interval-ear',
 				title: 'Intervalles à l’oreille',
+				description: 'Reconnaître les intervalles à l’écoute.',
 				status: 'not-started',
 				explore: [
 					{
@@ -552,13 +532,11 @@ export const tree: TreeNode[] = [
 					{
 						id: 'interval-ear-1',
 						label: 'Comparer deux intervalles',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					},
 					{
 						id: 'interval-ear-2',
 						label: 'Chanter un intervalle',
-						kind: 'Activité',
 						layers: ['psychoacoustic', 'cultural']
 					}
 				]
@@ -576,6 +554,7 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'rep-sheet-music',
 				title: 'Sheet music',
+				description: 'Lecture et écriture sur portée.',
 				status: 'in-progress',
 				virtual: true,
 				alternation: 'Lecture ↔ écriture',
@@ -584,25 +563,21 @@ export const tree: TreeNode[] = [
 					{
 						id: 'sheet-1',
 						label: 'Lire une note sur la portée',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					},
 					{
 						id: 'sheet-2',
 						label: 'Écrire une note',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					},
 					{
 						id: 'sheet-3',
 						label: 'Lire une mesure',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					},
 					{
 						id: 'sheet-4',
 						label: 'Écrire une levée',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					}
 				]
@@ -611,6 +586,7 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'rep-piano-keyboard',
 				title: 'Piano keyboard',
+				description: 'Lecture et manipulation sur le clavier.',
 				status: 'done',
 				virtual: true,
 				alternation: 'Lecture ↔ manipulation',
@@ -619,25 +595,21 @@ export const tree: TreeNode[] = [
 					{
 						id: 'keyboard-1',
 						label: 'Repérer le do central',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					},
 					{
 						id: 'keyboard-2',
 						label: 'Jouer une gamme',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					},
 					{
 						id: 'keyboard-3',
 						label: 'Lire une touche',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					},
 					{
 						id: 'keyboard-4',
 						label: 'Manipuler une hauteur',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					}
 				]
@@ -646,6 +618,7 @@ export const tree: TreeNode[] = [
 				kind: 'topic',
 				id: 'rep-note-grid',
 				title: 'Note grid',
+				description: 'Lecture et manipulation sur la grille.',
 				status: 'not-started',
 				virtual: true,
 				alternation: 'Lecture ↔ manipulation',
@@ -654,19 +627,16 @@ export const tree: TreeNode[] = [
 					{
 						id: 'note-grid-1',
 						label: 'Lire une hauteur sur la grille',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					},
 					{
 						id: 'note-grid-2',
 						label: 'Allonger une durée',
-						kind: 'Étape',
 						layers: ['psychoacoustic', 'cultural']
 					},
 					{
 						id: 'note-grid-3',
 						label: 'Déplacer une note',
-						kind: 'Étape',
 						layers: ['psychoacoustic']
 					}
 				]

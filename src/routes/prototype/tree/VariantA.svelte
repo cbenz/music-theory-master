@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import PrototypeReadout from './PrototypeReadout.svelte';
+	import StatusDot from './StatusDot.svelte';
 	import TopicSheet from './TopicSheet.svelte';
 	import {
 		allSectionIds,
@@ -9,8 +11,6 @@
 		initialExpanded,
 		initialTopicId,
 		layerLabels,
-		statusBadgeClass,
-		statusLabels,
 		toggleLayer,
 		topicLayers,
 		tree,
@@ -25,7 +25,7 @@
 	let selectedId = $state(initialTopicId);
 	let activeLayers = $state<Layer[]>([]);
 	let sheetOpen = $state(false);
-	let lastAction = $state('aucune');
+	let lastAction = $state('aucune action simulée');
 
 	const sectionIds = allSectionIds(tree);
 	const selection = $derived(findTopicPath(tree, selectedId));
@@ -76,25 +76,23 @@
 		<div class="flex flex-wrap items-center gap-2">
 			<button
 				type="button"
-				class="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left"
+				class="flex min-w-0 flex-1 items-start gap-2 text-left"
 				aria-current={node.id === selectedId ? 'true' : undefined}
 				onclick={() => selectTopic(node.id)}
 			>
-				<span class="truncate text-sm font-medium">{node.title}</span>
-				{#if node.virtual}
-					<span
-						class="rounded-full bg-secondary px-2 py-0.5 text-[0.62rem] font-semibold tracking-wide text-secondary-foreground uppercase"
-					>
-						Virtuel
+				<span class="min-w-0 flex-1">
+					<span class="flex flex-wrap items-center gap-2">
+						<span class="truncate text-sm font-medium">{node.title}</span>
+						{#if node.virtual}
+							<span
+								class="rounded-full bg-secondary px-2 py-0.5 text-[0.62rem] font-semibold tracking-wide text-secondary-foreground uppercase"
+							>
+								Virtuel
+							</span>
+						{/if}
+						<StatusDot status={node.status} />
 					</span>
-				{/if}
-				<span
-					class={[
-						'rounded-full border px-2 py-0.5 text-[0.65rem] font-medium',
-						statusBadgeClass(node.status)
-					]}
-				>
-					{statusLabels[node.status]}
+					<span class="mt-0.5 block text-xs text-muted-foreground">{node.description}</span>
 				</span>
 			</button>
 			<div class="flex flex-wrap items-center gap-1.5">
@@ -114,31 +112,20 @@
 				>
 					Quiz
 				</Button>
-				{#each node.explore as entry (entry.id)}
-					<button
-						type="button"
-						class="rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-						onclick={() => act('Explore', entry.label)}
-					>
-						◇ {entry.label}
-					</button>
-				{/each}
 			</div>
 		</div>
-		{#if node.alternation}
-			<p class="mt-1 pl-0.5 text-xs text-muted-foreground">{node.alternation}</p>
-		{/if}
 	</li>
 {/snippet}
 
-{#snippet exploreChip(entry: ExploreEntry)}
-	<button
-		type="button"
-		class="rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+{#snippet exploreButton(entry: ExploreEntry)}
+	<Button
+		size="sm"
+		variant="outline"
+		class="h-7 px-2.5 text-xs"
 		onclick={() => act('Explore', entry.label)}
 	>
-		◇ {entry.label}
-	</button>
+		Explorer · {entry.label}
+	</Button>
 {/snippet}
 
 {#snippet sectionNode(section: SectionNode, depth: number)}
@@ -169,12 +156,21 @@
 						</span>
 					{/if}
 				</button>
-				<span class="shrink-0 text-xs text-muted-foreground">
-					{section.children.length} entrées
-				</span>
+				{#if section.sectionQuiz}
+					<Button
+						size="sm"
+						variant="outline"
+						class="h-7 shrink-0 px-2.5 text-xs"
+						aria-label={`Quiz de section · ${section.title}`}
+						title={`Quiz de section — interroge tous les sujets de « ${section.title} »`}
+						onclick={() => act('Quiz de section', section.title)}
+					>
+						Quiz
+					</Button>
+				{/if}
 			</Card.Header>
 			{#if expanded[section.id]}
-				<Card.Content class="space-y-2 px-4 pb-4">
+				<Card.Content class="px-4 pb-4">
 					<ul class="space-y-1.5">
 						{#each section.children as child (child.id)}
 							{#if child.kind === 'section'}
@@ -184,37 +180,6 @@
 							{/if}
 						{/each}
 					</ul>
-					{#if section.explore.length > 0 || section.sectionQuiz}
-						<div class="space-y-2 border-t pt-3">
-							{#if section.explore.length > 0}
-								<div class="flex flex-wrap items-center gap-2">
-									<span
-										class="text-[0.65rem] font-semibold tracking-wide text-muted-foreground uppercase"
-									>
-										Explorer la section
-									</span>
-									{#each section.explore as entry (entry.id)}
-										{@render exploreChip(entry)}
-									{/each}
-								</div>
-							{/if}
-							{#if section.sectionQuiz}
-								<div
-									class="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-2"
-								>
-									<span class="text-sm font-medium">Quiz de section</span>
-									<Button
-										size="sm"
-										variant="outline"
-										class="h-7 px-2.5 text-xs"
-										onclick={() => act('Quiz de section', section.title)}
-									>
-										Lancer
-									</Button>
-								</div>
-							{/if}
-						</div>
-					{/if}
 				</Card.Content>
 			{/if}
 		</Card.Root>
@@ -227,11 +192,7 @@
 			<Button variant="outline" size="sm" onclick={() => setAll(true)}>Tout déplier</Button>
 			<Button variant="outline" size="sm" onclick={() => setAll(false)}>Tout replier</Button>
 		</div>
-		<p role="status" class="rounded-md border bg-card px-2.5 py-1 text-xs text-muted-foreground">
-			Dernière action :
-			<span class="font-medium text-foreground">{lastAction}</span>
-			· Filtres : {activeFilterLabel}
-		</p>
+		<PrototypeReadout {lastAction} filters={activeFilterLabel} />
 	</div>
 
 	<ul class="space-y-3">
@@ -258,14 +219,7 @@
 				</div>
 				<div class="flex flex-wrap items-center gap-2">
 					<Card.Title class="text-xl">{topic.title}</Card.Title>
-					<span
-						class={[
-							'rounded-full border px-2 py-0.5 text-xs font-medium',
-							statusBadgeClass(topic.status)
-						]}
-					>
-						{statusLabels[topic.status]}
-					</span>
+					<StatusDot status={topic.status} />
 					{#if topic.virtual}
 						<span
 							class="rounded-full bg-secondary px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide text-secondary-foreground uppercase"
@@ -297,7 +251,10 @@
 					<Button size="sm" onclick={() => act('Tutoriel', topic.title)}>Tutoriel</Button>
 					<Button size="sm" variant="outline" onclick={() => act('Quiz', topic.title)}>Quiz</Button>
 					{#each topic.explore as entry (entry.id)}
-						{@render exploreChip(entry)}
+						{@render exploreButton(entry)}
+					{/each}
+					{#each selection.sectionExplore as entry (entry.id)}
+						{@render exploreButton(entry)}
 					{/each}
 					{#if topic.alternation}
 						<span class="text-xs text-muted-foreground">{topic.alternation}</span>
@@ -305,29 +262,17 @@
 				</div>
 				<div>
 					<p class="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-						Activités et sous-thèmes
+						Étapes du tutoriel
 					</p>
 					{#if items.length === 0}
 						<p class="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-							Aucun élément pour ce filtre. Désactivez un badge de couche pour élargir.
+							Aucune étape pour ce filtre. Désactivez un badge de couche pour élargir.
 						</p>
 					{:else}
 						<ul class="space-y-1.5">
 							{#each items as item (item.id)}
-								<li
-									class="flex flex-wrap items-center gap-2 rounded-md border bg-background/60 px-3 py-2 text-sm"
-								>
-									<span class="text-xs text-muted-foreground">{item.kind}</span>
-									<span class="font-medium">{item.label}</span>
-									<span class="ml-auto flex flex-wrap gap-1">
-										{#each item.layers as layer (layer)}
-											<span
-												class="rounded-full bg-secondary px-2 py-0.5 text-[0.65rem] text-secondary-foreground"
-											>
-												{layerLabels[layer]}
-											</span>
-										{/each}
-									</span>
+								<li class="rounded-md border bg-background/60 px-3 py-2 text-sm font-medium">
+									{item.label}
 								</li>
 							{/each}
 						</ul>

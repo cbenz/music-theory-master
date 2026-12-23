@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import PrototypeReadout from './PrototypeReadout.svelte';
+	import StatusDot from './StatusDot.svelte';
 	import TopicSheet from './TopicSheet.svelte';
 	import {
 		allSectionIds,
@@ -8,8 +10,6 @@
 		initialExpanded,
 		initialTopicId,
 		layerLabels,
-		statusBadgeClass,
-		statusLabels,
 		toggleLayer,
 		topicLayers,
 		tree,
@@ -24,7 +24,7 @@
 	let selectedId = $state(initialTopicId);
 	let activeLayers = $state<Layer[]>([]);
 	let sheetOpen = $state(false);
-	let lastAction = $state('aucune');
+	let lastAction = $state('aucune action simulée');
 
 	const sectionIds = allSectionIds(tree);
 	const selection = $derived(findTopicPath(tree, selectedId));
@@ -64,14 +64,15 @@
 	}
 </script>
 
-{#snippet exploreChip(entry: ExploreEntry)}
-	<button
-		type="button"
-		class="rounded-full border border-dashed px-2 py-0.5 text-[0.68rem] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+{#snippet exploreButton(entry: ExploreEntry)}
+	<Button
+		size="sm"
+		variant="outline"
+		class="h-7 px-2.5 text-xs"
 		onclick={() => act('Explore', entry.label)}
 	>
-		◇ {entry.label}
-	</button>
+		Explorer · {entry.label}
+	</Button>
 {/snippet}
 
 {#snippet treeTopic(node: TopicNode)}
@@ -88,7 +89,7 @@
 			onclick={() => (selectedId = node.id)}
 		>
 			<span class="min-w-0 flex-1">
-				<span class="flex flex-wrap items-center gap-1.5">
+				<span class="flex flex-wrap items-center gap-2">
 					<span class="truncate text-sm font-medium">{node.title}</span>
 					{#if node.virtual}
 						<span
@@ -97,30 +98,12 @@
 							Virtuel
 						</span>
 					{/if}
+					<StatusDot status={node.status} />
 				</span>
-				{#if node.alternation}
-					<span class="mt-0.5 block text-[0.68rem] text-muted-foreground">{node.alternation}</span>
-				{/if}
-			</span>
-			<span
-				class={[
-					'shrink-0 rounded-full border px-1.5 py-0.5 text-[0.6rem] font-medium',
-					statusBadgeClass(node.status)
-				]}
-			>
-				{statusLabels[node.status]}
+				<span class="mt-0.5 block text-[0.68rem] text-muted-foreground">{node.description}</span>
 			</span>
 		</button>
 		<div class="mt-1 flex flex-wrap items-center gap-1">
-			{#each node.explore as entry (entry.id)}
-				<button
-					type="button"
-					class="rounded border border-dashed px-1.5 py-0.5 text-[0.62rem] text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
-					onclick={() => act('Explore', entry.label)}
-				>
-					◇ {entry.label}
-				</button>
-			{/each}
 			<div class="inline-flex overflow-hidden rounded border text-[0.62rem] font-medium">
 				<button
 					type="button"
@@ -143,34 +126,45 @@
 
 {#snippet treeSection(section: SectionNode, depth: number)}
 	<li>
-		<button
-			type="button"
-			class="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm font-semibold transition-colors hover:bg-accent"
-			style:padding-left={`${0.5 + depth * 0.85}rem`}
-			aria-expanded={expanded[section.id] ?? false}
-			onclick={() => toggleSection(section.id)}
-		>
-			<span
-				class={[
-					'inline-block w-3 shrink-0 text-xs text-muted-foreground transition-transform',
-					expanded[section.id] ? 'rotate-90' : ''
-				]}
-				aria-hidden="true"
+		<div class="flex items-center gap-2">
+			<button
+				type="button"
+				class="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm font-semibold transition-colors hover:bg-accent"
+				style:padding-left={`${0.5 + depth * 0.85}rem`}
+				aria-expanded={expanded[section.id] ?? false}
+				onclick={() => toggleSection(section.id)}
 			>
-				›
-			</span>
-			<span class="min-w-0 flex-1 truncate">{section.title}</span>
-			{#if section.virtual}
 				<span
-					class="shrink-0 rounded-full border border-dashed px-1.5 py-0.5 text-[0.55rem] font-semibold tracking-wide text-muted-foreground uppercase"
+					class={[
+						'inline-block w-3 shrink-0 text-xs text-muted-foreground transition-transform',
+						expanded[section.id] ? 'rotate-90' : ''
+					]}
+					aria-hidden="true"
 				>
-					Virtuel
+					›
 				</span>
+				<span class="min-w-0 flex-1 truncate">{section.title}</span>
+				{#if section.virtual}
+					<span
+						class="shrink-0 rounded-full border border-dashed px-1.5 py-0.5 text-[0.55rem] font-semibold tracking-wide text-muted-foreground uppercase"
+					>
+						Virtuel
+					</span>
+				{/if}
+			</button>
+			{#if section.sectionQuiz}
+				<Button
+					size="sm"
+					variant="outline"
+					class="mr-2 h-6 shrink-0 px-2 text-[0.65rem]"
+					aria-label={`Quiz de section · ${section.title}`}
+					title={`Quiz de section — interroge tous les sujets de « ${section.title} »`}
+					onclick={() => act('Quiz de section', section.title)}
+				>
+					Quiz
+				</Button>
 			{/if}
-			<span class="shrink-0 text-[0.62rem] text-muted-foreground">
-				{section.children.length}
-			</span>
-		</button>
+		</div>
 
 		{#if expanded[section.id]}
 			<ul
@@ -184,29 +178,6 @@
 						{@render treeTopic(child)}
 					{/if}
 				{/each}
-
-				{#if section.explore.length > 0}
-					<li class="flex flex-wrap items-center gap-1 py-1.5 pl-2">
-						{#each section.explore as entry (entry.id)}
-							{@render exploreChip(entry)}
-						{/each}
-					</li>
-				{/if}
-
-				{#if section.sectionQuiz}
-					<li
-						class="flex items-center justify-between gap-2 border-t border-dashed py-1.5 pr-2 pl-2 text-[0.68rem] text-muted-foreground"
-					>
-						<span class="truncate">{section.sectionQuiz.label}</span>
-						<button
-							type="button"
-							class="shrink-0 rounded border px-1.5 py-0.5 text-[0.65rem] font-medium text-foreground transition-colors hover:bg-accent"
-							onclick={() => act('Quiz de section', section.title)}
-						>
-							Lancer
-						</button>
-					</li>
-				{/if}
 			</ul>
 		{/if}
 	</li>
@@ -247,13 +218,7 @@
 	</aside>
 
 	<section class="min-w-0 rounded-xl border bg-background/85 p-4 sm:p-5">
-		<p
-			role="status"
-			class="mb-3 rounded-md border bg-card px-2.5 py-1 text-xs text-muted-foreground"
-		>
-			Dernière action : <span class="font-medium text-foreground">{lastAction}</span> · Filtres :
-			{activeFilterLabel}
-		</p>
+		<PrototypeReadout {lastAction} filters={activeFilterLabel} class="mb-3" />
 
 		{#if topic && selection}
 			<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -270,14 +235,7 @@
 
 			<div class="mt-2 flex flex-wrap items-center gap-2">
 				<h2 class="text-2xl font-semibold tracking-tight">{topic.title}</h2>
-				<span
-					class={[
-						'rounded-full border px-2 py-0.5 text-xs font-medium',
-						statusBadgeClass(topic.status)
-					]}
-				>
-					{statusLabels[topic.status]}
-				</span>
+				<StatusDot status={topic.status} />
 				{#if topic.virtual}
 					<span
 						class="rounded-full bg-secondary px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide text-secondary-foreground uppercase"
@@ -312,14 +270,17 @@
 				<Button size="sm" onclick={() => act('Tutoriel', topic.title)}>Tutoriel</Button>
 				<Button size="sm" variant="outline" onclick={() => act('Quiz', topic.title)}>Quiz</Button>
 				{#each topic.explore as entry (entry.id)}
-					{@render exploreChip(entry)}
+					{@render exploreButton(entry)}
+				{/each}
+				{#each selection.sectionExplore as entry (entry.id)}
+					{@render exploreButton(entry)}
 				{/each}
 			</div>
 
 			<div class="mt-5">
 				<div class="mb-2 flex items-center justify-between gap-2">
 					<p class="text-[0.68rem] font-semibold tracking-wide text-muted-foreground uppercase">
-						Activités et sous-thèmes
+						Étapes du tutoriel
 					</p>
 					<span class="text-[0.68rem] text-muted-foreground">
 						{items.length} / {topic.items.length}
@@ -327,24 +288,12 @@
 				</div>
 				{#if items.length === 0}
 					<p class="rounded-md border border-dashed px-3 py-3 text-sm text-muted-foreground">
-						Aucun élément pour ce filtre. Désactivez un badge de couche pour élargir.
+						Aucune étape pour ce filtre. Désactivez un badge de couche pour élargir.
 					</p>
 				{:else}
 					<ul class="divide-y divide-border/70">
 						{#each items as item (item.id)}
-							<li class="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 text-sm">
-								<span class="w-20 shrink-0 text-[0.68rem] text-muted-foreground">{item.kind}</span>
-								<span class="min-w-0 flex-1 font-medium">{item.label}</span>
-								<span class="flex flex-wrap gap-1">
-									{#each item.layers as layer (layer)}
-										<span
-											class="rounded-full bg-secondary px-2 py-0.5 text-[0.62rem] text-secondary-foreground"
-										>
-											{layerLabels[layer]}
-										</span>
-									{/each}
-								</span>
-							</li>
+							<li class="py-2 text-sm font-medium">{item.label}</li>
 						{/each}
 					</ul>
 				{/if}

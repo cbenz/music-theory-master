@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StatusDot from './StatusDot.svelte';
 	import { type SectionNode, type TopicNode, type TreeNode } from './mock-data.ts';
 
 	let {
@@ -23,7 +24,7 @@
 		<button
 			type="button"
 			class={[
-				'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent',
+				'flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent',
 				topic.id === selectedId
 					? 'bg-primary font-medium text-primary-foreground hover:bg-primary'
 					: 'text-foreground'
@@ -31,19 +32,32 @@
 			aria-current={topic.id === selectedId ? 'true' : undefined}
 			onclick={() => onSelect(topic.id)}
 		>
-			<span class="min-w-0 flex-1 truncate">{topic.title}</span>
-			{#if topic.virtual}
+			<span class="min-w-0 flex-1">
+				<span class="flex items-center gap-2">
+					<span class="min-w-0 flex-1 truncate">{topic.title}</span>
+					{#if topic.virtual}
+						<span
+							class={[
+								'shrink-0 rounded-full px-1.5 py-0.5 text-[0.62rem] font-semibold tracking-wide uppercase',
+								topic.id === selectedId
+									? 'bg-primary-foreground/20 text-primary-foreground'
+									: 'bg-secondary text-muted-foreground'
+							]}
+						>
+							Virtuel
+						</span>
+					{/if}
+					<StatusDot status={topic.status} />
+				</span>
 				<span
 					class={[
-						'shrink-0 rounded-full px-1.5 py-0.5 text-[0.62rem] font-semibold tracking-wide uppercase',
-						topic.id === selectedId
-							? 'bg-primary-foreground/20 text-primary-foreground'
-							: 'bg-secondary text-muted-foreground'
+						'mt-0.5 block text-[0.68rem] font-normal',
+						topic.id === selectedId ? 'text-primary-foreground/75' : 'text-muted-foreground'
 					]}
 				>
-					Virtuel
+					{topic.description}
 				</span>
-			{/if}
+			</span>
 		</button>
 	</li>
 {/snippet}
