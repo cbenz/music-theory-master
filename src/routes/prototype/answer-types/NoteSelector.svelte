@@ -35,11 +35,11 @@
 		onselect: (value: string) => void;
 	} = $props();
 
-	let pendingAccidental = $state<NoteAccidental>('');
+	let chosenAccidental = $state<NoteAccidental | null>(null);
 
 	const parsed = $derived(splitNoteAnswer(selected));
-	const activeAccidental = $derived<NoteAccidental>(
-		parsed.note ? parsed.accidental : pendingAccidental
+	const activeAccidental = $derived<NoteAccidental | null>(
+		chosenAccidental ?? (parsed.note && parsed.accidental !== '' ? parsed.accidental : null)
 	);
 
 	const accidentalButtons = $derived.by(() => {
@@ -65,17 +65,15 @@
 
 	function handleNoteClick(note: NoteName) {
 		if (disabled) return;
-		const accidental = parsed.note ? parsed.accidental : pendingAccidental;
+		const accidental = chosenAccidental ?? parsed.accidental;
 		onselect(composeNoteAnswer(note, accidental));
-		pendingAccidental = '';
 	}
 
 	function chooseAccidental(accidental: NoteAccidental) {
 		if (disabled || !allowAccidentals) return;
+		chosenAccidental = accidental;
 		if (parsed.note) {
 			onselect(composeNoteAnswer(parsed.note, accidental));
-		} else {
-			pendingAccidental = accidental;
 		}
 	}
 </script>

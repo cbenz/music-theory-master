@@ -11,7 +11,7 @@ export function answerButtonClass(tone: AnswerButtonTone): string {
 		return `${base} border-red-600 bg-red-50 text-red-900 shadow-sm`;
 	}
 	if (tone === 'selected') {
-		return `${base} border-primary bg-accent text-accent-foreground ring-2 ring-primary/25`;
+		return `${base} border-primary bg-accent text-accent-foreground`;
 	}
 	return `${base} border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/70`;
 }
