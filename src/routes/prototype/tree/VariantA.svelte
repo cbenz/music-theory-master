@@ -1,12 +1,16 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { Button } from '#lib/components/ui/button/index.ts';
+	import { page } from '$app/state';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import ExplorerButton from './ExplorerButton.svelte';
 	import PrototypeReadout from './PrototypeReadout.svelte';
 	import StatusDot from './StatusDot.svelte';
+	import TooltipButton from './TooltipButton.svelte';
 	import {
 		allSectionIds,
+		findTopicPath,
 		initialExpanded,
 		tree,
 		type ExploreEntry,
@@ -14,13 +18,42 @@
 		type TopicNode
 	} from './mock-data.ts';
 
-	// Variant A — Section cards with a simple Topic row.
-	let expanded = $state<Record<string, boolean>>({ ...initialExpanded });
+	// Variant A — Section cards with simple Topic rows; ?highlight=<topicId>
+	// opens the topic's sections and keeps its row highlighted.
+	const highlightedId = $derived(page.url.searchParams.get('highlight'));
+
+	function initialExpandedWithHighlight(): Record<string, boolean> {
+		const next = { ...initialExpanded };
+		const highlight = page.url.searchParams.get('highlight');
+		if (highlight) {
+			const found = findTopicPath(tree, highlight);
+			if (found) {
+				for (const sectionId of found.sectionIds) next[sectionId] = true;
+			}
+		}
+		return next;
+	}
+
+	let expanded = $state<Record<string, boolean>>(initialExpandedWithHighlight());
 	let lastAction = $state('aucune action simulée');
 	let buttonVariant = $state<'secondary' | 'outline' | 'ghost'>('outline');
 	let openMenuId = $state<string | null>(null);
 
 	const sectionIds = allSectionIds(tree);
+
+	$effect(() => {
+		const highlight = highlightedId;
+		if (!highlight) return;
+		const found = findTopicPath(tree, highlight);
+		if (!found) return;
+		for (const sectionId of found.sectionIds) expanded[sectionId] = true;
+		void tick().then(() => {
+			document.getElementById(`topic-${highlight}`)?.scrollIntoView({
+				block: 'center',
+				behavior: 'smooth'
+			});
+		});
+	});
 
 	function toggleSection(id: string) {
 		expanded[id] = !expanded[id];
@@ -62,7 +95,13 @@
 
 {#snippet topicRow(node: TopicNode)}
 	<li
-		class="cursor-default rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:bg-muted/60"
+		id={`topic-${node.id}`}
+		class={[
+			'cursor-default rounded-lg border px-3 py-2.5 transition-colors',
+			node.id === highlightedId
+				? 'border-amber-500/70 bg-amber-500/10 ring-1 ring-amber-500/40'
+				: 'border-transparent hover:bg-muted/60'
+		]}
 	>
 		<div class="flex flex-wrap items-center gap-2">
 			<div class="min-w-0 flex-1">
@@ -70,7 +109,6 @@
 					<a
 						href={resolve('/prototype/tree/[topicId]', { topicId: node.id })}
 						class="truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
-						title={`Ouvrir la page du sujet « ${node.title} »`}
 					>
 						{node.title}
 					</a>
@@ -79,22 +117,30 @@
 				<p class="mt-0.5 text-xs text-muted-foreground">{node.description}</p>
 			</div>
 			<div class="flex flex-wrap items-center gap-1.5">
-				<Button
-					size="sm"
+				<a
+					href={resolve('/prototype/tree/[topicId]', { topicId: node.id })}
+					class={buttonVariants({ variant: 'outline', size: 'sm' }) +
+						' h-7 px-2.5 text-xs no-underline'}
+					aria-label={`Ouvrir la page du sujet « ${node.title} »`}
+				>
+					Ouvrir
+				</a>
+				<TooltipButton
 					variant={buttonVariant}
 					class="h-7 cursor-default px-2.5 text-xs"
+					tooltip={`Ouvrir le tutoriel « ${node.title} »`}
 					onclick={() => act('Tutoriel', node.title)}
 				>
 					Tutoriel
-				</Button>
-				<Button
-					size="sm"
+				</TooltipButton>
+				<TooltipButton
 					variant={buttonVariant}
 					class="h-7 cursor-default px-2.5 text-xs"
+					tooltip={`Lancer le quiz de « ${node.title} »`}
 					onclick={() => act('Quiz', node.title)}
 				>
 					Quiz
-				</Button>
+				</TooltipButton>
 				<ExplorerButton
 					explorers={node.explore}
 					variant={buttonVariant}
@@ -140,33 +186,31 @@
 					<span class="text-base font-semibold">{section.title}</span>
 				</button>
 				<div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-					<Button
-						size="sm"
+					<TooltipButton
 						variant={buttonVariant}
 						class="h-7 cursor-default px-2.5 text-xs"
-						aria-label={`Tutoriel de section · ${section.title}`}
-						title={`Tutoriel de section — enchaîne les tutoriels de « ${section.title} » et de ses sous-sections, en sautant ceux déjà faits`}
+						tooltip={`Tutoriel de section — enchaîne les tutoriels de « ${section.title} » et de ses sous-sections, en sautant ceux déjà faits`}
+						ariaLabel={`Tutoriel de section · ${section.title}`}
 						onclick={(event: MouseEvent) => {
 							event.stopPropagation();
 							act('Tutoriel de section', section.title);
 						}}
 					>
 						Tutoriel
-					</Button>
+					</TooltipButton>
 					{#if section.sectionQuiz}
-						<Button
-							size="sm"
+						<TooltipButton
 							variant={buttonVariant}
 							class="h-7 cursor-default px-2.5 text-xs"
-							aria-label={`Quiz de section · ${section.title}`}
-							title={`Quiz de section — interroge tous les sujets de « ${section.title} »`}
+							tooltip={`Quiz de section — interroge tous les sujets de « ${section.title} »`}
+							ariaLabel={`Quiz de section · ${section.title}`}
 							onclick={(event: MouseEvent) => {
 								event.stopPropagation();
 								act('Quiz de section', section.title);
 							}}
 						>
 							Quiz
-						</Button>
+						</TooltipButton>
 					{/if}
 					<ExplorerButton
 						explorers={section.explore}

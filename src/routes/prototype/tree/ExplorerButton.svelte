@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.ts';
+	import TooltipButton from './TooltipButton.svelte';
 	import type { ExploreEntry } from './mock-data.ts';
 
 	type ActionVariant = 'secondary' | 'outline' | 'ghost';
@@ -22,28 +22,25 @@
 </script>
 
 {#if explorers.length === 1}
-	<Button
-		size="sm"
+	<TooltipButton
 		{variant}
 		class="h-7 cursor-default px-2.5 text-xs"
-		title={explorers[0].label}
-		aria-label={`Explorer · ${explorers[0].label}`}
+		tooltip={explorers[0].label}
+		ariaLabel={`Explorer · ${explorers[0].label}`}
 		onclick={(event: MouseEvent) => {
 			event.stopPropagation();
 			onSelect(explorers[0]);
 		}}
 	>
 		Explorer
-	</Button>
+	</TooltipButton>
 {:else if explorers.length > 1}
 	<div class="relative inline-flex">
-		<Button
-			size="sm"
+		<TooltipButton
 			{variant}
 			class="h-7 cursor-default px-2.5 text-xs"
-			aria-haspopup="menu"
-			aria-expanded={open}
-			title={`Explorer : ${explorers.map((entry) => entry.label).join(', ')}`}
+			tooltip={`Choisir un explorer : ${explorers.map((entry) => entry.label).join(', ')}`}
+			ariaLabel="Explorer"
 			onclick={(event: MouseEvent) => {
 				event.stopPropagation();
 				onToggle(menuId);
@@ -51,7 +48,7 @@
 		>
 			Explorer
 			<span class="text-[0.6rem]" aria-hidden="true">▾</span>
-		</Button>
+		</TooltipButton>
 		{#if open}
 			<div
 				role="menu"

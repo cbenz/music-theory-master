@@ -99,27 +99,39 @@ export function allSectionIds(tree: TreeNode[]): string[] {
 export function findTopicPath(
 	tree: TreeNode[],
 	topicId: string
-): { topic: TopicNode; sectionTitles: string[]; sectionExplore: ExploreEntry[] } | null {
+): {
+	topic: TopicNode;
+	sectionTitles: string[];
+	sectionIds: string[];
+	sectionExplore: ExploreEntry[];
+} | null {
 	function walk(
 		nodes: TreeNode[],
 		sectionTitles: string[],
+		sectionIds: string[],
 		sectionExplore: ExploreEntry[]
-	): { topic: TopicNode; sectionTitles: string[]; sectionExplore: ExploreEntry[] } | null {
+	): {
+		topic: TopicNode;
+		sectionTitles: string[];
+		sectionIds: string[];
+		sectionExplore: ExploreEntry[];
+	} | null {
 		for (const node of nodes) {
 			if (node.kind === 'section') {
 				const found = walk(
 					node.children,
 					[...sectionTitles, node.title],
+					[...sectionIds, node.id],
 					[...sectionExplore, ...node.explore]
 				);
 				if (found) return found;
 			} else if (node.id === topicId) {
-				return { topic: node, sectionTitles, sectionExplore };
+				return { topic: node, sectionTitles, sectionIds, sectionExplore };
 			}
 		}
 		return null;
 	}
-	return walk(tree, [], []);
+	return walk(tree, [], [], []);
 }
 
 export const tree: TreeNode[] = [
