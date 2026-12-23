@@ -1,11 +1,9 @@
 <script lang="ts">
 	let {
 		lastAction,
-		filters,
 		class: className = ''
 	}: {
 		lastAction: string;
-		filters: string;
 		class?: string;
 	} = $props();
 </script>
@@ -25,10 +23,5 @@
 	<span>
 		Dernière action simulée :
 		<span class="font-semibold">{lastAction}</span>
-	</span>
-	<span class="opacity-50" aria-hidden="true">·</span>
-	<span>
-		Filtres de couches :
-		<span class="font-semibold">{filters}</span>
 	</span>
 </p>
