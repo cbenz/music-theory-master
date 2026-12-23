@@ -94,7 +94,6 @@ export class TutorialPrototypeState {
 	quizAnswers = $state<Record<string, string>>({});
 	quizSkipped = $state(false);
 	quizLocked = $state(false);
-	quizFocusRequest = $state(0);
 
 	finished = $state(false);
 	stepReward = $state(false);
@@ -195,13 +194,9 @@ export class TutorialPrototypeState {
 	}
 
 	selectNote(note: NoteId) {
-		const wasManipulationGate = this.manipulationGate;
 		this.selectedNote = note;
 		if (!this.playedNotes.includes(note)) this.playedNotes.push(note);
 		playSine(NOTE_BY_ID[note].frequency);
-		if (!wasManipulationGate && this.manipulationGate && !this.step1Skipped) {
-			this.quizFocusRequest += 1;
-		}
 	}
 
 	triggerRelative(delta: number) {

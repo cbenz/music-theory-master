@@ -30,13 +30,9 @@
 			</p>
 			<div class="mt-5 flex flex-wrap justify-end gap-2">
 				<Button variant="outline" onclick={() => state.cancelSkip()} data-testid="cancel-skip">
-					Revenir à l'étape en cours
+					Continuer l'étape en cours
 				</Button>
-				<Button
-					class="bg-destructive text-white hover:bg-destructive/90"
-					onclick={() => state.confirmSkip()}
-					data-testid="confirm-skip"
-				>
+				<Button variant="secondary" onclick={() => state.confirmSkip()} data-testid="confirm-skip">
 					Passer à l'étape suivante
 				</Button>
 			</div>

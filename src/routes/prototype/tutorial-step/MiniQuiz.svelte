@@ -39,7 +39,6 @@
 							type="button"
 							aria-pressed={isSelected(question, option)}
 							disabled={state.quizLocked || state.isQuestionSolved(question)}
-							data-quiz-option
 							data-testid={`quiz-${question.id}-${option}`}
 							onclick={() => state.selectAnswer(question.id, option)}
 							class={[

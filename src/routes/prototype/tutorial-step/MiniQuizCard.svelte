@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import MiniQuiz from './MiniQuiz.svelte';
 	import RewardBadge from './RewardBadge.svelte';
@@ -7,33 +6,9 @@
 
 	let { state: model, compact = false }: { state: TutorialPrototypeState; compact?: boolean } =
 		$props();
-
-	let rootEl = $state<HTMLDivElement | undefined>(undefined);
-	let lastFocusRequest = 0;
-
-	$effect(() => {
-		const request = model.quizFocusRequest;
-		if (request === 0 || request === lastFocusRequest) return;
-		lastFocusRequest = request;
-		if (model.quizLocked) return;
-		void tick().then(() => {
-			requestAnimationFrame(() => {
-				if (!rootEl) return;
-				rootEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-				rootEl
-					.querySelector<HTMLButtonElement>('[data-quiz-option]:not(:disabled)')
-					?.focus({ preventScroll: true });
-			});
-		});
-	});
 </script>
 
-<div
-	bind:this={rootEl}
-	class="min-w-0"
-	data-testid="mini-quiz-card"
-	data-revealed={model.quizRevealed}
->
+<div class="min-w-0" data-testid="mini-quiz-card" data-revealed={model.quizRevealed}>
 	<Card.Root
 		class={model.quizRevealed
 			? compact
