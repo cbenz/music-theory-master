@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
 	import AnswerButton from './AnswerButton.svelte';
 	import NoteButtons from './NoteButtons.svelte';
 	import type { AnswerButtonTone } from './answer-button-styles';
@@ -32,7 +33,7 @@
 		noteVerdict?: boolean;
 		accidentalVerdict?: boolean;
 		disabled?: boolean;
-		onselect: (value: string) => void;
+		onselect: (value: string, complete?: boolean) => void;
 	} = $props();
 
 	let chosenAccidental = $state<NoteAccidental | null>(null);
@@ -66,20 +67,21 @@
 	function handleNoteClick(note: NoteName) {
 		if (disabled) return;
 		const accidental = chosenAccidental ?? parsed.accidental;
-		onselect(composeNoteAnswer(note, accidental));
+		const complete = !allowAccidentals || chosenAccidental !== null || parsed.accidental !== '';
+		onselect(composeNoteAnswer(note, accidental), complete);
 	}
 
 	function chooseAccidental(accidental: NoteAccidental) {
 		if (disabled || !allowAccidentals) return;
 		chosenAccidental = accidental;
 		if (parsed.note) {
-			onselect(composeNoteAnswer(parsed.note, accidental));
+			onselect(composeNoteAnswer(parsed.note, accidental), true);
 		}
 	}
 </script>
 
 {#snippet accidentalGroup()}
-	<div class="flex flex-wrap gap-1.5" role="group" aria-label="Altération">
+	<ButtonGroup.Root class="flex-wrap gap-1.5" aria-label="Altération">
 		{#each accidentalButtons as item (item.id)}
 			<AnswerButton
 				tone={accidentalTone(item.value)}
@@ -91,11 +93,11 @@
 				{accidentalDisplay === 'full' ? item.full : item.symbol}
 			</AnswerButton>
 		{/each}
-	</div>
+	</ButtonGroup.Root>
 {/snippet}
 
-<div
-	class={['flex gap-2', layout === 'inline' ? 'flex-wrap items-center' : 'flex-col items-start']}
+<ButtonGroup.Root
+	class={layout === 'inline' ? 'flex-wrap items-center gap-10' : 'flex-col items-start gap-2'}
 	data-testid={`note-selector-${questionId}`}
 >
 	{#if showSubtitles}
@@ -130,4 +132,4 @@
 			{@render accidentalGroup()}
 		{/if}
 	{/if}
-</div>
+</ButtonGroup.Root>

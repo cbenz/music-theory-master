@@ -26,12 +26,12 @@
 		splitNoteAnswer(current.kind === 'note' && current.note ? current.note.correct : null)
 	);
 	const notePartVerdict = $derived(
-		noteAnswerParts.note && correctNoteParts.note
+		verdict !== undefined && noteAnswerParts.note && correctNoteParts.note
 			? noteAnswerParts.note === correctNoteParts.note
 			: undefined
 	);
 	const accidentalPartVerdict = $derived(
-		noteAnswerParts.note && correctNoteParts.note
+		verdict !== undefined && noteAnswerParts.note && correctNoteParts.note
 			? noteAnswerParts.accidental === correctNoteParts.accidental
 			: undefined
 	);
@@ -63,9 +63,14 @@
 		}
 		if (verdict === false) return 'Réponse incorrecte — réessayez.';
 		if (current.kind === 'choice') return 'Sélectionnez une réponse pour continuer.';
-		if (current.kind === 'note') return 'Choisissez une note pour continuer.';
+		if (current.kind === 'note') {
+			if (current.note?.allowAccidentals && typeof answer === 'string' && answer) {
+				return 'Choisissez l’altération pour continuer.';
+			}
+			return 'Choisissez une note pour continuer.';
+		}
 		if (current.kind === 'chord') {
-			return 'Choisissez la fondamentale et la nature de l’accord.';
+			return 'Choisissez la fondamentale, son altération et la nature de l’accord.';
 		}
 		if (current.kind === 'construct') return 'Sélectionnez les notes puis validez.';
 		return 'Saisissez une valeur puis validez.';
@@ -207,7 +212,7 @@
 								class="rounded-full border border-dashed px-2.5 py-1 text-[11px] text-muted-foreground tabular-nums"
 								data-testid="question-score"
 							>
-								Question : {state.questionScore(current.id)} / 100
+								Question : {verdict === undefined ? '—' : state.questionScore(current.id)} / 100
 							</span>
 						</div>
 					</div>
@@ -249,7 +254,8 @@
 								accidentalDisplay={current.note.accidentalDisplay ?? 'symbols'}
 								noteVerdict={notePartVerdict}
 								accidentalVerdict={accidentalPartVerdict}
-								onselect={(value: string) => state.selectNoteAnswer(current.id, value)}
+								onselect={(value: string, complete?: boolean) =>
+									state.selectNoteAnswer(current.id, value, complete ?? true)}
 							/>
 						{:else if current.kind === 'choice' && current.options}
 							<div class="flex flex-wrap gap-1.5" role="group" aria-label="Options de réponse">
@@ -278,7 +284,8 @@
 										accidentalDisplay={current.chord.accidentalDisplay ?? 'symbols'}
 										noteVerdict={chordRootNoteVerdict}
 										accidentalVerdict={chordRootAccidentalVerdict}
-										onselect={(root: string) => state.setChordRoot(current.id, root)}
+										onselect={(root: string, complete?: boolean) =>
+											state.setChordRoot(current.id, root, complete ?? true)}
 									/>
 								</div>
 								<div class="flex min-w-0 flex-col gap-2">

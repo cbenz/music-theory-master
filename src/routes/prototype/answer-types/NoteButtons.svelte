@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
 	import AnswerButton from './AnswerButton.svelte';
 	import type { AnswerButtonTone } from './answer-button-styles';
 	import { NOTE_NAMES, type NoteName } from './mock-questions';
@@ -27,9 +28,8 @@
 	}
 </script>
 
-<div
-	class="flex flex-wrap gap-1.5"
-	role="group"
+<ButtonGroup.Root
+	class="flex-wrap gap-1.5"
 	aria-label={ariaLabel}
 	data-testid={`note-buttons-${prefix}`}
 >
@@ -44,4 +44,4 @@
 			{note}
 		</AnswerButton>
 	{/each}
-</div>
+</ButtonGroup.Root>

@@ -12,6 +12,7 @@ import {
 
 export interface ChordDraft {
 	root?: string;
+	rootComplete?: boolean;
 	quality?: string;
 }
 
@@ -148,16 +149,23 @@ export class AnswerTypesPrototypeState {
 		this.lastAction = `question courante ${id}`;
 	}
 
-	selectNoteAnswer(id: string, value: string): void {
+	selectNoteAnswer(id: string, value: string, complete = true): void {
 		const question = getQuestion(id);
 		if (!question || question.kind !== 'note' || !question.note) return;
-		const correct = value === question.note.correct;
 		this.currentId = id;
 		this.finished = false;
 		this.answers = { ...this.answers, [id]: value };
-		this.verdicts = { ...this.verdicts, [id]: correct };
-		this.attempts = { ...this.attempts, [id]: (this.attempts[id] ?? 0) + 1 };
-		this.lastAction = `note ${id}=${value} → ${correct ? 'correct' : 'incorrect'}`;
+		if (complete) {
+			const correct = value === question.note.correct;
+			this.verdicts = { ...this.verdicts, [id]: correct };
+			this.attempts = { ...this.attempts, [id]: (this.attempts[id] ?? 0) + 1 };
+			this.lastAction = `note ${id}=${value} → ${correct ? 'correct' : 'incorrect'}`;
+		} else {
+			const nextVerdicts = { ...this.verdicts };
+			delete nextVerdicts[id];
+			this.verdicts = nextVerdicts;
+			this.lastAction = `note ${id}=${value} (en attente de l’altération)`;
+		}
 	}
 
 	selectChoice(id: string, optionId: string): void {
@@ -172,8 +180,8 @@ export class AnswerTypesPrototypeState {
 		this.lastAction = `choix ${id}=${optionId} → ${correct ? 'correct' : 'incorrect'}`;
 	}
 
-	setChordRoot(id: string, root: string): void {
-		this.updateChord(id, { root });
+	setChordRoot(id: string, root: string, complete = true): void {
+		this.updateChord(id, { root, rootComplete: complete });
 	}
 
 	setChordQuality(id: string, quality: string): void {
@@ -184,10 +192,11 @@ export class AnswerTypesPrototypeState {
 		const question = getQuestion(id);
 		if (!question || question.kind !== 'chord' || !question.chord) return;
 		const next: ChordDraft = { ...this.chordDraft(id), ...patch };
+		const rootComplete = next.rootComplete ?? true;
 		this.currentId = id;
 		this.finished = false;
 		this.answers = { ...this.answers, [id]: next };
-		if (next.root && next.quality) {
+		if (next.root && rootComplete && next.quality) {
 			const correct =
 				next.root === question.chord.correctRoot && next.quality === question.chord.correctQuality;
 			this.verdicts = { ...this.verdicts, [id]: correct };

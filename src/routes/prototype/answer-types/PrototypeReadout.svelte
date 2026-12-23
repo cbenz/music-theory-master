@@ -9,7 +9,8 @@
 		QUESTIONS.map((question) => {
 			const verdict = state.verdict(question.id);
 			const mark = verdict === true ? '✓' : verdict === false ? '✗' : '—';
-			return `${question.id} ${state.answerLabel(question.id)} ${mark} (${state.questionScore(question.id)}/100)`;
+			const score = verdict === undefined ? '—' : `${state.questionScore(question.id)}/100`;
+			return `${question.id} ${state.answerLabel(question.id)} ${mark} (${score})`;
 		}).join(' · ')
 	);
 </script>
@@ -55,7 +56,7 @@
 		</span>
 		<span data-testid="readout-question-score">
 			<span class="font-sans font-semibold">points question</span>
-			{state.questionScore(current.id)} / 100
+			{state.verdict(current.id) === undefined ? '—' : state.questionScore(current.id)} / 100
 			{#if state.hintUsedFor(current.id)}· potentiel {state.questionPotentialScore(
 					current.id
 				)}/100{/if}
