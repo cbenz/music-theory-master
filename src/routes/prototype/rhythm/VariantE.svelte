@@ -11,6 +11,7 @@
 		QUIZ_TARGET,
 		QUIZ_TOLERANCES,
 		QuizEngine,
+		type QuizAttempt,
 		type QuizRun,
 		type QuizToleranceId
 	} from './quiz-engine.svelte.ts';
@@ -120,31 +121,54 @@
 			}
 		];
 
-		const tapPoints: LanePoint[] = [];
-		for (const attempt of quiz.attempts) {
-			if (attempt.tap === null) continue;
-			tapPoints.push({
-				hit: attempt.tap,
-				colorClass:
-					attempt.status === 'hit'
-						? 'text-emerald-600'
-						: attempt.status === 'early'
-							? 'text-amber-500'
-							: 'text-destructive'
-			});
+		function pointsForAttempt(attempts: QuizAttempt[], extras: number[]): LanePoint[] {
+			const points: LanePoint[] = [];
+			for (const attempt of attempts) {
+				if (attempt.tap === null) continue;
+				points.push({
+					hit: attempt.tap,
+					colorClass:
+						attempt.status === 'hit'
+							? 'text-emerald-600'
+							: attempt.status === 'early'
+								? 'text-amber-500'
+								: 'text-destructive'
+				});
+			}
+			for (const tap of extras) {
+				points.push({ hit: tap, colorClass: 'text-muted-foreground' });
+			}
+			return points;
 		}
-		for (const tap of quiz.extraTaps) {
-			tapPoints.push({ hit: tap, colorClass: 'text-muted-foreground' });
-		}
-		if (tapPoints.length > 0) {
+
+		function addAttemptLane(
+			id: string,
+			label: string,
+			attempts: QuizAttempt[],
+			extras: number[]
+		): void {
+			const points = pointsForAttempt(attempts, extras);
 			list.push({
-				id: 'taps',
-				label: 'Vos frappes',
+				id,
+				label,
 				timbre: 'bell',
-				hits: tapPoints.map((point) => point.hit),
-				points: tapPoints,
+				hits: points.map((point) => point.hit),
+				points,
 				editable: false
 			});
+		}
+
+		for (const run of quiz.runs) {
+			addAttemptLane(`attempt-${run.index}`, `Essai ${run.index}`, run.attempts, run.extraTaps);
+		}
+		if (!quiz.finished) {
+			const currentIndex = quiz.runs.length + 1;
+			addAttemptLane(
+				`attempt-${currentIndex}`,
+				`Essai ${currentIndex}`,
+				quiz.attempts,
+				quiz.extraTaps
+			);
 		}
 		return list;
 	});
@@ -252,8 +276,9 @@
 		</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">
 			Le countdown initial de 4 temps annonce le tempo, puis les essais s'enchaînent sans pause.
-			Appuyez sur J ou touchez le pad quand le curseur passe sur chaque point ; la couleur de vos
-			frappes et la courbe Gaussienne indiquent leur précision.
+			Chaque essai garde sa ligne de frappes sur la timeline. Appuyez sur J ou touchez le pad quand
+			le curseur passe sur chaque point ; la couleur de vos frappes et la courbe Gaussienne
+			indiquent leur précision.
 		</p>
 	</header>
 

@@ -27,6 +27,7 @@ export type QuizAttempt = {
 export type QuizRun = {
 	index: number;
 	attempts: QuizAttempt[];
+	extraTaps: number[];
 	score: number;
 	inWindowCount: number;
 	missedCount: number;
@@ -306,6 +307,7 @@ export class QuizEngine {
 			{
 				index: this.runs.length + 1,
 				attempts: finalAttempts,
+				extraTaps: [...this.extraTaps],
 				score,
 				inWindowCount,
 				missedCount,
