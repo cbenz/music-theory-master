@@ -18,6 +18,7 @@
 	let expanded = $state<Record<string, boolean>>({ ...initialExpanded });
 	let selectedId = $state<string | null>(initialTopicId);
 	let lastAction = $state('aucune action simulée');
+	let buttonVariant = $state<'secondary' | 'outline' | 'ghost'>('secondary');
 
 	const sectionIds = allSectionIds(tree);
 
@@ -33,6 +34,10 @@
 
 	function act(kind: string, label: string) {
 		lastAction = `${kind} · ${label}`;
+	}
+
+	function setButtonVariant(variant: 'secondary' | 'outline' | 'ghost') {
+		buttonVariant = variant;
 	}
 
 	function selectTopic(id: string) {
@@ -87,7 +92,7 @@
 				<div class="flex flex-wrap items-center gap-1.5">
 					<Button
 						size="sm"
-						variant="secondary"
+						variant={buttonVariant}
 						class="h-7 cursor-default px-2.5 text-xs"
 						onclick={(event: MouseEvent) => {
 							event.stopPropagation();
@@ -98,7 +103,7 @@
 					</Button>
 					<Button
 						size="sm"
-						variant="outline"
+						variant={buttonVariant}
 						class="h-7 cursor-default px-2.5 text-xs"
 						onclick={(event: MouseEvent) => {
 							event.stopPropagation();
@@ -191,7 +196,7 @@
 				<div class="flex shrink-0 items-center gap-1.5">
 					<Button
 						size="sm"
-						variant="secondary"
+						variant={buttonVariant}
 						class="h-7 cursor-default px-2.5 text-xs"
 						aria-label={`Tutoriel de section · ${section.title}`}
 						title={`Tutoriel de section — enchaîne les tutoriels de « ${section.title} » et de ses sous-sections, en sautant ceux déjà faits`}
@@ -205,7 +210,7 @@
 					{#if section.sectionQuiz}
 						<Button
 							size="sm"
-							variant="outline"
+							variant={buttonVariant}
 							class="h-7 cursor-default px-2.5 text-xs"
 							aria-label={`Quiz de section · ${section.title}`}
 							title={`Quiz de section — interroge tous les sujets de « ${section.title} »`}
@@ -255,7 +260,7 @@
 				Tout fermer
 			</Button>
 		</div>
-		<PrototypeReadout {lastAction} />
+		<PrototypeReadout {lastAction} {buttonVariant} onButtonVariantChange={setButtonVariant} />
 	</div>
 
 	<ul class="space-y-3">
