@@ -27,6 +27,20 @@
 		{ id: 'A#4', afterWhite: 5 }
 	];
 	const whiteKeyCount = NOTES.length;
+	const whiteWidth = 100 / whiteKeyCount;
+	// Geometry adapted from melody-master-3000's piano-keyboard (black/white ratio 0.53, slight bias).
+	const blackWidth = whiteWidth * 0.53;
+
+	function blackKeyLeft(afterWhite: number): number {
+		const boundary = (afterWhite + 1) * whiteWidth;
+		const bias =
+			afterWhite === 0 || afterWhite === 3
+				? -whiteWidth / 12
+				: afterWhite === 1 || afterWhite === 5
+					? whiteWidth / 12
+					: 0;
+		return boundary - blackWidth / 2 + bias;
+	}
 
 	let dragging = $state(false);
 	let activePointerId: number | null = null;
@@ -98,10 +112,10 @@
 	{#each LESSON_REPRESENTATIONS as representation (representation)}
 		{#if representation === 'keyboard'}
 			<div class="mb-4" data-representation="keyboard">
-				<div class={['relative touch-none', large && 'mb-1']}>
+				<div class="relative w-full touch-none">
 					<div
-						class="flex"
-						style:height={large ? '11rem' : '7rem'}
+						class="grid w-full grid-cols-8 overflow-hidden rounded-b-lg border border-border shadow-sm"
+						style:height={large ? '9.5rem' : '7.5rem'}
 						role="group"
 						aria-label="Clavier d'une octave"
 					>
@@ -115,22 +129,29 @@
 								onpointerdown={(event) => handlePointerDown(event, key.id)}
 								onclick={(event) => handleClick(event, key.id)}
 								class={[
-									'relative flex touch-none flex-col items-center justify-end overflow-hidden border border-b-4 border-b-black/20 transition-colors select-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-									index === 0 ? 'rounded-bl-lg' : '',
-									index === whiteKeyCount - 1 ? 'rounded-br-lg' : '',
+									'relative flex h-full min-w-0 touch-none flex-col items-center justify-end overflow-hidden border-r border-border transition-colors select-none last:border-r-0 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
 									model.selectedNote === key.id
-										? 'border-primary bg-primary text-primary-foreground'
-										: 'border-border bg-card text-foreground hover:bg-accent'
+										? 'bg-primary text-primary-foreground'
+										: 'bg-card text-foreground hover:bg-accent'
 								]}
 							>
 								<span
 									class={[
 										'pointer-events-none flex flex-col items-center gap-0.5 pb-2',
-										large ? 'text-base' : 'text-xs'
+										large ? 'text-base' : 'text-[11px] sm:text-xs'
 									]}
 								>
-									<span class="font-semibold">{key.name}</span>
-									<span class="font-mono text-[10px] opacity-70">{key.latin}{key.octave}</span>
+									<span
+										class={[
+											'leading-none font-semibold',
+											index === whiteKeyCount - 1 ? 'opacity-90' : ''
+										]}
+									>
+										{key.name}
+									</span>
+									<span class="font-mono text-[9px] leading-none opacity-70 sm:text-[10px]">
+										{key.latin}{key.octave}
+									</span>
 								</span>
 							</button>
 						{/each}
@@ -138,9 +159,10 @@
 					{#each blackKeys as blackKey (blackKey.id)}
 						<div
 							aria-hidden="true"
-							class="pointer-events-none absolute top-0 z-10 w-[6%] rounded-b-md bg-slate-900 shadow-md"
-							style:left={`${((blackKey.afterWhite + 1) / whiteKeyCount) * 100 - 3}%`}
-							style:height={large ? '64%' : '60%'}
+							class="pointer-events-none absolute top-0 z-10 rounded-b-md border border-slate-950 bg-gradient-to-b from-slate-800 to-slate-950 shadow-[0_2px_4px_rgba(0,0,0,0.35)]"
+							style:left={`${blackKeyLeft(blackKey.afterWhite)}%`}
+							style:width={`${blackWidth}%`}
+							style:height={large ? '62%' : '60%'}
 						></div>
 					{/each}
 				</div>
@@ -152,17 +174,7 @@
 
 		{#if representation === 'grid'}
 			<div data-representation="grid" class="touch-none">
-				<div class="mb-1.5 flex items-center justify-between">
-					<p class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-						Grille des notes
-					</p>
-					<span class="text-[10px] text-muted-foreground">synchronisée avec le clavier</span>
-				</div>
-				<div
-					class="grid grid-cols-4 gap-1.5 sm:grid-cols-8"
-					role="group"
-					aria-label="Grille des notes"
-				>
+				<div class="grid grid-cols-4 gap-1.5 sm:grid-cols-8" role="group" aria-label="Notes">
 					{#each NOTES as cell (cell.id)}
 						<button
 							type="button"
@@ -174,7 +186,7 @@
 							onclick={(event) => handleClick(event, cell.id)}
 							class={[
 								'flex touch-none flex-col items-center justify-center gap-0.5 rounded-lg border px-1 transition-colors select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-								large ? 'min-h-16 py-2.5' : 'min-h-12 py-2',
+								large ? 'min-h-14 py-2' : 'min-h-12 py-2',
 								model.selectedNote === cell.id
 									? 'border-primary bg-primary text-primary-foreground shadow-sm'
 									: 'border-border bg-card text-foreground hover:bg-accent'
@@ -183,7 +195,9 @@
 							<span class={['leading-none font-semibold', large ? 'text-base' : 'text-sm']}>
 								{cell.name}
 							</span>
-							<span class="font-mono text-[10px] opacity-70">{cell.latin}{cell.octave}</span>
+							<span class="font-mono text-[10px] leading-none opacity-70">
+								{cell.latin}{cell.octave}
+							</span>
 						</button>
 					{/each}
 				</div>

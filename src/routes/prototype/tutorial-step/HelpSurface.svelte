@@ -46,7 +46,7 @@
 {#if open}
 	{#if mode === 'popover'}
 		<div
-			class="absolute top-full right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-4 text-popover-foreground shadow-xl"
+			class="absolute top-full right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-4 text-popover-foreground shadow-xl"
 			role="dialog"
 			aria-label="Apprendre le clavier"
 			data-testid="help-surface"

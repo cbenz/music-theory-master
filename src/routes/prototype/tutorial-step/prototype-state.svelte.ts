@@ -54,7 +54,7 @@ export const LESSON = {
 export const STEP_CONTENT = {
 	1: {
 		title: 'Écoutez et nommez les notes',
-		body: 'Touchez une touche du clavier ou une case de la grille pour entendre la note. Faites glisser le doigt pour explorer : les deux représentations restent synchronisées sur la même note.'
+		body: 'Touchez une touche du clavier ou un bouton de notes pour entendre la note. Faites glisser le doigt pour explorer : le clavier et les boutons restent synchronisés sur la même note.'
 	},
 	2: {
 		title: 'Mini-quiz : reconnaître les notes',

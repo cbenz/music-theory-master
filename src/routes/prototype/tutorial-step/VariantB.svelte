@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
-	import HelpSurface from './HelpSurface.svelte';
+	import HelpPopoverButton from './HelpPopoverButton.svelte';
+	import LessonBreadcrumb from './LessonBreadcrumb.svelte';
 	import MiniQuiz from './MiniQuiz.svelte';
 	import NotePlayground from './NotePlayground.svelte';
+	import Progress from './Progress.svelte';
 	import { LESSON, STEP_CONTENT, type TutorialPrototypeState } from './prototype-state.svelte';
 
 	let { state }: { state: TutorialPrototypeState } = $props();
@@ -40,98 +42,90 @@
 			</div>
 		</div>
 	{:else}
-		<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] lg:items-start">
-			<div class="min-w-0 space-y-5">
-				<header class="space-y-2 border-b pb-5">
-					<p class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-						{LESSON.title} · Étape {state.step} sur {LESSON.totalSteps}
-					</p>
-					<h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{content.title}</h1>
-					<p class="text-sm leading-relaxed text-muted-foreground sm:text-base">{content.body}</p>
-				</header>
-
-				{#if state.step === 2}
-					<section aria-label="Mini-quiz" class="space-y-3">
-						<h2 class="text-base font-semibold">Mini-quiz</h2>
-						<MiniQuiz {state} />
-					</section>
-				{:else if state.step === 3}
-					<div class="rounded-lg border-l-4 border-primary bg-accent/40 p-4 text-sm">
-						Vous pouvez encore revenir au mini-quiz avec « Précédent » avant de terminer.
-					</div>
-				{/if}
-
-				{#if !state.representationLessonCompleted}
-					<p class="text-sm text-muted-foreground" data-testid="help-baseline">
-						Tu ne sais pas lire le clavier ?
-						<button
-							type="button"
-							class="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
-							onclick={() => state.openHelp()}
-							data-testid="help-button"
+		<div class="mx-auto w-full max-w-4xl space-y-5">
+			<header class="space-y-3 border-b pb-5">
+				<LessonBreadcrumb />
+				<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+					<h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{LESSON.title}</h1>
+					<div class="flex items-center gap-3 sm:w-72">
+						<span
+							class="shrink-0 text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase"
 						>
-							Apprendre le clavier
-						</button>
-					</p>
-				{/if}
-
-				<div class="space-y-2 border-t pt-5">
-					<div class="flex items-center justify-between gap-3">
-						<div class="flex items-center gap-2">
-							{#if state.step > 1}
-								<Button
-									variant="outline"
-									onclick={() => state.previous()}
-									data-testid="prev-button"
-								>
-									Précédent
-								</Button>
-							{/if}
-							{#if state.step < 3}
-								<button
-									type="button"
-									class="px-2 py-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-									onclick={() => state.requestSkip()}
-									data-testid="skip-button"
-								>
-									Passer
-								</button>
-							{/if}
-						</div>
-
-						{#if state.step < 3}
-							<Button
-								disabled={!state.nextEnabled}
-								onclick={() => state.next()}
-								data-testid="next-button"
-							>
-								Suivant
-							</Button>
-						{:else}
-							<Button onclick={() => state.finish()} data-testid="finish-button">Terminer</Button>
-						{/if}
+							Étape {state.step} sur {LESSON.totalSteps}
+						</span>
+						<Progress
+							value={state.step}
+							max={LESSON.totalSteps}
+							class="h-2 flex-1"
+							aria-label="Progression de la leçon"
+						/>
 					</div>
-					{#if state.step < 3 && !state.nextEnabled}
-						<p class="text-right text-xs text-amber-700" data-testid="gate-hint">
-							{state.currentHint}
-						</p>
-					{/if}
 				</div>
+			</header>
+
+			<div class="space-y-2">
+				<h2 class="text-lg font-semibold tracking-tight">{content.title}</h2>
+				<p class="text-sm leading-relaxed text-muted-foreground sm:text-base">{content.body}</p>
 			</div>
 
-			<aside class="lg:sticky lg:top-24">
-				<div class="rounded-xl border bg-card p-4 shadow-sm">
-					<div class="mb-3 flex items-center justify-between gap-2">
-						<p class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-							Espace de manipulation
-						</p>
-						<span class="text-[10px] text-muted-foreground">Étape {state.step}/3</span>
+			<div class="rounded-2xl border bg-card p-4 shadow-sm" data-testid="representation-block">
+				{#if !state.representationLessonCompleted}
+					<div class="mb-1 flex justify-end">
+						<HelpPopoverButton {state} />
 					</div>
-					<NotePlayground model={state} />
-				</div>
-			</aside>
-		</div>
+				{/if}
+				<NotePlayground model={state} />
+			</div>
 
-		<HelpSurface open={state.helpOpen} mode="sheet" onClose={() => state.closeHelp()} />
+			{#if state.step === 2}
+				<section aria-label="Mini-quiz" class="space-y-3">
+					<h2 class="text-base font-semibold">Mini-quiz</h2>
+					<MiniQuiz {state} />
+				</section>
+			{:else if state.step === 3}
+				<div class="rounded-lg border-l-4 border-primary bg-accent/40 p-4 text-sm">
+					Vous pouvez encore revenir au mini-quiz avec « Précédent » avant de terminer.
+				</div>
+			{/if}
+
+			<div class="space-y-2 border-t pt-5">
+				<div class="flex items-center justify-between gap-3">
+					<div class="flex items-center gap-2">
+						{#if state.step > 1}
+							<Button variant="outline" onclick={() => state.previous()} data-testid="prev-button">
+								Précédent
+							</Button>
+						{/if}
+						{#if state.step < 3}
+							<button
+								type="button"
+								class="px-2 py-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+								onclick={() => state.requestSkip()}
+								data-testid="skip-button"
+							>
+								Passer
+							</button>
+						{/if}
+					</div>
+
+					{#if state.step < 3}
+						<Button
+							disabled={!state.nextEnabled}
+							onclick={() => state.next()}
+							data-testid="next-button"
+						>
+							Suivant
+						</Button>
+					{:else}
+						<Button onclick={() => state.finish()} data-testid="finish-button">Terminer</Button>
+					{/if}
+				</div>
+				{#if state.step < 3 && !state.nextEnabled}
+					<p class="text-right text-xs text-amber-700" data-testid="gate-hint">
+						{state.currentHint}
+					</p>
+				{/if}
+			</div>
+		</div>
 	{/if}
 </div>

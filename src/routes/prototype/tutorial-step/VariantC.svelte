@@ -1,16 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
-	import HelpSurface from './HelpSurface.svelte';
+	import HelpPopoverButton from './HelpPopoverButton.svelte';
+	import LessonBreadcrumb from './LessonBreadcrumb.svelte';
 	import MiniQuiz from './MiniQuiz.svelte';
 	import NotePlayground from './NotePlayground.svelte';
+	import Progress from './Progress.svelte';
 	import { LESSON, STEP_CONTENT, type TutorialPrototypeState } from './prototype-state.svelte';
 
 	let { state }: { state: TutorialPrototypeState } = $props();
 	const content = $derived(STEP_CONTENT[state.step]);
 </script>
 
-<div class="-mx-4 pb-16 sm:-mx-10" data-testid="variant-c">
+<div class="-mx-4 pb-24 sm:-mx-10" data-testid="variant-c">
 	{#if state.finished}
 		<div class="flex min-h-[60vh] items-center justify-center px-4">
 			<div class="w-full max-w-lg rounded-3xl border bg-card p-8 text-center shadow-xl">
@@ -43,85 +45,55 @@
 		</div>
 	{:else}
 		<section
-			class="border-b border-border/60 bg-gradient-to-b from-primary/10 via-background to-background px-3 pt-4 pb-10 sm:px-6"
+			class="border-b border-border/60 bg-gradient-to-b from-primary/10 via-background to-background px-3 pt-3 pb-5 sm:px-6"
 		>
-			<div class="mx-auto grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_13rem] lg:items-stretch">
-				<div class="min-w-0">
-					<div class="mb-3 flex items-center justify-between gap-3">
-						<div>
-							<p class="text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
-								{LESSON.title}
-							</p>
-							<h1 class="text-lg font-semibold tracking-tight sm:text-xl">
-								Étape {state.step} sur {LESSON.totalSteps} · {content.title}
-							</h1>
-						</div>
-						<div class="flex shrink-0 gap-1.5" aria-hidden="true">
-							{#each [1, 2, 3] as stepNumber (stepNumber)}
-								<span
-									class={[
-										'h-2 w-6 rounded-full sm:w-8',
-										stepNumber <= state.step ? 'bg-primary' : 'bg-muted'
-									]}
-								></span>
-							{/each}
+			<div class="mx-auto max-w-5xl">
+				<header class="mb-2 space-y-1.5">
+					<LessonBreadcrumb />
+					<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+						<h1 class="text-xl font-semibold tracking-tight sm:text-2xl">{LESSON.title}</h1>
+						<div class="flex items-center gap-3 sm:w-72">
+							<span
+								class="shrink-0 text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase"
+							>
+								Étape {state.step} sur {LESSON.totalSteps}
+							</span>
+							<Progress
+								value={state.step}
+								max={LESSON.totalSteps}
+								class="h-2 flex-1"
+								aria-label="Progression de la leçon"
+							/>
 						</div>
 					</div>
+				</header>
 
-					<div class="rounded-3xl border bg-card/95 p-3 shadow-xl sm:p-5">
-						<NotePlayground model={state} large />
-					</div>
-				</div>
-
-				{#if !state.representationLessonCompleted}
-					<aside
-						class="hidden flex-col justify-between rounded-2xl border bg-card/80 p-4 shadow-sm lg:sticky lg:top-24 lg:flex"
-						aria-label="Aide clavier"
-						data-testid="help-side-panel"
-					>
-						<div>
-							<p class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-								Aide
-							</p>
-							<h2 class="mt-1 text-base font-semibold">Lire le clavier</h2>
-							<p class="mt-2 text-xs leading-relaxed text-muted-foreground">
-								Repérez le groupe de deux touches noires : le Do est juste à sa gauche.
-							</p>
-						</div>
-						<Button
-							variant="outline"
-							size="sm"
-							class="mt-4 w-full"
-							onclick={() => state.openHelp()}
-							data-testid="help-button"
-						>
-							Apprendre le clavier
-						</Button>
-					</aside>
-				{/if}
-			</div>
-
-			{#if !state.representationLessonCompleted}
 				<div
-					class="mx-auto mt-3 flex max-w-5xl items-center justify-between gap-3 rounded-xl border bg-card/90 px-3 py-2 text-xs shadow-sm lg:hidden"
-					data-testid="help-bottom-bar"
+					class="rounded-3xl border bg-card/95 p-3 shadow-xl sm:p-5"
+					data-testid="representation-block"
 				>
-					<span class="text-muted-foreground">Besoin d'aide pour lire le clavier ?</span>
-					<button
-						type="button"
-						class="shrink-0 font-semibold text-primary underline underline-offset-4"
-						onclick={() => state.openHelp()}
-					>
-						Apprendre le clavier
-					</button>
+					{#if !state.representationLessonCompleted}
+						<div class="mb-1 flex justify-end">
+							<HelpPopoverButton {state} />
+						</div>
+					{/if}
+					<NotePlayground model={state} large />
 				</div>
-			{/if}
+			</div>
 		</section>
 
-		<div class="relative z-10 mx-auto -mt-6 max-w-3xl px-3 sm:px-6">
-			<div class="rounded-2xl border bg-card p-4 shadow-xl sm:p-5">
+		<div
+			class="sticky bottom-[4.75rem] z-30 mx-auto mt-4 w-[calc(100%-1.5rem)] max-w-3xl sm:w-auto sm:px-6"
+		>
+			<div
+				class="max-h-[min(70vh,36rem)] overflow-y-auto rounded-2xl border bg-card/95 p-4 shadow-2xl backdrop-blur"
+				data-testid="floating-panel"
+			>
 				<div class="flex flex-col gap-4">
-					<p class="text-sm leading-relaxed text-muted-foreground">{content.body}</p>
+					<div class="space-y-1">
+						<h2 class="text-base font-semibold tracking-tight">{content.title}</h2>
+						<p class="text-sm leading-snug text-muted-foreground">{content.body}</p>
+					</div>
 
 					{#if state.step === 2}
 						<MiniQuiz {state} />
@@ -177,7 +149,5 @@
 				</div>
 			</div>
 		</div>
-
-		<HelpSurface open={state.helpOpen} mode="sheet" onClose={() => state.closeHelp()} />
 	{/if}
 </div>

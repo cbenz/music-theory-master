@@ -2,9 +2,11 @@
 	import { resolve } from '$app/paths';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import HelpSurface from './HelpSurface.svelte';
+	import HelpPopoverButton from './HelpPopoverButton.svelte';
+	import LessonBreadcrumb from './LessonBreadcrumb.svelte';
 	import MiniQuiz from './MiniQuiz.svelte';
 	import NotePlayground from './NotePlayground.svelte';
+	import Progress from './Progress.svelte';
 	import { LESSON, STEP_CONTENT, type TutorialPrototypeState } from './prototype-state.svelte';
 
 	let { state }: { state: TutorialPrototypeState } = $props();
@@ -45,60 +47,38 @@
 		</Card.Root>
 	{:else}
 		<div class="mb-4 flex items-center gap-3">
-			<span class="shrink-0 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+			<span
+				class="shrink-0 text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase"
+			>
 				Étape {state.step} sur {LESSON.totalSteps}
 			</span>
-			<div class="flex flex-1 gap-1" aria-hidden="true">
-				{#each [1, 2, 3] as stepNumber (stepNumber)}
-					<span
-						class={[
-							'h-1.5 flex-1 rounded-full transition-colors',
-							stepNumber <= state.step ? 'bg-primary' : 'bg-muted'
-						]}
-					></span>
-				{/each}
-			</div>
-			<span class="shrink-0 text-xs text-muted-foreground">{LESSON.title}</span>
+			<Progress
+				value={state.step}
+				max={LESSON.totalSteps}
+				class="h-2 flex-1"
+				aria-label="Progression de la leçon"
+			/>
 		</div>
 
 		<Card.Root>
 			<Card.Header>
+				<LessonBreadcrumb class="mb-2" />
 				<Card.Title>{LESSON.title}</Card.Title>
-				<Card.Description>Leçon interactive · {LESSON.totalSteps} étapes</Card.Description>
 			</Card.Header>
 
 			<Card.Content class="space-y-5">
-				<div class="relative rounded-xl border bg-muted/20 p-4" data-testid="representation-block">
-					<div class="mb-3 flex items-center justify-between gap-2">
-						<p class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-							Représentations liées
-						</p>
-						{#if !state.representationLessonCompleted}
-							<div class="relative">
-								<button
-									type="button"
-									class="flex h-7 w-7 items-center justify-center rounded-full border bg-card text-sm font-semibold text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-									aria-label="Aide : apprendre le clavier"
-									aria-expanded={state.helpOpen}
-									onclick={() => (state.helpOpen ? state.closeHelp() : state.openHelp())}
-									data-testid="help-button"
-								>
-									?
-								</button>
-								<HelpSurface
-									open={state.helpOpen}
-									mode="popover"
-									onClose={() => state.closeHelp()}
-								/>
-							</div>
-						{/if}
-					</div>
-					<NotePlayground model={state} />
-				</div>
-
-				<div class="space-y-2">
+				<div class="space-y-1.5">
 					<h2 class="text-lg font-semibold tracking-tight">{content.title}</h2>
 					<p class="text-sm leading-relaxed text-muted-foreground">{content.body}</p>
+				</div>
+
+				<div class="relative rounded-xl border bg-muted/20 p-4" data-testid="representation-block">
+					{#if !state.representationLessonCompleted}
+						<div class="mb-1 flex justify-end">
+							<HelpPopoverButton {state} />
+						</div>
+					{/if}
+					<NotePlayground model={state} />
 				</div>
 
 				{#if state.step === 2}
