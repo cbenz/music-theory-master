@@ -549,6 +549,7 @@ export const tree: TreeNode[] = [
 		title: 'Représentations',
 		virtual: true,
 		explore: [],
+		sectionQuiz: { id: 'quiz-representations', label: 'Quiz de section' },
 		children: [
 			{
 				kind: 'topic',

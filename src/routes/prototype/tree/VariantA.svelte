@@ -45,90 +45,104 @@
 </script>
 
 {#snippet topicRow(node: TopicNode)}
-	<li
-		class={[
-			'rounded-lg border transition-colors',
-			node.id === selectedId
-				? 'border-primary/40 bg-accent/40'
-				: 'border-transparent hover:bg-muted/60'
-		]}
-	>
-		<div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
-			<button
-				type="button"
-				class="flex min-w-0 flex-1 items-start gap-1.5 text-left"
-				aria-expanded={node.id === selectedId}
-				onclick={() => selectTopic(node.id)}
-			>
-				<span
-					class={[
-						'mt-0.5 inline-block w-3 shrink-0 text-xs text-muted-foreground transition-transform duration-200',
-						node.id === selectedId ? 'rotate-90' : ''
-					]}
-					aria-hidden="true"
-				>
-					›
-				</span>
-				<span class="min-w-0 flex-1">
-					<span class="flex flex-wrap items-center gap-2">
-						<span class="truncate text-sm font-medium">{node.title}</span>
-						<StatusDot status={node.status} />
-					</span>
-					<span class="mt-0.5 block text-xs text-muted-foreground">{node.description}</span>
-				</span>
-			</button>
-			<div class="flex flex-wrap items-center gap-1.5">
-				<Button
-					size="sm"
-					variant="default"
-					class="h-7 px-2.5 text-xs"
-					onclick={() => act('Tutoriel', node.title)}
-				>
-					Tutoriel
-				</Button>
-				<Button
-					size="sm"
-					variant="outline"
-					class="h-7 px-2.5 text-xs"
-					onclick={() => act('Quiz', node.title)}
-				>
-					Quiz
-				</Button>
-			</div>
-		</div>
-
-		<div
+	<li>
+		<Card.Root
 			class={[
-				'grid transition-[grid-template-rows] duration-200 ease-out',
-				node.id === selectedId ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-			]}
-			aria-hidden={node.id !== selectedId}
-			inert={node.id !== selectedId}
+				'cursor-default rounded-lg border bg-transparent shadow-none transition-colors',
+				node.id === selectedId
+					? 'border-primary/40 bg-accent/40'
+					: 'border-transparent hover:bg-muted/60'
+			].join(' ')}
+			onclick={() => {
+				if (node.id !== selectedId) selectTopic(node.id);
+			}}
 		>
-			<div class="overflow-hidden">
-				<div class="space-y-3 border-t px-3 pt-3 pb-3">
-					{#if node.explore.length > 0 || sectionExploreFor(node.id).length > 0}
-						<div class="flex flex-wrap items-center gap-2">
-							{#each [...node.explore, ...sectionExploreFor(node.id)] as entry (entry.id)}
-								{@render exploreButton(entry)}
-							{/each}
+			<div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
+				<button
+					type="button"
+					class="flex min-w-0 flex-1 cursor-default items-start gap-1.5 text-left"
+					aria-expanded={node.id === selectedId}
+					onclick={(event) => {
+						event.stopPropagation();
+						selectTopic(node.id);
+					}}
+				>
+					<span
+						class={[
+							'mt-0.5 inline-block w-3 shrink-0 text-xs text-muted-foreground transition-transform duration-200',
+							node.id === selectedId ? 'rotate-90' : ''
+						]}
+						aria-hidden="true"
+					>
+						›
+					</span>
+					<span class="min-w-0 flex-1">
+						<span class="flex flex-wrap items-center gap-2">
+							<span class="truncate text-sm font-medium">{node.title}</span>
+							<StatusDot status={node.status} />
+						</span>
+						<span class="mt-0.5 block text-xs text-muted-foreground">{node.description}</span>
+					</span>
+				</button>
+				<div class="flex flex-wrap items-center gap-1.5">
+					<Button
+						size="sm"
+						variant="secondary"
+						class="h-7 cursor-default px-2.5 text-xs"
+						onclick={(event: MouseEvent) => {
+							event.stopPropagation();
+							act('Tutoriel', node.title);
+						}}
+					>
+						Tutoriel
+					</Button>
+					<Button
+						size="sm"
+						variant="outline"
+						class="h-7 cursor-default px-2.5 text-xs"
+						onclick={(event: MouseEvent) => {
+							event.stopPropagation();
+							act('Quiz', node.title);
+						}}
+					>
+						Quiz
+					</Button>
+				</div>
+			</div>
+
+			<div
+				class={[
+					'grid transition-[grid-template-rows] duration-200 ease-out',
+					node.id === selectedId ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+				]}
+				aria-hidden={node.id !== selectedId}
+				inert={node.id !== selectedId}
+			>
+				<div class="overflow-hidden">
+					<div class="space-y-3 border-t px-3 pt-3 pb-3">
+						{#if node.explore.length > 0 || sectionExploreFor(node.id).length > 0}
+							<div class="flex flex-wrap items-center gap-2">
+								{#each [...node.explore, ...sectionExploreFor(node.id)] as entry (entry.id)}
+									{@render exploreButton(entry)}
+								{/each}
+							</div>
+						{/if}
+						<div>
+							<p class="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+								Étapes du tutoriel
+							</p>
+							<ul class="space-y-1.5">
+								{#each node.items as item (item.id)}
+									<li class="rounded-md border bg-background/60 px-3 py-2 text-sm font-medium">
+										{item.label}
+									</li>
+								{/each}
+							</ul>
 						</div>
-					{/if}
-					<div>
-						<p class="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-							Étapes du tutoriel
-						</p>
-						<ul class="space-y-1.5">
-							{#each node.items as item (item.id)}
-								<li class="rounded-md border bg-background/60 px-3 py-2 text-sm font-medium">
-									{item.label}
-								</li>
-							{/each}
-						</ul>
 					</div>
 				</div>
 			</div>
-		</div>
+		</Card.Root>
 	</li>
 {/snippet}
 
@@ -136,7 +150,7 @@
 	<Button
 		size="sm"
 		variant="outline"
-		class="h-7 px-2.5 text-xs"
+		class="h-7 cursor-default px-2.5 text-xs"
 		onclick={() => act('Explore', entry.label)}
 	>
 		Explorer · {entry.label}
@@ -146,10 +160,9 @@
 {#snippet sectionNode(section: SectionNode, depth: number)}
 	<li>
 		<Card.Root
-			class={[
-				depth > 0 ? 'border-border/70 bg-muted/20 shadow-none' : '',
-				!expanded[section.id] ? 'cursor-pointer' : ''
-			].join(' ')}
+			class={['cursor-default', depth > 0 ? 'border-border/70 bg-muted/20 shadow-none' : ''].join(
+				' '
+			)}
 			onclick={() => {
 				if (!expanded[section.id]) toggleSection(section.id);
 			}}
@@ -157,7 +170,7 @@
 			<Card.Header class="flex-row items-center gap-2 space-y-0 px-4 py-3">
 				<button
 					type="button"
-					class="flex min-w-0 flex-1 items-center gap-2 text-left"
+					class="flex min-w-0 flex-1 cursor-default items-center gap-2 text-left"
 					aria-expanded={expanded[section.id] ?? false}
 					onclick={(event) => {
 						event.stopPropagation();
@@ -178,8 +191,8 @@
 				<div class="flex shrink-0 items-center gap-1.5">
 					<Button
 						size="sm"
-						variant="outline"
-						class="h-7 px-2.5 text-xs"
+						variant="secondary"
+						class="h-7 cursor-default px-2.5 text-xs"
 						aria-label={`Tutoriel de section · ${section.title}`}
 						title={`Tutoriel de section — enchaîne les tutoriels de « ${section.title} » et de ses sous-sections, en sautant ceux déjà faits`}
 						onclick={(event: MouseEvent) => {
@@ -193,7 +206,7 @@
 						<Button
 							size="sm"
 							variant="outline"
-							class="h-7 px-2.5 text-xs"
+							class="h-7 cursor-default px-2.5 text-xs"
 							aria-label={`Quiz de section · ${section.title}`}
 							title={`Quiz de section — interroge tous les sujets de « ${section.title} »`}
 							onclick={(event: MouseEvent) => {
@@ -235,8 +248,12 @@
 <div class="space-y-4 pb-24">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" size="sm" onclick={() => setAll(true)}>Tout ouvrir</Button>
-			<Button variant="outline" size="sm" onclick={() => setAll(false)}>Tout fermer</Button>
+			<Button variant="outline" size="sm" class="cursor-default" onclick={() => setAll(true)}>
+				Tout ouvrir
+			</Button>
+			<Button variant="outline" size="sm" class="cursor-default" onclick={() => setAll(false)}>
+				Tout fermer
+			</Button>
 		</div>
 		<PrototypeReadout {lastAction} />
 	</div>
