@@ -71,7 +71,10 @@ export default defineConfig({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
 			strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
-			emitTsDeclarations: true
+			emitTsDeclarations: true,
+			// Match paraglide-js CLI and production build so dev, check and build
+			// never overwrite each other's layout in the same outdir.
+			outputStructure: 'message-modules'
 		})
 	],
 	test: {

@@ -21,7 +21,7 @@
 		"test": "pnpm run test:unit --run",
 		"test:e2e": "pnpm run build && playwright test",
 		"verify": "pnpm run check && pnpm run lint && pnpm run test && pnpm run test:e2e",
-		"i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage preferredLanguage baseLocale --silent"
+		"i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage preferredLanguage baseLocale --output-structure message-modules --silent"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
