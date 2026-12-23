@@ -32,6 +32,6 @@
 		aria-pressed={value === 'tree'}
 		onclick={() => onChange('tree')}
 	>
-		Arbre des sujets
+		Sujets
 	</Button>
 </div>

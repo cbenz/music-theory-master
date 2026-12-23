@@ -9,7 +9,7 @@ export type VariantMeta = {
 
 export const variants: VariantMeta[] = [
 	{ key: 'A', name: 'Parcours d’abord', defaultSurface: 'path' },
-	{ key: 'B', name: 'Arbre d’abord', defaultSurface: 'tree' },
+	{ key: 'B', name: 'Sujets d’abord', defaultSurface: 'tree' },
 	{ key: 'C', name: 'Deux portes', defaultSurface: 'tree' }
 ];
 

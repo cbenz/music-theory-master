@@ -25,7 +25,7 @@
 	>
 		<div class="min-w-0 space-y-1">
 			<p class="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-				Accueil · Variante B · Arbre d’abord
+				Accueil · Variante B · Sujets d’abord
 			</p>
 			<h1 class="text-2xl font-semibold tracking-tight">Explorer les sujets</h1>
 			<p class="text-sm text-muted-foreground">
@@ -67,7 +67,7 @@
 		>
 			<div class="space-y-1">
 				<Card.Title class="text-base">
-					{surface === 'tree' ? 'Arbre des sujets' : 'Parcours guidé'}
+					{surface === 'tree' ? 'Sujets' : 'Parcours guidé'}
 				</Card.Title>
 				<Card.Description class="text-xs">
 					{surface === 'tree'

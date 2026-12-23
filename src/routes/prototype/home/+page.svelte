@@ -26,11 +26,11 @@
 			Prototype UI · Accueil et parcours guidé
 		</p>
 		<h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">
-			Accueil, parcours guidé et arbre des sujets
+			Accueil, parcours guidé et sujets
 		</h1>
 		<p class="max-w-3xl text-sm text-muted-foreground">
-			Question testée : le premier écran doit-il être le parcours linéaire ou l’arbre des sujets ?
-			Trois variantes structurelles, état en mémoire uniquement, aucune persistance.
+			Question testée : le premier écran doit-il être le parcours linéaire ou les sujets ? Trois
+			variantes structurelles, état en mémoire uniquement, aucune persistance.
 		</p>
 	</header>
 

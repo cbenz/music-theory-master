@@ -59,7 +59,7 @@
 				Variant / vue par défaut
 			</p>
 			<p class="mt-0.5">
-				{variant} · {meta.name} — {meta.defaultSurface === 'path' ? 'Parcours' : 'Arbre des sujets'}
+				{variant} · {meta.name} — {meta.defaultSurface === 'path' ? 'Parcours' : 'Sujets'}
 			</p>
 		</div>
 		<div>
@@ -121,6 +121,6 @@
 	</div>
 	<p class="mt-2 text-[0.7rem] text-muted-foreground">
 		Basculer un tutoriel avec « Marquer fait » / « À refaire » dans les listes, ou changer de vue
-		avec le sélecteur Parcours / Arbre des sujets. Scories de prototype, rien n’est persisté.
+		avec le sélecteur Parcours / Sujets. Scories de prototype, rien n’est persisté.
 	</p>
 </section>

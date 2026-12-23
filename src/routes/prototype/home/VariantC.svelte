@@ -108,7 +108,7 @@
 		>
 			<div class="space-y-1">
 				<Card.Title class="text-base">
-					{surface === 'tree' ? 'Arbre des sujets' : 'Parcours guidé'}
+					{surface === 'tree' ? 'Sujets' : 'Parcours guidé'}
 				</Card.Title>
 				<Card.Description class="text-xs">
 					{surface === 'tree'
