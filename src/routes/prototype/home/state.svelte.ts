@@ -15,6 +15,9 @@ import {
 
 export class PrototypeState {
 	statuses = $state<Record<string, Status>>(initialStatuses());
+	everCompleted = $state<Record<string, boolean>>(
+		Object.fromEntries(allTopics.map((topic) => [topic.id, topic.initialStatus === 'done']))
+	);
 	lastAction = $state('Aucune action simulée');
 
 	pathTarget = $derived(getPathTarget(this.statuses));
@@ -29,10 +32,19 @@ export class PrototypeState {
 		this.lastAction = `${kind} · ${detail}`;
 	}
 
+	canMarkDone(topicId: string): boolean {
+		return this.everCompleted[topicId] === true;
+	}
+
 	setTutorialStatus(topicId: string, status: Status) {
 		const topic = getTopic(topicId);
 		if (!topic) return;
+		if (status === 'done' && !this.canMarkDone(topicId)) {
+			this.lastAction = `Tutoriel « ${topic.title} » · Terminé indisponible avant une première complétion`;
+			return;
+		}
 		this.statuses[topicId] = status;
+		if (status === 'done') this.everCompleted[topicId] = true;
 		this.lastAction = `Tutoriel « ${topic.title} » · ${statusLabels[status]}`;
 	}
 
@@ -97,20 +109,33 @@ export class PrototypeState {
 
 	restoreInitial() {
 		this.statuses = initialStatuses();
+		this.everCompleted = Object.fromEntries(
+			allTopics.map((topic) => [topic.id, topic.initialStatus === 'done'])
+		);
 		this.lastAction = 'Scaffold · état initial restauré';
 	}
 
 	clearAllDone() {
 		const next: Record<string, Status> = {};
-		for (const topic of allTopics) next[topic.id] = 'not-started';
+		const neverDone: Record<string, boolean> = {};
+		for (const topic of allTopics) {
+			next[topic.id] = 'not-started';
+			neverDone[topic.id] = false;
+		}
 		this.statuses = next;
+		this.everCompleted = neverDone;
 		this.lastAction = 'Scaffold · aucun tutoriel terminé (état « Commencer »)';
 	}
 
 	completeCuratedPath() {
 		const next: Record<string, Status> = { ...this.statuses };
-		for (const id of curatedPathIds) next[id] = 'done';
+		const ever: Record<string, boolean> = { ...this.everCompleted };
+		for (const id of curatedPathIds) {
+			next[id] = 'done';
+			ever[id] = true;
+		}
 		this.statuses = next;
+		this.everCompleted = ever;
 		this.lastAction = 'Scaffold · parcours marqué terminé';
 	}
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PrototypeState } from './state.svelte.ts';
 	import type { Surface } from './variants.ts';
 	import SurfaceSwitch from './SurfaceSwitch.svelte';
@@ -10,11 +10,6 @@
 	let { state: proto }: { state: PrototypeState } = $props();
 
 	let surface = $state<Surface>('path');
-
-	function showPath() {
-		surface = 'path';
-		proto.viewPath();
-	}
 </script>
 
 <div class="space-y-4">
@@ -26,6 +21,7 @@
 			</div>
 			<div class="flex flex-wrap items-center gap-3">
 				<Button
+					variant="outline"
 					size="lg"
 					class="h-11 px-5"
 					disabled={!proto.pathTarget}
@@ -43,16 +39,6 @@
 						Prochain quiz
 					</Button>
 				{/if}
-				<a
-					href="#parcours"
-					class={buttonVariants({ variant: 'link' })}
-					onclick={(event) => {
-						event.preventDefault();
-						showPath();
-					}}
-				>
-					Voir le parcours
-				</a>
 			</div>
 		</div>
 	</Card.Root>

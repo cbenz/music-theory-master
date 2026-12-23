@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { progressSummary } from './mock-data.ts';
 	import type { PrototypeState } from './state.svelte.ts';
 	import type { Surface } from './variants.ts';
@@ -12,11 +12,6 @@
 
 	let surface = $state<Surface>('tree');
 	const summary = $derived(progressSummary(proto.statuses));
-
-	function showPath() {
-		surface = 'path';
-		proto.viewPath();
-	}
 </script>
 
 <div class="space-y-5">
@@ -40,22 +35,12 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
-			<Button disabled={!proto.pathTarget} onclick={() => proto.startPrimary()}>
+			<Button variant="outline" disabled={!proto.pathTarget} onclick={() => proto.startPrimary()}>
 				{proto.primaryLabel}
 			</Button>
 			{#if proto.hasDoneTutorial}
 				<Button variant="outline" onclick={() => proto.startMixedQuiz()}>Prochain quiz</Button>
 			{/if}
-			<a
-				href="#vue"
-				class={buttonVariants({ variant: 'link', size: 'sm' })}
-				onclick={(event) => {
-					event.preventDefault();
-					showPath();
-				}}
-			>
-				Voir le parcours
-			</a>
 		</div>
 	</section>
 
