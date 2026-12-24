@@ -1,6 +1,7 @@
 import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 import { createIndexedDbAdapter } from '#lib/persistence/indexed-db.ts';
 import {
+	completeV2RepresentationCollectionStep as completeV2RepresentationCollectionStepInData,
 	completeV2TutorialStep as completeV2TutorialStepInData,
 	contentCatalog,
 	contentCatalogV2,
@@ -11,8 +12,10 @@ import {
 	passReviewItem as passReviewItemInData,
 	pinQuestion as pinQuestionInData,
 	recordExploreVisit,
+	recordV2ExploreVisit as recordV2ExploreVisitInData,
 	recordQuizSession as recordQuizSessionInData,
 	recordV2MixedQuizSession as recordV2MixedQuizSessionInData,
+	recordV2RepresentationCollectionQuizSession as recordV2RepresentationCollectionQuizSessionInData,
 	recordV2QuizSession as recordV2QuizSessionInData,
 	recordTutorialStep as recordTutorialStepInData,
 	saveUserData,
@@ -23,7 +26,9 @@ import {
 	setNoteNaming as setNoteNamingInData,
 	setTopicStatus as setTopicStatusInData,
 	setUserDataLocale,
+	skipV2RepresentationCollectionStep as skipV2RepresentationCollectionStepInData,
 	skipV2TutorialStep as skipV2TutorialStepInData,
+	visitV2RepresentationCollectionStep as visitV2RepresentationCollectionStepInData,
 	visitV2TutorialStep as visitV2TutorialStepInData,
 	unpinQuestion as unpinQuestionInData,
 	type Locale,
@@ -77,6 +82,13 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordExploreVisit(contentCatalog, this.data, activityId);
+		await this.#persist();
+	}
+
+	async recordV2ExploreVisit(exploreId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordV2ExploreVisitInData(this.data, exploreId);
 		await this.#persist();
 	}
 
@@ -135,6 +147,57 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = skipV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId);
+		await this.#persist();
+	}
+
+	async visitV2RepresentationCollectionStep(collectionId: string, stepId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = visitV2RepresentationCollectionStepInData(
+			contentCatalogV2,
+			this.data,
+			collectionId,
+			stepId
+		);
+		await this.#persist();
+	}
+
+	async completeV2RepresentationCollectionStep(
+		collectionId: string,
+		stepId: string,
+		options: V2CompleteStepOptions = {}
+	): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = completeV2RepresentationCollectionStepInData(
+			contentCatalogV2,
+			this.data,
+			collectionId,
+			stepId,
+			options
+		);
+		await this.#persist();
+	}
+
+	async skipV2RepresentationCollectionStep(collectionId: string, stepId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = skipV2RepresentationCollectionStepInData(
+			contentCatalogV2,
+			this.data,
+			collectionId,
+			stepId
+		);
+		await this.#persist();
+	}
+
+	async recordV2RepresentationCollectionQuizSession(
+		catalog: V2ContentCatalog,
+		session: V2QuizSession
+	): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordV2RepresentationCollectionQuizSessionInData(catalog, this.data, session);
 		await this.#persist();
 	}
 

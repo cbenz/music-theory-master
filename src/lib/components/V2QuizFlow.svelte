@@ -9,6 +9,7 @@
 		contentCatalogV2,
 		createDefaultUserData,
 		createV2MixedQuizSession,
+		createV2RepresentationCollectionQuizSession,
 		createV2SectionQuizSession,
 		createV2TopicQuizSession,
 		getCurrentV2Question,
@@ -32,24 +33,30 @@
 		type V2ContentCatalog,
 		type V2Question,
 		type V2QuizSession,
+		type V2RepresentationCollection,
 		type V2Topic
 	} from '#lib/domain/index.ts';
-	import { v2SectionTitle } from '#lib/i18n/labels.ts';
-	import { messageTextFrom } from '#lib/i18n/v2-labels.ts';
+	import {
+		v2QuestionText,
+		v2RepresentationCollectionTitle,
+		v2SectionTitle
+	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	let {
 		topic,
+		collection,
 		section,
 		catalog = v2PilotCatalog,
 		mode = 'topic'
 	}: {
 		topic?: V2Topic;
+		collection?: V2RepresentationCollection;
 		section?: Section;
 		catalog?: V2ContentCatalog;
-		mode?: 'topic' | 'mixed' | 'section';
+		mode?: 'topic' | 'mixed' | 'section' | 'collection';
 	} = $props();
 
 	let session = $state<V2QuizSession | null>(null);
@@ -64,6 +71,27 @@
 	);
 	const mixedAvailable = $derived(
 		mode === 'mixed' ? isV2MixedQuizAvailable(contentCatalogV2, data) : true
+	);
+	const collectionTitle = $derived(collection ? v2RepresentationCollectionTitle(collection) : '');
+	const quizHeading = $derived(
+		mode === 'mixed'
+			? m.v2_quiz_mixed_title()
+			: mode === 'section'
+				? section
+					? v2SectionTitle(section)
+					: ''
+				: mode === 'collection'
+					? collectionTitle
+					: (topic?.title ?? '')
+	);
+	const quizIntro = $derived(
+		mode === 'mixed'
+			? m.v2_quiz_mixed_intro()
+			: mode === 'section'
+				? m.v2_section_quiz_description()
+				: mode === 'collection'
+					? m.v2_collection_quiz_intro()
+					: m.v2_quiz_intro()
 	);
 	const sectionAvailable = $derived(
 		mode === 'section' && section ? isV2SectionQuizAvailable(contentCatalogV2, section.id) : true
@@ -130,6 +158,11 @@
 				count: V2_SECTION_QUIZ_DEFAULT_COUNT,
 				now
 			});
+		} else if (mode === 'collection' && collection) {
+			session = createV2RepresentationCollectionQuizSession(catalog, collection.id, currentData, {
+				seed,
+				now
+			});
 		} else if (topic) {
 			session = createV2TopicQuizSession(topic, currentData, { seed, now });
 		}
@@ -159,6 +192,8 @@
 				await userDataStore.recordV2MixedQuizSession(contentCatalogV2, nextSession);
 			} else if (mode === 'section') {
 				await userDataStore.recordV2QuizSession(contentCatalogV2, nextSession);
+			} else if (mode === 'collection') {
+				await userDataStore.recordV2RepresentationCollectionQuizSession(catalog, nextSession);
 			} else {
 				await userDataStore.recordV2QuizSession(catalog, nextSession);
 			}
@@ -172,9 +207,7 @@
 	}
 
 	function questionPrompt(question: V2Question): string {
-		return (
-			messageTextFrom(m, question.statement.messageKey) ?? question.statement.text ?? question.id
-		);
+		return v2QuestionText(question);
 	}
 
 	function gateHint(): string {
@@ -209,20 +242,10 @@
 				{mode === 'section' ? m.v2_section_quiz_title() : m.activity_kind_quiz()}
 			</p>
 			<h1 class="text-3xl font-semibold tracking-tight">
-				{mode === 'mixed'
-					? m.v2_quiz_mixed_title()
-					: mode === 'section'
-						? section
-							? v2SectionTitle(section)
-							: ''
-						: (topic?.title ?? '')}
+				{quizHeading}
 			</h1>
 			<p class="text-base leading-relaxed text-muted-foreground">
-				{mode === 'mixed'
-					? m.v2_quiz_mixed_intro()
-					: mode === 'section'
-						? m.v2_section_quiz_description()
-						: m.v2_quiz_intro()}
+				{quizIntro}
 			</p>
 		</header>
 		{#if (mode === 'mixed' && !mixedAvailable) || (mode === 'section' && !sectionAvailable)}

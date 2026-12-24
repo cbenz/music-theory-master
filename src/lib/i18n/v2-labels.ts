@@ -53,6 +53,7 @@ export type V2QuestionParameters = {
 	qualities?: string[];
 	min?: number;
 	max?: number;
+	step?: number | string;
 	unit?: string;
 };
 

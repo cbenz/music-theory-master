@@ -6,7 +6,9 @@ import {
 	intervalNatureLabel as fallbackIntervalNatureLabel,
 	normalizeRepresentation,
 	parseChordAnswerKey,
-	parseQuestionPayload
+	parseQuestionPayload,
+	rhythmValueId,
+	rhythmValueMessageKey
 } from '#lib/domain/index.ts';
 import type {
 	Activity,
@@ -23,23 +25,35 @@ import type {
 	ProgressStatus,
 	Question,
 	Representation,
+	RhythmValueSpec,
 	Topic,
 	Explore,
 	Hint,
 	MixedActivity,
 	Section,
 	V2Question,
+	V2RepresentationCollection,
 	V2Statement,
 	V2Topic
 } from '#lib/domain/index.ts';
 
-function messageText(key: string | undefined): string | undefined {
+function messageTextWith(
+	key: string | undefined,
+	params?: Record<string, unknown>
+): string | undefined {
 	if (!key) return undefined;
-	const messages = m as unknown as Record<string, (() => string) | string | undefined>;
+	const messages = m as unknown as Record<
+		string,
+		((params?: Record<string, unknown>) => string) | string | undefined
+	>;
 	const value = messages[key];
-	if (typeof value === 'function') return value();
+	if (typeof value === 'function') return value(params);
 	if (typeof value === 'string') return value;
 	return undefined;
+}
+
+function messageText(key: string | undefined): string | undefined {
+	return messageTextWith(key);
 }
 
 function keySuffix(value: string): string {
@@ -295,12 +309,30 @@ export function v2ActivityDescription(activity: MixedActivity): string {
 	return messageText(activity.descriptionKey) ?? '';
 }
 
+const COLLECTION_TITLE_KEYS: Record<string, string> = {
+	'virtual-sheet-music': 'v2_collection_sheet_music',
+	'virtual-keyboard': 'v2_collection_piano_keyboard',
+	'virtual-note-grid': 'v2_collection_note_grid'
+};
+
+export function v2RepresentationCollectionTitle(collection: V2RepresentationCollection): string {
+	return messageText(COLLECTION_TITLE_KEYS[collection.id]) ?? collection.title;
+}
+
 export function v2StatementText(statement: V2Statement | undefined): string {
 	return v2StatementValue(statement) ?? '';
 }
 
 export function v2QuestionText(question: V2Question): string {
-	return messageText(question.statement.messageKey) ?? question.statement.text ?? question.id;
+	const params = question.parameters?.messageParams;
+	return (
+		messageTextWith(
+			question.statement.messageKey,
+			params && typeof params === 'object' ? (params as Record<string, unknown>) : undefined
+		) ??
+		question.statement.text ??
+		question.id
+	);
 }
 
 export function v2QuestionOptions(question: V2Question): ChoiceOption[] {
@@ -310,7 +342,13 @@ export function v2QuestionOptions(question: V2Question): ChoiceOption[] {
 	return Array.isArray(parameters?.options) ? parameters.options : [];
 }
 
-export function v2OptionText(option: ChoiceOption): string {
+export function v2OptionText(
+	option: ChoiceOption,
+	options: NoteDisplayOptions & { question?: V2Question } = {}
+): string {
+	if (options.question?.parameters?.noteNameOptions === true) {
+		return formatNoteName(option.id, namingOf(options));
+	}
 	return messageText(option.messageKey) ?? option.text;
 }
 
@@ -321,6 +359,14 @@ export function v2HintText(hint: Hint | undefined): string {
 
 export function v2ExploreLabel(explore: Explore): string {
 	return messageText(explore.titleKey) ?? explore.toolId;
+}
+
+export function v2ExploreDescription(explore: Explore): string {
+	return messageText(explore.descriptionKey) ?? '';
+}
+
+export function rhythmValueLabel(spec: RhythmValueSpec): string {
+	return messageText(rhythmValueMessageKey(spec)) ?? rhythmValueId(spec);
 }
 
 export function v2StatusLabel(status: ProgressStatus): string {

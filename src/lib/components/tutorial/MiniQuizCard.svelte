@@ -10,11 +10,13 @@
 		type V2Step
 	} from '#lib/domain/index.ts';
 	import { v2HintText, v2OptionText, v2QuestionOptions, v2QuestionText } from '#lib/i18n/labels.ts';
+	import type { NoteNaming } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		activity,
 		step,
+		noteNaming = 'letters',
 		answers,
 		revealed,
 		locked,
@@ -24,6 +26,7 @@
 	}: {
 		activity: MixedActivity;
 		step: V2Step;
+		noteNaming?: NoteNaming;
 		answers: Record<string, string>;
 		revealed: boolean;
 		locked: boolean;
@@ -115,7 +118,9 @@
 											]}
 										>
 											<span class="flex flex-wrap items-center justify-between gap-2">
-												<span>{v2OptionText(entry.option)}</span>
+												<span>
+													{v2OptionText(entry.option, { question: view.question, noteNaming })}
+												</span>
 												{#if answers[view.question.id] === entry.option.id}
 													{#if entry.correct}
 														<span class="shrink-0 text-xs font-semibold text-emerald-700">
@@ -134,7 +139,10 @@
 												<Popover.Trigger
 													class="flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full border bg-card text-xs font-semibold text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 													aria-label={m.tutorial_mini_quiz_explanation({
-														option: v2OptionText(entry.option)
+														option: v2OptionText(entry.option, {
+															question: view.question,
+															noteNaming
+														})
 													})}
 													data-testid={`mini-quiz-explanation-${view.question.id}-${entry.option.id}`}
 												>

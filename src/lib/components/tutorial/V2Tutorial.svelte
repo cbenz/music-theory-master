@@ -13,6 +13,14 @@
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import NotePlayground from '#lib/components/tutorial/NotePlayground.svelte';
+	import FrequencyNoteSlider from '#lib/components/notes/FrequencyNoteSlider.svelte';
+	import NoteFrequencyButtons from '#lib/components/notes/NoteFrequencyButtons.svelte';
+	import NoteLengthSlider from '#lib/components/notes/NoteLengthSlider.svelte';
+	import VolumeNuances from '#lib/components/notes/VolumeNuances.svelte';
+	import RhythmDuration from '#lib/components/rhythm/RhythmDuration.svelte';
+	import RhythmMeasure from '#lib/components/rhythm/RhythmMeasure.svelte';
+	import RhythmMetronome from '#lib/components/rhythm/RhythmMetronome.svelte';
+	import RhythmPattern from '#lib/components/rhythm/RhythmPattern.svelte';
 	import SynchronizedNoteRepresentations from '#lib/components/SynchronizedNoteRepresentations.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
 	import SoundProperties from '#lib/components/SoundProperties.svelte';
@@ -24,7 +32,9 @@
 		evaluateV2MiniQuiz,
 		getEffectiveRepresentations,
 		getNextV2SectionTutorial,
+		getV2RepresentationCollectionResumeStep,
 		getV2Section,
+		getV2Topic,
 		getV2TutorialProgress,
 		getV2TutorialResumeStep,
 		isNotationNudgeVisible,
@@ -33,15 +43,19 @@
 		isV2TutorialStepComplete,
 		noteFromId,
 		parseChordSymbol,
+		type MixedActivity,
 		type NoteInfo,
 		type NoteNaming,
 		type RepresentationSpec,
+		type V2CompleteStepOptions,
+		type V2RepresentationCollection,
 		type V2Topic
 	} from '#lib/domain/index.ts';
 	import {
 		noteDisplayName,
 		v2ActivityDescription,
 		v2ActivityTitle,
+		v2RepresentationCollectionTitle,
 		v2StatementText,
 		v2TopicTitle,
 		textBlockContent
@@ -49,22 +63,53 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
-	let { topic }: { topic: V2Topic } = $props();
-
-	const activity = $derived(topic.activity);
-	const steps = $derived(activity.tutorial.steps);
+	let {
+		topic,
+		collection
+	}: {
+		topic?: V2Topic;
+		collection?: V2RepresentationCollection;
+	} = $props();
 
 	let currentStepId = $state<string | null>(null);
 	let initialized = $state(false);
 	let finished = $state(false);
 	let playedNotes = $state<string[]>([]);
+	let interactions = $state<string[]>([]);
 	let selectedNoteId = $state<string | null>(null);
 	let miniQuizAnswers = $state<Record<string, Record<string, string>>>({});
 	let skipDialogOpen = $state(false);
 	let nextHelpOpen = $state(false);
 	let helpOpen = $state(false);
 
-	const storageKey = $derived(`mtm:v2-mini-quiz:${topic.id}`);
+	const steps = $derived(
+		collection
+			? collection.lessons.map((lesson) => lesson.step)
+			: (topic?.activity.tutorial.steps ?? [])
+	);
+	const currentLesson = $derived(
+		collection && currentStepId
+			? collection.lessons.find((lesson) => lesson.stepId === currentStepId)
+			: undefined
+	);
+	const sourceTopic = $derived(
+		collection && currentLesson ? getV2Topic(contentCatalogV2, currentLesson.topicId) : topic
+	);
+	const activity = $derived<MixedActivity | undefined>(
+		collection ? sourceTopic?.activity : topic?.activity
+	);
+	const heading = $derived(
+		collection
+			? v2RepresentationCollectionTitle(collection)
+			: activity
+				? v2ActivityTitle(activity)
+				: ''
+	);
+	const description = $derived(
+		collection ? m.v2_collection_description() : activity ? v2ActivityDescription(activity) : ''
+	);
+
+	const storageKey = $derived(`mtm:v2-mini-quiz:${collection?.id ?? topic?.id ?? 'tutorial'}`);
 
 	function readStoredAnswers(): Record<string, Record<string, string>> {
 		if (typeof sessionStorage === 'undefined') return {};
@@ -90,22 +135,36 @@
 	}
 
 	const data = $derived(userDataStore.data);
-	const progress = $derived(data ? getV2TutorialProgress(data, topic.id) : undefined);
+	const progress = $derived(
+		data && topic && !collection ? getV2TutorialProgress(data, topic.id) : undefined
+	);
 	const currentIndex = $derived(
 		currentStepId ? steps.findIndex((step) => step.id === currentStepId) : -1
 	);
 	const currentStep = $derived(currentIndex >= 0 ? steps[currentIndex] : undefined);
-	const stepState = $derived(currentStep ? progress?.steps[currentStep.id] : undefined);
+	const stepState = $derived(
+		currentStep && data
+			? collection
+				? currentLesson
+					? getV2TutorialProgress(data, currentLesson.topicId)?.steps[currentStep.id]
+					: undefined
+				: progress?.steps[currentStep.id]
+			: undefined
+	);
 	const stepComplete = $derived(isV2TutorialStepComplete(stepState));
 	const stepPassed = $derived(stepState?.passed === true);
 	const stepSkipped = $derived(stepState?.skipped === true);
-	const gateMet = $derived(currentStep ? isV2ManipulationGateMet(currentStep, playedNotes) : false);
+	const gateMet = $derived(
+		currentStep ? isV2ManipulationGateMet(currentStep, playedNotes, interactions) : false
+	);
 	const answers = $derived(currentStep ? (miniQuizAnswers[currentStep.id] ?? {}) : {});
 	const miniQuizEvaluation = $derived(
-		currentStep?.miniQuiz ? evaluateV2MiniQuiz(activity, currentStep, answers) : undefined
+		activity && currentStep?.miniQuiz
+			? evaluateV2MiniQuiz(activity, currentStep, answers)
+			: undefined
 	);
 	const miniQuizRevealed = $derived(
-		currentStep ? isV2MiniQuizRevealed(currentStep, playedNotes, stepState) : false
+		currentStep ? isV2MiniQuizRevealed(currentStep, playedNotes, stepState, interactions) : false
 	);
 	const ready = $derived(
 		!currentStep
@@ -119,7 +178,7 @@
 	const stepRepresentations = $derived(
 		getEffectiveRepresentations(currentStep?.representations ?? ['keyboard'], {
 			hideStaff,
-			requiresNotation: activity.requiresNotation
+			requiresNotation: activity?.requiresNotation ?? false
 		})
 	);
 	const stepRepresentationSpec = $derived.by((): RepresentationSpec => {
@@ -128,7 +187,7 @@
 		return { default: fallback, allowed: [...options] };
 	});
 	const notationNudgeVisible = $derived(
-		data && stepRepresentations.includes('staff')
+		data && activity && stepRepresentations.includes('staff')
 			? isNotationNudgeVisible(
 					contentCatalog,
 					data,
@@ -139,7 +198,7 @@
 	);
 
 	const nextSectionTopic = $derived.by(() => {
-		if (!finished || !data) return undefined;
+		if (!finished || !data || !topic) return undefined;
 		let sectionId = topic.parentId;
 		const visited: string[] = [];
 		while (sectionId && !visited.includes(sectionId)) {
@@ -164,18 +223,23 @@
 			return v2StatementText(currentStep.instruction);
 		}
 		if (gateMet) return m.v2_pilot_instruction_done();
-		if (playedNotes.length === 0) {
+		if (playedNotes.length === 0 && interactions.length === 0) {
 			return v2StatementText(currentStep.instruction);
 		}
+		const gate = currentStep.manipulationGate;
 		const distinct = new Set(playedNotes);
-		const missing = (currentStep.manipulationGate.requiredNotes ?? []).find(
-			(noteId) => !distinct.has(noteId)
-		);
+		const missing = (gate.requiredNotes ?? []).find((noteId) => !distinct.has(noteId));
 		if (missing) {
 			const note = noteFromId(missing);
 			return m.v2_pilot_instruction_missing_required({
 				note: note ? noteDisplayName(note, naming) : missing
 			});
+		}
+		if (gate.minDistinctNotes !== undefined && distinct.size < gate.minDistinctNotes) {
+			return m.v2_pilot_instruction_more();
+		}
+		if (gate.minInteractions !== undefined && new Set(interactions).size < gate.minInteractions) {
+			return m.v2_pilot_instruction_interact();
 		}
 		return m.v2_pilot_instruction_more();
 	});
@@ -206,14 +270,20 @@
 			await userDataStore.init();
 			if (cancelled) return;
 			const loaded = userDataStore.data;
-			const resume = loaded ? getV2TutorialResumeStep(topic, loaded) : steps[0];
+			const resume = collection
+				? loaded
+					? getV2RepresentationCollectionResumeStep(contentCatalogV2, loaded, collection.id)?.step
+					: steps[0]
+				: loaded && topic
+					? getV2TutorialResumeStep(topic, loaded)
+					: steps[0];
 			if (!resume) {
 				finished = true;
 				initialized = true;
 				return;
 			}
 			selectStep(resume.id);
-			await userDataStore.visitV2TutorialStep(topic.id, resume.id);
+			await visitStep(resume.id);
 			initialized = true;
 		})();
 		return () => {
@@ -224,6 +294,7 @@
 	function selectStep(stepId: string) {
 		currentStepId = stepId;
 		playedNotes = [];
+		interactions = [];
 		selectedNoteId = null;
 		nextHelpOpen = false;
 		helpOpen = false;
@@ -236,6 +307,12 @@
 		}
 	}
 
+	function handleInteraction(key: string) {
+		if (!interactions.includes(key)) {
+			interactions = [...interactions, key];
+		}
+	}
+
 	function handleAnswer(questionId: string, optionId: string) {
 		if (!currentStep || stepComplete) return;
 		const stepId = currentStep.id;
@@ -244,6 +321,30 @@
 			[stepId]: { ...(miniQuizAnswers[stepId] ?? {}), [questionId]: optionId }
 		};
 		storeAnswers(miniQuizAnswers);
+	}
+
+	async function visitStep(stepId: string) {
+		if (collection) {
+			await userDataStore.visitV2RepresentationCollectionStep(collection.id, stepId);
+		} else if (topic) {
+			await userDataStore.visitV2TutorialStep(topic.id, stepId);
+		}
+	}
+
+	async function completeStep(stepId: string, options: V2CompleteStepOptions) {
+		if (collection) {
+			await userDataStore.completeV2RepresentationCollectionStep(collection.id, stepId, options);
+		} else if (topic) {
+			await userDataStore.completeV2TutorialStep(topic.id, stepId, options);
+		}
+	}
+
+	async function skipStep(stepId: string) {
+		if (collection) {
+			await userDataStore.skipV2RepresentationCollectionStep(collection.id, stepId);
+		} else if (topic) {
+			await userDataStore.skipV2TutorialStep(topic.id, stepId);
+		}
 	}
 
 	function goPrevious() {
@@ -262,13 +363,14 @@
 			const next = steps[currentIndex + 1];
 			if (next) {
 				selectStep(next.id);
-				void userDataStore.visitV2TutorialStep(topic.id, next.id);
+				void visitStep(next.id);
 			}
 			return;
 		}
 		if (!ready) return;
-		await userDataStore.completeV2TutorialStep(topic.id, currentStep.id, {
+		await completeStep(currentStep.id, {
 			playedNotes,
+			interactions,
 			answers
 		});
 		if (isLastStep) {
@@ -278,14 +380,14 @@
 		const next = steps[currentIndex + 1];
 		if (next) {
 			selectStep(next.id);
-			await userDataStore.visitV2TutorialStep(topic.id, next.id);
+			await visitStep(next.id);
 		}
 	}
 
 	async function confirmSkip() {
 		if (!currentStep) return;
 		skipDialogOpen = false;
-		await userDataStore.skipV2TutorialStep(topic.id, currentStep.id);
+		await skipStep(currentStep.id);
 		if (isLastStep) {
 			finished = true;
 			return;
@@ -293,16 +395,20 @@
 		const next = steps[currentIndex + 1];
 		if (next) {
 			selectStep(next.id);
-			await userDataStore.visitV2TutorialStep(topic.id, next.id);
+			await visitStep(next.id);
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>{v2ActivityTitle(activity)} · {m.app_title()}</title>
+	<title>{heading} · {m.app_title()}</title>
 </svelte:head>
 
-<div class="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-5 pb-16" data-testid="tutorial-v2">
+<div
+	class="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-5 pb-16"
+	data-testid="tutorial-v2"
+	data-collection-id={collection?.id ?? undefined}
+>
 	{#if !initialized}
 		<Card.Root>
 			<Card.Content class="pt-6 text-sm text-muted-foreground">{m.loading()}</Card.Content>
@@ -337,11 +443,13 @@
 			<p class="mt-2 text-sm text-muted-foreground">{m.tutorial_success_body()}</p>
 			<div class="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
 				<a
-					href={resolve('/topics/[topicId]', { topicId: topic.id })}
+					href={collection
+						? resolve('/')
+						: resolve('/topics/[topicId]', { topicId: topic?.id ?? '' })}
 					class={buttonVariants({ variant: 'outline' }) + ' no-underline'}
 					data-testid="back-to-topic"
 				>
-					{m.tutorial_success_back()}
+					{collection ? m.back_to_topics() : m.tutorial_success_back()}
 				</a>
 				{#if nextSectionTopic}
 					<a
@@ -368,22 +476,26 @@
 					{m.nav_topics()}
 				</a>
 				<span aria-hidden="true">›</span>
-				<a
-					href={resolve('/topics/[topicId]', { topicId: topic.id })}
-					class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
-				>
-					{v2TopicTitle(topic)}
-				</a>
-				<span aria-hidden="true">›</span>
-				<span class="px-1 py-0.5 font-medium text-foreground">{v2ActivityTitle(activity)}</span>
+				{#if collection}
+					<span class="px-1 py-0.5 font-medium text-foreground">{heading}</span>
+				{:else if topic}
+					<a
+						href={resolve('/topics/[topicId]', { topicId: topic.id })}
+						class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
+					>
+						{v2TopicTitle(topic)}
+					</a>
+					<span aria-hidden="true">›</span>
+					<span class="px-1 py-0.5 font-medium text-foreground">{heading}</span>
+				{/if}
 			</nav>
 			<div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
 				<div class="min-w-0">
 					<h1 class="min-w-0 text-2xl font-semibold tracking-tight sm:text-3xl">
-						{v2ActivityTitle(activity)}
+						{heading}
 					</h1>
 					<p class="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-						{v2ActivityDescription(activity)}
+						{description}
 					</p>
 				</div>
 				<div class="flex min-w-0 items-center gap-3 sm:w-72">
@@ -457,7 +569,9 @@
 							<p>{m.tutorial_help_body()}</p>
 							<p class="text-xs text-muted-foreground">{m.tutorial_help_frequency()}</p>
 							<a
-								href={resolve('/topics/[topicId]', { topicId: topic.id })}
+								href={collection
+									? resolve('/')
+									: resolve('/topics/[topicId]', { topicId: topic?.id ?? '' })}
 								class={buttonVariants({ variant: 'outline', size: 'sm' }) +
 									' mt-1 w-full no-underline'}
 								data-testid="open-representation-topic"
@@ -479,6 +593,61 @@
 						selectedId={selectedNoteId}
 						onselect={handleNoteSelect}
 					/>
+				{:else if block.kind === 'rhythm-duration'}
+					<RhythmDuration
+						values={block.values}
+						tempo={block.tempo}
+						oninteract={() => handleInteraction(`block-${index}`)}
+					/>
+				{:else if block.kind === 'rhythm-metronome'}
+					<RhythmMetronome
+						tempo={block.tempo}
+						minTempo={block.minTempo}
+						maxTempo={block.maxTempo}
+						beats={block.beats}
+						oninteract={() => handleInteraction(`block-${index}`)}
+					/>
+				{:else if block.kind === 'rhythm-measure'}
+					<RhythmMeasure
+						timeSignature={block.timeSignature}
+						tempo={block.tempo}
+						values={block.values}
+						allowedValues={block.allowedValues}
+						oninteract={() => handleInteraction(`block-${index}`)}
+					/>
+				{:else if block.kind === 'rhythm-pattern'}
+					<RhythmPattern
+						values={block.values}
+						tempo={block.tempo}
+						notation={block.notation}
+						editable={block.editable}
+						palette={block.palette}
+						showTempo={block.showTempo}
+						oninteract={() => handleInteraction(`block-${index}`)}
+					/>
+				{:else if block.kind === 'frequency-note-slider'}
+					<FrequencyNoteSlider
+						minFrequency={block.minFrequency}
+						maxFrequency={block.maxFrequency}
+						initialFrequency={block.initialFrequency}
+						snapped={block.snapped}
+						{naming}
+					/>
+				{:else if block.kind === 'note-frequency-buttons'}
+					<NoteFrequencyButtons
+						notes={block.notes}
+						initialNoteId={block.initialNoteId}
+						showHz={block.showHz}
+						{naming}
+					/>
+				{:else if block.kind === 'note-length-slider'}
+					<NoteLengthSlider
+						minSeconds={block.minSeconds}
+						maxSeconds={block.maxSeconds}
+						initialSeconds={block.initialSeconds}
+					/>
+				{:else if block.kind === 'volume-nuances'}
+					<VolumeNuances initialAmplitude={block.initialAmplitude} noteId={block.noteId} {naming} />
 				{:else if block.kind === 'text'}
 					<p class="text-sm leading-relaxed">{textBlockContent(block)}</p>
 				{:else if block.kind === 'oscillator'}
@@ -551,7 +720,7 @@
 					<IntervalExplorer
 						mode={block.mode ?? 'identify'}
 						representations={stepRepresentationSpec}
-						requiresNotation={activity.requiresNotation}
+						requiresNotation={activity?.requiresNotation ?? false}
 						{hideStaff}
 						activeRepresentations={stepRepresentations}
 						initialNatureId={block.natureId}
@@ -562,10 +731,11 @@
 			{/each}
 		</div>
 
-		{#if currentStep.miniQuiz}
+		{#if currentStep.miniQuiz && activity}
 			<MiniQuizCard
 				{activity}
 				step={currentStep}
+				noteNaming={naming}
 				{answers}
 				revealed={miniQuizRevealed}
 				locked={stepComplete}

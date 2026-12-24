@@ -1,7 +1,9 @@
 export * from './types';
 export * from './representations';
 export * from './notes';
+export * from './rhythm';
 export * from './note-naming';
+export * from './notes-v2';
 export * from './acoustics';
 export * from './chords';
 export * from './intervals';
@@ -20,4 +22,5 @@ export * from './completion-v2';
 export * from './guided-path';
 export * from './content-v2';
 export * from './v2-quiz';
+export * from './representation-collections';
 export * from './v2-pilot-catalog';
