@@ -36,13 +36,23 @@ import type {
 	V2Topic
 } from '#lib/domain/index.ts';
 
-function messageText(key: string | undefined): string | undefined {
+function messageTextWith(
+	key: string | undefined,
+	params?: Record<string, unknown>
+): string | undefined {
 	if (!key) return undefined;
-	const messages = m as unknown as Record<string, (() => string) | string | undefined>;
+	const messages = m as unknown as Record<
+		string,
+		((params?: Record<string, unknown>) => string) | string | undefined
+	>;
 	const value = messages[key];
-	if (typeof value === 'function') return value();
+	if (typeof value === 'function') return value(params);
 	if (typeof value === 'string') return value;
 	return undefined;
+}
+
+function messageText(key: string | undefined): string | undefined {
+	return messageTextWith(key);
 }
 
 function keySuffix(value: string): string {
@@ -303,7 +313,15 @@ export function v2StatementText(statement: V2Statement | undefined): string {
 }
 
 export function v2QuestionText(question: V2Question): string {
-	return messageText(question.statement.messageKey) ?? question.statement.text ?? question.id;
+	const params = question.parameters?.messageParams;
+	return (
+		messageTextWith(
+			question.statement.messageKey,
+			params && typeof params === 'object' ? (params as Record<string, unknown>) : undefined
+		) ??
+		question.statement.text ??
+		question.id
+	);
 }
 
 export function v2QuestionOptions(question: V2Question): ChoiceOption[] {
@@ -313,7 +331,13 @@ export function v2QuestionOptions(question: V2Question): ChoiceOption[] {
 	return Array.isArray(parameters?.options) ? parameters.options : [];
 }
 
-export function v2OptionText(option: ChoiceOption): string {
+export function v2OptionText(
+	option: ChoiceOption,
+	options: NoteDisplayOptions & { question?: V2Question } = {}
+): string {
+	if (options.question?.parameters?.noteNameOptions === true) {
+		return formatNoteName(option.id, namingOf(options));
+	}
 	return messageText(option.messageKey) ?? option.text;
 }
 

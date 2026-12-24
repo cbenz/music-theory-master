@@ -1,5 +1,6 @@
 import { ACOUSTIC_WAVEFORMS, MAX_OSCILLATORS, validateOscillatorConfig } from './acoustics';
 import { isLayer } from './catalog';
+import { spelledNoteFromId } from './intervals';
 import {
 	validateMeasure,
 	validateRhythmPattern,
@@ -150,9 +151,41 @@ export type V2RhythmMeasureBlock = {
 	allowedValues?: RhythmValueSpec[];
 };
 
+export type V2FrequencyNoteSliderBlock = {
+	kind: 'frequency-note-slider';
+	minFrequency?: number;
+	maxFrequency?: number;
+	initialFrequency?: number;
+	snapped?: boolean;
+};
+
+export type V2NoteFrequencyButtonsBlock = {
+	kind: 'note-frequency-buttons';
+	notes?: string[];
+	initialNoteId?: string;
+	showHz?: boolean;
+};
+
+export type V2NoteLengthSliderBlock = {
+	kind: 'note-length-slider';
+	minSeconds?: number;
+	maxSeconds?: number;
+	initialSeconds?: number;
+};
+
+export type V2VolumeNuancesBlock = {
+	kind: 'volume-nuances';
+	initialAmplitude?: number;
+	noteId?: string;
+};
+
 export type V2Block =
 	| Block
 	| V2NotePlaygroundBlock
+	| V2FrequencyNoteSliderBlock
+	| V2NoteFrequencyButtonsBlock
+	| V2NoteLengthSliderBlock
+	| V2VolumeNuancesBlock
 	| V2RhythmDurationBlock
 	| V2RhythmMetronomeBlock
 	| V2RhythmPatternBlock
@@ -250,6 +283,13 @@ function issue(code: string, message: string, path?: string): ValidationIssue {
 
 export function getV2Section(catalog: V2ContentCatalog, sectionId: string): Section | undefined {
 	return catalog.sections.find((section) => section.id === sectionId);
+}
+
+export function getV2SectionByQuizId(
+	catalog: V2ContentCatalog,
+	quizId: string
+): Section | undefined {
+	return catalog.sections.find((section) => section.quiz?.id === quizId);
 }
 
 export function getV2Topic(catalog: V2ContentCatalog, topicId: string): V2Topic | undefined {
@@ -957,6 +997,90 @@ function validateTutorialSteps(
 						issue(
 							'invalid-note-playground',
 							`Note playground block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'frequency-note-slider') {
+				const min = block.minFrequency ?? 110;
+				const max = block.maxFrequency ?? 880;
+				const validRange = Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > min;
+				const validInitial =
+					block.initialFrequency === undefined ||
+					(Number.isFinite(block.initialFrequency) &&
+						block.initialFrequency >= min &&
+						block.initialFrequency <= max);
+				if (!validRange || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-frequency-note-slider',
+							`Frequency-to-note slider block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'note-frequency-buttons') {
+				const validNotes =
+					block.notes === undefined ||
+					(Array.isArray(block.notes) &&
+						block.notes.length > 0 &&
+						block.notes.every(
+							(noteId) => isNonEmptyString(noteId) && spelledNoteFromId(noteId) !== undefined
+						));
+				const validInitial =
+					block.initialNoteId === undefined ||
+					(isNonEmptyString(block.initialNoteId) &&
+						spelledNoteFromId(block.initialNoteId) !== undefined &&
+						(block.notes === undefined || block.notes.includes(block.initialNoteId)));
+				if (!validNotes || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-note-frequency-buttons',
+							`Note-to-frequency buttons block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'note-length-slider') {
+				const min = block.minSeconds ?? 0.1;
+				const max = block.maxSeconds ?? 4;
+				const validRange = Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > min;
+				const validInitial =
+					block.initialSeconds === undefined ||
+					(Number.isFinite(block.initialSeconds) &&
+						block.initialSeconds >= min &&
+						block.initialSeconds <= max);
+				if (!validRange || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-note-length-slider',
+							`Note length slider block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'volume-nuances') {
+				const validAmplitude =
+					block.initialAmplitude === undefined ||
+					(Number.isFinite(block.initialAmplitude) &&
+						block.initialAmplitude >= 0 &&
+						block.initialAmplitude <= 1);
+				const validNote =
+					block.noteId === undefined ||
+					(isNonEmptyString(block.noteId) && spelledNoteFromId(block.noteId) !== undefined);
+				if (!validAmplitude || !validNote) {
+					issues.push(
+						issue(
+							'invalid-volume-nuances',
+							`Volume/nuances block in activity ${activity.id} step ${step.id} is invalid`,
 							`${path}.blocks`
 						)
 					);

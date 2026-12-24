@@ -12,6 +12,10 @@
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import NotePlayground from '#lib/components/tutorial/NotePlayground.svelte';
+	import FrequencyNoteSlider from '#lib/components/notes/FrequencyNoteSlider.svelte';
+	import NoteFrequencyButtons from '#lib/components/notes/NoteFrequencyButtons.svelte';
+	import NoteLengthSlider from '#lib/components/notes/NoteLengthSlider.svelte';
+	import VolumeNuances from '#lib/components/notes/VolumeNuances.svelte';
 	import RhythmDuration from '#lib/components/rhythm/RhythmDuration.svelte';
 	import RhythmMeasure from '#lib/components/rhythm/RhythmMeasure.svelte';
 	import RhythmMetronome from '#lib/components/rhythm/RhythmMetronome.svelte';
@@ -23,8 +27,11 @@
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import {
 		contentCatalog,
+		contentCatalogV2,
 		evaluateV2MiniQuiz,
 		getEffectiveRepresentations,
+		getNextV2SectionTutorial,
+		getV2Section,
 		getV2TutorialProgress,
 		getV2TutorialResumeStep,
 		isNotationNudgeVisible,
@@ -140,6 +147,23 @@
 				)
 			: false
 	);
+
+	const nextSectionTopic = $derived.by(() => {
+		if (!finished || !data) return undefined;
+		let sectionId = topic.parentId;
+		const visited: string[] = [];
+		while (sectionId && !visited.includes(sectionId)) {
+			visited.push(sectionId);
+			const section = getV2Section(contentCatalogV2, sectionId);
+			if (!section) return undefined;
+			if (!section.parentId) {
+				const next = getNextV2SectionTutorial(contentCatalogV2, data, section.id);
+				return next && next.id !== topic.id ? next : undefined;
+			}
+			sectionId = section.parentId;
+		}
+		return undefined;
+	});
 
 	const instructionText = $derived.by(() => {
 		if (!currentStep) return '';
@@ -342,6 +366,15 @@
 				>
 					{m.tutorial_success_back()}
 				</a>
+				{#if nextSectionTopic}
+					<a
+						href={resolve('/tutorials/[activityId]', { activityId: nextSectionTopic.id })}
+						class={buttonVariants({ variant: 'default' }) + ' no-underline'}
+						data-testid="next-section-tutorial"
+					>
+						{m.v2_section_tutorial_next()}
+					</a>
+				{/if}
 			</div>
 		</div>
 	{:else if currentStep}
@@ -501,6 +534,29 @@
 						showTempo={block.showTempo}
 						oninteract={() => handleInteraction(`block-${index}`)}
 					/>
+				{:else if block.kind === 'frequency-note-slider'}
+					<FrequencyNoteSlider
+						minFrequency={block.minFrequency}
+						maxFrequency={block.maxFrequency}
+						initialFrequency={block.initialFrequency}
+						snapped={block.snapped}
+						{naming}
+					/>
+				{:else if block.kind === 'note-frequency-buttons'}
+					<NoteFrequencyButtons
+						notes={block.notes}
+						initialNoteId={block.initialNoteId}
+						showHz={block.showHz}
+						{naming}
+					/>
+				{:else if block.kind === 'note-length-slider'}
+					<NoteLengthSlider
+						minSeconds={block.minSeconds}
+						maxSeconds={block.maxSeconds}
+						initialSeconds={block.initialSeconds}
+					/>
+				{:else if block.kind === 'volume-nuances'}
+					<VolumeNuances initialAmplitude={block.initialAmplitude} noteId={block.noteId} {naming} />
 				{:else if block.kind === 'text'}
 					<p class="text-sm leading-relaxed">{textBlockContent(block)}</p>
 				{:else if block.kind === 'oscillator'}
@@ -576,6 +632,7 @@
 			<MiniQuizCard
 				{activity}
 				step={currentStep}
+				noteNaming={naming}
 				{answers}
 				revealed={miniQuizRevealed}
 				locked={stepComplete}
