@@ -10,6 +10,7 @@
 		createDefaultUserData,
 		createV2MixedQuizSession,
 		createV2RepresentationCollectionQuizSession,
+		createV2SectionQuizSession,
 		createV2TopicQuizSession,
 		getCurrentV2Question,
 		getEffectiveRepresentations,
@@ -20,18 +21,22 @@
 		goToPreviousV2Question,
 		isNotationNudgeVisible,
 		isV2MixedQuizAvailable,
+		isV2SectionQuizAvailable,
 		normalizeRepresentation,
 		submitV2QuizAnswer,
 		useV2Hint,
 		v2PilotCatalog,
 		V2_MIXED_QUIZ_DEFAULT_COUNT,
+		V2_SECTION_QUIZ_DEFAULT_COUNT,
 		type NoteNaming,
+		type Section,
 		type V2ContentCatalog,
 		type V2Question,
 		type V2QuizSession,
 		type V2RepresentationCollection,
 		type V2Topic
 	} from '#lib/domain/index.ts';
+	import { v2SectionTitle } from '#lib/i18n/labels.ts';
 	import { messageTextFrom } from '#lib/i18n/v2-labels.ts';
 	import { v2RepresentationCollectionTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -41,13 +46,15 @@
 	let {
 		topic,
 		collection,
+		section,
 		catalog = v2PilotCatalog,
 		mode = 'topic'
 	}: {
 		topic?: V2Topic;
 		collection?: V2RepresentationCollection;
+		section?: Section;
 		catalog?: V2ContentCatalog;
-		mode?: 'topic' | 'mixed' | 'collection';
+		mode?: 'topic' | 'mixed' | 'section' | 'collection';
 	} = $props();
 
 	let session = $state<V2QuizSession | null>(null);
@@ -67,16 +74,25 @@
 	const quizHeading = $derived(
 		mode === 'mixed'
 			? m.v2_quiz_mixed_title()
-			: mode === 'collection'
-				? collectionTitle
-				: (topic?.title ?? '')
+			: mode === 'section'
+				? section
+					? v2SectionTitle(section)
+					: ''
+				: mode === 'collection'
+					? collectionTitle
+					: (topic?.title ?? '')
 	);
 	const quizIntro = $derived(
 		mode === 'mixed'
 			? m.v2_quiz_mixed_intro()
-			: mode === 'collection'
-				? m.v2_collection_quiz_intro()
-				: m.v2_quiz_intro()
+			: mode === 'section'
+				? m.v2_section_quiz_description()
+				: mode === 'collection'
+					? m.v2_collection_quiz_intro()
+					: m.v2_quiz_intro()
+	);
+	const sectionAvailable = $derived(
+		mode === 'section' && section ? isV2SectionQuizAvailable(contentCatalogV2, section.id) : true
 	);
 	const currentQuestion = $derived(session ? getCurrentV2Question(session) : undefined);
 	const currentState = $derived(session ? getV2QuestionState(session) : undefined);
@@ -104,7 +120,9 @@
 			contentCatalog,
 			currentData,
 			'staff',
-			topic?.activity.legacyActivityIds?.[0] ?? topic?.activity.id ?? 'v2-mixed-quiz'
+			mode === 'section'
+				? (section?.quiz?.id ?? 'v2-section-quiz')
+				: (topic?.activity.legacyActivityIds?.[0] ?? topic?.activity.id ?? 'v2-mixed-quiz')
 		);
 	});
 
@@ -130,6 +148,12 @@
 			session = createV2MixedQuizSession(contentCatalogV2, currentData, {
 				seed,
 				count: V2_MIXED_QUIZ_DEFAULT_COUNT,
+				now
+			});
+		} else if (mode === 'section' && section) {
+			session = createV2SectionQuizSession(contentCatalogV2, section.id, currentData, {
+				seed,
+				count: V2_SECTION_QUIZ_DEFAULT_COUNT,
 				now
 			});
 		} else if (mode === 'collection' && collection) {
@@ -164,6 +188,8 @@
 		if (nextSession.completed) {
 			if (mode === 'mixed') {
 				await userDataStore.recordV2MixedQuizSession(contentCatalogV2, nextSession);
+			} else if (mode === 'section') {
+				await userDataStore.recordV2QuizSession(contentCatalogV2, nextSession);
 			} else if (mode === 'collection') {
 				await userDataStore.recordV2RepresentationCollectionQuizSession(catalog, nextSession);
 			} else {
@@ -213,7 +239,7 @@
 	{#if !session}
 		<header class="flex flex-col gap-2">
 			<p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-				{m.activity_kind_quiz()}
+				{mode === 'section' ? m.v2_section_quiz_title() : m.activity_kind_quiz()}
 			</p>
 			<h1 class="text-3xl font-semibold tracking-tight">
 				{quizHeading}
@@ -222,9 +248,12 @@
 				{quizIntro}
 			</p>
 		</header>
-		{#if mode === 'mixed' && !mixedAvailable}
-			<p class="text-sm text-muted-foreground" data-testid="v2-mixed-quiz-empty">
-				{m.v2_quiz_mixed_empty()}
+		{#if (mode === 'mixed' && !mixedAvailable) || (mode === 'section' && !sectionAvailable)}
+			<p
+				class="text-sm text-muted-foreground"
+				data-testid={mode === 'mixed' ? 'v2-mixed-quiz-empty' : 'v2-section-quiz-empty'}
+			>
+				{mode === 'mixed' ? m.v2_quiz_mixed_empty() : m.v2_section_quiz_empty()}
 			</p>
 		{:else}
 			<div>

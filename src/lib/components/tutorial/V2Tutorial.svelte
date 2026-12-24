@@ -22,7 +22,9 @@
 		contentCatalogV2,
 		evaluateV2MiniQuiz,
 		getEffectiveRepresentations,
+		getNextV2SectionTutorial,
 		getV2RepresentationCollectionResumeStep,
+		getV2Section,
 		getV2Topic,
 		getV2TutorialProgress,
 		getV2TutorialResumeStep,
@@ -181,6 +183,23 @@
 				)
 			: false
 	);
+
+	const nextSectionTopic = $derived.by(() => {
+		if (!finished || !data || !topic) return undefined;
+		let sectionId = topic.parentId;
+		const visited: string[] = [];
+		while (sectionId && !visited.includes(sectionId)) {
+			visited.push(sectionId);
+			const section = getV2Section(contentCatalogV2, sectionId);
+			if (!section) return undefined;
+			if (!section.parentId) {
+				const next = getNextV2SectionTutorial(contentCatalogV2, data, section.id);
+				return next && next.id !== topic.id ? next : undefined;
+			}
+			sectionId = section.parentId;
+		}
+		return undefined;
+	});
 
 	const instructionText = $derived.by(() => {
 		if (!currentStep) return '';
@@ -409,6 +428,15 @@
 				>
 					{collection ? m.back_to_topics() : m.tutorial_success_back()}
 				</a>
+				{#if nextSectionTopic}
+					<a
+						href={resolve('/tutorials/[activityId]', { activityId: nextSectionTopic.id })}
+						class={buttonVariants({ variant: 'default' }) + ' no-underline'}
+						data-testid="next-section-tutorial"
+					>
+						{m.v2_section_tutorial_next()}
+					</a>
+				{/if}
 			</div>
 		</div>
 	{:else if currentStep}

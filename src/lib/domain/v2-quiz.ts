@@ -6,6 +6,7 @@ import { recordQuestionSrsResult, upsertMissedQuestionReview } from './review';
 import type { Question, UserData, TopicProgressState } from './types';
 import {
 	getV2Section,
+	getV2SectionDescendantTopics,
 	getV2Topic,
 	HINT_SCORE_PENALTY,
 	type MixedActivity,
@@ -42,13 +43,15 @@ export type V2QuizQuestionState = {
 	incorrectAttempts: number;
 };
 
-export type V2QuizSessionScope = 'topic' | 'mixed' | 'collection';
+export type V2QuizSessionScope = 'topic' | 'mixed' | 'section' | 'collection';
 
 export type V2QuizSession = {
 	scope: V2QuizSessionScope;
 	topicId: string;
+	/** Section owning a Section quiz session. */
+	sectionId?: string;
 	activityId: string;
-	/** Topics contributing Questions to a Mixed quiz session. */
+	/** Topics contributing Questions to a Mixed or Section quiz session. */
 	topicIds?: string[];
 	seed: number;
 	questions: V2Question[];
@@ -579,6 +582,70 @@ export function createV2MixedQuizSession(
 	};
 }
 
+/** Default number of Questions sampled into a Section quiz session. */
+export const V2_SECTION_QUIZ_DEFAULT_COUNT = 10;
+
+/**
+ * Question pool of a Section quiz: the union of the Question pools of all
+ * descendant Topics. Another Section quiz never contributes Questions.
+ */
+export function getV2SectionQuizQuestions(
+	catalog: V2ContentCatalog,
+	sectionId: string
+): V2Question[] {
+	const seen = new Set<string>();
+	const questions: V2Question[] = [];
+	for (const topic of getV2SectionDescendantTopics(catalog, sectionId)) {
+		for (const question of topic.activity.pool.questions) {
+			if (seen.has(question.id)) continue;
+			seen.add(question.id);
+			questions.push(question);
+		}
+	}
+	return questions;
+}
+
+export function isV2SectionQuizAvailable(catalog: V2ContentCatalog, sectionId: string): boolean {
+	return getV2SectionQuizQuestions(catalog, sectionId).length > 0;
+}
+
+/** Creates a Section quiz session sampled from descendant Topic pools, ordered by SRS. */
+export function createV2SectionQuizSession(
+	catalog: V2ContentCatalog,
+	sectionId: string,
+	data: UserData,
+	options: { seed?: number; count?: number; now?: string } = {}
+): V2QuizSession {
+	const section = getV2Section(catalog, sectionId);
+	if (!section) {
+		throw new Error(`Unknown section: ${sectionId}`);
+	}
+	if (!section.quiz) {
+		throw new Error(`Section ${sectionId} has no Section quiz`);
+	}
+	const now = options.now ?? new Date().toISOString();
+	const seed = options.seed ?? 0;
+	const ordered = orderV2QuestionsBySrs(getV2SectionQuizQuestions(catalog, sectionId), data, now);
+	const count = options.count ?? V2_SECTION_QUIZ_DEFAULT_COUNT;
+	const questions = ordered.slice(0, Math.max(0, count));
+	const states: Record<string, V2QuizQuestionState> = {};
+	for (const question of questions) {
+		states[question.id] = emptyState(question.id);
+	}
+	return {
+		scope: 'section',
+		topicId: '',
+		sectionId,
+		activityId: section.quiz.id,
+		topicIds: [...new Set(questions.map((question) => question.topicId))],
+		seed,
+		questions,
+		currentIndex: 0,
+		states,
+		completed: questions.length === 0
+	};
+}
+
 /** Creates a per-Topic Quiz session, drawing due and fragile Questions first. */
 export function createV2TopicQuizSession(
 	topic: V2Topic,
@@ -712,6 +779,9 @@ export function recordV2QuizSession(
 	if (session.scope === 'mixed') {
 		return recordV2MixedQuizSession(catalog, data, session, now);
 	}
+	if (session.scope === 'section') {
+		return recordV2SectionQuizSession(catalog, data, session, now);
+	}
 	if (!session.completed) {
 		throw new Error('Cannot record a quiz session that is not completed');
 	}
@@ -720,6 +790,57 @@ export function recordV2QuizSession(
 		questionResults: result.questionResults,
 		...(now !== undefined ? { at: now } : {})
 	});
+}
+
+/**
+ * Records a Section quiz session: updates the shared per-Question SRS state,
+ * Review item snapshots and the Section quiz progress record, while leaving
+ * per-Topic quiz stats untouched.
+ */
+export function recordV2SectionQuizSession(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	session: V2QuizSession,
+	now?: string
+): UserData {
+	if (!session.completed) {
+		throw new Error('Cannot record a quiz session that is not completed');
+	}
+	if (session.scope !== 'section') {
+		throw new Error('Cannot record a non-Section session as a Section quiz');
+	}
+	const section = session.sectionId ? getV2Section(catalog, session.sectionId) : undefined;
+	if (!section?.quiz || section.quiz.id !== session.activityId) {
+		throw new Error(`Unknown Section quiz: ${session.activityId}`);
+	}
+	const at = now ?? new Date().toISOString();
+	const next = clone(data);
+	const result = toV2QuizResultInput(session);
+	const totalQuestions = result.questionResults.length;
+	const correctCount = result.questionResults.filter((item) => item.correct).length;
+	const score = result.questionResults.reduce(
+		(sum, item) => sum + scoreForAnswer(item.correct, item.hintUsed === true),
+		0
+	);
+	const maxScore = totalQuestions * V2_QUESTION_POINTS;
+	const existing = next.progress[session.activityId];
+	const recentSessions = [
+		...(existing?.recentSessions ?? []),
+		{ at, score, total: maxScore }
+	].slice(-10);
+	next.progress = {
+		...next.progress,
+		[session.activityId]: {
+			...existing,
+			activityId: session.activityId,
+			status: 'done',
+			attempts: (existing?.attempts ?? 0) + totalQuestions,
+			successes: (existing?.successes ?? 0) + correctCount,
+			lastPracticedAt: at,
+			recentSessions
+		}
+	};
+	return applyV2QuestionResults(next, result.questionResults, at);
 }
 
 /**
