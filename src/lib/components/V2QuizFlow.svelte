@@ -36,9 +36,11 @@
 		type V2RepresentationCollection,
 		type V2Topic
 	} from '#lib/domain/index.ts';
-	import { v2SectionTitle } from '#lib/i18n/labels.ts';
-	import { messageTextFrom } from '#lib/i18n/v2-labels.ts';
-	import { v2RepresentationCollectionTitle } from '#lib/i18n/labels.ts';
+	import {
+		v2QuestionText,
+		v2RepresentationCollectionTitle,
+		v2SectionTitle
+	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -205,9 +207,7 @@
 	}
 
 	function questionPrompt(question: V2Question): string {
-		return (
-			messageTextFrom(m, question.statement.messageKey) ?? question.statement.text ?? question.id
-		);
+		return v2QuestionText(question);
 	}
 
 	function gateHint(): string {

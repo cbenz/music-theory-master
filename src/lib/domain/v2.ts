@@ -1,5 +1,15 @@
 import { ACOUSTIC_WAVEFORMS, MAX_OSCILLATORS, validateOscillatorConfig } from './acoustics';
 import { isLayer } from './catalog';
+import { spelledNoteFromId } from './intervals';
+import {
+	validateMeasure,
+	validateRhythmPattern,
+	validateTempo,
+	validateTimeSignature,
+	validateRhythmValue,
+	type RhythmValueSpec,
+	type TimeSignature
+} from './rhythm';
 import {
 	getEffectiveRepresentations,
 	isNonStaffRepresentation,
@@ -108,11 +118,83 @@ export type V2NotePlaygroundBlock = {
 	notes?: string[];
 };
 
-export type V2Block = Block | V2NotePlaygroundBlock;
+export type V2RhythmDurationBlock = {
+	kind: 'rhythm-duration';
+	values?: RhythmValueSpec[];
+	tempo?: number;
+};
+
+export type V2RhythmMetronomeBlock = {
+	kind: 'rhythm-metronome';
+	tempo?: number;
+	minTempo?: number;
+	maxTempo?: number;
+	beats?: number;
+};
+
+export type V2RhythmPatternBlock = {
+	kind: 'rhythm-pattern';
+	values: RhythmValueSpec[];
+	tempo?: number;
+	notation?: boolean;
+	editable?: boolean;
+	palette?: RhythmValueSpec[];
+	showTempo?: boolean;
+	maxBeats?: number;
+};
+
+export type V2RhythmMeasureBlock = {
+	kind: 'rhythm-measure';
+	timeSignature?: TimeSignature;
+	tempo?: number;
+	values?: RhythmValueSpec[];
+	allowedValues?: RhythmValueSpec[];
+};
+
+export type V2FrequencyNoteSliderBlock = {
+	kind: 'frequency-note-slider';
+	minFrequency?: number;
+	maxFrequency?: number;
+	initialFrequency?: number;
+	snapped?: boolean;
+};
+
+export type V2NoteFrequencyButtonsBlock = {
+	kind: 'note-frequency-buttons';
+	notes?: string[];
+	initialNoteId?: string;
+	showHz?: boolean;
+};
+
+export type V2NoteLengthSliderBlock = {
+	kind: 'note-length-slider';
+	minSeconds?: number;
+	maxSeconds?: number;
+	initialSeconds?: number;
+};
+
+export type V2VolumeNuancesBlock = {
+	kind: 'volume-nuances';
+	initialAmplitude?: number;
+	noteId?: string;
+};
+
+export type V2Block =
+	| Block
+	| V2NotePlaygroundBlock
+	| V2FrequencyNoteSliderBlock
+	| V2NoteFrequencyButtonsBlock
+	| V2NoteLengthSliderBlock
+	| V2VolumeNuancesBlock
+	| V2RhythmDurationBlock
+	| V2RhythmMetronomeBlock
+	| V2RhythmPatternBlock
+	| V2RhythmMeasureBlock;
 
 export type V2ManipulationGate = {
 	requiredNotes?: string[];
 	minDistinctNotes?: number;
+	minInteractions?: number;
 };
 
 export type V2Step = {
@@ -663,11 +745,17 @@ function validateTutorialSteps(
 			const validMin =
 				gate.minDistinctNotes === undefined ||
 				(Number.isInteger(gate.minDistinctNotes) && gate.minDistinctNotes > 0);
+			const validInteractions =
+				gate.minInteractions === undefined ||
+				(Number.isInteger(gate.minInteractions) && gate.minInteractions > 0);
 			if (
 				!gate ||
 				!validRequired ||
 				!validMin ||
-				(gate.requiredNotes === undefined && gate.minDistinctNotes === undefined)
+				!validInteractions ||
+				(gate.requiredNotes === undefined &&
+					gate.minDistinctNotes === undefined &&
+					gate.minInteractions === undefined)
 			) {
 				issues.push(
 					issue(
@@ -789,6 +877,113 @@ function validateTutorialSteps(
 		}
 
 		for (const block of step.blocks ?? []) {
+			if (block.kind === 'rhythm-duration') {
+				if (block.values !== undefined) {
+					for (const issue of validateRhythmPattern(block.values, {
+						path: `${path}.blocks`
+					})) {
+						issues.push(issue);
+					}
+				}
+				if (block.tempo !== undefined) {
+					for (const issue of validateTempo(block.tempo, `${path}.blocks.tempo`)) {
+						issues.push(issue);
+					}
+				}
+				continue;
+			}
+			if (block.kind === 'rhythm-metronome') {
+				const minTempo = block.minTempo ?? 40;
+				const maxTempo = block.maxTempo ?? 200;
+				const tempo = block.tempo ?? 60;
+				if (minTempo > maxTempo) {
+					issues.push(
+						issue(
+							'invalid-rhythm-metronome',
+							`Metronome block in activity ${activity.id} step ${step.id} has an inverted tempo range`,
+							`${path}.blocks`
+						)
+					);
+				}
+				for (const issue of validateTempo(minTempo, `${path}.blocks.minTempo`)) {
+					issues.push(issue);
+				}
+				for (const issue of validateTempo(maxTempo, `${path}.blocks.maxTempo`)) {
+					issues.push(issue);
+				}
+				for (const issue of validateTempo(tempo, `${path}.blocks.tempo`)) {
+					issues.push(issue);
+				}
+				if (tempo < minTempo || tempo > maxTempo) {
+					issues.push(
+						issue(
+							'invalid-rhythm-metronome',
+							`Metronome block in activity ${activity.id} step ${step.id} has a tempo outside its range`,
+							`${path}.blocks.tempo`
+						)
+					);
+				}
+				const beats = block.beats ?? 4;
+				if (!Number.isInteger(beats) || beats < 1 || beats > 16) {
+					issues.push(
+						issue(
+							'invalid-rhythm-metronome',
+							`Metronome block in activity ${activity.id} step ${step.id} has an invalid beat count`,
+							`${path}.blocks.beats`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'rhythm-pattern') {
+				const patternIssues = validateRhythmPattern(block.values, {
+					path: `${path}.blocks.values`
+				});
+				issues.push(...patternIssues);
+				if (block.tempo !== undefined) {
+					issues.push(...validateTempo(block.tempo, `${path}.blocks.tempo`));
+				}
+				if (block.palette !== undefined) {
+					block.palette.forEach((spec, index) => {
+						issues.push(...validateRhythmValue(spec, `${path}.blocks.palette[${index}]`));
+					});
+				}
+				if (
+					block.maxBeats !== undefined &&
+					(!Number.isFinite(block.maxBeats) || block.maxBeats <= 0)
+				) {
+					issues.push(
+						issue(
+							'invalid-rhythm-pattern',
+							`Rhythm pattern block in activity ${activity.id} step ${step.id} has an invalid maxBeats`,
+							`${path}.blocks.maxBeats`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'rhythm-measure') {
+				const timeSignature = block.timeSignature ?? { beats: 4, beatUnit: 4 };
+				const measureIssues = validateMeasure({
+					timeSignature,
+					values: block.values ?? [],
+					path: `${path}.blocks`
+				});
+				if (block.values !== undefined && block.values.length > 0) {
+					issues.push(...measureIssues.filter((issue) => issue.code !== 'empty-measure'));
+				} else {
+					issues.push(...validateTimeSignature(timeSignature, `${path}.blocks.timeSignature`));
+				}
+				if (block.tempo !== undefined) {
+					issues.push(...validateTempo(block.tempo, `${path}.blocks.tempo`));
+				}
+				if (block.allowedValues !== undefined) {
+					block.allowedValues.forEach((spec, index) => {
+						issues.push(...validateRhythmValue(spec, `${path}.blocks.allowedValues[${index}]`));
+					});
+				}
+				continue;
+			}
 			if (block.kind === 'note-playground') {
 				const validOctave =
 					block.octave === undefined || (Number.isInteger(block.octave) && block.octave >= 0);
@@ -802,6 +997,90 @@ function validateTutorialSteps(
 						issue(
 							'invalid-note-playground',
 							`Note playground block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'frequency-note-slider') {
+				const min = block.minFrequency ?? 110;
+				const max = block.maxFrequency ?? 880;
+				const validRange = Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > min;
+				const validInitial =
+					block.initialFrequency === undefined ||
+					(Number.isFinite(block.initialFrequency) &&
+						block.initialFrequency >= min &&
+						block.initialFrequency <= max);
+				if (!validRange || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-frequency-note-slider',
+							`Frequency-to-note slider block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'note-frequency-buttons') {
+				const validNotes =
+					block.notes === undefined ||
+					(Array.isArray(block.notes) &&
+						block.notes.length > 0 &&
+						block.notes.every(
+							(noteId) => isNonEmptyString(noteId) && spelledNoteFromId(noteId) !== undefined
+						));
+				const validInitial =
+					block.initialNoteId === undefined ||
+					(isNonEmptyString(block.initialNoteId) &&
+						spelledNoteFromId(block.initialNoteId) !== undefined &&
+						(block.notes === undefined || block.notes.includes(block.initialNoteId)));
+				if (!validNotes || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-note-frequency-buttons',
+							`Note-to-frequency buttons block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'note-length-slider') {
+				const min = block.minSeconds ?? 0.1;
+				const max = block.maxSeconds ?? 4;
+				const validRange = Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > min;
+				const validInitial =
+					block.initialSeconds === undefined ||
+					(Number.isFinite(block.initialSeconds) &&
+						block.initialSeconds >= min &&
+						block.initialSeconds <= max);
+				if (!validRange || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-note-length-slider',
+							`Note length slider block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'volume-nuances') {
+				const validAmplitude =
+					block.initialAmplitude === undefined ||
+					(Number.isFinite(block.initialAmplitude) &&
+						block.initialAmplitude >= 0 &&
+						block.initialAmplitude <= 1);
+				const validNote =
+					block.noteId === undefined ||
+					(isNonEmptyString(block.noteId) && spelledNoteFromId(block.noteId) !== undefined);
+				if (!validAmplitude || !validNote) {
+					issues.push(
+						issue(
+							'invalid-volume-nuances',
+							`Volume/nuances block in activity ${activity.id} step ${step.id} is invalid`,
 							`${path}.blocks`
 						)
 					);

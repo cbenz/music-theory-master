@@ -12,6 +12,7 @@ import {
 	passReviewItem as passReviewItemInData,
 	pinQuestion as pinQuestionInData,
 	recordExploreVisit,
+	recordV2ExploreVisit as recordV2ExploreVisitInData,
 	recordQuizSession as recordQuizSessionInData,
 	recordV2MixedQuizSession as recordV2MixedQuizSessionInData,
 	recordV2RepresentationCollectionQuizSession as recordV2RepresentationCollectionQuizSessionInData,
@@ -81,6 +82,13 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordExploreVisit(contentCatalog, this.data, activityId);
+		await this.#persist();
+	}
+
+	async recordV2ExploreVisit(exploreId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordV2ExploreVisitInData(this.data, exploreId);
 		await this.#persist();
 	}
 

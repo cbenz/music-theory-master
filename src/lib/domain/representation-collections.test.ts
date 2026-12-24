@@ -183,6 +183,8 @@ describe('virtual representation collection derivation', () => {
 		const keyboard = getV2RepresentationCollection(contentCatalogV2, 'virtual-keyboard');
 		expect(keyboard?.lessons.map((lesson) => [lesson.topicId, lesson.stepId])).toEqual([
 			['note-names', 'note-names-explore'],
+			['note-representations', 'note-representations-explore'],
+			['note-representations', 'note-representations-practice'],
 			['note-names', 'note-names-play']
 		]);
 		const sourceTopic = contentCatalogV2.topics.find((topic) => topic.id === 'note-names');
@@ -206,15 +208,19 @@ describe('virtual representation collection derivation', () => {
 			keyboard?.lessons.length
 		);
 		expect(keyboard?.lessons.some((lesson) => lesson.stepId === 'untagged')).toBe(false);
-	});
-
-	it('alternates reading and writing for Sheet music and reading and manipulation for other surfaces', () => {
-		for (const collection of getV2RepresentationCollections(contentCatalogV2)) {
-			const modes = collection.lessons.map((lesson) => lesson.mode);
+		for (const collection of [staff, keyboard]) {
+			const modes = collection?.lessons.map((lesson) => lesson.mode) ?? [];
 			expect(modes.length).toBeGreaterThan(1);
 			for (let index = 1; index < modes.length; index += 1) {
 				expect(modes[index]).not.toBe(modes[index - 1]);
 			}
+		}
+	});
+
+	it('uses reading and writing for Sheet music and reading and manipulation for other surfaces', () => {
+		for (const collection of getV2RepresentationCollections(contentCatalogV2)) {
+			const modes = collection.lessons.map((lesson) => lesson.mode);
+			expect(modes.length).toBeGreaterThan(1);
 			if (collection.representation === 'staff') {
 				expect(modes).toContain('read');
 				expect(modes).toContain('write');

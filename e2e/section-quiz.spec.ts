@@ -68,7 +68,15 @@ test.describe('Section actions', () => {
 	test('launches the Section tutorial on the first unfinished Tutorial, skipping done ones', async ({
 		page
 	}) => {
-		await seedTopicProgress(page, ['note-names']);
+		await seedTopicProgress(page, [
+			'frequency-to-note',
+			'note-to-frequency',
+			'note-representations',
+			'note-length',
+			'volume-nuances',
+			'note-names',
+			'note-names-world'
+		]);
 		await page.goto('/');
 		await page.getByTestId('section-tutorial-notes').click();
 		await expect(page).toHaveURL(/\/tutorials\/staff-reading$/);

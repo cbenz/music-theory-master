@@ -808,6 +808,19 @@ export function replayPinnedQuestion(
 	};
 }
 
+export function recordV2ExploreVisit(data: UserData, exploreId: string): UserData {
+	if (!exploreId || exploreId.trim().length === 0) {
+		throw new Error('Explore id is required');
+	}
+	return {
+		...clone(data),
+		exploreVisits: {
+			...clone(data.exploreVisits),
+			[exploreId]: { visited: true }
+		}
+	};
+}
+
 export function recordExploreVisit(
 	catalog: ContentCatalog,
 	data: UserData,

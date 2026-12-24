@@ -11,6 +11,7 @@ import type { TutorialProgressState, TutorialStepProgress, UserData } from './ty
 
 export type V2ManipulationObservation = {
 	playedNotes?: readonly string[];
+	interactions?: readonly string[];
 };
 
 export type V2MiniQuizEvaluation = {
@@ -95,26 +96,32 @@ export function getV2TutorialResumeStep(topic: V2Topic, data: UserData): V2Step 
 
 export function isV2ManipulationGateMet(
 	step: V2Step,
-	playedNotes: readonly string[] = []
+	playedNotes: readonly string[] = [],
+	interactions: readonly string[] = []
 ): boolean {
 	const gate = step.manipulationGate;
 	if (!gate) return true;
 	const distinct = new Set(playedNotes);
 	const requiredNotes = gate.requiredNotes ?? [];
 	if (!requiredNotes.every((noteId) => distinct.has(noteId))) return false;
-	const minDistinctNotes = gate.minDistinctNotes ?? 1;
-	return distinct.size >= minDistinctNotes;
+	if (gate.minDistinctNotes !== undefined && distinct.size < gate.minDistinctNotes) return false;
+	if (gate.minInteractions !== undefined) {
+		const distinctInteractions = new Set(interactions);
+		if (distinctInteractions.size < gate.minInteractions) return false;
+	}
+	return true;
 }
 
 export function isV2MiniQuizRevealed(
 	step: V2Step,
 	playedNotes: readonly string[] = [],
-	state?: TutorialStepProgress
+	state?: TutorialStepProgress,
+	interactions: readonly string[] = []
 ): boolean {
 	if (!step.miniQuiz) return false;
 	if (isV2TutorialStepComplete(state)) return true;
 	if (!step.manipulationGate) return true;
-	return isV2ManipulationGateMet(step, playedNotes);
+	return isV2ManipulationGateMet(step, playedNotes, interactions);
 }
 
 function answerKey(value: unknown): string {
@@ -269,7 +276,7 @@ function completeStepUnchecked(
 	if (!arePrerequisitesComplete(data, topic.id, prerequisiteStepIds)) {
 		throw new Error(`Tutorial step ${stepId} is locked until the previous step is complete`);
 	}
-	if (!isV2ManipulationGateMet(step, options.playedNotes)) {
+	if (!isV2ManipulationGateMet(step, options.playedNotes, options.interactions)) {
 		throw new Error(`Tutorial step ${stepId} is locked until its manipulation is complete`);
 	}
 	if (step.miniQuiz) {

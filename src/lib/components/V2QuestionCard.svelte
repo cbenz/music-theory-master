@@ -14,7 +14,7 @@
 		type V2Question,
 		type V2QuizQuestionState
 	} from '#lib/domain/index.ts';
-	import { chordTypeLabel } from '#lib/i18n/labels.ts';
+	import { chordTypeLabel, v2OptionText, v2QuestionText } from '#lib/i18n/labels.ts';
 	import {
 		messageTextFrom,
 		v2ChoiceOptions,
@@ -117,8 +117,12 @@
 		onAnswer(value);
 	}
 
-	function choiceLabel(option: { text: string; messageKey?: string }): string {
-		return messageTextFrom(m, option.messageKey) ?? option.text;
+	function choiceLabel(option: { id: string; text: string; messageKey?: string }): string {
+		return (
+			v2OptionText(option, { question, noteNaming }) ||
+			messageTextFrom(m, option.messageKey) ||
+			option.text
+		);
 	}
 
 	function choiceTone(optionId: string): AnswerButtonToneValue {
@@ -184,9 +188,7 @@
 	}
 
 	function questionPrompt(question: V2Question): string {
-		return (
-			messageTextFrom(m, question.statement.messageKey) ?? question.statement.text ?? question.id
-		);
+		return v2QuestionText(question);
 	}
 </script>
 
@@ -303,6 +305,8 @@
 				initial={numberInitial}
 				min={parameters.min}
 				max={parameters.max}
+				step={parameters.step}
+				unit={parameters.unit}
 				disabled={disabled || isCorrect}
 				tone={isCorrect ? 'correct' : isIncorrect ? 'incorrect' : 'default'}
 				onSubmit={(value) => answer(value)}
