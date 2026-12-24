@@ -43,7 +43,7 @@ export type V2QuizQuestionState = {
 	incorrectAttempts: number;
 };
 
-export type V2QuizSessionScope = 'topic' | 'mixed' | 'section';
+export type V2QuizSessionScope = 'topic' | 'mixed' | 'section' | 'collection';
 
 export type V2QuizSession = {
 	scope: V2QuizSessionScope;
@@ -663,7 +663,7 @@ export function createV2TopicQuizSession(
 	return session;
 }
 
-function applyV2QuestionResults(
+export function applyV2QuestionResults(
 	data: UserData,
 	results: V2QuizQuestionResult[],
 	at: string

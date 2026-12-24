@@ -249,23 +249,38 @@ export function visitV2TutorialStep(
 	return withTutorialProgress(data, topic.id, tutorial);
 }
 
-export function completeV2TutorialStep(
-	catalog: V2ContentCatalog,
+function sourcePrerequisiteStepIds(topic: V2Topic, stepId: string): string[] {
+	const steps = topic.activity.tutorial.steps;
+	const index = steps.findIndex((step) => step.id === stepId);
+	return index <= 0 ? [] : steps.slice(0, index).map((step) => step.id);
+}
+
+function arePrerequisitesComplete(
 	data: UserData,
-	topicOrActivityId: string,
+	topicId: string,
+	prerequisiteStepIds: readonly string[]
+): boolean {
+	const steps = getV2TutorialProgress(data, topicId)?.steps ?? {};
+	return prerequisiteStepIds.every((stepId) => isV2TutorialStepComplete(steps[stepId]));
+}
+
+function completeStepUnchecked(
+	activity: MixedActivity,
+	topic: V2Topic,
+	data: UserData,
 	stepId: string,
-	options: V2CompleteStepOptions = {}
+	prerequisiteStepIds: readonly string[],
+	options: V2CompleteStepOptions
 ): UserData {
-	const topic = requireTopic(catalog, topicOrActivityId);
-	const step = getStep(topic.activity, stepId);
-	if (!isV2TutorialStepUnlocked(topic, data, stepId)) {
+	const step = getStep(activity, stepId);
+	if (!arePrerequisitesComplete(data, topic.id, prerequisiteStepIds)) {
 		throw new Error(`Tutorial step ${stepId} is locked until the previous step is complete`);
 	}
 	if (!isV2ManipulationGateMet(step, options.playedNotes, options.interactions)) {
 		throw new Error(`Tutorial step ${stepId} is locked until its manipulation is complete`);
 	}
 	if (step.miniQuiz) {
-		const evaluation = evaluateV2MiniQuiz(topic.activity, step, options.answers ?? {});
+		const evaluation = evaluateV2MiniQuiz(activity, step, options.answers ?? {});
 		if (!evaluation.passed) {
 			throw new Error(`Tutorial step ${stepId} is locked until its mini-quiz is passed`);
 		}
@@ -278,17 +293,15 @@ export function completeV2TutorialStep(
 	return withTutorialProgress(data, topic.id, tutorial);
 }
 
-export function skipV2TutorialStep(
-	catalog: V2ContentCatalog,
+function skipStepUnchecked(
+	topic: V2Topic,
 	data: UserData,
-	topicOrActivityId: string,
 	stepId: string,
+	prerequisiteStepIds: readonly string[],
 	at?: string
 ): UserData {
-	const topic = requireTopic(catalog, topicOrActivityId);
-	const step = getStep(topic.activity, stepId);
-	void step;
-	if (!isV2TutorialStepUnlocked(topic, data, stepId)) {
+	getStep(topic.activity, stepId);
+	if (!arePrerequisitesComplete(data, topic.id, prerequisiteStepIds)) {
 		throw new Error(`Tutorial step ${stepId} is locked until the previous step is complete`);
 	}
 	const timestamp = defaultTimestamp(at);
@@ -297,4 +310,59 @@ export function skipV2TutorialStep(
 	steps[stepId] = { ...steps[stepId], reached: true, passed: false, skipped: true };
 	const tutorial = advanceTutorial(topic, existing, steps, stepId, timestamp);
 	return withTutorialProgress(data, topic.id, tutorial);
+}
+
+export function completeV2TutorialStep(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	topicOrActivityId: string,
+	stepId: string,
+	options: V2CompleteStepOptions = {}
+): UserData {
+	const topic = requireTopic(catalog, topicOrActivityId);
+	return completeStepUnchecked(
+		topic.activity,
+		topic,
+		data,
+		stepId,
+		sourcePrerequisiteStepIds(topic, stepId),
+		options
+	);
+}
+
+/** Complete a step whose unlock order comes from another sequence (e.g. a virtual collection). */
+export function completeV2TutorialStepWithPrerequisites(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	topicOrActivityId: string,
+	stepId: string,
+	prerequisiteStepIds: readonly string[],
+	options: V2CompleteStepOptions = {}
+): UserData {
+	const topic = requireTopic(catalog, topicOrActivityId);
+	return completeStepUnchecked(topic.activity, topic, data, stepId, prerequisiteStepIds, options);
+}
+
+export function skipV2TutorialStep(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	topicOrActivityId: string,
+	stepId: string,
+	at?: string
+): UserData {
+	const topic = requireTopic(catalog, topicOrActivityId);
+	return skipStepUnchecked(topic, data, stepId, sourcePrerequisiteStepIds(topic, stepId), at);
+}
+
+/** Skip a step whose unlock order comes from another sequence (e.g. a virtual collection). */
+export function skipV2TutorialStepWithPrerequisites(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	topicOrActivityId: string,
+	stepId: string,
+	prerequisiteStepIds: readonly string[],
+	at?: string
+): UserData {
+	const topic = requireTopic(catalog, topicOrActivityId);
+	return skipStepUnchecked(topic, data, stepId, prerequisiteStepIds, at);
 }

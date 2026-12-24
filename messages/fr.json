@@ -1149,5 +1149,13 @@
 	"v2_quiz_mixed_intro": "Une session inter-sujets sur les questions des sujets dont le tutoriel est terminé, ordonnée par répétition espacée.",
 	"v2_quiz_mixed_empty": "Terminez un tutoriel de sujet pour débloquer le quiz mixte.",
 	"v2_section_quiz_empty": "Cette section n'a pas encore de questions de quiz.",
-	"v2_section_tutorial_next": "Tutoriel suivant"
+	"v2_section_tutorial_next": "Tutoriel suivant",
+	"v2_section_representations": "Représentations",
+	"v2_collection_description": "Un tutoriel dédié assemblé à partir des leçons de représentation taguées dans les sujets. La complétion des étapes est partagée avec les sujets sources.",
+	"v2_collection_quiz_intro": "Entraînez-vous sur les questions des sujets sources taguées avec cette représentation. La répétition espacée est partagée avec les quiz sources et aucun score séparé n’est enregistré.",
+	"v2_collection_tutorial_description": "Lancer le tutoriel {collection}, en alternant lecture et production.",
+	"v2_collection_quiz_description": "S’entraîner sur les questions taguées {collection}.",
+	"v2_collection_sheet_music": "Portée",
+	"v2_collection_piano_keyboard": "Clavier",
+	"v2_collection_note_grid": "Grille de notes"
 }

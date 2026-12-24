@@ -1149,5 +1149,13 @@
 	"v2_quiz_mixed_intro": "A cross-topic session over questions from topics whose Tutorial is done, ordered by spaced repetition.",
 	"v2_quiz_mixed_empty": "Finish a Topic Tutorial to unlock the Mixed quiz.",
 	"v2_section_quiz_empty": "This section has no quiz questions yet.",
-	"v2_section_tutorial_next": "Next tutorial"
+	"v2_section_tutorial_next": "Next tutorial",
+	"v2_section_representations": "Representations",
+	"v2_collection_description": "A dedicated tutorial assembled from representation lessons tagged across Topics. Step completion is shared with the source Topics.",
+	"v2_collection_quiz_intro": "Practise Questions from source Topics tagged with this representation. Spaced-repetition progress is shared with the source quizzes, and no separate score is stored.",
+	"v2_collection_tutorial_description": "Run the {collection} tutorial, alternating reading and production.",
+	"v2_collection_quiz_description": "Practise Questions tagged with {collection}.",
+	"v2_collection_sheet_music": "Sheet music",
+	"v2_collection_piano_keyboard": "Piano keyboard",
+	"v2_collection_note_grid": "Note grid"
 }

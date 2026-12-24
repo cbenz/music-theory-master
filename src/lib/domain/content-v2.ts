@@ -144,8 +144,8 @@ const NOTE_NAMES_ACTIVITY: MixedActivity = {
 				],
 				representations: ['keyboard', 'grid'],
 				representationLessons: [
-					{ representation: 'keyboard', mode: 'manipulate' },
-					{ representation: 'grid', mode: 'manipulate' }
+					{ representation: 'keyboard', mode: 'read' },
+					{ representation: 'grid', mode: 'read' }
 				],
 				manipulationGate: { requiredNotes: ['C4'], minDistinctNotes: 2 },
 				miniQuiz: {
@@ -1148,6 +1148,18 @@ const V2_TOPICS: V2Topic[] = [
 	}),
 	...RHYTHM_TOPICS
 ];
+
+// Sheet music lessons alternate reading and writing across the notation topic.
+const staffReadingTopic = V2_TOPICS.find((topic) => topic.id === 'staff-reading');
+if (staffReadingTopic) {
+	const staffSteps = staffReadingTopic.activity.tutorial.steps;
+	const staffModes = ['read', 'write', 'read'] as const;
+	staffSteps.forEach((step, index) => {
+		step.representationLessons = [
+			{ representation: 'staff', mode: staffModes[index % staffModes.length] }
+		];
+	});
+}
 
 // Preserve the v1 tutorial mini-quiz questions and generated quizzes for the
 // pilot note-names Activity as well, so nothing from the v1 catalogue is lost.

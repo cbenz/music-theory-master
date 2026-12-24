@@ -31,7 +31,9 @@
 		evaluateV2MiniQuiz,
 		getEffectiveRepresentations,
 		getNextV2SectionTutorial,
+		getV2RepresentationCollectionResumeStep,
 		getV2Section,
+		getV2Topic,
 		getV2TutorialProgress,
 		getV2TutorialResumeStep,
 		isNotationNudgeVisible,
@@ -40,15 +42,19 @@
 		isV2TutorialStepComplete,
 		noteFromId,
 		parseChordSymbol,
+		type MixedActivity,
 		type NoteInfo,
 		type NoteNaming,
 		type RepresentationSpec,
+		type V2CompleteStepOptions,
+		type V2RepresentationCollection,
 		type V2Topic
 	} from '#lib/domain/index.ts';
 	import {
 		noteDisplayName,
 		v2ActivityDescription,
 		v2ActivityTitle,
+		v2RepresentationCollectionTitle,
 		v2StatementText,
 		v2TopicTitle,
 		textBlockContent
@@ -56,10 +62,13 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
-	let { topic }: { topic: V2Topic } = $props();
-
-	const activity = $derived(topic.activity);
-	const steps = $derived(activity.tutorial.steps);
+	let {
+		topic,
+		collection
+	}: {
+		topic?: V2Topic;
+		collection?: V2RepresentationCollection;
+	} = $props();
 
 	let currentStepId = $state<string | null>(null);
 	let initialized = $state(false);
@@ -72,7 +81,34 @@
 	let nextHelpOpen = $state(false);
 	let helpOpen = $state(false);
 
-	const storageKey = $derived(`mtm:v2-mini-quiz:${topic.id}`);
+	const steps = $derived(
+		collection
+			? collection.lessons.map((lesson) => lesson.step)
+			: (topic?.activity.tutorial.steps ?? [])
+	);
+	const currentLesson = $derived(
+		collection && currentStepId
+			? collection.lessons.find((lesson) => lesson.stepId === currentStepId)
+			: undefined
+	);
+	const sourceTopic = $derived(
+		collection && currentLesson ? getV2Topic(contentCatalogV2, currentLesson.topicId) : topic
+	);
+	const activity = $derived<MixedActivity | undefined>(
+		collection ? sourceTopic?.activity : topic?.activity
+	);
+	const heading = $derived(
+		collection
+			? v2RepresentationCollectionTitle(collection)
+			: activity
+				? v2ActivityTitle(activity)
+				: ''
+	);
+	const description = $derived(
+		collection ? m.v2_collection_description() : activity ? v2ActivityDescription(activity) : ''
+	);
+
+	const storageKey = $derived(`mtm:v2-mini-quiz:${collection?.id ?? topic?.id ?? 'tutorial'}`);
 
 	function readStoredAnswers(): Record<string, Record<string, string>> {
 		if (typeof sessionStorage === 'undefined') return {};
@@ -98,12 +134,22 @@
 	}
 
 	const data = $derived(userDataStore.data);
-	const progress = $derived(data ? getV2TutorialProgress(data, topic.id) : undefined);
+	const progress = $derived(
+		data && topic && !collection ? getV2TutorialProgress(data, topic.id) : undefined
+	);
 	const currentIndex = $derived(
 		currentStepId ? steps.findIndex((step) => step.id === currentStepId) : -1
 	);
 	const currentStep = $derived(currentIndex >= 0 ? steps[currentIndex] : undefined);
-	const stepState = $derived(currentStep ? progress?.steps[currentStep.id] : undefined);
+	const stepState = $derived(
+		currentStep && data
+			? collection
+				? currentLesson
+					? getV2TutorialProgress(data, currentLesson.topicId)?.steps[currentStep.id]
+					: undefined
+				: progress?.steps[currentStep.id]
+			: undefined
+	);
 	const stepComplete = $derived(isV2TutorialStepComplete(stepState));
 	const stepPassed = $derived(stepState?.passed === true);
 	const stepSkipped = $derived(stepState?.skipped === true);
@@ -112,7 +158,9 @@
 	);
 	const answers = $derived(currentStep ? (miniQuizAnswers[currentStep.id] ?? {}) : {});
 	const miniQuizEvaluation = $derived(
-		currentStep?.miniQuiz ? evaluateV2MiniQuiz(activity, currentStep, answers) : undefined
+		activity && currentStep?.miniQuiz
+			? evaluateV2MiniQuiz(activity, currentStep, answers)
+			: undefined
 	);
 	const miniQuizRevealed = $derived(
 		currentStep ? isV2MiniQuizRevealed(currentStep, playedNotes, stepState, interactions) : false
@@ -129,7 +177,7 @@
 	const stepRepresentations = $derived(
 		getEffectiveRepresentations(currentStep?.representations ?? ['keyboard'], {
 			hideStaff,
-			requiresNotation: activity.requiresNotation
+			requiresNotation: activity?.requiresNotation ?? false
 		})
 	);
 	const stepRepresentationSpec = $derived.by((): RepresentationSpec => {
@@ -138,7 +186,7 @@
 		return { default: fallback, allowed: [...options] };
 	});
 	const notationNudgeVisible = $derived(
-		data && stepRepresentations.includes('staff')
+		data && activity && stepRepresentations.includes('staff')
 			? isNotationNudgeVisible(
 					contentCatalog,
 					data,
@@ -149,7 +197,7 @@
 	);
 
 	const nextSectionTopic = $derived.by(() => {
-		if (!finished || !data) return undefined;
+		if (!finished || !data || !topic) return undefined;
 		let sectionId = topic.parentId;
 		const visited: string[] = [];
 		while (sectionId && !visited.includes(sectionId)) {
@@ -221,14 +269,20 @@
 			await userDataStore.init();
 			if (cancelled) return;
 			const loaded = userDataStore.data;
-			const resume = loaded ? getV2TutorialResumeStep(topic, loaded) : steps[0];
+			const resume = collection
+				? loaded
+					? getV2RepresentationCollectionResumeStep(contentCatalogV2, loaded, collection.id)?.step
+					: steps[0]
+				: loaded && topic
+					? getV2TutorialResumeStep(topic, loaded)
+					: steps[0];
 			if (!resume) {
 				finished = true;
 				initialized = true;
 				return;
 			}
 			selectStep(resume.id);
-			await userDataStore.visitV2TutorialStep(topic.id, resume.id);
+			await visitStep(resume.id);
 			initialized = true;
 		})();
 		return () => {
@@ -268,6 +322,30 @@
 		storeAnswers(miniQuizAnswers);
 	}
 
+	async function visitStep(stepId: string) {
+		if (collection) {
+			await userDataStore.visitV2RepresentationCollectionStep(collection.id, stepId);
+		} else if (topic) {
+			await userDataStore.visitV2TutorialStep(topic.id, stepId);
+		}
+	}
+
+	async function completeStep(stepId: string, options: V2CompleteStepOptions) {
+		if (collection) {
+			await userDataStore.completeV2RepresentationCollectionStep(collection.id, stepId, options);
+		} else if (topic) {
+			await userDataStore.completeV2TutorialStep(topic.id, stepId, options);
+		}
+	}
+
+	async function skipStep(stepId: string) {
+		if (collection) {
+			await userDataStore.skipV2RepresentationCollectionStep(collection.id, stepId);
+		} else if (topic) {
+			await userDataStore.skipV2TutorialStep(topic.id, stepId);
+		}
+	}
+
 	function goPrevious() {
 		if (!currentStep || !hasPrevious) return;
 		const previous = steps[currentIndex - 1];
@@ -284,12 +362,12 @@
 			const next = steps[currentIndex + 1];
 			if (next) {
 				selectStep(next.id);
-				void userDataStore.visitV2TutorialStep(topic.id, next.id);
+				void visitStep(next.id);
 			}
 			return;
 		}
 		if (!ready) return;
-		await userDataStore.completeV2TutorialStep(topic.id, currentStep.id, {
+		await completeStep(currentStep.id, {
 			playedNotes,
 			interactions,
 			answers
@@ -301,14 +379,14 @@
 		const next = steps[currentIndex + 1];
 		if (next) {
 			selectStep(next.id);
-			await userDataStore.visitV2TutorialStep(topic.id, next.id);
+			await visitStep(next.id);
 		}
 	}
 
 	async function confirmSkip() {
 		if (!currentStep) return;
 		skipDialogOpen = false;
-		await userDataStore.skipV2TutorialStep(topic.id, currentStep.id);
+		await skipStep(currentStep.id);
 		if (isLastStep) {
 			finished = true;
 			return;
@@ -316,16 +394,20 @@
 		const next = steps[currentIndex + 1];
 		if (next) {
 			selectStep(next.id);
-			await userDataStore.visitV2TutorialStep(topic.id, next.id);
+			await visitStep(next.id);
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>{v2ActivityTitle(activity)} · {m.app_title()}</title>
+	<title>{heading} · {m.app_title()}</title>
 </svelte:head>
 
-<div class="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-5 pb-16" data-testid="tutorial-v2">
+<div
+	class="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-5 pb-16"
+	data-testid="tutorial-v2"
+	data-collection-id={collection?.id ?? undefined}
+>
 	{#if !initialized}
 		<Card.Root>
 			<Card.Content class="pt-6 text-sm text-muted-foreground">{m.loading()}</Card.Content>
@@ -360,11 +442,13 @@
 			<p class="mt-2 text-sm text-muted-foreground">{m.tutorial_success_body()}</p>
 			<div class="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
 				<a
-					href={resolve('/topics/[topicId]', { topicId: topic.id })}
+					href={collection
+						? resolve('/')
+						: resolve('/topics/[topicId]', { topicId: topic?.id ?? '' })}
 					class={buttonVariants({ variant: 'outline' }) + ' no-underline'}
 					data-testid="back-to-topic"
 				>
-					{m.tutorial_success_back()}
+					{collection ? m.back_to_topics() : m.tutorial_success_back()}
 				</a>
 				{#if nextSectionTopic}
 					<a
@@ -391,22 +475,26 @@
 					{m.nav_topics()}
 				</a>
 				<span aria-hidden="true">›</span>
-				<a
-					href={resolve('/topics/[topicId]', { topicId: topic.id })}
-					class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
-				>
-					{v2TopicTitle(topic)}
-				</a>
-				<span aria-hidden="true">›</span>
-				<span class="px-1 py-0.5 font-medium text-foreground">{v2ActivityTitle(activity)}</span>
+				{#if collection}
+					<span class="px-1 py-0.5 font-medium text-foreground">{heading}</span>
+				{:else if topic}
+					<a
+						href={resolve('/topics/[topicId]', { topicId: topic.id })}
+						class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
+					>
+						{v2TopicTitle(topic)}
+					</a>
+					<span aria-hidden="true">›</span>
+					<span class="px-1 py-0.5 font-medium text-foreground">{heading}</span>
+				{/if}
 			</nav>
 			<div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
 				<div class="min-w-0">
 					<h1 class="min-w-0 text-2xl font-semibold tracking-tight sm:text-3xl">
-						{v2ActivityTitle(activity)}
+						{heading}
 					</h1>
 					<p class="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-						{v2ActivityDescription(activity)}
+						{description}
 					</p>
 				</div>
 				<div class="flex min-w-0 items-center gap-3 sm:w-72">
@@ -480,7 +568,9 @@
 							<p>{m.tutorial_help_body()}</p>
 							<p class="text-xs text-muted-foreground">{m.tutorial_help_frequency()}</p>
 							<a
-								href={resolve('/topics/[topicId]', { topicId: topic.id })}
+								href={collection
+									? resolve('/')
+									: resolve('/topics/[topicId]', { topicId: topic?.id ?? '' })}
 								class={buttonVariants({ variant: 'outline', size: 'sm' }) +
 									' mt-1 w-full no-underline'}
 								data-testid="open-representation-topic"
@@ -617,7 +707,7 @@
 					<IntervalExplorer
 						mode={block.mode ?? 'identify'}
 						representations={stepRepresentationSpec}
-						requiresNotation={activity.requiresNotation}
+						requiresNotation={activity?.requiresNotation ?? false}
 						{hideStaff}
 						activeRepresentations={stepRepresentations}
 						initialNatureId={block.natureId}
@@ -628,7 +718,7 @@
 			{/each}
 		</div>
 
-		{#if currentStep.miniQuiz}
+		{#if currentStep.miniQuiz && activity}
 			<MiniQuizCard
 				{activity}
 				step={currentStep}
