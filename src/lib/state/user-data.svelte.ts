@@ -1,7 +1,9 @@
 import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 import { createIndexedDbAdapter } from '#lib/persistence/indexed-db.ts';
 import {
+	completeV2TutorialStep as completeV2TutorialStepInData,
 	contentCatalog,
+	contentCatalogV2,
 	createInMemoryAdapter,
 	failReviewItem as failReviewItemInData,
 	loadUserData,
@@ -17,11 +19,14 @@ import {
 	submitMiniQuizAnswers as submitMiniQuizAnswersInData,
 	setHideStaff as setHideStaffInData,
 	setUserDataLocale,
+	skipV2TutorialStep as skipV2TutorialStepInData,
+	visitV2TutorialStep as visitV2TutorialStepInData,
 	unpinQuestion as unpinQuestionInData,
 	type Locale,
 	type PersistenceAdapter,
 	type Question,
 	type UserData,
+	type V2CompleteStepOptions,
 	type V2ContentCatalog,
 	type V2QuizSession
 } from '#lib/domain/index.ts';
@@ -100,6 +105,31 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = skipMiniQuizInData(contentCatalog, this.data, activityId, stepId);
+		await this.#persist();
+	}
+
+	async visitV2TutorialStep(topicId: string, stepId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = visitV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId);
+		await this.#persist();
+	}
+
+	async completeV2TutorialStep(
+		topicId: string,
+		stepId: string,
+		options: V2CompleteStepOptions = {}
+	): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = completeV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId, options);
+		await this.#persist();
+	}
+
+	async skipV2TutorialStep(topicId: string, stepId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = skipV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId);
 		await this.#persist();
 	}
 
