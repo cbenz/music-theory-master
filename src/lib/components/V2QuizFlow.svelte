@@ -9,6 +9,7 @@
 		contentCatalogV2,
 		createDefaultUserData,
 		createV2MixedQuizSession,
+		createV2SectionQuizSession,
 		createV2TopicQuizSession,
 		getCurrentV2Question,
 		getEffectiveRepresentations,
@@ -19,30 +20,35 @@
 		goToPreviousV2Question,
 		isNotationNudgeVisible,
 		isV2MixedQuizAvailable,
+		isV2SectionQuizAvailable,
 		normalizeRepresentation,
 		submitV2QuizAnswer,
 		useV2Hint,
 		v2PilotCatalog,
 		V2_MIXED_QUIZ_DEFAULT_COUNT,
+		V2_SECTION_QUIZ_DEFAULT_COUNT,
 		type NoteNaming,
+		type Section,
 		type V2ContentCatalog,
 		type V2Question,
 		type V2QuizSession,
 		type V2Topic
 	} from '#lib/domain/index.ts';
-	import { v2QuestionText } from '#lib/i18n/labels.ts';
+	import { v2QuestionText, v2SectionTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	let {
 		topic,
+		section,
 		catalog = v2PilotCatalog,
 		mode = 'topic'
 	}: {
 		topic?: V2Topic;
+		section?: Section;
 		catalog?: V2ContentCatalog;
-		mode?: 'topic' | 'mixed';
+		mode?: 'topic' | 'mixed' | 'section';
 	} = $props();
 
 	let session = $state<V2QuizSession | null>(null);
@@ -57,6 +63,9 @@
 	);
 	const mixedAvailable = $derived(
 		mode === 'mixed' ? isV2MixedQuizAvailable(contentCatalogV2, data) : true
+	);
+	const sectionAvailable = $derived(
+		mode === 'section' && section ? isV2SectionQuizAvailable(contentCatalogV2, section.id) : true
 	);
 	const currentQuestion = $derived(session ? getCurrentV2Question(session) : undefined);
 	const currentState = $derived(session ? getV2QuestionState(session) : undefined);
@@ -84,7 +93,9 @@
 			contentCatalog,
 			currentData,
 			'staff',
-			topic?.activity.legacyActivityIds?.[0] ?? topic?.activity.id ?? 'v2-mixed-quiz'
+			mode === 'section'
+				? (section?.quiz?.id ?? 'v2-section-quiz')
+				: (topic?.activity.legacyActivityIds?.[0] ?? topic?.activity.id ?? 'v2-mixed-quiz')
 		);
 	});
 
@@ -110,6 +121,12 @@
 			session = createV2MixedQuizSession(contentCatalogV2, currentData, {
 				seed,
 				count: V2_MIXED_QUIZ_DEFAULT_COUNT,
+				now
+			});
+		} else if (mode === 'section' && section) {
+			session = createV2SectionQuizSession(contentCatalogV2, section.id, currentData, {
+				seed,
+				count: V2_SECTION_QUIZ_DEFAULT_COUNT,
 				now
 			});
 		} else if (topic) {
@@ -139,6 +156,8 @@
 		if (nextSession.completed) {
 			if (mode === 'mixed') {
 				await userDataStore.recordV2MixedQuizSession(contentCatalogV2, nextSession);
+			} else if (mode === 'section') {
+				await userDataStore.recordV2QuizSession(contentCatalogV2, nextSession);
 			} else {
 				await userDataStore.recordV2QuizSession(catalog, nextSession);
 			}
@@ -184,18 +203,31 @@
 	{#if !session}
 		<header class="flex flex-col gap-2">
 			<p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-				{m.activity_kind_quiz()}
+				{mode === 'section' ? m.v2_section_quiz_title() : m.activity_kind_quiz()}
 			</p>
 			<h1 class="text-3xl font-semibold tracking-tight">
-				{mode === 'mixed' ? m.v2_quiz_mixed_title() : (topic?.title ?? '')}
+				{mode === 'mixed'
+					? m.v2_quiz_mixed_title()
+					: mode === 'section'
+						? section
+							? v2SectionTitle(section)
+							: ''
+						: (topic?.title ?? '')}
 			</h1>
 			<p class="text-base leading-relaxed text-muted-foreground">
-				{mode === 'mixed' ? m.v2_quiz_mixed_intro() : m.v2_quiz_intro()}
+				{mode === 'mixed'
+					? m.v2_quiz_mixed_intro()
+					: mode === 'section'
+						? m.v2_section_quiz_description()
+						: m.v2_quiz_intro()}
 			</p>
 		</header>
-		{#if mode === 'mixed' && !mixedAvailable}
-			<p class="text-sm text-muted-foreground" data-testid="v2-mixed-quiz-empty">
-				{m.v2_quiz_mixed_empty()}
+		{#if (mode === 'mixed' && !mixedAvailable) || (mode === 'section' && !sectionAvailable)}
+			<p
+				class="text-sm text-muted-foreground"
+				data-testid={mode === 'mixed' ? 'v2-mixed-quiz-empty' : 'v2-section-quiz-empty'}
+			>
+				{mode === 'mixed' ? m.v2_quiz_mixed_empty() : m.v2_section_quiz_empty()}
 			</p>
 		{:else}
 			<div>

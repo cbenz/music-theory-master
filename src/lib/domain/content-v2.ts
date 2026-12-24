@@ -21,6 +21,7 @@ import type {
 	V2Topic
 } from './v2';
 import { v2PilotCatalog } from './v2-pilot-catalog';
+import { SOUND_COLOUR_EXPLORE, SOUND_LAB_EXPLORE, SOUND_TOPICS } from './sound-content-v2';
 
 const NOTE_NAMES_POOL: V2Question[] = [
 	{
@@ -1056,15 +1057,19 @@ const V2_TOPICS: V2Topic[] = [
 		quizActivityIds: ['quiz-sound-acoustics-compare-1'],
 		exploreIds: ['explore-frequency']
 	}),
-	buildMigratedTopic({
-		topicId: 'sound-colour',
-		activityId: 'tutorial-sound-colour',
-		parentId: 'sound-acoustics',
-		title: 'Amplitude, timbre and interference',
-		titleKey: 'activity_tutorial_sound_colour',
-		v1TutorialId: 'tutorial-sound-colour',
-		quizActivityIds: ['quiz-sound-acoustics-identify-1']
-	}),
+	{
+		...buildMigratedTopic({
+			topicId: 'sound-colour',
+			activityId: 'tutorial-sound-colour',
+			parentId: 'sound-acoustics',
+			title: 'Amplitude, timbre and interference',
+			titleKey: 'activity_tutorial_sound_colour',
+			v1TutorialId: 'tutorial-sound-colour',
+			quizActivityIds: ['quiz-sound-acoustics-identify-1']
+		}),
+		explore: [SOUND_COLOUR_EXPLORE]
+	},
+	...SOUND_TOPICS,
 	buildMigratedTopic({
 		topicId: 'intervals',
 		activityId: 'tutorial-intervals',
@@ -1168,8 +1173,21 @@ const V2_SECTIONS: Section[] = [
 ];
 
 // Attach Section-level Explore tools migrated from v1 Sections.
-V2_SECTIONS[0].explore = ['explore-interference', 'explore-timbre'].map(convertExplore);
+V2_SECTIONS[0].explore = [
+	...['explore-interference', 'explore-timbre'].map(convertExplore),
+	SOUND_LAB_EXPLORE
+];
 V2_SECTIONS[0].quiz = sectionQuizFromRecap('quiz-sound-acoustics-recap', 'sound-acoustics');
+if (V2_SECTIONS[0].quiz?.questions) {
+	const existing = new Set(V2_SECTIONS[0].quiz.questions.map((question) => question.id));
+	for (const topic of SOUND_TOPICS) {
+		for (const question of topic.activity.pool.questions) {
+			if (existing.has(question.id)) continue;
+			existing.add(question.id);
+			V2_SECTIONS[0].quiz.questions.push(question);
+		}
+	}
+}
 V2_SECTIONS[1].quiz = sectionQuizFromRecap('quiz-notes-notation-recap', 'notes');
 V2_SECTIONS[3].quiz = sectionQuizFromRecap('quiz-intervals-recap', 'intervals-section');
 V2_SECTIONS[5].quiz = sectionQuizFromRecap('quiz-chords-recap', 'chords-section');
