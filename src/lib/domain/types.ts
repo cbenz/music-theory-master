@@ -1,4 +1,4 @@
-import type { AcousticWaveform, LabPresetId, LabWaveformView } from './acoustics';
+import type { AcousticWaveform, EnvelopePresetId, LabPresetId, LabWaveformView } from './acoustics';
 
 export type Layer = 'physical' | 'psychoacoustic' | 'cultural';
 
@@ -136,6 +136,17 @@ export type Block =
 			kind: 'string-experiment';
 			fundamental?: number;
 			stoppedFraction?: number;
+	  }
+	| {
+			kind: 'envelope';
+			attack?: number;
+			decay?: number;
+			sustain?: number;
+			release?: number;
+			frequency?: number;
+			preset?: EnvelopePresetId;
+			showControls?: boolean;
+			loop?: boolean;
 	  }
 	| {
 			kind: 'interval';

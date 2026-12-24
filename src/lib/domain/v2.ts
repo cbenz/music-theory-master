@@ -1,4 +1,11 @@
-import { ACOUSTIC_WAVEFORMS, MAX_OSCILLATORS, validateOscillatorConfig } from './acoustics';
+import {
+	ACOUSTIC_WAVEFORMS,
+	MAX_OSCILLATORS,
+	isAudibleFrequency,
+	isEnvelopePresetId,
+	validateEnvelope,
+	validateOscillatorConfig
+} from './acoustics';
 import { isLayer } from './catalog';
 import { spelledNoteFromId } from './intervals';
 import {
@@ -1220,6 +1227,36 @@ function validateTutorialSteps(
 						issue(
 							'invalid-string-experiment',
 							`String experiment block in activity ${activity.id} step ${step.id} has invalid parameters`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'envelope') {
+				const localIssues = validateEnvelope({
+					attack: block.attack,
+					decay: block.decay,
+					sustain: block.sustain,
+					release: block.release
+				});
+				if (block.preset !== undefined && !isEnvelopePresetId(block.preset)) {
+					localIssues.push('preset');
+				}
+				if (block.frequency !== undefined && !isAudibleFrequency(block.frequency)) {
+					localIssues.push('frequency');
+				}
+				if (block.showControls !== undefined && typeof block.showControls !== 'boolean') {
+					localIssues.push('showControls');
+				}
+				if (block.loop !== undefined && typeof block.loop !== 'boolean') {
+					localIssues.push('loop');
+				}
+				if (localIssues.length > 0) {
+					issues.push(
+						issue(
+							'invalid-envelope',
+							`Envelope block in activity ${activity.id} step ${step.id} has invalid parameters (${localIssues.join(', ')})`,
 							`${path}.blocks`
 						)
 					);

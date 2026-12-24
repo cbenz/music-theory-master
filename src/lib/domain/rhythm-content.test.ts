@@ -86,12 +86,18 @@ describe('Rhythm & meter content', () => {
 			'explore-rhythm-tempo',
 			'explore-rhythm-measure',
 			'explore-rhythm-values',
-			'explore-rhythm-lab'
+			'explore-rhythm-lab',
+			'explore-rhythm-tracks'
 		]) {
 			expect(exploreIds.has(id)).toBe(true);
 		}
 		const visited = recordV2ExploreVisit(createDefaultUserData('en'), 'explore-rhythm-lab');
 		expect(visited.exploreVisits['explore-rhythm-lab']).toEqual({ visited: true });
+		const tracksVisited = recordV2ExploreVisit(
+			createDefaultUserData('en'),
+			'explore-rhythm-tracks'
+		);
+		expect(tracksVisited.exploreVisits['explore-rhythm-tracks']).toEqual({ visited: true });
 	});
 });
 

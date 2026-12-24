@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+	DEFAULT_ENVELOPE,
+	ENVELOPE_HOLD_SECONDS,
+	ENVELOPE_LOOP_PAUSE_MS,
+	ENVELOPE_PRESETS,
 	HEARING_MAX_HZ,
 	HEARING_MIN_HZ,
 	MAX_OSCILLATORS,
@@ -7,16 +11,22 @@ import {
 	beatPeriodSeconds,
 	classifyFrequency,
 	combinedWaveSample,
+	createEnvelope,
 	createOscillatorConfig,
 	createSeparateClickPlan,
+	envelopeDuration,
+	envelopeLevelAt,
+	envelopePreset,
 	getPlayableFrequency,
 	harmonicAmplitude,
 	harmonicSeries,
 	isAudibleFrequency,
+	isEnvelopePresetId,
 	oscillatorLabPreset,
 	planAudibleOscillators,
 	stoppedStringFrequency,
 	stringHarmonicFrequency,
+	validateEnvelope,
 	validateOscillatorConfig,
 	waveformSample
 } from './acoustics';
@@ -119,6 +129,81 @@ describe('string experiments', () => {
 		expect(stringHarmonicFrequency(110, 2)).toBe(220);
 		expect(() => stringHarmonicFrequency(110, 0)).toThrow();
 		expect(() => stringHarmonicFrequency(110, 1.5)).toThrow();
+	});
+});
+
+describe('ADSR envelope', () => {
+	it('provides default and named presets with a fixed hold and short loop pause', () => {
+		expect(ENVELOPE_HOLD_SECONDS).toBe(0.5);
+		expect(ENVELOPE_LOOP_PAUSE_MS).toBe(300);
+		expect(validateEnvelope(DEFAULT_ENVELOPE)).toEqual([]);
+		expect(ENVELOPE_PRESETS.map((preset) => preset.id)).toEqual([
+			'percussion',
+			'organ',
+			'piano',
+			'pad'
+		]);
+		expect(isEnvelopePresetId('piano')).toBe(true);
+		expect(isEnvelopePresetId('unknown')).toBe(false);
+		expect(envelopePreset('percussion')).toEqual({
+			attack: 0.01,
+			decay: 0.12,
+			sustain: 0,
+			release: 0.08
+		});
+		expect(envelopePreset('pad')).toMatchObject({ sustain: 0.65, release: 1.1 });
+	});
+
+	it('validates attack, decay, sustain and release parameters', () => {
+		expect(validateEnvelope({ attack: 0.1, decay: 0, sustain: 0.5, release: 0.4 })).toEqual([]);
+		expect(validateEnvelope({ attack: -0.1 })).toContain('invalid-envelope-attack');
+		expect(validateEnvelope({ decay: Number.NaN })).toContain('invalid-envelope-decay');
+		expect(validateEnvelope({ sustain: 1.5 })).toContain('invalid-envelope-sustain');
+		expect(validateEnvelope({ sustain: -0.1 })).toContain('invalid-envelope-sustain');
+		expect(validateEnvelope({ release: Number.POSITIVE_INFINITY })).toContain(
+			'invalid-envelope-release'
+		);
+		expect(validateEnvelope({ attack: 11, decay: 11, release: 11 })).toEqual(
+			expect.arrayContaining([
+				'invalid-envelope-attack',
+				'invalid-envelope-decay',
+				'invalid-envelope-release'
+			])
+		);
+	});
+
+	it('samples the envelope stages and total duration including the fixed hold', () => {
+		const env = { attack: 0.1, decay: 0.2, sustain: 0.5, release: 0.4 };
+		expect(envelopeDuration(env)).toBeCloseTo(1.2);
+		expect(envelopeLevelAt(env, 0)).toBe(0);
+		expect(envelopeLevelAt(env, 0.05)).toBeCloseTo(0.5);
+		expect(envelopeLevelAt(env, 0.1)).toBeCloseTo(1);
+		expect(envelopeLevelAt(env, 0.2)).toBeCloseTo(0.75);
+		expect(envelopeLevelAt(env, 0.3)).toBeCloseTo(0.5);
+		expect(envelopeLevelAt(env, 0.7)).toBeCloseTo(0.5);
+		expect(envelopeLevelAt(env, 0.9)).toBeCloseTo(0.375);
+		expect(envelopeLevelAt(env, 1.2)).toBe(0);
+		expect(envelopeLevelAt(env, -1)).toBe(0);
+		expect(envelopeLevelAt(env, Number.NaN)).toBe(0);
+	});
+
+	it('handles zero decay and zero attack safely without division by zero', () => {
+		const instant = { attack: 0, decay: 0, sustain: 0.5, release: 0 };
+		expect(envelopeDuration(instant)).toBeCloseTo(ENVELOPE_HOLD_SECONDS);
+		expect(envelopeLevelAt(instant, 0)).toBe(0);
+		expect(envelopeLevelAt(instant, 0.1)).toBeCloseTo(0.5);
+		expect(envelopeLevelAt(instant, ENVELOPE_HOLD_SECONDS)).toBe(0);
+		for (const time of [0, 0.001, 0.1, 0.5, 1]) {
+			const level = envelopeLevelAt(instant, time);
+			expect(Number.isFinite(level)).toBe(true);
+			expect(level).toBeGreaterThanOrEqual(0);
+			expect(level).toBeLessThanOrEqual(1);
+		}
+
+		const zeroDecay = createEnvelope({ attack: 0.05, decay: 0, sustain: 0.4, release: 0.2 });
+		expect(envelopeLevelAt(zeroDecay, 0.04)).toBeCloseTo(0.8);
+		expect(envelopeLevelAt(zeroDecay, 0.05)).toBeCloseTo(0.4);
+		expect(envelopeLevelAt(zeroDecay, 0.06)).toBeCloseTo(0.4);
 	});
 });
 

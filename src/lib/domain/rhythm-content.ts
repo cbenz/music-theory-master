@@ -874,6 +874,13 @@ export const RHYTHM_SECTION_EXPLORERS: Explore[] = [
 		'explore_rhythm_lab_description',
 		'rhythm-lab',
 		'physical'
+	),
+	explore(
+		'explore-rhythm-tracks',
+		'explore_rhythm_tracks_title',
+		'explore_rhythm_tracks_description',
+		'rhythm-tracks',
+		'physical'
 	)
 ];
 
