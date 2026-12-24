@@ -1,4 +1,4 @@
-import type { Question, ReviewItem, UserData } from './types';
+import type { Question, QuestionSrsState, ReviewItem, UserData } from './types';
 
 // Fixed spaced-repetition intervals, in days, indexed by ReviewItem.intervalIndex.
 export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30] as const;
@@ -39,6 +39,40 @@ export function createReviewItem(question: Question, now: string): ReviewItem {
 	};
 }
 
+function srsStateFor(
+	questionId: string,
+	intervalIndex: number,
+	now: string,
+	result: 'pass' | 'fail'
+): QuestionSrsState {
+	return {
+		questionId,
+		intervalIndex,
+		dueAt: addDays(now, intervalDaysAt(intervalIndex)),
+		lastResult: result
+	};
+}
+
+function withQuestionSrs(data: UserData, state: QuestionSrsState): UserData {
+	const questionSrs = { ...data.questionSrs, [state.questionId]: state };
+	return { ...data, questionSrs };
+}
+
+export function recordQuestionSrsResult(
+	data: UserData,
+	questionId: string,
+	result: 'pass' | 'fail',
+	now: string
+): UserData {
+	const next = clone(data);
+	const current = next.questionSrs[questionId];
+	const intervalIndex =
+		result === 'pass'
+			? Math.min((current?.intervalIndex ?? -1) + 1, REVIEW_INTERVALS_DAYS.length - 1)
+			: 0;
+	return withQuestionSrs(next, srsStateFor(questionId, intervalIndex, now, result));
+}
+
 export function upsertMissedQuestionReview(
 	data: UserData,
 	question: Question,
@@ -53,6 +87,11 @@ export function upsertMissedQuestionReview(
 		const existing = next.reviewItems[existingIndex];
 		next.reviewItems[existingIndex] = { ...item, id: existing.id };
 	}
+	const questionId = question.id;
+	next.questionSrs = {
+		...next.questionSrs,
+		[questionId]: srsStateFor(questionId, 0, now, 'fail')
+	};
 	return next;
 }
 
@@ -85,7 +124,14 @@ function updateReviewItem(
 		throw new Error(`Unknown review item: ${reviewItemId}`);
 	}
 	const current = next.reviewItems[index];
-	next.reviewItems[index] = update(current);
+	const updated = update(current);
+	next.reviewItems[index] = updated;
+	next.questionSrs[updated.question.id] = srsStateFor(
+		updated.question.id,
+		updated.intervalIndex,
+		now,
+		updated.lastResult === 'pass' ? 'pass' : 'fail'
+	);
 	return next;
 }
 

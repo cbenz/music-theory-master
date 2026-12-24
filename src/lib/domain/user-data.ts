@@ -1,20 +1,27 @@
-import { getActivity } from './catalog';
+import { contentCatalog, getActivity } from './catalog';
 import { isAnswerCorrect } from './quiz';
 import type {
 	Answer,
 	ContentCatalog,
+	ExploreVisit,
 	Locale,
+	NoteNaming,
 	PinnedQuestion,
 	ProgressRecord,
+	ProgressStatus,
 	Question,
+	QuestionSrsState,
+	QuizStatsState,
 	Step,
+	TopicProgressState,
 	TutorialActivity,
+	TutorialProgressState,
 	TutorialStepProgress,
 	UserData,
 	UserSettings
 } from './types';
 
-export const CURRENT_USER_DATA_VERSION = 3;
+export const CURRENT_USER_DATA_VERSION = 4;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -55,7 +62,10 @@ const MIGRATIONS: Record<number, Migration> = {
 		...document,
 		version: 3,
 		progress: migrateLegacyTutorialSteps(document.progress)
-	})
+	}),
+	// Version 3 -> 4: add the v2 model (per-Topic progress, shared per-Question SRS,
+	// Explore visits and note-naming settings) while keeping legacy progress intact.
+	3: (document) => migrateLegacyDataToV2(document)
 };
 
 function migrateLegacyTutorialSteps(progress: unknown): unknown {
@@ -79,6 +89,216 @@ function migrateLegacyTutorialSteps(progress: unknown): unknown {
 		migrated[activityId] = record;
 	}
 	return migrated;
+}
+
+function emptyTutorialState(): TutorialProgressState {
+	return { status: 'not-started', steps: {}, completedAtLeastOnce: false };
+}
+
+function emptyQuizState(): QuizStatsState {
+	return {
+		status: 'not-started',
+		attempts: 0,
+		successes: 0,
+		recentSessions: [],
+		completedAtLeastOnce: false
+	};
+}
+
+function mergeStatus(left: ProgressStatus, right: ProgressStatus): ProgressStatus {
+	if (left === 'done' || right === 'done') return 'done';
+	if (left === 'in-progress' || right === 'in-progress') return 'in-progress';
+	return 'not-started';
+}
+
+function isProgressStatus(value: unknown): value is ProgressStatus {
+	return value === 'not-started' || value === 'in-progress' || value === 'done';
+}
+
+function timestampOf(value: unknown): number {
+	return typeof value === 'string' ? Date.parse(value) : Number.NaN;
+}
+
+function latestTimestamp(left: string | undefined, right: unknown): string | undefined {
+	if (typeof right !== 'string') return left;
+	if (!left) return right;
+	const leftTime = Date.parse(left);
+	const rightTime = Date.parse(right);
+	return Number.isNaN(leftTime) || (!Number.isNaN(rightTime) && rightTime >= leftTime)
+		? right
+		: left;
+}
+
+function inferLegacyKind(record: JsonRecord): 'tutorial' | 'quiz' | 'explore' {
+	if (record.visited === true && record.status === undefined) return 'explore';
+	if (record.tutorialSteps !== undefined || typeof record.tutorialStepId === 'string') {
+		return 'tutorial';
+	}
+	if (record.attempts !== undefined || record.successes !== undefined) return 'quiz';
+	return 'explore';
+}
+
+function migrateLegacyDataToV2(document: JsonRecord): JsonRecord {
+	const locale = document.locale === 'fr' ? 'fr' : 'en';
+	const rawSettings = isRecord(document.settings) ? document.settings : {};
+	const noteNaming: NoteNaming =
+		rawSettings.noteNaming === 'letters' || rawSettings.noteNaming === 'solfege'
+			? rawSettings.noteNaming
+			: locale === 'fr'
+				? 'solfege'
+				: 'letters';
+	const keyboardNoteNames =
+		typeof rawSettings.keyboardNoteNames === 'boolean' ? rawSettings.keyboardNoteNames : true;
+	const settings = {
+		hideStaff: rawSettings.hideStaff === true,
+		noteNaming,
+		keyboardNoteNames
+	};
+
+	const legacyProgress = isRecord(document.progress) ? document.progress : {};
+	const explorers: Record<string, ExploreVisit> = {};
+	const topicProgress: Record<string, TopicProgressState> = {};
+	const topicRecords = new Map<
+		string,
+		{ tutorial?: TutorialProgressState; quiz?: QuizStatsState }
+	>();
+
+	for (const [activityId, rawRecord] of Object.entries(legacyProgress)) {
+		if (!isRecord(rawRecord)) continue;
+		const activity = getActivity(contentCatalog, activityId);
+		const kind = activity?.kind ?? inferLegacyKind(rawRecord);
+		if (kind === 'explore') {
+			if (rawRecord.visited === true || activity?.kind === 'explore') {
+				explorers[activityId] = { visited: true };
+			}
+			continue;
+		}
+		const topicId =
+			activity?.topicId ?? (typeof rawRecord.topicId === 'string' ? rawRecord.topicId : undefined);
+		if (!topicId) continue;
+		const entry = topicRecords.get(topicId) ?? {};
+		if (kind === 'tutorial') {
+			const status = isProgressStatus(rawRecord.status) ? rawRecord.status : 'not-started';
+			const tutorial = entry.tutorial ?? emptyTutorialState();
+			tutorial.status = mergeStatus(tutorial.status, status);
+			const rawSteps = isRecord(rawRecord.tutorialSteps) ? rawRecord.tutorialSteps : undefined;
+			let steps = rawSteps;
+			if (!steps && typeof rawRecord.tutorialStepId === 'string') {
+				steps = {
+					[rawRecord.tutorialStepId]:
+						status === 'done' ? { reached: true, passed: true } : { reached: true }
+				};
+			}
+			if (steps) {
+				for (const [stepId, state] of Object.entries(steps)) {
+					if (!isRecord(state)) continue;
+					tutorial.steps[stepId] = {
+						...tutorial.steps[stepId],
+						reached: state.reached === true,
+						...(typeof state.passed === 'boolean' ? { passed: state.passed } : {}),
+						...(typeof state.skipped === 'boolean' ? { skipped: state.skipped } : {})
+					};
+				}
+			}
+			if (typeof rawRecord.tutorialStepId === 'string') {
+				const currentTime = timestampOf(rawRecord.lastPracticedAt);
+				const previousTime = timestampOf(tutorial.lastPracticedAt);
+				if (!tutorial.currentStepId || Number.isNaN(previousTime) || currentTime >= previousTime) {
+					tutorial.currentStepId = rawRecord.tutorialStepId;
+				}
+			}
+			if (status === 'done') {
+				tutorial.completedAtLeastOnce = true;
+				tutorial.completedAt =
+					latestTimestamp(tutorial.completedAt, rawRecord.lastPracticedAt) ?? tutorial.completedAt;
+			}
+			tutorial.lastPracticedAt = latestTimestamp(
+				tutorial.lastPracticedAt,
+				rawRecord.lastPracticedAt
+			);
+			entry.tutorial = tutorial;
+		} else {
+			const status = isProgressStatus(rawRecord.status) ? rawRecord.status : 'not-started';
+			const quiz = entry.quiz ?? emptyQuizState();
+			quiz.status = mergeStatus(quiz.status, status);
+			quiz.attempts +=
+				typeof rawRecord.attempts === 'number' && Number.isFinite(rawRecord.attempts)
+					? rawRecord.attempts
+					: 0;
+			quiz.successes +=
+				typeof rawRecord.successes === 'number' && Number.isFinite(rawRecord.successes)
+					? rawRecord.successes
+					: 0;
+			if (Array.isArray(rawRecord.recentSessions)) {
+				for (const session of rawRecord.recentSessions) {
+					if (
+						isRecord(session) &&
+						typeof session.at === 'string' &&
+						typeof session.score === 'number' &&
+						typeof session.total === 'number'
+					) {
+						quiz.recentSessions.push({
+							at: session.at,
+							score: session.score,
+							total: session.total
+						});
+					}
+				}
+			}
+			if (status === 'done') quiz.completedAtLeastOnce = true;
+			quiz.lastPracticedAt = latestTimestamp(quiz.lastPracticedAt, rawRecord.lastPracticedAt);
+			entry.quiz = quiz;
+		}
+		topicRecords.set(topicId, entry);
+	}
+
+	for (const [topicId, entry] of topicRecords) {
+		const tutorial = entry.tutorial ?? emptyTutorialState();
+		const quiz = entry.quiz ?? emptyQuizState();
+		quiz.recentSessions.sort((left, right) => Date.parse(left.at) - Date.parse(right.at));
+		quiz.recentSessions = quiz.recentSessions.slice(-10);
+		if (quiz.recentSessions.length > 0) {
+			quiz.bestScore = Math.max(
+				...quiz.recentSessions.map((session) =>
+					session.total > 0 ? Math.round((session.score / session.total) * 100) : 0
+				)
+			);
+		}
+		topicProgress[topicId] = { topicId, tutorial, quiz };
+	}
+
+	const questionSrs: Record<string, QuestionSrsState> = {};
+	if (Array.isArray(document.reviewItems)) {
+		for (const item of document.reviewItems) {
+			if (!isRecord(item) || !isRecord(item.question)) continue;
+			const questionId = item.question.id;
+			if (typeof questionId !== 'string' || questionId.length === 0) continue;
+			if (
+				!Number.isInteger(item.intervalIndex) ||
+				(item.intervalIndex as number) < 0 ||
+				typeof item.dueAt !== 'string'
+			) {
+				continue;
+			}
+			questionSrs[questionId] = {
+				questionId,
+				intervalIndex: item.intervalIndex as number,
+				dueAt: item.dueAt,
+				...(item.lastResult === 'pass' || item.lastResult === 'fail'
+					? { lastResult: item.lastResult }
+					: {})
+			};
+		}
+	}
+
+	return {
+		...document,
+		version: 4,
+		settings,
+		topicProgress,
+		questionSrs,
+		exploreVisits: explorers
+	};
 }
 
 function invalid(path: string, message: string): never {
@@ -223,6 +443,127 @@ function validatePinnedQuestions(value: unknown): void {
 	});
 }
 
+function validateTutorialProgressState(value: unknown, path: string): void {
+	if (!isRecord(value)) invalid(path, 'must be an object');
+	if (!isProgressStatus(value.status)) invalid(`${path}.status`, 'must be a valid progress status');
+	if (value.currentStepId !== undefined && typeof value.currentStepId !== 'string') {
+		invalid(`${path}.currentStepId`, 'must be a string');
+	}
+	if (!isRecord(value.steps)) invalid(`${path}.steps`, 'must be an object');
+	for (const [stepId, state] of Object.entries(value.steps)) {
+		if (!isRecord(state)) invalid(`${path}.steps.${stepId}`, 'must be an object');
+		if (typeof state.reached !== 'boolean') {
+			invalid(`${path}.steps.${stepId}.reached`, 'must be a boolean');
+		}
+		for (const key of ['passed', 'skipped'] as const) {
+			if (state[key] !== undefined && typeof state[key] !== 'boolean') {
+				invalid(`${path}.steps.${stepId}.${key}`, 'must be a boolean');
+			}
+		}
+	}
+	if (typeof value.completedAtLeastOnce !== 'boolean') {
+		invalid(`${path}.completedAtLeastOnce`, 'must be a boolean');
+	}
+	if (value.completedAt !== undefined && typeof value.completedAt !== 'string') {
+		invalid(`${path}.completedAt`, 'must be a string');
+	}
+	if (value.lastPracticedAt !== undefined && typeof value.lastPracticedAt !== 'string') {
+		invalid(`${path}.lastPracticedAt`, 'must be a string');
+	}
+}
+
+function validateQuizStatsState(value: unknown, path: string): void {
+	if (!isRecord(value)) invalid(path, 'must be an object');
+	if (!isProgressStatus(value.status)) invalid(`${path}.status`, 'must be a valid progress status');
+	for (const key of ['attempts', 'successes'] as const) {
+		if (typeof value[key] !== 'number' || !Number.isFinite(value[key]) || value[key] < 0) {
+			invalid(`${path}.${key}`, 'must be a non-negative number');
+		}
+	}
+	if (value.lastPracticedAt !== undefined && typeof value.lastPracticedAt !== 'string') {
+		invalid(`${path}.lastPracticedAt`, 'must be a string');
+	}
+	if (
+		!Array.isArray(value.recentSessions) ||
+		!value.recentSessions.every(
+			(session) =>
+				isRecord(session) &&
+				typeof session.at === 'string' &&
+				typeof session.score === 'number' &&
+				typeof session.total === 'number'
+		)
+	) {
+		invalid(`${path}.recentSessions`, 'must be an array of sessions');
+	}
+	if (
+		value.bestScore !== undefined &&
+		(typeof value.bestScore !== 'number' ||
+			!Number.isFinite(value.bestScore) ||
+			value.bestScore < 0 ||
+			value.bestScore > 100)
+	) {
+		invalid(`${path}.bestScore`, 'must be a number between 0 and 100');
+	}
+	if (typeof value.completedAtLeastOnce !== 'boolean') {
+		invalid(`${path}.completedAtLeastOnce`, 'must be a boolean');
+	}
+}
+
+function validateTopicProgress(value: unknown): void {
+	if (!isRecord(value)) invalid('topicProgress', 'must be an object');
+	for (const [topicId, record] of Object.entries(value)) {
+		const path = `topicProgress.${topicId}`;
+		if (!isRecord(record)) invalid(path, 'must be an object');
+		if (typeof record.topicId !== 'string' || record.topicId !== topicId) {
+			invalid(`${path}.topicId`, 'must match its progress key');
+		}
+		if (record.status !== undefined && !isProgressStatus(record.status)) {
+			invalid(`${path}.status`, 'must be a valid progress status');
+		}
+		validateTutorialProgressState(record.tutorial, `${path}.tutorial`);
+		validateQuizStatsState(record.quiz, `${path}.quiz`);
+	}
+}
+
+function validateQuestionSrs(value: unknown): void {
+	if (!isRecord(value)) invalid('questionSrs', 'must be an object');
+	for (const [questionId, record] of Object.entries(value)) {
+		const path = `questionSrs.${questionId}`;
+		if (!isRecord(record)) invalid(path, 'must be an object');
+		if (typeof record.questionId !== 'string' || record.questionId !== questionId) {
+			invalid(`${path}.questionId`, 'must match its question key');
+		}
+		if (!Number.isInteger(record.intervalIndex) || (record.intervalIndex as number) < 0) {
+			invalid(`${path}.intervalIndex`, 'must be a non-negative integer');
+		}
+		if (typeof record.dueAt !== 'string' || Number.isNaN(Date.parse(record.dueAt))) {
+			invalid(`${path}.dueAt`, 'must be a valid date string');
+		}
+		if (
+			record.lastResult !== undefined &&
+			record.lastResult !== 'pass' &&
+			record.lastResult !== 'fail'
+		) {
+			invalid(`${path}.lastResult`, 'must be pass or fail');
+		}
+		if (
+			record.lastReviewedAt !== undefined &&
+			(typeof record.lastReviewedAt !== 'string' || Number.isNaN(Date.parse(record.lastReviewedAt)))
+		) {
+			invalid(`${path}.lastReviewedAt`, 'must be a valid date string');
+		}
+	}
+}
+
+function validateExploreVisits(value: unknown): void {
+	if (!isRecord(value)) invalid('exploreVisits', 'must be an object');
+	for (const [exploreId, visit] of Object.entries(value)) {
+		if (!isRecord(visit) || visit.visited !== true) {
+			invalid(`exploreVisits.${exploreId}`, 'must be a visited record');
+		}
+	}
+}
+
 function normalizeUserData(document: JsonRecord): UserData {
 	if (!isLocale(document.locale)) {
 		throw new Error(`Invalid locale: ${String(document.locale)}`);
@@ -237,6 +578,19 @@ function normalizeUserData(document: JsonRecord): UserData {
 		) {
 			invalid('settings.hideStaff', 'must be a boolean');
 		}
+		if (
+			document.settings.noteNaming !== undefined &&
+			document.settings.noteNaming !== 'letters' &&
+			document.settings.noteNaming !== 'solfege'
+		) {
+			invalid('settings.noteNaming', 'must be letters or solfege');
+		}
+		if (
+			document.settings.keyboardNoteNames !== undefined &&
+			typeof document.settings.keyboardNoteNames !== 'boolean'
+		) {
+			invalid('settings.keyboardNoteNames', 'must be a boolean');
+		}
 	}
 	if (document.progress !== undefined && !isRecord(document.progress)) {
 		invalid('progress', 'must be an object');
@@ -246,18 +600,32 @@ function normalizeUserData(document: JsonRecord): UserData {
 			validateProgressRecord(activityId, record, `progress.${activityId}`);
 		}
 	}
+	if (document.topicProgress !== undefined) validateTopicProgress(document.topicProgress);
+	if (document.questionSrs !== undefined) validateQuestionSrs(document.questionSrs);
+	if (document.exploreVisits !== undefined) validateExploreVisits(document.exploreVisits);
 	if (document.reviewItems !== undefined) validateReviewItems(document.reviewItems);
 	if (document.pinnedQuestions !== undefined) validatePinnedQuestions(document.pinnedQuestions);
-	const settings: UserSettings =
-		isRecord(document.settings) && typeof document.settings.hideStaff === 'boolean'
-			? { hideStaff: document.settings.hideStaff }
-			: { hideStaff: false };
+	const rawSettings = isRecord(document.settings) ? document.settings : {};
+	const settings: UserSettings = {
+		hideStaff: rawSettings.hideStaff === true,
+		noteNaming:
+			rawSettings.noteNaming === 'letters' || rawSettings.noteNaming === 'solfege'
+				? rawSettings.noteNaming
+				: document.locale === 'fr'
+					? 'solfege'
+					: 'letters',
+		keyboardNoteNames:
+			typeof rawSettings.keyboardNoteNames === 'boolean' ? rawSettings.keyboardNoteNames : true
+	};
 
 	return clone({
 		version: CURRENT_USER_DATA_VERSION,
 		locale: document.locale,
 		settings,
 		progress: isRecord(document.progress) ? document.progress : {},
+		topicProgress: isRecord(document.topicProgress) ? document.topicProgress : {},
+		questionSrs: isRecord(document.questionSrs) ? document.questionSrs : {},
+		exploreVisits: isRecord(document.exploreVisits) ? document.exploreVisits : {},
 		reviewItems: Array.isArray(document.reviewItems) ? document.reviewItems : [],
 		pinnedQuestions: Array.isArray(document.pinnedQuestions) ? document.pinnedQuestions : []
 	}) as UserData;
@@ -267,8 +635,15 @@ export function createDefaultUserData(locale: Locale = 'en'): UserData {
 	return {
 		version: CURRENT_USER_DATA_VERSION,
 		locale,
-		settings: { hideStaff: false },
+		settings: {
+			hideStaff: false,
+			noteNaming: locale === 'fr' ? 'solfege' : 'letters',
+			keyboardNoteNames: true
+		},
 		progress: {},
+		topicProgress: {},
+		questionSrs: {},
+		exploreVisits: {},
 		reviewItems: [],
 		pinnedQuestions: []
 	};
@@ -319,6 +694,35 @@ export function setUserDataLocale(data: UserData, locale: Locale): UserData {
 
 export function setHideStaff(data: UserData, hideStaff: boolean): UserData {
 	return { ...clone(data), settings: { ...clone(data.settings), hideStaff } };
+}
+
+export function setNoteNaming(data: UserData, noteNaming: NoteNaming): UserData {
+	return { ...clone(data), settings: { ...clone(data.settings), noteNaming } };
+}
+
+export function setKeyboardNoteNames(data: UserData, keyboardNoteNames: boolean): UserData {
+	return { ...clone(data), settings: { ...clone(data.settings), keyboardNoteNames } };
+}
+
+export function getTopicProgress(data: UserData, topicId: string): TopicProgressState | undefined {
+	return data.topicProgress[topicId];
+}
+
+export function setTopicStatus(data: UserData, topicId: string, status: ProgressStatus): UserData {
+	const next = clone(data);
+	const existing = next.topicProgress[topicId] ?? {
+		topicId,
+		tutorial: emptyTutorialState(),
+		quiz: emptyQuizState()
+	};
+	existing.status = status;
+	existing.tutorial.status = status;
+	next.topicProgress[topicId] = existing;
+	return next;
+}
+
+export function getQuestionSrs(data: UserData, questionId: string): QuestionSrsState | undefined {
+	return data.questionSrs[questionId];
 }
 
 export function listPinnedQuestions(data: UserData): PinnedQuestion[] {

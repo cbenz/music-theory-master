@@ -31,7 +31,7 @@ function buildRichUserData(): UserData {
 	let data = createDefaultUserData('fr');
 	data = {
 		...data,
-		settings: { hideStaff: true }
+		settings: { ...data.settings, hideStaff: true }
 	};
 	data = recordExploreVisit(contentCatalog, data, 'explore-frequency', '2026-12-21T10:00:00.000Z');
 	data = recordTutorialStep(
@@ -60,7 +60,11 @@ describe('local data export', () => {
 
 		expect(parsed.version).toBe(CURRENT_USER_DATA_VERSION);
 		expect(parsed.locale).toBe('fr');
-		expect(parsed.settings).toEqual({ hideStaff: true });
+		expect(parsed.settings).toEqual({
+			hideStaff: true,
+			noteNaming: 'solfege',
+			keyboardNoteNames: true
+		});
 		expect(Object.keys(parsed.progress as Record<string, unknown>)).toEqual(
 			expect.arrayContaining([
 				'explore-frequency',
@@ -178,7 +182,11 @@ describe('user data schema migration', () => {
 
 		expect(migrated.version).toBe(CURRENT_USER_DATA_VERSION);
 		expect(migrated.version).toBeGreaterThan(2);
-		expect(migrated.settings).toEqual({ hideStaff: true });
+		expect(migrated.settings).toEqual({
+			hideStaff: true,
+			noteNaming: 'solfege',
+			keyboardNoteNames: true
+		});
 		expect(migrated.progress['tutorial-vibration-to-pitch']).toMatchObject({
 			status: 'in-progress',
 			tutorialStepId: 'vibration',
