@@ -81,11 +81,28 @@ export type RepresentationLesson = {
 	mode?: RepresentationLessonMode;
 };
 
+export type V2NotePlaygroundBlock = {
+	kind: 'note-playground';
+	octave?: number;
+	notes?: string[];
+};
+
+export type V2Block = Block | V2NotePlaygroundBlock;
+
+export type V2ManipulationGate = {
+	requiredNotes?: string[];
+	minDistinctNotes?: number;
+};
+
 export type V2Step = {
 	id: string;
-	blocks: Block[];
+	title?: V2Statement;
+	body?: V2Statement;
+	instruction?: V2Statement;
+	blocks: V2Block[];
 	representations: Representation[];
 	representationLessons?: RepresentationLesson[];
+	manipulationGate?: V2ManipulationGate;
 	miniQuiz?: V2MiniQuiz;
 };
 
@@ -551,6 +568,51 @@ function validateTutorialSteps(
 		}
 		stepIds.add(step.id);
 
+		for (const field of ['title', 'body', 'instruction'] as const) {
+			const statement = step[field];
+			if (statement === undefined) continue;
+			if (
+				!isNonEmptyString(statement.text) &&
+				!isNonEmptyString(statement.messageKey) &&
+				statement.payload === undefined
+			) {
+				issues.push(
+					issue(
+						'empty-step-statement',
+						`Step ${step.id} ${field} must have text, a message key or a payload`,
+						`${path}.${field}`
+					)
+				);
+			}
+		}
+
+		if (step.manipulationGate !== undefined) {
+			const gate = step.manipulationGate;
+			const requiredNotes = gate.requiredNotes;
+			const validRequired =
+				requiredNotes === undefined ||
+				(Array.isArray(requiredNotes) &&
+					requiredNotes.length > 0 &&
+					requiredNotes.every((noteId) => isNonEmptyString(noteId)));
+			const validMin =
+				gate.minDistinctNotes === undefined ||
+				(Number.isInteger(gate.minDistinctNotes) && gate.minDistinctNotes > 0);
+			if (
+				!gate ||
+				!validRequired ||
+				!validMin ||
+				(gate.requiredNotes === undefined && gate.minDistinctNotes === undefined)
+			) {
+				issues.push(
+					issue(
+						'invalid-manipulation-gate',
+						`Step ${step.id} has an invalid manipulation gate`,
+						`${path}.manipulationGate`
+					)
+				);
+			}
+		}
+
 		validateRepresentationList(step.representations, `Step ${step.id}`, path, issues);
 		const normalizedStepRepresentations = Array.isArray(step.representations)
 			? step.representations.filter(isRepresentation).map(normalizeRepresentation)
@@ -661,6 +723,25 @@ function validateTutorialSteps(
 		}
 
 		for (const block of step.blocks ?? []) {
+			if (block.kind === 'note-playground') {
+				const validOctave =
+					block.octave === undefined || (Number.isInteger(block.octave) && block.octave >= 0);
+				const validNotes =
+					block.notes === undefined ||
+					(Array.isArray(block.notes) &&
+						block.notes.length > 0 &&
+						block.notes.every((noteId) => isNonEmptyString(noteId)));
+				if (!validOctave || !validNotes) {
+					issues.push(
+						issue(
+							'invalid-note-playground',
+							`Note playground block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
 			if (block.kind !== 'oscillator') continue;
 			const { frequency, minFrequency, maxFrequency } = block;
 			const min = minFrequency ?? 20;

@@ -1,7 +1,9 @@
 import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 import { createIndexedDbAdapter } from '#lib/persistence/indexed-db.ts';
 import {
+	completeV2TutorialStep as completeV2TutorialStepInData,
 	contentCatalog,
+	contentCatalogV2,
 	createInMemoryAdapter,
 	failReviewItem as failReviewItemInData,
 	loadUserData,
@@ -10,6 +12,7 @@ import {
 	pinQuestion as pinQuestionInData,
 	recordExploreVisit,
 	recordQuizSession as recordQuizSessionInData,
+	recordV2QuizSession as recordV2QuizSessionInData,
 	recordTutorialStep as recordTutorialStepInData,
 	saveUserData,
 	skipMiniQuiz as skipMiniQuizInData,
@@ -18,12 +21,17 @@ import {
 	setKeyboardNoteNames as setKeyboardNoteNamesInData,
 	setNoteNaming as setNoteNamingInData,
 	setUserDataLocale,
+	skipV2TutorialStep as skipV2TutorialStepInData,
+	visitV2TutorialStep as visitV2TutorialStepInData,
 	unpinQuestion as unpinQuestionInData,
 	type Locale,
 	type NoteNaming,
 	type PersistenceAdapter,
 	type Question,
-	type UserData
+	type UserData,
+	type V2CompleteStepOptions,
+	type V2ContentCatalog,
+	type V2QuizSession
 } from '#lib/domain/index.ts';
 
 class UserDataStore {
@@ -103,6 +111,31 @@ class UserDataStore {
 		await this.#persist();
 	}
 
+	async visitV2TutorialStep(topicId: string, stepId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = visitV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId);
+		await this.#persist();
+	}
+
+	async completeV2TutorialStep(
+		topicId: string,
+		stepId: string,
+		options: V2CompleteStepOptions = {}
+	): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = completeV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId, options);
+		await this.#persist();
+	}
+
+	async skipV2TutorialStep(topicId: string, stepId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = skipV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId);
+		await this.#persist();
+	}
+
 	async recordQuizResult(
 		activityId: string,
 		result: { score: number; total: number; missedQuestions?: Question[] }
@@ -110,6 +143,13 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordQuizSessionInData(contentCatalog, this.data, activityId, result);
+		await this.#persist();
+	}
+
+	async recordV2QuizSession(catalog: V2ContentCatalog, session: V2QuizSession): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordV2QuizSessionInData(catalog, this.data, session);
 		await this.#persist();
 	}
 
