@@ -11,6 +11,10 @@
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import NotePlayground from '#lib/components/tutorial/NotePlayground.svelte';
+	import FrequencyNoteSlider from '#lib/components/notes/FrequencyNoteSlider.svelte';
+	import NoteFrequencyButtons from '#lib/components/notes/NoteFrequencyButtons.svelte';
+	import NoteLengthSlider from '#lib/components/notes/NoteLengthSlider.svelte';
+	import VolumeNuances from '#lib/components/notes/VolumeNuances.svelte';
 	import SynchronizedNoteRepresentations from '#lib/components/SynchronizedNoteRepresentations.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
@@ -446,6 +450,29 @@
 						selectedId={selectedNoteId}
 						onselect={handleNoteSelect}
 					/>
+				{:else if block.kind === 'frequency-note-slider'}
+					<FrequencyNoteSlider
+						minFrequency={block.minFrequency}
+						maxFrequency={block.maxFrequency}
+						initialFrequency={block.initialFrequency}
+						snapped={block.snapped}
+						{naming}
+					/>
+				{:else if block.kind === 'note-frequency-buttons'}
+					<NoteFrequencyButtons
+						notes={block.notes}
+						initialNoteId={block.initialNoteId}
+						showHz={block.showHz}
+						{naming}
+					/>
+				{:else if block.kind === 'note-length-slider'}
+					<NoteLengthSlider
+						minSeconds={block.minSeconds}
+						maxSeconds={block.maxSeconds}
+						initialSeconds={block.initialSeconds}
+					/>
+				{:else if block.kind === 'volume-nuances'}
+					<VolumeNuances initialAmplitude={block.initialAmplitude} noteId={block.noteId} {naming} />
 				{:else if block.kind === 'text'}
 					<p class="text-sm leading-relaxed">{textBlockContent(block)}</p>
 				{:else if block.kind === 'oscillator'}
@@ -504,6 +531,7 @@
 			<MiniQuizCard
 				{activity}
 				step={currentStep}
+				noteNaming={naming}
 				{answers}
 				revealed={miniQuizRevealed}
 				locked={stepComplete}

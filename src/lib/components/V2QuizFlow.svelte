@@ -29,7 +29,7 @@
 		type V2QuizSession,
 		type V2Topic
 	} from '#lib/domain/index.ts';
-	import { chordTypeLabel } from '#lib/i18n/labels.ts';
+	import { chordTypeLabel, v2OptionText, v2QuestionText } from '#lib/i18n/labels.ts';
 	import {
 		messageTextFrom,
 		v2ChoiceOptions,
@@ -193,8 +193,15 @@
 		hintOpen = false;
 	}
 
-	function choiceLabel(option: { text: string; messageKey?: string }): string {
-		return messageTextFrom(m, option.messageKey) ?? option.text;
+	function choiceLabel(option: { id: string; text: string; messageKey?: string }): string {
+		return (
+			v2OptionText(option, {
+				question: currentQuestion,
+				noteNaming
+			}) ||
+			messageTextFrom(m, option.messageKey) ||
+			option.text
+		);
 	}
 
 	function choiceTone(optionId: string): AnswerButtonToneValue {
@@ -219,9 +226,7 @@
 	}
 
 	function questionPrompt(question: V2Question): string {
-		return (
-			messageTextFrom(m, question.statement.messageKey) ?? question.statement.text ?? question.id
-		);
+		return v2QuestionText(question);
 	}
 
 	function gateHint(): string {

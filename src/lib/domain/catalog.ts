@@ -117,6 +117,21 @@ const NOTE_NAMES_EXPLORE: ExploreActivity = {
 	requiresNotation: false
 };
 
+const NOTE_REPRESENTATIONS_EXPLORE: ExploreActivity = {
+	kind: 'explore',
+	id: 'explore-note-representations',
+	titleKey: 'activity_explore_note_representations',
+	descriptionKey: 'explore_note_representations_description',
+	topicId: 'note-names',
+	layer: 'cultural',
+	toolId: 'note-names',
+	representations: {
+		default: 'keyboard',
+		allowed: ['keyboard', 'grid', 'staff', 'degrees']
+	},
+	requiresNotation: false
+};
+
 const NOTE_NAMES_TUTORIAL: TutorialActivity = {
 	kind: 'tutorial',
 	id: 'tutorial-note-names',
@@ -2033,6 +2048,7 @@ export const contentCatalog: ContentCatalog = {
 		NOTE_NAMES_TUTORIAL,
 		STAFF_READING_TUTORIAL,
 		NOTE_NAMES_EXPLORE,
+		NOTE_REPRESENTATIONS_EXPLORE,
 		NOTE_NAMES_IDENTIFY_QUIZ,
 		NOTE_NAMES_IDENTIFY_STAFF_QUIZ,
 		NOTE_NAMES_CONSTRUCT_QUIZ,

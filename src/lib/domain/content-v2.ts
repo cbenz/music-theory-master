@@ -1,5 +1,12 @@
 import { contentCatalog, getActivity } from './catalog';
 import { normalizeRepresentation } from './representations';
+import {
+	generateFrequencyToNoteQuestions,
+	generateNoteLengthQuestions,
+	generateNoteNamesWorldQuestions,
+	generateNoteToFrequencyQuestions,
+	generateVolumeNuanceQuestions
+} from './notes-v2';
 import type { Block, ChoiceOption, Layer, Question, QuizActivity, TutorialActivity } from './types';
 import type {
 	Explore,
@@ -36,6 +43,7 @@ const NOTE_NAMES_POOL: V2Question[] = [
 		},
 		expectedAnswer: { type: 'choice', value: 'D' },
 		representations: ['keyboard', 'grid'],
+		parameters: { noteNameOptions: true },
 		hint: { messageKey: 'v2_pilot_q1_hint' }
 	},
 	{
@@ -58,6 +66,7 @@ const NOTE_NAMES_POOL: V2Question[] = [
 		},
 		expectedAnswer: { type: 'choice', value: 'B' },
 		representations: ['keyboard', 'grid'],
+		parameters: { noteNameOptions: true },
 		hint: { messageKey: 'v2_pilot_q2_hint' }
 	},
 	{
@@ -80,6 +89,7 @@ const NOTE_NAMES_POOL: V2Question[] = [
 		},
 		expectedAnswer: { type: 'choice', value: 'F' },
 		representations: ['keyboard', 'grid'],
+		parameters: { noteNameOptions: true },
 		hint: { messageKey: 'v2_pilot_q3_hint' }
 	},
 	{
@@ -102,6 +112,7 @@ const NOTE_NAMES_POOL: V2Question[] = [
 		},
 		expectedAnswer: { type: 'choice', value: 'C' },
 		representations: ['keyboard', 'grid'],
+		parameters: { noteNameOptions: true },
 		hint: { messageKey: 'v2_pilot_q4_hint' }
 	}
 ];
@@ -538,8 +549,493 @@ const PILOT_ACTIVITY = NOTE_NAMES_ACTIVITY;
 
 NOTE_NAMES_TOPIC.explore = [convertExplore('explore-note-names')];
 
+function miniQuizSubset(pool: V2Question[], count = 2) {
+	return {
+		questionIds: pool.slice(0, count).map((question) => question.id),
+		allowSkip: true as const
+	};
+}
+
+const NOTE_REPRESENTATIONS_POOL: V2Question[] = [
+	{
+		id: 'note-representations-keyboard-next',
+		topicId: 'note-representations',
+		layer: 'cultural',
+		perception: 'read',
+		production: 'name',
+		format: 'identify',
+		statement: { messageKey: 'notes_representations_keyboard_prompt' },
+		expectedAnswer: { type: 'choice', value: 'D' },
+		representations: ['keyboard', 'grid'],
+		hint: { messageKey: 'notes_representations_keyboard_hint' },
+		parameters: {
+			kind: 'choice',
+			noteNameOptions: true,
+			options: [
+				{ id: 'D', text: 'D' },
+				{ id: 'E', text: 'E' },
+				{ id: 'G', text: 'G' }
+			]
+		}
+	},
+	{
+		id: 'note-representations-grid-rows',
+		topicId: 'note-representations',
+		layer: 'cultural',
+		perception: 'read',
+		production: 'name',
+		format: 'identify',
+		statement: { messageKey: 'notes_representations_grid_rows_prompt' },
+		expectedAnswer: { type: 'choice', value: 'pitch' },
+		representations: ['keyboard', 'grid'],
+		hint: { messageKey: 'notes_representations_grid_rows_hint' },
+		parameters: {
+			kind: 'choice',
+			options: [
+				{ id: 'pitch', messageKey: 'notes_representations_option_pitch' },
+				{ id: 'duration', messageKey: 'notes_representations_option_duration' },
+				{ id: 'volume', messageKey: 'notes_representations_option_volume' },
+				{ id: 'timbre', messageKey: 'notes_representations_option_timbre' }
+			]
+		}
+	},
+	{
+		id: 'note-representations-grid-columns',
+		topicId: 'note-representations',
+		layer: 'cultural',
+		perception: 'read',
+		production: 'name',
+		format: 'identify',
+		statement: { messageKey: 'notes_representations_grid_columns_prompt' },
+		expectedAnswer: { type: 'choice', value: 'duration' },
+		representations: ['keyboard', 'grid'],
+		hint: { messageKey: 'notes_representations_grid_columns_hint' },
+		parameters: {
+			kind: 'choice',
+			options: [
+				{ id: 'pitch', messageKey: 'notes_representations_option_pitch' },
+				{ id: 'duration', messageKey: 'notes_representations_option_duration' },
+				{ id: 'volume', messageKey: 'notes_representations_option_volume' },
+				{ id: 'timbre', messageKey: 'notes_representations_option_timbre' }
+			]
+		}
+	},
+	{
+		id: 'note-representations-synchronised',
+		topicId: 'note-representations',
+		layer: 'cultural',
+		perception: 'read',
+		production: 'name',
+		format: 'identify',
+		statement: { messageKey: 'notes_representations_sync_prompt' },
+		expectedAnswer: { type: 'choice', value: 'sync' },
+		representations: ['keyboard', 'grid'],
+		hint: { messageKey: 'notes_representations_sync_hint' },
+		parameters: {
+			kind: 'choice',
+			options: [
+				{ id: 'sync', messageKey: 'notes_representations_option_sync' },
+				{ id: 'reset', messageKey: 'notes_representations_option_reset' },
+				{ id: 'independent', messageKey: 'notes_representations_option_independent' }
+			]
+		}
+	}
+];
+
+const NOTE_LENGTH_SHORT_LONG: V2Question = {
+	id: 'note-length-short-long',
+	topicId: 'note-length',
+	layer: 'psychoacoustic',
+	perception: 'read',
+	production: 'name',
+	format: 'compare',
+	statement: { messageKey: 'notes_note_length_short_long_prompt' },
+	expectedAnswer: { type: 'choice', value: 'longer' },
+	representations: ['keyboard', 'audio'],
+	hint: { messageKey: 'notes_note_length_short_long_hint' },
+	parameters: {
+		kind: 'choice',
+		options: [
+			{ id: 'longer', messageKey: 'notes_note_length_option_longer' },
+			{ id: 'shorter', messageKey: 'notes_note_length_option_shorter' }
+		]
+	}
+};
+
+const NOTE_LENGTH_SECONDS_CHOICE: V2Question = {
+	id: 'note-length-choice-seconds',
+	topicId: 'note-length',
+	layer: 'psychoacoustic',
+	perception: 'read',
+	production: 'name',
+	format: 'identify',
+	statement: {
+		messageKey: 'notes_note_length_choice_prompt',
+		payload: { beats: 2, bpm: 60 }
+	},
+	expectedAnswer: { type: 'choice', value: '2' },
+	representations: ['keyboard', 'audio'],
+	hint: { messageKey: 'notes_note_length_seconds_hint' },
+	parameters: {
+		kind: 'choice',
+		beats: 2,
+		bpm: 60,
+		messageParams: { beats: 2, bpm: 60 },
+		options: [
+			{ id: '1', messageKey: 'notes_note_length_option_seconds_1' },
+			{ id: '2', messageKey: 'notes_note_length_option_seconds_2' },
+			{ id: '4', messageKey: 'notes_note_length_option_seconds_4' }
+		]
+	}
+};
+
+const FREQUENCY_TO_NOTE_POOL = generateFrequencyToNoteQuestions({
+	topicId: 'frequency-to-note',
+	seed: 1,
+	count: 4
+});
+const NOTE_TO_FREQUENCY_POOL = generateNoteToFrequencyQuestions({
+	topicId: 'note-to-frequency',
+	seed: 1,
+	count: 4
+});
+const NOTE_LENGTH_POOL = [
+	NOTE_LENGTH_SHORT_LONG,
+	NOTE_LENGTH_SECONDS_CHOICE,
+	...generateNoteLengthQuestions({ topicId: 'note-length', seed: 1, count: 4 })
+];
+const VOLUME_NUANCES_POOL = generateVolumeNuanceQuestions({
+	topicId: 'volume-nuances',
+	seed: 1,
+	count: 4
+});
+const NOTE_NAMES_WORLD_POOL = generateNoteNamesWorldQuestions({
+	topicId: 'note-names-world',
+	seed: 1,
+	count: 4
+});
+
+const NOTE_REPRESENTATIONS_TOPIC: V2Topic = {
+	id: 'note-representations',
+	parentId: 'notes',
+	title: 'Keyboard and note grid',
+	titleKey: 'topic_note_representations',
+	activity: {
+		id: 'activity-note-representations',
+		topicId: 'note-representations',
+		titleKey: 'activity_note_representations_title',
+		descriptionKey: 'activity_note_representations_description',
+		layer: 'cultural',
+		requiresNotation: false,
+		tutorial: {
+			steps: [
+				{
+					id: 'note-representations-explore',
+					title: { messageKey: 'notes_representations_step_explore_title' },
+					body: { messageKey: 'notes_representations_step_explore_body' },
+					instruction: { messageKey: 'notes_representations_step_explore_instruction' },
+					blocks: [
+						{
+							kind: 'note-playground',
+							octave: 4,
+							notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
+						}
+					],
+					representations: ['keyboard', 'grid'],
+					representationLessons: [
+						{ representation: 'keyboard', mode: 'manipulate' },
+						{ representation: 'grid', mode: 'manipulate' }
+					],
+					manipulationGate: { requiredNotes: ['C4'], minDistinctNotes: 2 }
+				},
+				{
+					id: 'note-representations-practice',
+					title: { messageKey: 'notes_representations_step_practice_title' },
+					body: { messageKey: 'notes_representations_step_practice_body' },
+					instruction: { messageKey: 'notes_representations_step_practice_instruction' },
+					blocks: [
+						{
+							kind: 'note-playground',
+							octave: 4,
+							notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
+						}
+					],
+					representations: ['keyboard', 'grid'],
+					representationLessons: [
+						{ representation: 'keyboard', mode: 'manipulate' },
+						{ representation: 'grid', mode: 'manipulate' }
+					],
+					miniQuiz: miniQuizSubset(NOTE_REPRESENTATIONS_POOL)
+				}
+			]
+		},
+		pool: { questions: NOTE_REPRESENTATIONS_POOL }
+	},
+	explore: [convertExplore('explore-note-representations')]
+};
+
+const FREQUENCY_TO_NOTE_TOPIC: V2Topic = {
+	id: 'frequency-to-note',
+	parentId: 'notes',
+	title: 'From frequency to note',
+	titleKey: 'topic_frequency_to_note',
+	activity: {
+		id: 'activity-frequency-to-note',
+		topicId: 'frequency-to-note',
+		titleKey: 'activity_frequency_to_note_title',
+		descriptionKey: 'activity_frequency_to_note_description',
+		layer: 'physical',
+		requiresNotation: false,
+		tutorial: {
+			steps: [
+				{
+					id: 'frequency-to-note-explore',
+					title: { messageKey: 'notes_frequency_to_note_step_explore_title' },
+					body: { messageKey: 'notes_frequency_to_note_step_explore_body' },
+					instruction: { messageKey: 'notes_frequency_to_note_step_explore_instruction' },
+					blocks: [
+						{
+							kind: 'frequency-note-slider',
+							minFrequency: 110,
+							maxFrequency: 880,
+							initialFrequency: 440,
+							snapped: true
+						}
+					],
+					representations: ['keyboard', 'grid', 'audio']
+				},
+				{
+					id: 'frequency-to-note-a4',
+					title: { messageKey: 'notes_frequency_to_note_step_a4_title' },
+					body: { messageKey: 'notes_frequency_to_note_step_a4_body' },
+					instruction: { messageKey: 'notes_frequency_to_note_step_a4_instruction' },
+					blocks: [
+						{
+							kind: 'frequency-note-slider',
+							minFrequency: 110,
+							maxFrequency: 880,
+							initialFrequency: 440,
+							snapped: true
+						}
+					],
+					representations: ['keyboard', 'audio'],
+					miniQuiz: miniQuizSubset(FREQUENCY_TO_NOTE_POOL)
+				}
+			]
+		},
+		pool: { questions: FREQUENCY_TO_NOTE_POOL }
+	}
+};
+
+const NOTE_TO_FREQUENCY_TOPIC: V2Topic = {
+	id: 'note-to-frequency',
+	parentId: 'notes',
+	title: 'From note to frequency',
+	titleKey: 'topic_note_to_frequency',
+	activity: {
+		id: 'activity-note-to-frequency',
+		topicId: 'note-to-frequency',
+		titleKey: 'activity_note_to_frequency_title',
+		descriptionKey: 'activity_note_to_frequency_description',
+		layer: 'physical',
+		requiresNotation: false,
+		tutorial: {
+			steps: [
+				{
+					id: 'note-to-frequency-explore',
+					title: { messageKey: 'notes_note_to_frequency_step_explore_title' },
+					body: { messageKey: 'notes_note_to_frequency_step_explore_body' },
+					instruction: { messageKey: 'notes_note_to_frequency_step_explore_instruction' },
+					blocks: [
+						{
+							kind: 'note-frequency-buttons',
+							notes: ['A3', 'C4', 'D4', 'E4', 'G4', 'A4', 'B4', 'C5'],
+							initialNoteId: 'A4',
+							showHz: true
+						}
+					],
+					representations: ['keyboard', 'grid', 'audio']
+				},
+				{
+					id: 'note-to-frequency-quiz',
+					title: { messageKey: 'notes_note_to_frequency_step_quiz_title' },
+					body: { messageKey: 'notes_note_to_frequency_step_quiz_body' },
+					instruction: { messageKey: 'notes_note_to_frequency_step_quiz_instruction' },
+					blocks: [
+						{
+							kind: 'note-frequency-buttons',
+							notes: ['A3', 'C4', 'D4', 'E4', 'G4', 'A4', 'B4', 'C5'],
+							initialNoteId: 'A4',
+							showHz: true
+						}
+					],
+					representations: ['keyboard', 'audio'],
+					miniQuiz: miniQuizSubset(NOTE_TO_FREQUENCY_POOL)
+				}
+			]
+		},
+		pool: { questions: NOTE_TO_FREQUENCY_POOL }
+	}
+};
+
+const NOTE_LENGTH_TOPIC: V2Topic = {
+	id: 'note-length',
+	parentId: 'notes',
+	title: 'Note length',
+	titleKey: 'topic_note_length',
+	activity: {
+		id: 'activity-note-length',
+		topicId: 'note-length',
+		titleKey: 'activity_note_length_title',
+		descriptionKey: 'activity_note_length_description',
+		layer: 'psychoacoustic',
+		requiresNotation: false,
+		tutorial: {
+			steps: [
+				{
+					id: 'note-length-explore',
+					title: { messageKey: 'notes_note_length_step_explore_title' },
+					body: { messageKey: 'notes_note_length_step_explore_body' },
+					instruction: { messageKey: 'notes_note_length_step_explore_instruction' },
+					blocks: [
+						{
+							kind: 'note-length-slider',
+							minSeconds: 0.1,
+							maxSeconds: 4,
+							initialSeconds: 1
+						}
+					],
+					representations: ['keyboard', 'audio']
+				},
+				{
+					id: 'note-length-seconds',
+					title: { messageKey: 'notes_note_length_step_seconds_title' },
+					body: { messageKey: 'notes_note_length_step_seconds_body' },
+					instruction: { messageKey: 'notes_note_length_step_seconds_instruction' },
+					blocks: [
+						{
+							kind: 'note-length-slider',
+							minSeconds: 0.1,
+							maxSeconds: 4,
+							initialSeconds: 2
+						}
+					],
+					representations: ['keyboard', 'grid', 'audio'],
+					miniQuiz: miniQuizSubset(NOTE_LENGTH_POOL)
+				}
+			]
+		},
+		pool: { questions: NOTE_LENGTH_POOL }
+	}
+};
+
+const VOLUME_NUANCES_TOPIC: V2Topic = {
+	id: 'volume-nuances',
+	parentId: 'notes',
+	title: 'Volume and nuances',
+	titleKey: 'topic_volume_nuances',
+	activity: {
+		id: 'activity-volume-nuances',
+		topicId: 'volume-nuances',
+		titleKey: 'activity_volume_nuances_title',
+		descriptionKey: 'activity_volume_nuances_description',
+		layer: 'psychoacoustic',
+		requiresNotation: false,
+		tutorial: {
+			steps: [
+				{
+					id: 'volume-nuances-explore',
+					title: { messageKey: 'notes_volume_step_explore_title' },
+					body: { messageKey: 'notes_volume_step_explore_body' },
+					instruction: { messageKey: 'notes_volume_step_explore_instruction' },
+					blocks: [
+						{
+							kind: 'volume-nuances',
+							initialAmplitude: 0.58,
+							noteId: 'A4'
+						}
+					],
+					representations: ['audio', 'waveform']
+				},
+				{
+					id: 'volume-nuances-practice',
+					title: { messageKey: 'notes_volume_step_practice_title' },
+					body: { messageKey: 'notes_volume_step_practice_body' },
+					instruction: { messageKey: 'notes_volume_step_practice_instruction' },
+					blocks: [
+						{
+							kind: 'volume-nuances',
+							initialAmplitude: 0.15,
+							noteId: 'A4'
+						}
+					],
+					representations: ['audio', 'waveform'],
+					miniQuiz: miniQuizSubset(VOLUME_NUANCES_POOL)
+				}
+			]
+		},
+		pool: { questions: VOLUME_NUANCES_POOL }
+	}
+};
+
+const NOTE_NAMES_WORLD_TOPIC: V2Topic = {
+	id: 'note-names-world',
+	parentId: 'notes',
+	title: 'Around the world',
+	titleKey: 'topic_note_names_world',
+	activity: {
+		id: 'activity-note-names-world',
+		topicId: 'note-names-world',
+		titleKey: 'activity_note_names_world_title',
+		descriptionKey: 'activity_note_names_world_description',
+		layer: 'cultural',
+		tradition: 'western-common-practice',
+		requiresNotation: false,
+		tutorial: {
+			steps: [
+				{
+					id: 'note-names-world-explore',
+					title: { messageKey: 'notes_world_step_explore_title' },
+					body: { messageKey: 'notes_world_step_explore_body' },
+					instruction: { messageKey: 'notes_world_step_explore_instruction' },
+					blocks: [
+						{
+							kind: 'note-playground',
+							octave: 4,
+							notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
+						}
+					],
+					representations: ['keyboard', 'grid', 'solfege']
+				},
+				{
+					id: 'note-names-world-practice',
+					title: { messageKey: 'notes_world_step_practice_title' },
+					body: { messageKey: 'notes_world_step_practice_body' },
+					instruction: { messageKey: 'notes_world_step_practice_instruction' },
+					blocks: [
+						{
+							kind: 'note-playground',
+							octave: 4,
+							notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
+						}
+					],
+					representations: ['keyboard', 'grid', 'solfege'],
+					miniQuiz: miniQuizSubset(NOTE_NAMES_WORLD_POOL)
+				}
+			]
+		},
+		pool: { questions: NOTE_NAMES_WORLD_POOL }
+	}
+};
+
 const V2_TOPICS: V2Topic[] = [
+	FREQUENCY_TO_NOTE_TOPIC,
+	NOTE_TO_FREQUENCY_TOPIC,
+	NOTE_REPRESENTATIONS_TOPIC,
+	NOTE_LENGTH_TOPIC,
+	VOLUME_NUANCES_TOPIC,
 	NOTE_NAMES_TOPIC,
+	NOTE_NAMES_WORLD_TOPIC,
 	buildMigratedTopic({
 		topicId: 'staff-reading',
 		activityId: 'tutorial-staff-reading',
