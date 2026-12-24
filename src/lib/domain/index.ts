@@ -12,3 +12,4 @@ export * from './user-data';
 export * from './notation';
 export * from './persistence';
 export * from './questions';
+export * from './v2';

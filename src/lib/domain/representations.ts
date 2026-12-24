@@ -1,4 +1,10 @@
-import type { Activity, Representation, RepresentationSpec } from './types';
+import type {
+	Activity,
+	CanonicalRepresentation,
+	LegacyRepresentation,
+	Representation,
+	RepresentationSpec
+} from './types';
 
 export const REPRESENTATIONS: readonly Representation[] = [
 	'staff',
@@ -13,29 +19,63 @@ export const REPRESENTATIONS: readonly Representation[] = [
 	'audio'
 ];
 
+export const CANONICAL_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
+	'staff',
+	'keyboard',
+	'grid',
+	'fretboard',
+	'waveform',
+	'spectrum',
+	'chromatic-circle',
+	'degrees',
+	'solfege',
+	'audio'
+];
+
+export const LEGACY_REPRESENTATION_ALIASES: Record<LegacyRepresentation, CanonicalRepresentation> =
+	{
+		'piano-roll': 'grid'
+	};
+
+export function normalizeRepresentation(representation: Representation): CanonicalRepresentation {
+	if (representation in LEGACY_REPRESENTATION_ALIASES) {
+		return LEGACY_REPRESENTATION_ALIASES[representation as LegacyRepresentation];
+	}
+	return representation as CanonicalRepresentation;
+}
+
+export function isLegacyRepresentation(value: unknown): value is LegacyRepresentation {
+	return typeof value === 'string' && value in LEGACY_REPRESENTATION_ALIASES;
+}
+
 export function isRepresentation(value: unknown): value is Representation {
-	return typeof value === 'string' && (REPRESENTATIONS as readonly string[]).includes(value);
+	if (typeof value !== 'string') return false;
+	return (
+		(CANONICAL_REPRESENTATIONS as readonly string[]).includes(value) ||
+		isLegacyRepresentation(value)
+	);
 }
 
 export function isNonStaffRepresentation(representation: Representation): boolean {
-	return representation !== 'staff';
+	return normalizeRepresentation(representation) !== 'staff';
 }
 
 export type RepresentationKind = 'notation' | 'visual' | 'audio';
 
 export type RepresentationDefinition = {
-	id: Representation;
+	id: CanonicalRepresentation;
 	kind: RepresentationKind;
 	showsPitch: boolean;
 	messageKey: string;
 };
 
 /**
- * Central description of every Representation known to the domain. Later slices
- * (#9 hideStaff/nudge, #10 intervals, #12 chords) extend the registry and their
- * adapters without changing the Activity or Question contracts.
+ * Central description of every canonical Representation known to the domain.
+ * The legacy `piano-roll` id is an alias for `grid` and is resolved by
+ * `getRepresentationDefinition`, so existing data keeps working while new
+ * content uses `grid`.
  */
-export const REPRESENTATION_REGISTRY: Record<Representation, RepresentationDefinition> = {
+export const REPRESENTATION_REGISTRY: Record<CanonicalRepresentation, RepresentationDefinition> = {
 	staff: { id: 'staff', kind: 'notation', showsPitch: true, messageKey: 'representation_staff' },
 	keyboard: {
 		id: 'keyboard',
@@ -43,11 +83,11 @@ export const REPRESENTATION_REGISTRY: Record<Representation, RepresentationDefin
 		showsPitch: true,
 		messageKey: 'representation_keyboard'
 	},
-	'piano-roll': {
-		id: 'piano-roll',
+	grid: {
+		id: 'grid',
 		kind: 'visual',
 		showsPitch: true,
-		messageKey: 'representation_piano_roll'
+		messageKey: 'representation_grid'
 	},
 	fretboard: {
 		id: 'fretboard',
@@ -91,7 +131,7 @@ export const REPRESENTATION_REGISTRY: Record<Representation, RepresentationDefin
 export function getRepresentationDefinition(
 	representation: Representation
 ): RepresentationDefinition {
-	return REPRESENTATION_REGISTRY[representation];
+	return REPRESENTATION_REGISTRY[normalizeRepresentation(representation)];
 }
 
 export type RepresentationResolutionOptions = {

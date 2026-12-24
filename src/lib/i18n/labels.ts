@@ -3,6 +3,7 @@ import {
 	intervalNatureFromId,
 	intervalNatureId,
 	intervalNatureLabel as fallbackIntervalNatureLabel,
+	normalizeRepresentation,
 	parseChordAnswerKey,
 	parseQuestionPayload
 } from '#lib/domain/index.ts';
@@ -53,7 +54,8 @@ export function activityKindLabel(kind: ActivityKind): string {
 }
 
 export function representationLabel(representation: Representation): string {
-	return messageText(`representation_${representation.replaceAll('-', '_')}`) ?? representation;
+	const canonical = normalizeRepresentation(representation);
+	return messageText(`representation_${canonical.replaceAll('-', '_')}`) ?? canonical;
 }
 
 export function layerLabel(layer: Layer): string {

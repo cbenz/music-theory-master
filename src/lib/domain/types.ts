@@ -13,10 +13,10 @@ export type Skill =
 	| 'fix'
 	| (string & Record<never, never>);
 
-export type Representation =
+export type CanonicalRepresentation =
 	| 'staff'
 	| 'keyboard'
-	| 'piano-roll'
+	| 'grid'
 	| 'fretboard'
 	| 'waveform'
 	| 'spectrum'
@@ -24,6 +24,11 @@ export type Representation =
 	| 'degrees'
 	| 'solfege'
 	| 'audio';
+
+/** Legacy representation ids still accepted in existing v1 content and data. */
+export type LegacyRepresentation = 'piano-roll';
+
+export type Representation = CanonicalRepresentation | LegacyRepresentation;
 
 export type Locale = 'fr' | 'en';
 

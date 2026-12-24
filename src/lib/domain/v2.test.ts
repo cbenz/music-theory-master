@@ -1,0 +1,595 @@
+import { describe, expect, it } from 'vitest';
+import {
+	CANONICAL_REPRESENTATIONS,
+	HINT_SCORE_PENALTY,
+	REPRESENTATION_REGISTRY,
+	getRepresentationDefinition,
+	getV2ChildSections,
+	getV2ChildTopics,
+	getV2SectionDescendantTopics,
+	getV2Topic,
+	getV2TopicPath,
+	isRepresentation,
+	normalizeRepresentation,
+	selectMiniQuizQuestions,
+	validateCatalogV2,
+	type MixedActivity,
+	type QuestionPool,
+	type V2ContentCatalog,
+	type V2Question,
+	type V2Topic
+} from './index';
+
+function question(overrides: Partial<V2Question> = {}): V2Question {
+	return {
+		id: 'q1',
+		topicId: 'note-names',
+		layer: 'cultural',
+		tradition: 'western-common-practice',
+		perception: 'read',
+		production: 'name',
+		format: 'identify',
+		statement: { text: 'Name this note' },
+		expectedAnswer: { type: 'note-name', value: 'C' },
+		representations: ['keyboard'],
+		hint: { text: 'Look at the white keys' },
+		...overrides
+	};
+}
+
+function activity(overrides: Partial<MixedActivity> = {}): MixedActivity {
+	return {
+		id: 'activity-note-names',
+		topicId: 'note-names',
+		layer: 'cultural',
+		tradition: 'western-common-practice',
+		requiresNotation: false,
+		tutorial: {
+			steps: [
+				{
+					id: 'step-1',
+					blocks: [{ kind: 'text', content: 'Play a note' }],
+					representations: ['keyboard', 'grid'],
+					miniQuiz: { questionIds: ['q1'], allowSkip: true }
+				}
+			]
+		},
+		pool: { questions: [question()] },
+		...overrides
+	};
+}
+
+function topic(overrides: Partial<V2Topic> = {}): V2Topic {
+	return {
+		id: 'note-names',
+		parentId: 'notes',
+		title: 'Note names',
+		activity: activity(),
+		...overrides
+	};
+}
+
+function catalog(overrides: Partial<V2ContentCatalog> = {}): V2ContentCatalog {
+	return {
+		sections: [
+			{ id: 'notes', title: 'Notes' },
+			{ id: 'rhythm', title: 'Rhythm & meter', parentId: 'notes' }
+		],
+		topics: [topic()],
+		...overrides
+	};
+}
+
+describe('v2 representation registry', () => {
+	it('uses grid as the canonical representation id and display key', () => {
+		expect(CANONICAL_REPRESENTATIONS).toContain('grid');
+		expect(CANONICAL_REPRESENTATIONS).not.toContain('piano-roll');
+		const grid = REPRESENTATION_REGISTRY.grid;
+		expect(grid).toMatchObject({
+			id: 'grid',
+			messageKey: 'representation_grid'
+		});
+	});
+
+	it('normalises the legacy piano-roll id to grid while still recognising it', () => {
+		expect(normalizeRepresentation('piano-roll')).toBe('grid');
+		expect(normalizeRepresentation('grid')).toBe('grid');
+		expect(isRepresentation('grid')).toBe(true);
+		expect(isRepresentation('piano-roll')).toBe(true);
+		expect(isRepresentation('theremin')).toBe(false);
+		expect(getRepresentationDefinition('grid').id).toBe('grid');
+		expect(getRepresentationDefinition('piano-roll').id).toBe('grid');
+	});
+
+	it('accepts legacy representation data in v2 catalog validation', () => {
+		const legacy = catalog({
+			topics: [
+				topic({
+					activity: activity({
+						tutorial: {
+							steps: [
+								{
+									id: 'step-1',
+									blocks: [],
+									representations: ['piano-roll'],
+									miniQuiz: { questionIds: ['q2'], allowSkip: true }
+								}
+							]
+						},
+						pool: {
+							questions: [
+								question({
+									id: 'q2',
+									representations: ['piano-roll'],
+									production: 'play'
+								})
+							]
+						}
+					})
+				})
+			]
+		});
+
+		expect(validateCatalogV2(legacy)).toEqual([]);
+	});
+});
+
+describe('v2 catalog model and validation', () => {
+	it('accepts a valid recursive catalog with mixed activities, explores and a Section quiz', () => {
+		const notesQuizQuestion = question({ id: 'section-q1' });
+		const valid = catalog({
+			sections: [
+				{
+					id: 'notes',
+					title: 'Notes',
+					explore: [
+						{
+							id: 'explore-notes-lab',
+							layer: 'physical',
+							toolId: 'note-lab',
+							requiresNotation: false,
+							representations: {
+								default: 'keyboard',
+								allowed: ['keyboard', 'grid', 'audio']
+							}
+						}
+					],
+					quiz: {
+						id: 'section-quiz-notes',
+						sectionId: 'notes',
+						requiresNotation: false,
+						questions: [notesQuizQuestion]
+					}
+				},
+				{ id: 'rhythm', title: 'Rhythm & meter', parentId: 'notes' }
+			]
+		});
+
+		expect(validateCatalogV2(valid)).toEqual([]);
+		expect(getV2Topic(valid, 'note-names')?.title).toBe('Note names');
+		expect(getV2ChildSections(valid, 'notes').map((section) => section.id)).toEqual(['rhythm']);
+		expect(getV2ChildSections(valid).map((section) => section.id)).toEqual(['notes']);
+		expect(getV2ChildTopics(valid, 'notes').map((item) => item.id)).toEqual(['note-names']);
+		expect(getV2TopicPath(valid, 'note-names').map((node) => node.id)).toEqual([
+			'notes',
+			'note-names'
+		]);
+		expect(getV2SectionDescendantTopics(valid, 'notes').map((item) => item.id)).toEqual([
+			'note-names'
+		]);
+	});
+
+	it('rejects duplicate ids and broken Section/Topic references', () => {
+		const invalid = catalog({
+			sections: [
+				{ id: 'notes', title: 'Notes' },
+				{ id: 'notes', title: 'Duplicate' },
+				{ id: 'orphan', title: 'Orphan', parentId: 'missing' },
+				{ id: 'cycle-a', title: 'A', parentId: 'cycle-b' },
+				{ id: 'cycle-b', title: 'B', parentId: 'cycle-a' }
+			],
+			topics: [
+				topic({ id: 'note-names', parentId: 'missing' }),
+				topic({
+					id: 'wrong-parent',
+					parentId: 'note-names',
+					activity: activity({ id: 'activity-wrong', topicId: 'missing' })
+				})
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+
+		expect(codes).toContain('duplicate-section-id');
+		expect(codes).toContain('missing-parent-section');
+		expect(codes).toContain('section-cycle');
+		expect(codes).toContain('missing-parent-topic');
+		expect(codes).toContain('unknown-activity-topic');
+	});
+
+	it('rejects mixed activity topic mismatches and duplicate activity ids', () => {
+		const invalid = catalog({
+			topics: [
+				topic({
+					id: 'note-names',
+					activity: activity({ id: 'shared', topicId: 'other' })
+				}),
+				topic({
+					id: 'other',
+					parentId: 'rhythm',
+					title: 'Other',
+					activity: activity({ id: 'shared', topicId: 'other' })
+				})
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		expect(codes).toContain('activity-topic-mismatch');
+		expect(codes).toContain('duplicate-activity-id');
+	});
+
+	it('rejects duplicate or out-of-scope Section quiz contents', () => {
+		const invalid = catalog({
+			topics: [
+				topic(),
+				topic({
+					id: 'rhythm-values',
+					parentId: 'rhythm',
+					title: 'Rhythm values',
+					activity: activity({ id: 'activity-rhythm', topicId: 'rhythm-values' })
+				})
+			],
+			sections: [
+				{
+					id: 'notes',
+					title: 'Notes',
+					quiz: {
+						id: 'section-quiz-notes',
+						sectionId: 'notes',
+						requiresNotation: false,
+						questions: [
+							question({ id: 'duplicate' }),
+							question({ id: 'duplicate' }),
+							question({ id: 'outside', topicId: 'rhythm-values' }),
+							question({ id: 'unknown-topic', topicId: 'nope' })
+						]
+					}
+				},
+				{ id: 'rhythm', title: 'Rhythm & meter' }
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+
+		expect(codes).toContain('duplicate-section-quiz-question');
+		expect(codes).toContain('section-quiz-question-out-of-scope');
+		expect(codes).toContain('unknown-question-topic');
+	});
+
+	it('rejects a Section quiz owned by another Section and an empty Section quiz', () => {
+		const invalid = catalog({
+			sections: [
+				{
+					id: 'notes',
+					title: 'Notes',
+					quiz: {
+						id: 'section-quiz-notes',
+						sectionId: 'rhythm',
+						requiresNotation: false,
+						questions: [question()]
+					}
+				},
+				{
+					id: 'rhythm',
+					title: 'Rhythm & meter',
+					quiz: {
+						id: 'section-quiz-rhythm',
+						sectionId: 'rhythm',
+						requiresNotation: false,
+						questions: []
+					}
+				}
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		expect(codes).toContain('section-quiz-section-mismatch');
+		expect(codes).toContain('empty-section-quiz');
+	});
+});
+
+describe('v2 question facets, hint and pool contracts', () => {
+	it('exposes perception, production, question format and Hint structures', () => {
+		expect(HINT_SCORE_PENALTY).toBe(10);
+		const valid = catalog();
+		expect(validateCatalogV2(valid)).toEqual([]);
+		const stored = getV2Topic(valid, 'note-names')?.activity.pool.questions[0];
+		expect(stored).toMatchObject({
+			perception: 'read',
+			production: 'name',
+			format: 'identify',
+			hint: { text: 'Look at the white keys' }
+		});
+	});
+
+	it('rejects invalid facets, formats, empty hints and empty statements', () => {
+		const invalid = catalog({
+			topics: [
+				topic({
+					activity: activity({
+						pool: {
+							questions: [
+								question({
+									id: 'bad-facets',
+									perception: 'smell' as never,
+									production: 'think' as never,
+									format: 'guess' as never,
+									hint: {},
+									statement: {}
+								})
+							]
+						}
+					})
+				})
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		expect(codes).toContain('invalid-perception');
+		expect(codes).toContain('invalid-production');
+		expect(codes).toContain('invalid-question-format');
+		expect(codes).toContain('invalid-hint');
+		expect(codes).toContain('empty-question-statement');
+	});
+
+	it('validates mini-quiz subsets against the shared Question pool', () => {
+		const pool: QuestionPool = {
+			questions: [question({ id: 'q1' }), question({ id: 'q2' }), question({ id: 'q3' })]
+		};
+
+		expect(
+			selectMiniQuizQuestions(pool, { questionIds: ['q2', 'q1'], allowSkip: true }).map(
+				(item) => item.id
+			)
+		).toEqual(['q2', 'q1']);
+		expect(() =>
+			selectMiniQuizQuestions(pool, { questionIds: ['missing'], allowSkip: true })
+		).toThrow(/unknown/i);
+
+		const invalid = catalog({
+			topics: [
+				topic({
+					activity: activity({
+						tutorial: {
+							steps: [
+								{
+									id: 'step-1',
+									blocks: [],
+									representations: ['keyboard'],
+									miniQuiz: {
+										questionIds: ['q1', 'q1', 'missing'],
+										allowSkip: false as never
+									}
+								}
+							]
+						},
+						pool
+					})
+				})
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		expect(codes).toContain('mini-quiz-must-allow-skip');
+		expect(codes).toContain('duplicate-mini-quiz-question');
+		expect(codes).toContain('invalid-mini-quiz-subset');
+	});
+
+	it('rejects duplicate question ids in a Topic pool', () => {
+		const invalid = catalog({
+			topics: [
+				topic({
+					activity: activity({
+						pool: { questions: [question({ id: 'same' }), question({ id: 'same' })] }
+					})
+				})
+			]
+		});
+		expect(validateCatalogV2(invalid).map((issue) => issue.code)).toContain(
+			'duplicate-question-id'
+		);
+	});
+});
+
+describe('v2 representation combinations and lessons', () => {
+	function activityWithRepresentations(
+		options: {
+			requiresNotation?: boolean;
+			stepRepresentations?: V2Question['representations'];
+			questionRepresentations?: V2Question['representations'];
+			question?: Partial<V2Question>;
+			representationLessons?: { representation: string; mode?: string }[];
+		} = {}
+	): V2Topic {
+		const stepRepresentations = options.stepRepresentations ?? ['keyboard'];
+		const questionRepresentations = options.questionRepresentations ?? ['keyboard'];
+		return topic({
+			activity: activity({
+				requiresNotation: options.requiresNotation ?? false,
+				tutorial: {
+					steps: [
+						{
+							id: 'step-1',
+							blocks: [],
+							representations: stepRepresentations,
+							representationLessons: options.representationLessons as never,
+							miniQuiz: { questionIds: ['q1'], allowSkip: true }
+						}
+					]
+				},
+				pool: {
+					questions: [
+						question({
+							...options.question,
+							representations: questionRepresentations,
+							...(options.question?.production === 'write' ? {} : { production: 'name' })
+						})
+					]
+				}
+			})
+		});
+	}
+
+	it('rejects empty, duplicate and unknown representation lists', () => {
+		const invalid = catalog({
+			topics: [
+				activityWithRepresentations({
+					stepRepresentations: [],
+					questionRepresentations: ['keyboard', 'keyboard']
+				}),
+				topic({
+					id: 'other',
+					parentId: 'rhythm',
+					title: 'Other',
+					activity: activity({
+						id: 'activity-other',
+						topicId: 'other',
+						pool: {
+							questions: [
+								question({
+									id: 'q-other',
+									topicId: 'other',
+									representations: ['theremin' as never]
+								})
+							]
+						}
+					})
+				})
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		expect(codes).toContain('invalid-representation-list');
+		expect(codes).toContain('duplicate-representation');
+		expect(codes).toContain('invalid-representation');
+	});
+
+	it('rejects writing without staff and reading audio-only prompts', () => {
+		const invalid = catalog({
+			topics: [
+				activityWithRepresentations({
+					questionRepresentations: ['keyboard'],
+					question: { production: 'write', perception: 'read' }
+				}),
+				topic({
+					id: 'other',
+					parentId: 'rhythm',
+					title: 'Other',
+					activity: activity({
+						id: 'activity-other',
+						topicId: 'other',
+						pool: {
+							questions: [
+								question({
+									id: 'q-other',
+									topicId: 'other',
+									perception: 'read',
+									production: 'play',
+									representations: ['audio']
+								})
+							]
+						}
+					})
+				})
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		expect(codes).toContain('invalid-representation-combination');
+	});
+
+	it('rejects missing non-staff fallbacks when notation is not required', () => {
+		const invalid = catalog({
+			topics: [
+				activityWithRepresentations({
+					requiresNotation: false,
+					stepRepresentations: ['staff'],
+					questionRepresentations: ['staff']
+				})
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		expect(codes).toContain('missing-non-staff-representation');
+	});
+
+	it('allows staff-only content when the activity requires notation', () => {
+		const valid = catalog({
+			topics: [
+				activityWithRepresentations({
+					requiresNotation: true,
+					stepRepresentations: ['staff'],
+					questionRepresentations: ['staff']
+				})
+			]
+		});
+		expect(validateCatalogV2(valid)).toEqual([]);
+	});
+
+	it('rejects Explore specs without default in allowed, without non-staff fallback or requiring notation', () => {
+		const invalid = catalog({
+			sections: [
+				{
+					id: 'notes',
+					title: 'Notes',
+					explore: [
+						{
+							id: 'explore-1',
+							layer: 'physical',
+							toolId: 'lab',
+							requiresNotation: false,
+							representations: { default: 'audio', allowed: ['keyboard'] }
+						},
+						{
+							id: 'explore-2',
+							layer: 'physical',
+							toolId: 'lab',
+							requiresNotation: true as never,
+							representations: { default: 'staff', allowed: ['staff'] }
+						}
+					]
+				}
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		expect(codes).toContain('invalid-representation-default');
+		expect(codes).toContain('missing-non-staff-representation');
+		expect(codes).toContain('explore-must-not-require-notation');
+	});
+
+	it('validates representation lesson tags', () => {
+		const invalid = catalog({
+			topics: [
+				activityWithRepresentations({
+					stepRepresentations: ['keyboard'],
+					representationLessons: [{ representation: 'grid', mode: 'read' }]
+				}),
+				topic({
+					id: 'other',
+					parentId: 'rhythm',
+					title: 'Other',
+					activity: activity({
+						id: 'activity-other',
+						topicId: 'other',
+						tutorial: {
+							steps: [
+								{
+									id: 'step-1',
+									blocks: [],
+									representations: ['keyboard'],
+									representationLessons: [{ representation: 'keyboard', mode: 'write' }],
+									miniQuiz: { questionIds: ['q-other'], allowSkip: true }
+								}
+							]
+						},
+						pool: { questions: [question({ id: 'q-other', topicId: 'other' })] }
+					})
+				})
+			]
+		});
+		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		expect(codes).toContain('representation-lesson-not-in-step');
+		expect(codes).toContain('invalid-representation-combination');
+	});
+});
