@@ -7,7 +7,12 @@
 	import * as Popover from '#lib/components/ui/popover/index.ts';
 	import { Progress } from '#lib/components/ui/progress/index.ts';
 	import MiniQuizCard from '#lib/components/tutorial/MiniQuizCard.svelte';
+	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
+	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import NotePlayground from '#lib/components/tutorial/NotePlayground.svelte';
+	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
+	import SoundLab from '#lib/components/SoundLab.svelte';
+	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import {
 		evaluateV2MiniQuiz,
 		getV2TutorialProgress,
@@ -16,8 +21,11 @@
 		isV2MiniQuizRevealed,
 		isV2TutorialStepComplete,
 		noteFromId,
+		parseChordSymbol,
 		type NoteInfo,
 		type NoteNaming,
+		type Representation,
+		type RepresentationSpec,
 		type V2Topic
 	} from '#lib/domain/index.ts';
 	import {
@@ -97,6 +105,20 @@
 	const hasPrevious = $derived(currentIndex > 0);
 	const isLastStep = $derived(currentIndex === steps.length - 1);
 	const naming: NoteNaming = $derived(data?.settings.noteNaming ?? 'letters');
+	const hideStaff = $derived(data?.settings.hideStaff === true);
+	const stepRepresentation = $derived.by((): Representation => {
+		const options = currentStep?.representations ?? ['keyboard'];
+		return (
+			options.find((representation) => representation !== 'staff' || !hideStaff) ??
+			options[0] ??
+			'keyboard'
+		);
+	});
+	const stepRepresentationSpec = $derived.by((): RepresentationSpec => {
+		const options = currentStep?.representations ?? ['keyboard'];
+		const fallback = options[0] ?? 'keyboard';
+		return { default: fallback, allowed: [...options] };
+	});
 
 	const instructionText = $derived.by(() => {
 		if (!currentStep) return '';
@@ -343,10 +365,14 @@
 			data-testid="tutorial-current-step"
 			data-step-id={currentStep.id}
 		>
-			<h2 class="text-lg font-semibold tracking-tight">{v2StatementText(currentStep.title)}</h2>
-			<p class="text-sm leading-relaxed text-muted-foreground sm:text-base">
-				{v2StatementText(currentStep.body)}
-			</p>
+			{#if v2StatementText(currentStep.title)}
+				<h2 class="text-lg font-semibold tracking-tight">{v2StatementText(currentStep.title)}</h2>
+			{/if}
+			{#if v2StatementText(currentStep.body)}
+				<p class="text-sm leading-relaxed text-muted-foreground sm:text-base">
+					{v2StatementText(currentStep.body)}
+				</p>
+			{/if}
 		</div>
 
 		<div
@@ -409,6 +435,42 @@
 					/>
 				{:else if block.kind === 'text'}
 					<p class="text-sm leading-relaxed">{textBlockContent(block)}</p>
+				{:else if block.kind === 'oscillator'}
+					<TutorialOscillator
+						frequency={block.frequency}
+						minFrequency={block.minFrequency}
+						maxFrequency={block.maxFrequency}
+					/>
+				{:else if block.kind === 'note' && noteFromId(block.noteId)}
+					<NoteRepresentation
+						representation={stepRepresentation}
+						notes={noteFromId(block.noteId) ? [noteFromId(block.noteId)!] : []}
+						highlightId={block.noteId}
+						showNoteNames={stepRepresentation !== 'staff'}
+					/>
+				{:else if block.kind === 'chord' && parseChordSymbol(block.symbol ?? 'C')}
+					<ChordRepresentation
+						representation={stepRepresentation}
+						chord={parseChordSymbol(block.symbol ?? 'C')!}
+					/>
+				{:else if block.kind === 'sound-lab'}
+					<SoundLab
+						mode={block.mode}
+						frequencyA={block.frequencyA}
+						frequencyB={block.frequencyB}
+						representation={stepRepresentation}
+					/>
+				{:else if block.kind === 'interval'}
+					<IntervalExplorer
+						mode={block.mode ?? 'identify'}
+						representations={stepRepresentationSpec}
+						requiresNotation={activity.requiresNotation}
+						{hideStaff}
+						representation={stepRepresentation}
+						showSwitch={false}
+						initialNatureId={block.natureId}
+						initialRootNoteId={block.rootNoteId}
+					/>
 				{/if}
 			{/each}
 		</div>

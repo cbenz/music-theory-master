@@ -723,6 +723,11 @@ export function setTopicStatus(data: UserData, topicId: string, status: Progress
 		tutorial: emptyTutorialState(),
 		quiz: emptyQuizState()
 	};
+	if (status === 'done' && existing.tutorial.completedAtLeastOnce !== true) {
+		throw new Error(
+			`Topic ${topicId} cannot be marked done until its Tutorial has been completed at least once`
+		);
+	}
 	existing.status = status;
 	existing.tutorial.status = status;
 	next.topicProgress[topicId] = existing;

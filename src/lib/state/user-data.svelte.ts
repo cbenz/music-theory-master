@@ -20,6 +20,7 @@ import {
 	setHideStaff as setHideStaffInData,
 	setKeyboardNoteNames as setKeyboardNoteNamesInData,
 	setNoteNaming as setNoteNamingInData,
+	setTopicStatus as setTopicStatusInData,
 	setUserDataLocale,
 	skipV2TutorialStep as skipV2TutorialStepInData,
 	visitV2TutorialStep as visitV2TutorialStepInData,
@@ -199,6 +200,16 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = setKeyboardNoteNamesInData(this.data, keyboardNoteNames);
+		await this.#persist();
+	}
+
+	async setTopicStatus(
+		topicId: string,
+		status: 'not-started' | 'in-progress' | 'done'
+	): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = setTopicStatusInData(this.data, topicId, status);
 		await this.#persist();
 	}
 

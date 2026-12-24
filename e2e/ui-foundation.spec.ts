@@ -15,7 +15,7 @@ test.describe('UI kit foundation', () => {
 
 		const primaryLink = page.locator('a[data-slot="button"]').first();
 		await expect(primaryLink).toBeVisible();
-		await expect(primaryLink).toHaveAttribute('href', '/topics/sound-acoustics');
+		await expect(primaryLink).toHaveAttribute('href', '/tutorials/frequency');
 		await expect(primaryLink).toHaveCSS('cursor', 'pointer');
 
 		await expect(page.getByTestId('language-menu-trigger')).toHaveCSS('cursor', 'default');
