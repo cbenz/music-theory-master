@@ -1,11 +1,17 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
+	import {
+		getSharedAudioContext,
+		startContinuousTone,
+		type ContinuousTone
+	} from '#lib/audio/note-player.ts';
 	import {
 		STRING_STOP_FRACTIONS,
 		getPlayableFrequency,
 		stoppedStringFrequency
 	} from '#lib/domain/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Slider } from '#lib/components/ui/slider/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -23,9 +29,7 @@
 	let playing = $state(false);
 	let canvas = $state<HTMLCanvasElement | null>(null);
 
-	let audioContext: AudioContext | null = null;
-	let oscillator: OscillatorNode | null = null;
-	let gainNode: GainNode | null = null;
+	let tone: ContinuousTone | null = null;
 	let frame = 0;
 	let animationId = 0;
 
@@ -44,23 +48,8 @@
 	);
 
 	function stopTone() {
-		if (oscillator) {
-			try {
-				oscillator.stop();
-				oscillator.disconnect();
-			} catch {
-				// already stopped
-			}
-			oscillator = null;
-		}
-		if (gainNode) {
-			try {
-				gainNode.disconnect();
-			} catch {
-				// already disconnected
-			}
-			gainNode = null;
-		}
+		tone?.stop();
+		tone = null;
 		playing = false;
 	}
 
@@ -75,34 +64,19 @@
 			playing = false;
 			return;
 		}
-		audioContext = context;
-		if (context.state === 'suspended') void context.resume();
 		stopTone();
-		try {
-			const nextOscillator = context.createOscillator();
-			const nextGain = context.createGain();
-			nextOscillator.type = 'sine';
-			nextOscillator.frequency.value = frequency;
-			nextGain.gain.value = 0.12;
-			nextOscillator.connect(nextGain);
-			nextGain.connect(context.destination);
-			nextOscillator.start();
-			oscillator = nextOscillator;
-			gainNode = nextGain;
-			playing = true;
-		} catch {
-			playing = false;
-		}
+		tone = startContinuousTone(context, { frequencyHz: frequency, volume: 0.12 });
+		playing = true;
 	}
 
 	function updateTone() {
-		if (!playing || !audioContext || !oscillator) return;
+		if (!playing) return;
 		const frequency = getPlayableFrequency(stoppedFrequency);
 		if (frequency === null) {
 			stopTone();
 			return;
 		}
-		oscillator.frequency.setTargetAtTime(frequency, audioContext.currentTime, 0.02);
+		tone?.setFrequency(frequency);
 	}
 
 	function togglePlay() {
@@ -218,8 +192,7 @@
 						{Math.round(baseFrequency)} Hz
 					</span>
 				</span>
-				<input
-					type="range"
+				<Slider
 					min="80"
 					max="660"
 					step="1"
@@ -235,20 +208,16 @@
 			<span class="text-xs font-medium text-muted-foreground">{m.sound_strings_stop_label()}</span>
 			<div class="flex flex-wrap gap-1.5">
 				{#each STRING_STOP_FRACTIONS as stop (stop.id)}
-					<button
-						type="button"
-						class={[
-							'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-							activeStop === stop.id
-								? 'border-primary bg-primary text-primary-foreground'
-								: 'bg-card hover:bg-accent'
-						]}
+					<Button
+						size="sm"
+						variant={activeStop === stop.id ? 'default' : 'outline'}
+						class="h-auto rounded-full px-2.5 py-1 text-xs font-medium"
 						aria-pressed={activeStop === stop.id}
 						data-testid={`string-stop-${stop.id}`}
 						onclick={() => setFraction(stop.numerator / stop.denominator)}
 					>
 						{stop.ratioLabel}
-					</button>
+					</Button>
 				{/each}
 			</div>
 		</div>
@@ -273,14 +242,13 @@
 				})}
 			{/if}
 		</p>
-		<button
-			type="button"
-			class="rounded-md border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-50"
+		<Button
+			variant="outline"
 			disabled={playable === null}
 			data-testid="string-play"
 			onclick={togglePlay}
 		>
 			{playing ? m.sound_lab_stop() : m.sound_lab_play()}
-		</button>
+		</Button>
 	</div>
 </div>

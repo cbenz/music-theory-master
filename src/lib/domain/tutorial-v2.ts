@@ -7,6 +7,8 @@ import {
 	type V2Step,
 	type V2Topic
 } from './v2';
+import { evaluateV2Answer } from './v2-quiz';
+import { clone, emptyQuizState, emptyTutorialState } from './shared';
 import type { TutorialProgressState, TutorialStepProgress, UserData } from './types';
 
 export type V2ManipulationObservation = {
@@ -20,13 +22,9 @@ export type V2MiniQuizEvaluation = {
 };
 
 export type V2CompleteStepOptions = V2ManipulationObservation & {
-	answers?: Record<string, string>;
+	answers?: Record<string, unknown>;
 	at?: string;
 };
-
-function emptyTutorialProgress(): TutorialProgressState {
-	return { status: 'not-started', steps: {}, completedAtLeastOnce: false };
-}
 
 function defaultTimestamp(at?: string): string {
 	return at ?? new Date().toISOString();
@@ -91,22 +89,42 @@ export function getV2TutorialResumeStep(topic: V2Topic, data: UserData): V2Step 
 	return topic.activity.tutorial.steps.find((step) => !isV2TutorialStepComplete(steps[step.id]));
 }
 
+export type V2ManipulationGateRequirement =
+	| { met: true }
+	| { met: false; kind: 'missing-note'; noteId: string }
+	| { met: false; kind: 'more-distinct-notes' }
+	| { met: false; kind: 'more-interactions' };
+
+/** Describes what a Step manipulation gate still requires. */
+export function getV2ManipulationGateRequirement(
+	step: V2Step,
+	playedNotes: readonly string[] = [],
+	interactions: readonly string[] = []
+): V2ManipulationGateRequirement {
+	const gate = step.manipulationGate;
+	if (!gate) return { met: true };
+	const distinct = new Set(playedNotes);
+	const requiredNotes = gate.requiredNotes ?? [];
+	const missing = requiredNotes.find((noteId) => !distinct.has(noteId));
+	if (missing) return { met: false, kind: 'missing-note', noteId: missing };
+	if (gate.minDistinctNotes !== undefined && distinct.size < gate.minDistinctNotes) {
+		return { met: false, kind: 'more-distinct-notes' };
+	}
+	if (gate.minInteractions !== undefined) {
+		const distinctInteractions = new Set(interactions);
+		if (distinctInteractions.size < gate.minInteractions) {
+			return { met: false, kind: 'more-interactions' };
+		}
+	}
+	return { met: true };
+}
+
 export function isV2ManipulationGateMet(
 	step: V2Step,
 	playedNotes: readonly string[] = [],
 	interactions: readonly string[] = []
 ): boolean {
-	const gate = step.manipulationGate;
-	if (!gate) return true;
-	const distinct = new Set(playedNotes);
-	const requiredNotes = gate.requiredNotes ?? [];
-	if (!requiredNotes.every((noteId) => distinct.has(noteId))) return false;
-	if (gate.minDistinctNotes !== undefined && distinct.size < gate.minDistinctNotes) return false;
-	if (gate.minInteractions !== undefined) {
-		const distinctInteractions = new Set(interactions);
-		if (distinctInteractions.size < gate.minInteractions) return false;
-	}
-	return true;
+	return getV2ManipulationGateRequirement(step, playedNotes, interactions).met;
 }
 
 export function isV2MiniQuizRevealed(
@@ -121,23 +139,8 @@ export function isV2MiniQuizRevealed(
 	return isV2ManipulationGateMet(step, playedNotes, interactions);
 }
 
-function answerKey(value: unknown): string {
-	if (typeof value === 'string') return `s:${value}`;
-	if (typeof value === 'number' || typeof value === 'boolean') return `p:${String(value)}`;
-	return `j:${JSON.stringify(value)}`;
-}
-
 export function isV2AnswerCorrect(question: V2Question, answer: unknown): boolean {
-	if (answer === undefined || answer === null) return false;
-	const expected = question.expectedAnswer.value;
-	if (Array.isArray(expected)) {
-		return (
-			Array.isArray(answer) &&
-			expected.length === answer.length &&
-			expected.every((value, index) => answerKey(value) === answerKey(answer[index]))
-		);
-	}
-	return answerKey(expected) === answerKey(answer);
+	return evaluateV2Answer(question, answer).status === 'correct';
 }
 
 export function getV2MiniQuizQuestions(activity: MixedActivity, step: V2Step): V2Question[] {
@@ -150,7 +153,7 @@ export function getV2MiniQuizQuestions(activity: MixedActivity, step: V2Step): V
 export function evaluateV2MiniQuiz(
 	activity: MixedActivity,
 	step: V2Step,
-	answers: Record<string, string>
+	answers: Record<string, unknown>
 ): V2MiniQuizEvaluation {
 	const questions = getV2MiniQuizQuestions(activity, step);
 	const results: Record<string, boolean> = {};
@@ -168,19 +171,13 @@ function withTutorialProgress(
 	topicId: string,
 	tutorial: TutorialProgressState
 ): UserData {
-	const next = JSON.parse(JSON.stringify(data)) as UserData;
+	const next = clone(data);
 	const existing = next.topicProgress[topicId];
 	next.topicProgress[topicId] = {
 		topicId,
 		...(existing?.status !== undefined ? { status: existing.status } : {}),
 		tutorial,
-		quiz: existing?.quiz ?? {
-			status: 'not-started',
-			attempts: 0,
-			successes: 0,
-			recentSessions: [],
-			completedAtLeastOnce: false
-		}
+		quiz: existing?.quiz ?? emptyQuizState()
 	};
 	return next;
 }
@@ -233,7 +230,7 @@ export function visitV2TutorialStep(
 	const step = getStep(topic.activity, stepId);
 	void step;
 	const timestamp = defaultTimestamp(at);
-	const existing = getV2TutorialProgress(data, topic.id) ?? emptyTutorialProgress();
+	const existing = getV2TutorialProgress(data, topic.id) ?? emptyTutorialState();
 	const steps = cloneSteps(existing);
 	steps[stepId] = { ...steps[stepId], reached: true };
 	const tutorial: TutorialProgressState = {
@@ -252,13 +249,22 @@ function sourcePrerequisiteStepIds(topic: V2Topic, stepId: string): string[] {
 	return index <= 0 ? [] : steps.slice(0, index).map((step) => step.id);
 }
 
+export type V2StepPrerequisite = {
+	topicId: string;
+	stepId: string;
+};
+
 function arePrerequisitesComplete(
 	data: UserData,
 	topicId: string,
-	prerequisiteStepIds: readonly string[]
+	prerequisites: readonly (string | V2StepPrerequisite)[]
 ): boolean {
-	const steps = getV2TutorialProgress(data, topicId)?.steps ?? {};
-	return prerequisiteStepIds.every((stepId) => isV2TutorialStepComplete(steps[stepId]));
+	return prerequisites.every((prerequisite) => {
+		const ownerTopicId = typeof prerequisite === 'string' ? topicId : prerequisite.topicId;
+		const stepId = typeof prerequisite === 'string' ? prerequisite : prerequisite.stepId;
+		const steps = getV2TutorialProgress(data, ownerTopicId)?.steps ?? {};
+		return isV2TutorialStepComplete(steps[stepId]);
+	});
 }
 
 function completeStepUnchecked(
@@ -266,7 +272,7 @@ function completeStepUnchecked(
 	topic: V2Topic,
 	data: UserData,
 	stepId: string,
-	prerequisiteStepIds: readonly string[],
+	prerequisiteStepIds: readonly (string | V2StepPrerequisite)[],
 	options: V2CompleteStepOptions
 ): UserData {
 	const step = getStep(activity, stepId);
@@ -283,7 +289,7 @@ function completeStepUnchecked(
 		}
 	}
 	const timestamp = defaultTimestamp(options.at);
-	const existing = getV2TutorialProgress(data, topic.id) ?? emptyTutorialProgress();
+	const existing = getV2TutorialProgress(data, topic.id) ?? emptyTutorialState();
 	const steps = cloneSteps(existing);
 	steps[stepId] = { ...steps[stepId], reached: true, passed: true, skipped: false };
 	const tutorial = advanceTutorial(topic, existing, steps, stepId, timestamp);
@@ -294,7 +300,7 @@ function skipStepUnchecked(
 	topic: V2Topic,
 	data: UserData,
 	stepId: string,
-	prerequisiteStepIds: readonly string[],
+	prerequisiteStepIds: readonly (string | V2StepPrerequisite)[],
 	at?: string
 ): UserData {
 	getStep(topic.activity, stepId);
@@ -302,7 +308,7 @@ function skipStepUnchecked(
 		throw new Error(`Tutorial step ${stepId} is locked until the previous step is complete`);
 	}
 	const timestamp = defaultTimestamp(at);
-	const existing = getV2TutorialProgress(data, topic.id) ?? emptyTutorialProgress();
+	const existing = getV2TutorialProgress(data, topic.id) ?? emptyTutorialState();
 	const steps = cloneSteps(existing);
 	steps[stepId] = { ...steps[stepId], reached: true, passed: false, skipped: true };
 	const tutorial = advanceTutorial(topic, existing, steps, stepId, timestamp);
@@ -333,7 +339,7 @@ export function completeV2TutorialStepWithPrerequisites(
 	data: UserData,
 	topicOrActivityId: string,
 	stepId: string,
-	prerequisiteStepIds: readonly string[],
+	prerequisiteStepIds: readonly (string | V2StepPrerequisite)[],
 	options: V2CompleteStepOptions = {}
 ): UserData {
 	const topic = requireTopic(catalog, topicOrActivityId);
@@ -357,7 +363,7 @@ export function skipV2TutorialStepWithPrerequisites(
 	data: UserData,
 	topicOrActivityId: string,
 	stepId: string,
-	prerequisiteStepIds: readonly string[],
+	prerequisiteStepIds: readonly (string | V2StepPrerequisite)[],
 	at?: string
 ): UserData {
 	const topic = requireTopic(catalog, topicOrActivityId);

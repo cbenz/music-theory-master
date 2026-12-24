@@ -31,18 +31,22 @@
 		contentCatalogV2,
 		evaluateV2MiniQuiz,
 		getEffectiveRepresentations,
-		getNextV2SectionTutorial,
+		getNextV2SectionTutorialAfterTopic,
+		getV2MiniQuizAnswers,
+		getV2RepresentationCollectionProgress,
 		getV2RepresentationCollectionResumeStep,
-		getV2Section,
+		getV2RepresentationCollections,
 		getV2Topic,
 		getV2TutorialProgress,
 		getV2TutorialResumeStep,
+		getV2ManipulationGateRequirement,
 		isNotationNudgeVisible,
-		isV2ManipulationGateMet,
 		isV2MiniQuizRevealed,
 		isV2TutorialStepComplete,
+		normalizeRepresentation,
 		noteFromId,
 		parseChordSymbol,
+		resolveNoteNaming,
 		type MixedActivity,
 		type NoteInfo,
 		type NoteNaming,
@@ -61,6 +65,7 @@
 		textBlockContent
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	let {
@@ -77,7 +82,6 @@
 	let playedNotes = $state<string[]>([]);
 	let interactions = $state<string[]>([]);
 	let selectedNoteId = $state<string | null>(null);
-	let miniQuizAnswers = $state<Record<string, Record<string, string>>>({});
 	let skipDialogOpen = $state(false);
 	let nextHelpOpen = $state(false);
 	let helpOpen = $state(false);
@@ -109,31 +113,7 @@
 		collection ? m.v2_collection_description() : activity ? v2ActivityDescription(activity) : ''
 	);
 
-	const storageKey = $derived(`mtm:v2-mini-quiz:${collection?.id ?? topic?.id ?? 'tutorial'}`);
-
-	function readStoredAnswers(): Record<string, Record<string, string>> {
-		if (typeof sessionStorage === 'undefined') return {};
-		try {
-			const raw = sessionStorage.getItem(storageKey);
-			if (!raw) return {};
-			const parsed = JSON.parse(raw) as unknown;
-			return parsed && typeof parsed === 'object'
-				? (parsed as Record<string, Record<string, string>>)
-				: {};
-		} catch {
-			return {};
-		}
-	}
-
-	function storeAnswers(value: Record<string, Record<string, string>>) {
-		if (typeof sessionStorage === 'undefined') return;
-		try {
-			sessionStorage.setItem(storageKey, JSON.stringify(value));
-		} catch {
-			// Session storage is an optional convenience for locked mini-quiz review.
-		}
-	}
-
+	const scopeId = $derived(collection?.id ?? topic?.id ?? 'tutorial');
 	const data = $derived(userDataStore.data);
 	const progress = $derived(
 		data && topic && !collection ? getV2TutorialProgress(data, topic.id) : undefined
@@ -154,10 +134,13 @@
 	const stepComplete = $derived(isV2TutorialStepComplete(stepState));
 	const stepPassed = $derived(stepState?.passed === true);
 	const stepSkipped = $derived(stepState?.skipped === true);
-	const gateMet = $derived(
-		currentStep ? isV2ManipulationGateMet(currentStep, playedNotes, interactions) : false
+	const gateRequirement = $derived(
+		currentStep ? getV2ManipulationGateRequirement(currentStep, playedNotes, interactions) : null
 	);
-	const answers = $derived(currentStep ? (miniQuizAnswers[currentStep.id] ?? {}) : {});
+	const gateMet = $derived(gateRequirement?.met === true);
+	const answers = $derived.by((): Record<string, unknown> =>
+		data && currentStep ? getV2MiniQuizAnswers(data, scopeId, currentStep.id) : {}
+	);
 	const miniQuizEvaluation = $derived(
 		activity && currentStep?.miniQuiz
 			? evaluateV2MiniQuiz(activity, currentStep, answers)
@@ -173,7 +156,9 @@
 	);
 	const hasPrevious = $derived(currentIndex > 0);
 	const isLastStep = $derived(currentIndex === steps.length - 1);
-	const naming: NoteNaming = $derived(data?.settings.noteNaming ?? 'letters');
+	const naming: NoteNaming = $derived(resolveNoteNaming(data, getLocale()));
+	const globalKeyboardNoteNames = $derived(data?.settings.keyboardNoteNames ?? true);
+	const keyboardNoteNamesOverride = $derived(activity?.keyboardNoteNames ?? null);
 	const hideStaff = $derived(data?.settings.hideStaff === true);
 	const stepRepresentations = $derived(
 		getEffectiveRepresentations(currentStep?.representations ?? ['keyboard'], {
@@ -192,22 +177,11 @@
 			: false
 	);
 
-	const nextSectionTopic = $derived.by(() => {
-		if (!finished || !data || !topic) return undefined;
-		let sectionId = topic.parentId;
-		const visited: string[] = [];
-		while (sectionId && !visited.includes(sectionId)) {
-			visited.push(sectionId);
-			const section = getV2Section(contentCatalogV2, sectionId);
-			if (!section) return undefined;
-			if (!section.parentId) {
-				const next = getNextV2SectionTutorial(contentCatalogV2, data, section.id);
-				return next && next.id !== topic.id ? next : undefined;
-			}
-			sectionId = section.parentId;
-		}
-		return undefined;
-	});
+	const nextSectionTopic = $derived(
+		finished && data && topic
+			? getNextV2SectionTutorialAfterTopic(contentCatalogV2, data, topic.id)
+			: undefined
+	);
 
 	const instructionText = $derived.by(() => {
 		if (!currentStep) return '';
@@ -221,20 +195,15 @@
 		if (playedNotes.length === 0 && interactions.length === 0) {
 			return v2StatementText(currentStep.instruction);
 		}
-		const gate = currentStep.manipulationGate;
-		const distinct = new Set(playedNotes);
-		const missing = (gate.requiredNotes ?? []).find((noteId) => !distinct.has(noteId));
-		if (missing) {
-			const note = noteFromId(missing);
-			return m.v2_pilot_instruction_missing_required({
-				note: note ? noteDisplayName(note, naming) : missing
-			});
-		}
-		if (gate.minDistinctNotes !== undefined && distinct.size < gate.minDistinctNotes) {
-			return m.v2_pilot_instruction_more();
-		}
-		if (gate.minInteractions !== undefined && new Set(interactions).size < gate.minInteractions) {
-			return m.v2_pilot_instruction_interact();
+		const requirement = gateRequirement;
+		if (requirement && !requirement.met) {
+			if (requirement.kind === 'missing-note') {
+				const note = noteFromId(requirement.noteId);
+				return m.v2_pilot_instruction_missing_required({
+					note: note ? noteDisplayName(note, naming) : requirement.noteId
+				});
+			}
+			if (requirement.kind === 'more-interactions') return m.v2_pilot_instruction_interact();
 		}
 		return m.v2_pilot_instruction_more();
 	});
@@ -251,17 +220,53 @@
 		return m.tutorial_action_hint_ready();
 	});
 
-	const showSkip = $derived(
-		!finished &&
-			currentStep !== undefined &&
-			!stepComplete &&
-			(currentStep.manipulationGate !== undefined || currentStep.miniQuiz !== undefined)
+	const showSkip = $derived(!finished && currentStep !== undefined && !stepComplete);
+
+	const representationCollections = $derived(getV2RepresentationCollections(contentCatalogV2));
+	const helpRepresentation = $derived.by(() => {
+		if (collection) return collection.representation;
+		const lessonRepresentation = currentStep?.representationLessons?.[0]?.representation;
+		if (lessonRepresentation) return normalizeRepresentation(lessonRepresentation);
+		return stepRepresentations.find((representation) =>
+			representationCollections.some((item) => item.representation === representation)
+		);
+	});
+	const helpCollection = $derived(
+		helpRepresentation
+			? representationCollections.find((item) => item.representation === helpRepresentation)
+			: undefined
 	);
+	const helpLink = $derived.by(() => {
+		if (helpCollection) {
+			return resolve('/tutorials/[activityId]', { activityId: helpCollection.id });
+		}
+		if (topic) return resolve('/topics/[topicId]', { topicId: topic.id });
+		return resolve('/');
+	});
+	const helpVisible = $derived.by(() => {
+		if (finished || !currentStep) return false;
+		if (helpCollection) {
+			const progress = data
+				? getV2RepresentationCollectionProgress(contentCatalogV2, data, helpCollection.id)
+				: undefined;
+			return progress?.done !== true;
+		}
+		return helpRepresentation !== undefined;
+	});
+	const helpTitle = $derived.by(() => {
+		if (helpRepresentation === 'grid') return m.tutorial_help_title_grid();
+		if (helpRepresentation === 'staff') return m.tutorial_help_title_staff();
+		return m.tutorial_help_title();
+	});
+	const helpBody = $derived.by(() => {
+		if (helpRepresentation === 'grid') return m.tutorial_help_body_grid();
+		if (helpRepresentation === 'staff') return m.tutorial_help_body_staff();
+		return m.tutorial_help_body();
+	});
 
 	onMount(() => {
 		let cancelled = false;
 		void (async () => {
-			miniQuizAnswers = readStoredAnswers();
 			await userDataStore.init();
 			if (cancelled) return;
 			const loaded = userDataStore.data;
@@ -308,14 +313,9 @@
 		}
 	}
 
-	function handleAnswer(questionId: string, optionId: string) {
+	function handleAnswer(questionId: string, answer: unknown) {
 		if (!currentStep || stepComplete) return;
-		const stepId = currentStep.id;
-		miniQuizAnswers = {
-			...miniQuizAnswers,
-			[stepId]: { ...(miniQuizAnswers[stepId] ?? {}), [questionId]: optionId }
-		};
-		storeAnswers(miniQuizAnswers);
+		void userDataStore.setV2MiniQuizAnswer(scopeId, currentStep.id, questionId, answer);
 	}
 
 	async function visitStep(stepId: string) {
@@ -542,40 +542,42 @@
 				>
 					{instructionText}
 				</p>
-				<Popover.Root bind:open={helpOpen}>
-					<Popover.Trigger
-						class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border bg-card text-sm font-semibold text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-						aria-label={m.tutorial_help_label()}
-						data-testid="help-button"
-					>
-						?
-					</Popover.Trigger>
-					<Popover.Content
-						side="bottom"
-						align="end"
-						class="w-72 max-w-[calc(100vw-1rem)] p-4"
-						data-testid="help-surface"
-					>
-						<div class="flex flex-col gap-2 text-sm leading-relaxed">
-							<p class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-								{m.tutorial_help_label()}
-							</p>
-							<h3 class="text-base font-semibold">{m.tutorial_help_title()}</h3>
-							<p>{m.tutorial_help_body()}</p>
-							<p class="text-xs text-muted-foreground">{m.tutorial_help_frequency()}</p>
-							<a
-								href={collection
-									? resolve('/')
-									: resolve('/topics/[topicId]', { topicId: topic?.id ?? '' })}
-								class={buttonVariants({ variant: 'outline', size: 'sm' }) +
-									' mt-1 w-full no-underline'}
-								data-testid="open-representation-topic"
-							>
-								{m.tutorial_help_open_topic()}
-							</a>
-						</div>
-					</Popover.Content>
-				</Popover.Root>
+				{#if helpVisible}
+					<Popover.Root bind:open={helpOpen}>
+						<Popover.Trigger
+							class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border bg-card text-sm font-semibold text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+							aria-label={m.tutorial_help_label()}
+							data-testid="help-button"
+						>
+							?
+						</Popover.Trigger>
+						<Popover.Content
+							side="bottom"
+							align="end"
+							class="w-72 max-w-[calc(100vw-1rem)] p-4"
+							data-testid="help-surface"
+						>
+							<div class="flex flex-col gap-2 text-sm leading-relaxed">
+								<p class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+									{m.tutorial_help_label()}
+								</p>
+								<h3 class="text-base font-semibold">{helpTitle}</h3>
+								<p>{helpBody}</p>
+								{#if helpRepresentation === 'keyboard'}
+									<p class="text-xs text-muted-foreground">{m.tutorial_help_frequency()}</p>
+								{/if}
+								<a
+									href={helpLink}
+									class={buttonVariants({ variant: 'outline', size: 'sm' }) +
+										' mt-1 w-full no-underline'}
+									data-testid="open-representation-topic"
+								>
+									{helpCollection ? m.tutorial_help_open_lesson() : m.tutorial_help_open_topic()}
+								</a>
+							</div>
+						</Popover.Content>
+					</Popover.Root>
+				{/if}
 			</div>
 
 			{#each currentStep.blocks as block, index (`${currentStep.id}-${index}`)}
@@ -585,6 +587,9 @@
 						octave={block.octave ?? 4}
 						representations={stepRepresentations}
 						{naming}
+						{globalKeyboardNoteNames}
+						{keyboardNoteNamesOverride}
+						allowKeyboardNoteNamesToggle
 						selectedId={selectedNoteId}
 						onselect={handleNoteSelect}
 					/>
@@ -669,6 +674,9 @@
 						interactive
 						showNoteNames={!stepRepresentations.includes('staff')}
 						noteNaming={naming}
+						{globalKeyboardNoteNames}
+						{keyboardNoteNamesOverride}
+						allowKeyboardNoteNamesToggle
 						onNoteSelect={handleNoteSelect}
 					/>
 				{:else if block.kind === 'chord' && parseChordSymbol(block.symbol ?? 'C')}
@@ -694,6 +702,7 @@
 						views={block.views}
 						oscillators={block.oscillators}
 						representations={stepRepresentations}
+						editable={false}
 					/>
 				{:else if block.kind === 'sound-properties'}
 					<SoundProperties
@@ -741,6 +750,9 @@
 				{activity}
 				step={currentStep}
 				noteNaming={naming}
+				{hideStaff}
+				{globalKeyboardNoteNames}
+				{keyboardNoteNamesOverride}
 				{answers}
 				revealed={miniQuizRevealed}
 				locked={stepComplete}

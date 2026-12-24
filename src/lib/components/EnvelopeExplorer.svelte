@@ -2,6 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import EnvelopeCurve from '#lib/components/EnvelopeCurve.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Slider } from '#lib/components/ui/slider/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
 	import {
@@ -15,6 +16,7 @@
 		type Envelope,
 		type EnvelopePresetId
 	} from '#lib/domain/index.ts';
+	import { messageTextWith } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -71,10 +73,8 @@
 	}
 
 	function presetLabel(id: EnvelopePresetId): string {
-		if (id === 'percussion') return m.envelope_preset_percussion();
-		if (id === 'organ') return m.envelope_preset_organ();
-		if (id === 'piano') return m.envelope_preset_piano();
-		return m.envelope_preset_pad();
+		const preset = ENVELOPE_PRESETS.find((item) => item.id === id);
+		return messageTextWith(preset?.labelKey) ?? id;
 	}
 
 	function updateParam(key: keyof Envelope, value: number) {
@@ -245,14 +245,15 @@
 							{m.envelope_presets_label()}
 						</span>
 						{#each ENVELOPE_PRESETS as item (item.id)}
-							<button
-								type="button"
-								class="rounded-full border bg-card px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
+							<Button
+								variant="outline"
+								size="sm"
+								class="h-auto rounded-full px-2.5 py-1 text-xs font-medium"
 								data-testid={`envelope-preset-${item.id}`}
 								onclick={() => applyPreset(item.id)}
 							>
 								{presetLabel(item.id)}
-							</button>
+							</Button>
 						{/each}
 					</div>
 				{/if}
@@ -271,13 +272,13 @@
 							{formatSeconds(env.attack)}
 						</span>
 					</span>
-					<input
-						type="range"
+					<Slider
 						min="0"
 						max="2"
 						step="0.01"
 						value={env.attack}
-						oninput={(event) => updateParam('attack', Number(event.currentTarget.value))}
+						oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+							updateParam('attack', Number(event.currentTarget.value))}
 						class="h-2 w-full cursor-default accent-primary"
 						data-testid="envelope-attack"
 						aria-label={m.envelope_attack()}
@@ -291,13 +292,13 @@
 							{formatSeconds(env.decay)}
 						</span>
 					</span>
-					<input
-						type="range"
+					<Slider
 						min="0"
 						max="2"
 						step="0.01"
 						value={env.decay}
-						oninput={(event) => updateParam('decay', Number(event.currentTarget.value))}
+						oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+							updateParam('decay', Number(event.currentTarget.value))}
 						class="h-2 w-full cursor-default accent-primary"
 						data-testid="envelope-decay"
 						aria-label={m.envelope_decay()}
@@ -311,13 +312,13 @@
 							{formatPercent(env.sustain)}
 						</span>
 					</span>
-					<input
-						type="range"
+					<Slider
 						min="0"
 						max="1"
 						step="0.01"
 						value={env.sustain}
-						oninput={(event) => updateParam('sustain', Number(event.currentTarget.value))}
+						oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+							updateParam('sustain', Number(event.currentTarget.value))}
 						class="h-2 w-full cursor-default accent-primary"
 						data-testid="envelope-sustain"
 						aria-label={m.envelope_sustain()}
@@ -331,13 +332,13 @@
 							{formatSeconds(env.release)}
 						</span>
 					</span>
-					<input
-						type="range"
+					<Slider
 						min="0"
 						max="3"
 						step="0.01"
 						value={env.release}
-						oninput={(event) => updateParam('release', Number(event.currentTarget.value))}
+						oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+							updateParam('release', Number(event.currentTarget.value))}
 						class="h-2 w-full cursor-default accent-primary"
 						data-testid="envelope-release"
 						aria-label={m.envelope_release()}

@@ -167,4 +167,85 @@ export function playComparePitch(payload: {
 	}
 }
 
+export type ContinuousTone = {
+	stop: () => void;
+	setFrequency: (frequencyHz: number) => void;
+	setVolume: (volume: number) => void;
+};
+
+/**
+ * Starts a sustained oscillator tone on the shared context. Callers own the
+ * returned handle and stop it; they never close the shared AudioContext.
+ */
+export function startContinuousTone(
+	context: AudioContext,
+	options: {
+		frequencyHz: number;
+		volume?: number;
+		waveform?: OscillatorWaveform;
+	}
+): ContinuousTone {
+	if (context.state === 'suspended') void context.resume();
+	const oscillator = context.createOscillator();
+	const gain = context.createGain();
+	oscillator.type = options.waveform ?? 'sine';
+	oscillator.frequency.value = options.frequencyHz;
+	gain.gain.value = Math.max(0.0001, options.volume ?? 0.12);
+	oscillator.connect(gain);
+	gain.connect(context.destination);
+	oscillator.start();
+	return {
+		stop() {
+			try {
+				oscillator.stop();
+				oscillator.disconnect();
+			} catch {
+				// already stopped
+			}
+			try {
+				gain.disconnect();
+			} catch {
+				// already disconnected
+			}
+		},
+		setFrequency(frequencyHz: number) {
+			oscillator.frequency.setTargetAtTime(frequencyHz, context.currentTime, 0.02);
+		},
+		setVolume(volume: number) {
+			gain.gain.setTargetAtTime(Math.max(0.0001, volume), context.currentTime, 0.02);
+		}
+	};
+}
+
+export function playSeparateClicks(
+	plan: ReadonlyArray<{ atMs: number; frequencyHz: number; durationMs: number }>
+): boolean {
+	const context = getSharedAudioContext();
+	if (!context) return false;
+	try {
+		const start = context.currentTime + 0.03;
+		for (const click of plan) {
+			const clickOscillator = context.createOscillator();
+			const clickGain = context.createGain();
+			clickOscillator.type = 'square';
+			clickOscillator.frequency.value = click.frequencyHz;
+			const at = start + click.atMs / 1000;
+			clickGain.gain.setValueAtTime(0.0001, at);
+			clickGain.gain.linearRampToValueAtTime(0.12, at + 0.002);
+			clickGain.gain.linearRampToValueAtTime(0.0001, at + click.durationMs / 1000);
+			clickOscillator.connect(clickGain);
+			clickGain.connect(context.destination);
+			clickOscillator.start(at);
+			clickOscillator.stop(at + click.durationMs / 1000 + 0.02);
+			clickOscillator.onended = () => {
+				clickOscillator.disconnect();
+				clickGain.disconnect();
+			};
+		}
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 export { frequencyToMidi, midiToFrequency };

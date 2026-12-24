@@ -1,29 +1,12 @@
 import { summarizeTappingSession, type RhythmTappingRun } from './rhythm-tapping';
+import { clone, emptyQuizState, emptyTutorialState } from './shared';
 import { getV2Topic, type V2ContentCatalog } from './v2';
-import type { QuizStatsState, TopicProgressState, TutorialProgressState, UserData } from './types';
+import type { TopicProgressState, UserData } from './types';
 
 export type RhythmTappingSessionInput = {
 	runs: RhythmTappingRun[];
 	at?: string;
 };
-
-function clone<T>(value: T): T {
-	return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function emptyTutorialState(): TutorialProgressState {
-	return { status: 'not-started', steps: {}, completedAtLeastOnce: false };
-}
-
-function emptyQuizState(): QuizStatsState {
-	return {
-		status: 'not-started',
-		attempts: 0,
-		successes: 0,
-		recentSessions: [],
-		completedAtLeastOnce: false
-	};
-}
 
 /**
  * Records a completed tapping quiz session on its Topic: attempts/successes

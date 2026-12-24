@@ -9,7 +9,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalogV2,
-		defaultNoteNaming,
+		resolveNoteNaming,
 		evaluateV2Answer,
 		getV2Topic,
 		listPinnedQuestions,
@@ -39,9 +39,7 @@
 	);
 	const loading = $derived(!userDataStore.ready || !userDataStore.data);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
-	const noteNaming = $derived(
-		userDataStore.data?.settings.noteNaming ?? defaultNoteNaming(getLocale())
-	);
+	const noteNaming = $derived(resolveNoteNaming(userDataStore.data, getLocale()));
 	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
 
 	onMount(() => {

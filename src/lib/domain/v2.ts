@@ -18,8 +18,8 @@ import {
 } from './rhythm';
 import {
 	getEffectiveRepresentations,
+	isCanonicalRepresentation,
 	isNonStaffRepresentation,
-	isRepresentation,
 	normalizeRepresentation
 } from './representations';
 import {
@@ -125,11 +125,37 @@ export function getV2StepRepresentations(
 	return getEffectiveRepresentations(step.representations, options);
 }
 
+/** A Question requires notation when all its declared Representations are staff. */
+export function questionRequiresNotation(question: Pick<V2Question, 'representations'>): boolean {
+	return (
+		question.representations.length > 0 &&
+		question.representations.every(
+			(representation) => normalizeRepresentation(representation) === 'staff'
+		)
+	);
+}
+
 export function getV2QuestionRepresentations(
 	question: Pick<V2Question, 'representations'>,
 	options: V2RepresentationResolutionOptions = {}
 ) {
-	return getEffectiveRepresentations(question.representations, options);
+	return getEffectiveRepresentations(question.representations, {
+		...options,
+		requiresNotation: options.requiresNotation ?? questionRequiresNotation(question)
+	});
+}
+
+/** True when a Topic belongs to the virtual Representations branch. */
+export function isVirtualRepresentationTopic(catalog: V2ContentCatalog, topic: V2Topic): boolean {
+	if (topic.id.startsWith('virtual-')) return true;
+	let parentId = topic.parentId;
+	const seen = new Set<string>();
+	while (parentId && !seen.has(parentId)) {
+		seen.add(parentId);
+		if (parentId === 'representations') return true;
+		parentId = catalog.sections.find((section) => section.id === parentId)?.parentId;
+	}
+	return false;
 }
 
 export type V2NotePlaygroundBlock = {
@@ -284,6 +310,7 @@ export type V2Topic = {
 	parentId?: string;
 	title: string;
 	titleKey?: string;
+	quizKind?: 'standard' | 'rhythm-tapping';
 	activity: MixedActivity;
 	explore?: Explore[];
 };
@@ -293,6 +320,7 @@ export type Section = {
 	parentId?: string;
 	title: string;
 	titleKey?: string;
+	defaultExpanded?: boolean;
 	explore?: Explore[];
 	quiz?: SectionQuiz;
 };
@@ -485,7 +513,7 @@ function validateRepresentationSpec(
 			)
 		);
 	}
-	if (!isRepresentation(spec.default)) {
+	if (!isCanonicalRepresentation(spec.default)) {
 		issues.push(
 			issue(
 				'invalid-representation',
@@ -496,7 +524,7 @@ function validateRepresentationSpec(
 	}
 	const seen = new Set<string>();
 	for (const representation of spec.allowed) {
-		if (!isRepresentation(representation)) {
+		if (!isCanonicalRepresentation(representation)) {
 			issues.push(
 				issue(
 					'invalid-representation',
@@ -547,7 +575,7 @@ function validateRepresentationList(
 	}
 	const seen = new Set<string>();
 	for (const representation of list) {
-		if (!isRepresentation(representation)) {
+		if (!isCanonicalRepresentation(representation)) {
 			issues.push(
 				issue(
 					'invalid-representation',
@@ -678,7 +706,7 @@ function validateQuestion(
 	validateRepresentationList(question.representations, `Question ${question.id}`, path, issues);
 	if (Array.isArray(question.representations)) {
 		const normalized = question.representations
-			.filter(isRepresentation)
+			.filter(isCanonicalRepresentation)
 			.map(normalizeRepresentation);
 		if (normalized.length > 0) {
 			if (question.production === 'write' && !normalized.includes('staff')) {
@@ -796,7 +824,7 @@ function validateTutorialSteps(
 
 		validateRepresentationList(step.representations, `Step ${step.id}`, path, issues);
 		const normalizedStepRepresentations = Array.isArray(step.representations)
-			? step.representations.filter(isRepresentation).map(normalizeRepresentation)
+			? step.representations.filter(isCanonicalRepresentation).map(normalizeRepresentation)
 			: [];
 		if (
 			activity.requiresNotation === false &&
@@ -813,7 +841,7 @@ function validateTutorialSteps(
 		}
 
 		for (const lesson of step.representationLessons ?? []) {
-			if (!isRepresentation(lesson.representation)) {
+			if (!isCanonicalRepresentation(lesson.representation)) {
 				issues.push(
 					issue(
 						'invalid-representation',
@@ -1397,15 +1425,6 @@ function validateSectionQuiz(
 		validateTradition({ id: quiz.id, layer: 'cultural', tradition: quiz.tradition }, path, issues);
 	}
 
-	if (quiz.questions === undefined) {
-		issues.push(
-			issue(
-				'section-quiz-without-questions',
-				`Section quiz ${quiz.id} must declare questions`,
-				`${path}`
-			)
-		);
-	}
 	if (quiz.questions !== undefined) {
 		if (!Array.isArray(quiz.questions)) {
 			issues.push(

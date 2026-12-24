@@ -6,7 +6,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalogV2,
-		defaultNoteNaming,
+		resolveNoteNaming,
 		evaluateV2Answer,
 		getDueReviewItems,
 		getV2Topic,
@@ -29,7 +29,7 @@
 
 	const data = $derived(userDataStore.data);
 	const hideStaff = $derived(data?.settings.hideStaff === true);
-	const noteNaming = $derived(data?.settings.noteNaming ?? defaultNoteNaming(getLocale()));
+	const noteNaming = $derived(resolveNoteNaming(data, getLocale()));
 	const globalKeyboardNoteNames = $derived(data?.settings.keyboardNoteNames ?? true);
 	const dueItems = $derived(data ? getDueReviewItems(data, now) : []);
 	const allItems = $derived(

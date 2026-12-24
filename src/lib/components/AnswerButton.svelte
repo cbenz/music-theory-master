@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { cn } from '#lib/utils.ts';
 
 	type AnswerButtonTone = 'default' | 'selected' | 'correct' | 'incorrect';
 
@@ -27,11 +29,12 @@
 
 <button
 	{type}
-	class={[
-		'inline-flex h-10 min-w-11 items-center justify-center rounded-lg border px-3 text-base leading-none font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+	class={cn(
+		buttonVariants({ variant: 'outline' }),
+		'h-10 min-w-11 rounded-lg border px-3 text-base leading-none font-semibold transition-colors',
 		toneClasses[tone],
 		className
-	]}
+	)}
 	{...rest}
 >
 	{@render children?.()}

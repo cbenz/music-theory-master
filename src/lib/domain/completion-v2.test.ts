@@ -6,6 +6,7 @@ import {
 	deriveV2SectionCompletion,
 	deriveV2TopicCompletion,
 	deriveV2TopicStatus,
+	getV2SectionQuizQuestions,
 	getV2Topic,
 	isV2SectionDone,
 	isV2TopicDone,
@@ -286,9 +287,10 @@ describe('shipped v2 content coverage', () => {
 				expect(topic.activity.pool.questions.length, `${topic.id} pool`).toBeGreaterThan(0);
 			}
 			expect(section?.quiz, `${sectionId} quiz`).toBeDefined();
-			expect(section?.quiz?.questions?.length ?? 0, `${sectionId} quiz questions`).toBeGreaterThan(
-				0
-			);
+			expect(
+				getV2SectionQuizQuestions(contentCatalogV2, sectionId).length,
+				`${sectionId} quiz questions`
+			).toBeGreaterThan(0);
 			const explores = [
 				...(section?.explore ?? []),
 				...topics.flatMap((topic) => topic.explore ?? [])

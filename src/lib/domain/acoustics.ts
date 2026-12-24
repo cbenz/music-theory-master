@@ -176,6 +176,7 @@ export type EnvelopePresetId = 'percussion' | 'organ' | 'piano' | 'pad';
 
 export type EnvelopePreset = {
 	id: EnvelopePresetId;
+	labelKey: string;
 	envelope: Envelope;
 };
 
@@ -195,18 +196,22 @@ export const DEFAULT_ENVELOPE: Envelope = {
 export const ENVELOPE_PRESETS: readonly EnvelopePreset[] = [
 	{
 		id: 'percussion',
+		labelKey: 'envelope_preset_percussion',
 		envelope: { attack: 0.01, decay: 0.12, sustain: 0, release: 0.08 }
 	},
 	{
 		id: 'organ',
+		labelKey: 'envelope_preset_organ',
 		envelope: { attack: 0.02, decay: 0.02, sustain: 1, release: 0.15 }
 	},
 	{
 		id: 'piano',
+		labelKey: 'envelope_preset_piano',
 		envelope: { attack: 0.01, decay: 0.35, sustain: 0.25, release: 0.5 }
 	},
 	{
 		id: 'pad',
+		labelKey: 'envelope_preset_pad',
 		envelope: { attack: 0.45, decay: 0.25, sustain: 0.65, release: 1.1 }
 	}
 ];

@@ -2,10 +2,14 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
-	import { playChordNotes, playPitchSequence } from '#lib/audio/note-player.ts';
 	import {
-		getEffectiveRepresentations,
-		normalizeRepresentation,
+		playChordNotes,
+		playComparePitch,
+		playFrequencyHz,
+		playPitchSequence
+	} from '#lib/audio/note-player.ts';
+	import {
+		getV2QuestionRepresentations,
 		notesInOctave,
 		noteFromId,
 		spelledNoteFromId,
@@ -14,7 +18,12 @@
 		type V2Question
 	} from '#lib/domain/index.ts';
 	import { representationLabel } from '#lib/i18n/labels.ts';
-	import { promptNoteLabel, v2PromptNotes, v2QuestionKind } from '#lib/i18n/v2-labels.ts';
+	import {
+		promptNoteLabel,
+		v2PromptAudio,
+		v2PromptNotes,
+		v2QuestionKind
+	} from '#lib/i18n/v2-labels.ts';
 	import { renderStaff } from '#lib/representation/staff-adapter.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -37,6 +46,7 @@
 
 	const kind = $derived(v2QuestionKind(question));
 	const promptNotes = $derived(v2PromptNotes(question));
+	const audioPrompt = $derived(v2PromptAudio(question));
 	const spelledNotes = $derived(
 		promptNotes
 			.map((noteId) => spelledNoteFromId(noteId))
@@ -53,15 +63,7 @@
 		notesInOctave(spelledNotes[0]?.octave ?? naturalPromptNote?.octave ?? 4)
 	);
 	const activeNoteId = $derived(selectedNoteId ?? naturalPromptNote?.id ?? null);
-	const requiresNotation = $derived(
-		question.representations.length > 0 &&
-			question.representations.every(
-				(representation) => normalizeRepresentation(representation) === 'staff'
-			)
-	);
-	const representations = $derived(
-		getEffectiveRepresentations(question.representations, { hideStaff, requiresNotation })
-	);
+	const representations = $derived(getV2QuestionRepresentations(question, { hideStaff }));
 	const staffNotes = $derived(
 		spelledNotes.map((note) => ({
 			id: note.id,
@@ -87,6 +89,14 @@
 	});
 
 	function playPrompt() {
+		if (audioPrompt) {
+			if (audioPrompt.kind === 'compare') {
+				playComparePitch(audioPrompt);
+			} else {
+				playFrequencyHz(audioPrompt.frequencyHz);
+			}
+			return;
+		}
 		if (spelledNotes.length === 0) return;
 		const pitches = spelledNotes.map((note) => ({
 			frequencyHz: note.frequencyHz,
@@ -147,19 +157,21 @@
 				</section>
 			{/each}
 		</div>
-	{:else if promptNotes.length > 0}
-		<div
-			class="flex flex-wrap items-center justify-center gap-2 rounded-lg border bg-card/60 px-4 py-3"
-		>
-			{#each sequenceNotes as note (note.id)}
-				<span
-					class="inline-flex h-10 min-w-11 items-center justify-center rounded-full border-2 border-primary px-3 text-sm font-semibold"
-					data-testid="v2-prompt-note"
-				>
-					{promptNoteLabel(note.id, noteNaming)}
-				</span>
-			{/each}
-		</div>
+	{:else}
+		{#if promptNotes.length > 0}
+			<div
+				class="flex flex-wrap items-center justify-center gap-2 rounded-lg border bg-card/60 px-4 py-3"
+			>
+				{#each sequenceNotes as note, index (`${note.id}-${index}`)}
+					<span
+						class="inline-flex h-10 min-w-11 items-center justify-center rounded-full border-2 border-primary px-3 text-sm font-semibold"
+						data-testid="v2-prompt-note"
+					>
+						{promptNoteLabel(note.id, noteNaming)}
+					</span>
+				{/each}
+			</div>
+		{/if}
 		{#if representations.filter((representation) => representation !== 'audio').length > 0 && spelledNotes.length > 0}
 			<div
 				class="flex flex-col gap-3"
@@ -191,8 +203,31 @@
 				{/each}
 			</div>
 		{/if}
+		{#if audioPrompt && representations.includes('audio')}
+			<section
+				class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+				data-representation="audio"
+				data-testid="synchronized-representation-audio"
+			>
+				<h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+					{representationLabel('audio')}
+				</h3>
+				<div
+					class="flex items-center justify-center rounded-lg border border-dashed bg-muted/40 p-4"
+				>
+					<Button
+						variant="secondary"
+						size="sm"
+						onclick={playPrompt}
+						data-testid="v2-prompt-audio-play"
+					>
+						▶ {m.representation_audio()}
+					</Button>
+				</div>
+			</section>
+		{/if}
 	{/if}
-	{#if spelledNotes.length > 0}
+	{#if (spelledNotes.length > 0 || audioPrompt) && !(audioPrompt && representations.includes('audio'))}
 		<div>
 			<Button variant="secondary" size="sm" onclick={playPrompt} data-testid="v2-quiz-play-prompt">
 				{m.v2_quiz_play_notes()}

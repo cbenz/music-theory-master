@@ -1,3 +1,4 @@
+import { clone } from './shared';
 import type { Locale, UserData } from './types';
 import { createDefaultUserData, migrateUserData } from './user-data';
 
@@ -11,19 +12,15 @@ export type InMemoryPersistenceAdapter = PersistenceAdapter & {
 	snapshot(): unknown;
 };
 
-function cloneDocument<T>(value: T): T {
-	return JSON.parse(JSON.stringify(value)) as T;
-}
-
 export function createInMemoryAdapter(initial: unknown = null): InMemoryPersistenceAdapter {
-	let stored: unknown = initial === null ? null : cloneDocument(initial);
+	let stored: unknown = initial === null ? null : clone(initial);
 
 	return {
 		load() {
-			return Promise.resolve(stored === null ? null : cloneDocument(stored));
+			return Promise.resolve(stored === null ? null : clone(stored));
 		},
 		save(document) {
-			stored = cloneDocument(document);
+			stored = clone(document);
 			return Promise.resolve();
 		},
 		clear() {
@@ -31,7 +28,7 @@ export function createInMemoryAdapter(initial: unknown = null): InMemoryPersiste
 			return Promise.resolve();
 		},
 		snapshot() {
-			return stored === null ? null : cloneDocument(stored);
+			return stored === null ? null : clone(stored);
 		}
 	};
 }

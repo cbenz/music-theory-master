@@ -101,7 +101,7 @@ describe('v2 representation registry', () => {
 		expect(getRepresentationDefinition('piano-roll').id).toBe('grid');
 	});
 
-	it('accepts legacy representation data in v2 catalog validation', () => {
+	it('rejects legacy piano-roll in new v2 catalogue data while still normalising old snapshots', () => {
 		const legacy = catalog({
 			topics: [
 				topic({
@@ -130,7 +130,9 @@ describe('v2 representation registry', () => {
 			]
 		});
 
-		expect(validateCatalogV2(legacy)).toEqual([]);
+		const codes = validateCatalogV2(legacy).map((issue) => issue.code);
+		expect(codes).toContain('invalid-representation');
+		expect(normalizeRepresentation('piano-roll')).toBe('grid');
 	});
 });
 
@@ -261,6 +263,19 @@ describe('v2 catalog model and validation', () => {
 		expect(codes).toContain('duplicate-section-quiz-question');
 		expect(codes).toContain('section-quiz-question-out-of-scope');
 		expect(codes).toContain('unknown-question-topic');
+	});
+
+	it('accepts a Section quiz whose questions are derived from descendant Topic pools', () => {
+		const derived = catalog({
+			sections: [
+				{
+					id: 'notes',
+					title: 'Notes',
+					quiz: { id: 'section-quiz-notes', sectionId: 'notes', requiresNotation: false }
+				}
+			]
+		});
+		expect(validateCatalogV2(derived)).toEqual([]);
 	});
 
 	it('rejects a Section quiz owned by another Section and an empty Section quiz', () => {

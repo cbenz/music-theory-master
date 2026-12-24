@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import {
+		createSpelledNote,
 		noteFromId,
 		notesInOctave,
 		normalizeRepresentationList,
+		resolveKeyboardNoteNames,
 		type NoteInfo,
 		type NoteNaming,
 		type Representation
@@ -14,9 +17,12 @@
 
 	let {
 		noteIds,
-		octave = 4,
+		octave: initialOctave = 4,
 		representations,
 		naming = 'letters',
+		globalKeyboardNoteNames = true,
+		keyboardNoteNamesOverride = null,
+		allowKeyboardNoteNamesToggle = true,
 		selectedId = null,
 		onselect
 	}: {
@@ -24,6 +30,9 @@
 		octave?: number;
 		representations: Representation[];
 		naming?: NoteNaming;
+		globalKeyboardNoteNames?: boolean;
+		keyboardNoteNamesOverride?: boolean | null;
+		allowKeyboardNoteNamesToggle?: boolean;
 		selectedId?: string | null;
 		onselect: (note: NoteInfo) => void;
 	} = $props();
@@ -33,24 +42,61 @@
 			? noteIds
 					.map((noteId) => noteFromId(noteId))
 					.filter((note): note is NoteInfo => note !== undefined)
-			: notesInOctave(octave)
+			: notesInOctave(initialOctave)
 	);
-	const noteById = $derived(new Map(notes.map((note) => [note.id, note])));
 	const shownRepresentations = $derived(normalizeRepresentationList(representations));
 
 	const blackKeyNames = ['C', 'D', 'F', 'G', 'A'] as const;
+	let localKeyboardNoteNames = $state<boolean | null>(null);
+	const keyboardNoteNamesVisible = $derived(
+		resolveKeyboardNoteNames({
+			localToggle: allowKeyboardNoteNamesToggle ? localKeyboardNoteNames : null,
+			activityOverride: keyboardNoteNamesOverride,
+			globalDefault: globalKeyboardNoteNames
+		})
+	);
 
-	function blackKeyLeft(index: number): string {
+	const activeOctave = $derived(notes[0]?.octave ?? initialOctave);
+	const blackKeys = $derived.by(() => {
+		const result: Array<{ note: NoteInfo; left: string }> = [];
 		const whiteWidth = 100 / notes.length;
 		const blackWidth = whiteWidth * 0.53;
-		const bias =
-			notes[index]?.name === 'C' || notes[index]?.name === 'F'
-				? -whiteWidth / 12
-				: notes[index]?.name === 'D' || notes[index]?.name === 'A'
-					? whiteWidth / 12
-					: 0;
-		return `${(index + 1) * whiteWidth - blackWidth / 2 + bias}%`;
+		notes.forEach((key, index) => {
+			if (!blackKeyNames.includes(key.name as (typeof blackKeyNames)[number])) return;
+			if (index >= notes.length - 1) return;
+			const bias =
+				key.name === 'C' || key.name === 'F'
+					? -whiteWidth / 12
+					: key.name === 'D' || key.name === 'A'
+						? whiteWidth / 12
+						: 0;
+			const black = createSpelledNote(key.name, 1, key.octave ?? activeOctave);
+			result.push({
+				note: {
+					id: black.id,
+					name: black.letter,
+					octave: black.octave,
+					pitchClass: black.pitchClass,
+					midi: black.midi,
+					frequencyHz: black.frequencyHz,
+					degree: black.degree,
+					solfege: black.solfege
+				},
+				left: `${(index + 1) * whiteWidth - blackWidth / 2 + bias}%`
+			});
+		});
+		return result;
+	});
+
+	function keyLabel(note: NoteInfo, index: number): string {
+		return keyboardNoteNamesVisible
+			? noteDisplayName(note, naming)
+			: m.representation_keyboard_key({ index: index + 1 });
 	}
+
+	const allNotesById = $derived(
+		new Map([...notes, ...blackKeys.map((entry) => entry.note)].map((note) => [note.id, note]))
+	);
 
 	let dragging = $state(false);
 	let activePointers: Record<number, string> = {};
@@ -61,7 +107,7 @@
 	}
 
 	function selectById(noteId: string) {
-		const note = noteById.get(noteId);
+		const note = allNotesById.get(noteId);
 		if (!note) return;
 		if (note.id === selectedId) return;
 		select(note);
@@ -71,7 +117,7 @@
 		const element = document.elementFromPoint(clientX, clientY);
 		const target = element?.closest<HTMLElement>('[data-note]');
 		const id = target?.dataset.note;
-		return id && noteById.has(id) ? id : null;
+		return id && allNotesById.has(id) ? id : null;
 	}
 
 	function handlePointerDown(event: PointerEvent, noteId: string) {
@@ -133,6 +179,20 @@
 	data-testid="note-playground"
 	data-selected-id={selectedId ?? ''}
 >
+	{#if allowKeyboardNoteNamesToggle}
+		<div class="flex justify-end">
+			<Button
+				variant="ghost"
+				size="sm"
+				class="h-7 px-2 text-xs"
+				aria-pressed={keyboardNoteNamesVisible}
+				onclick={() => (localKeyboardNoteNames = !keyboardNoteNamesVisible)}
+				data-testid="tutorial-keyboard-note-names-toggle"
+			>
+				{m.keyboard_note_names_toggle()}
+			</Button>
+		</div>
+	{/if}
 	{#each shownRepresentations as representation (representation)}
 		{#if representation === 'keyboard'}
 			<section
@@ -156,7 +216,7 @@
 								type="button"
 								data-note={key.id}
 								data-testid={`piano-key-${key.id}`}
-								aria-label={noteDisplayName(key, naming)}
+								aria-label={keyLabel(key, index)}
 								aria-pressed={selectedId === key.id}
 								onpointerdown={(event) => handlePointerDown(event, key.id)}
 								onclick={(event) => handleClick(event, key.id)}
@@ -171,18 +231,38 @@
 								<span
 									class="pointer-events-none flex flex-col items-center gap-0.5 pb-2 text-[11px] sm:text-xs"
 								>
-									<span class="leading-none font-semibold">{noteDisplayName(key, naming)}</span>
+									{#if keyboardNoteNamesVisible}
+										<span class="leading-none font-semibold">{noteDisplayName(key, naming)}</span>
+									{/if}
 								</span>
 							</button>
-							{#if blackKeyNames.includes(key.name as (typeof blackKeyNames)[number]) && index < notes.length - 1}
-								<div
-									aria-hidden="true"
-									class="piano-black-key pointer-events-none absolute top-0 z-30 rounded-b-md border"
-									style:left={blackKeyLeft(index)}
-									style:width={`${(100 / notes.length) * 0.53}%`}
-									style:height="60%"
-								></div>
-							{/if}
+						{/each}
+						{#each blackKeys as entry, index (entry.note.id)}
+							<button
+								type="button"
+								data-note={entry.note.id}
+								data-testid={`piano-key-${entry.note.id}`}
+								aria-label={keyLabel(entry.note, notes.length + index)}
+								aria-pressed={selectedId === entry.note.id}
+								onpointerdown={(event) => handlePointerDown(event, entry.note.id)}
+								onclick={(event) => handleClick(event, entry.note.id)}
+								onkeydown={handleKeydown}
+								class={[
+									'piano-black-key absolute top-0 z-30 touch-none rounded-b-md border text-[9px] text-zinc-100 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+									selectedId === entry.note.id
+										? 'ring-2 ring-primary ring-offset-1'
+										: 'hover:brightness-125'
+								]}
+								style:left={entry.left}
+								style:width={`${(100 / notes.length) * 0.53}%`}
+								style:height="60%"
+							>
+								{#if keyboardNoteNamesVisible}
+									<span class="leading-none font-semibold">
+										{noteDisplayName(entry.note, naming)}
+									</span>
+								{/if}
+							</button>
 						{/each}
 					</div>
 				</div>
@@ -207,7 +287,7 @@
 							type="button"
 							data-note={cell.id}
 							data-testid={`note-cell-${cell.id}`}
-							aria-label={noteDisplayName(cell, naming)}
+							aria-label={keyLabel(cell, notes.indexOf(cell))}
 							aria-pressed={selectedId === cell.id}
 							onpointerdown={(event) => handlePointerDown(event, cell.id)}
 							onclick={(event) => handleClick(event, cell.id)}
@@ -219,9 +299,11 @@
 									: 'border-border bg-gradient-to-b from-card to-muted/60 text-foreground hover:border-ring/60 hover:from-card hover:to-accent/60'
 							]}
 						>
-							<span class="text-sm leading-none font-semibold">
-								{noteDisplayName(cell, naming)}
-							</span>
+							{#if keyboardNoteNamesVisible}
+								<span class="text-sm leading-none font-semibold">
+									{noteDisplayName(cell, naming)}
+								</span>
+							{/if}
 						</button>
 					{/each}
 				</div>
@@ -242,6 +324,9 @@
 					interactive
 					showNoteNames={representation !== 'staff'}
 					noteNaming={naming}
+					{globalKeyboardNoteNames}
+					{keyboardNoteNamesOverride}
+					{allowKeyboardNoteNamesToggle}
 					playable={false}
 					showPlayButton={false}
 					onNoteSelect={(note: NoteInfo) => select(note)}
@@ -253,19 +338,8 @@
 
 <style>
 	.piano-black-key {
-		border-color: var(--color-foreground);
-		background-color: var(--color-foreground);
-		background-image:
-			repeating-linear-gradient(
-				135deg,
-				color-mix(in oklab, var(--color-background) 42%, transparent) 0 2px,
-				transparent 2px 7px
-			),
-			linear-gradient(
-				to bottom,
-				color-mix(in oklab, var(--color-foreground) 82%, var(--color-muted-foreground)),
-				var(--color-foreground)
-			);
+		border-color: var(--color-zinc-800);
+		background-color: var(--color-zinc-900);
 		box-shadow: 0 2px 4px color-mix(in oklab, var(--color-foreground) 35%, transparent);
 	}
 </style>

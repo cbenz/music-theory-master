@@ -4,6 +4,7 @@
 	type AnswerButtonTone = ComponentProps<typeof AnswerButton>['tone'];
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
 	import { noteNamesForNaming } from '#lib/i18n/v2-labels.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import type { NoteName, NoteNaming } from '#lib/domain/index.ts';
 
 	type NoteSelectorAnswer = { name: NoteName; accidental?: number };
@@ -40,9 +41,9 @@
 	);
 	const accidentals = $derived.by(() => {
 		const all = [
-			{ id: 'flat', value: -1, symbol: '♭', full: 'Bémol' },
-			{ id: 'natural', value: 0, symbol: '♮', full: 'Bécarre' },
-			{ id: 'sharp', value: 1, symbol: '♯', full: 'Dièse' }
+			{ id: 'flat', value: -1, symbol: '♭', full: m.accidental_flat() },
+			{ id: 'natural', value: 0, symbol: '♮', full: m.accidental_natural() },
+			{ id: 'sharp', value: 1, symbol: '♯', full: m.accidental_sharp() }
 		];
 		return allowNatural ? all : all.filter((item) => item.value !== 0);
 	});
@@ -84,10 +85,7 @@
 	class="flex flex-wrap items-center gap-10"
 	data-testid={`note-selector-${testIdPrefix}`}
 >
-	<ButtonGroup.Root
-		class="flex flex-wrap gap-1.5 [&>*]:rounded-lg! [&>*]:border-s-[1px]!"
-		aria-label="Note name"
-	>
+	<ButtonGroup.Root class="flex flex-wrap gap-1.5" aria-label={m.note_selector_note_name()}>
 		{#each noteNames as note (note.name)}
 			<AnswerButton
 				tone={toneForNote(note.name)}
@@ -102,10 +100,7 @@
 		{/each}
 	</ButtonGroup.Root>
 	{#if allowAccidentals}
-		<ButtonGroup.Root
-			class="flex flex-wrap gap-1.5 [&>*]:rounded-lg! [&>*]:border-s-[1px]!"
-			aria-label="Accidental"
-		>
+		<ButtonGroup.Root class="flex flex-wrap gap-1.5" aria-label={m.note_selector_accidental()}>
 			{#each accidentals as item (item.id)}
 				<AnswerButton
 					tone={toneForAccidental(item.value)}

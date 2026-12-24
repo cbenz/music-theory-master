@@ -7,9 +7,9 @@ export const RHYTHM_TAPPING_MIN_TEMPO = 40;
 export const RHYTHM_TAPPING_MAX_TEMPO = 180;
 
 export const RHYTHM_TAPPING_TOLERANCES = [
-	{ id: 'large', beats: 0.35 },
-	{ id: 'normal', beats: 0.25 },
-	{ id: 'tight', beats: 0.15 }
+	{ id: 'large', beats: 0.35, labelKey: 'rhythm_tapping_tolerance_large' },
+	{ id: 'normal', beats: 0.25, labelKey: 'rhythm_tapping_tolerance_normal' },
+	{ id: 'tight', beats: 0.15, labelKey: 'rhythm_tapping_tolerance_tight' }
 ] as const;
 
 export type RhythmTappingToleranceId = (typeof RHYTHM_TAPPING_TOLERANCES)[number]['id'];

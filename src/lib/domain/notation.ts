@@ -4,6 +4,7 @@ import type { Representation, UserData } from './types';
 export const NOTE_READING_TOPIC_ID = 'note-names';
 export const NOTE_READING_ACTIVITY_ID = 'activity-note-names';
 export const NOTATION_LESSON_TOPIC_IDS = [NOTE_READING_TOPIC_ID, 'staff-reading'] as const;
+export const EXPLORE_NOTE_NAMES_ID = 'explore-note-names';
 
 /**
  * True once the note-reading Topic Tutorial and Quiz have both been completed
@@ -22,7 +23,7 @@ export function isNoteReadingActivity(activityId: string): boolean {
 	return (
 		activityId === NOTE_READING_TOPIC_ID ||
 		activityId === NOTE_READING_ACTIVITY_ID ||
-		activityId === 'explore-note-names' ||
+		activityId === EXPLORE_NOTE_NAMES_ID ||
 		NOTATION_LESSON_TOPIC_IDS.some(
 			(topicId) => activityId === topicId || activityId === `activity-${topicId}`
 		)

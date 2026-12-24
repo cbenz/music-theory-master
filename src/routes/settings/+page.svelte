@@ -11,7 +11,7 @@
 	import { Separator } from '#lib/components/ui/separator/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
-		defaultNoteNaming,
+		resolveNoteNaming,
 		exportUserData,
 		notesInOctave,
 		UserDataImportError,
@@ -28,7 +28,7 @@
 	const settings = $derived(
 		userDataStore.data?.settings ?? {
 			hideStaff: false,
-			noteNaming: defaultNoteNaming(getLocale()),
+			noteNaming: resolveNoteNaming(userDataStore.data, getLocale()),
 			keyboardNoteNames: true
 		}
 	);

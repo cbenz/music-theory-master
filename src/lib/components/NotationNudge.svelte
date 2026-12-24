@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { NOTE_READING_TOPIC_ID } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { visible }: { visible: boolean } = $props();
@@ -13,7 +14,7 @@
 	>
 		<p>{m.notation_nudge_message()}</p>
 		<a
-			href={resolve('/tutorials/[activityId]', { activityId: 'note-names' })}
+			href={resolve('/tutorials/[activityId]', { activityId: NOTE_READING_TOPIC_ID })}
 			class="shrink-0 font-medium underline underline-offset-2"
 			data-testid="notation-nudge-link"
 		>

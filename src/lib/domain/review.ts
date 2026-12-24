@@ -1,3 +1,4 @@
+import { clone } from './shared';
 import type { QuestionSrsState, ReviewItem, UserData } from './types';
 import type { V2Question } from './v2';
 
@@ -5,10 +6,6 @@ import type { V2Question } from './v2';
 export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30] as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function clone<T>(value: T): T {
-	return JSON.parse(JSON.stringify(value)) as T;
-}
 
 function addDays(now: string, days: number): string {
 	const timestamp = Date.parse(now);

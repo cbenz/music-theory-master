@@ -4,6 +4,7 @@ import {
 	defaultNoteNaming,
 	formatNoteName,
 	resolveKeyboardNoteNames,
+	resolveNoteNaming,
 	setNoteNaming,
 	setUserDataLocale
 } from './index';
@@ -14,6 +15,13 @@ describe('note naming', () => {
 		expect(defaultNoteNaming('en')).toBe('letters');
 		expect(createDefaultUserData('fr').settings.noteNaming).toBe('solfege');
 		expect(createDefaultUserData('en').settings.noteNaming).toBe('letters');
+	});
+
+	it('resolves the stored note naming or falls back to the locale default', () => {
+		expect(resolveNoteNaming(null, 'fr')).toBe('solfege');
+		expect(resolveNoteNaming(null, 'en')).toBe('letters');
+		expect(resolveNoteNaming({ settings: { noteNaming: 'letters' } }, 'fr')).toBe('letters');
+		expect(resolveNoteNaming({ settings: {} }, 'en')).toBe('letters');
 	});
 
 	it('formats displayed note names with accidentals and octaves in both conventions', () => {

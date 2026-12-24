@@ -532,17 +532,7 @@ export const SCALES_SECTION_QUIZ: SectionQuiz = {
 	sectionId: 'scales-keys',
 	titleKey: 'scales_section_quiz_title',
 	descriptionKey: 'scales_section_quiz_description',
-	requiresNotation: false,
-	questions: [
-		MAJOR_SCALE_POOL[0],
-		MAJOR_SCALE_POOL[1],
-		MAJOR_SCALE_POOL[2],
-		MAJOR_SCALE_POOL[3],
-		KEY_SIGNATURES_POOL[0],
-		KEY_SIGNATURES_POOL[1],
-		KEY_SIGNATURES_POOL[2],
-		KEY_SIGNATURES_POOL[3]
-	]
+	requiresNotation: false
 };
 
 export const HARMONY_SECTION_QUIZ: SectionQuiz = {
@@ -550,15 +540,5 @@ export const HARMONY_SECTION_QUIZ: SectionQuiz = {
 	sectionId: 'harmony-progressions',
 	titleKey: 'harmony_section_quiz_title',
 	descriptionKey: 'harmony_section_quiz_description',
-	requiresNotation: false,
-	questions: [
-		CHORDS_IN_KEY_POOL[0],
-		CHORDS_IN_KEY_POOL[1],
-		CHORDS_IN_KEY_POOL[2],
-		CHORDS_IN_KEY_POOL[3],
-		CADENCES_POOL[0],
-		CADENCES_POOL[1],
-		CADENCES_POOL[2],
-		CADENCES_POOL[3]
-	]
+	requiresNotation: false
 };

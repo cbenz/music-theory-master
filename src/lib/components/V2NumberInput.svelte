@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -36,22 +37,20 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-3">
-	<input
+	<Input
 		type="number"
 		{min}
 		{max}
 		{step}
 		value={raw}
-		oninput={(event) => (edited = event.currentTarget.value)}
+		oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+			(edited = event.currentTarget.value)}
 		{disabled}
-		class={[
-			'h-10 w-24 rounded-lg border px-3 text-center font-mono text-base outline-none focus-visible:ring-2 focus-visible:ring-ring',
-			tone === 'correct'
-				? 'border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100'
-				: tone === 'incorrect'
-					? 'border-red-600 bg-red-50 text-red-900 dark:bg-red-950/50 dark:text-red-100'
-					: 'border-input bg-card text-foreground'
-		]}
+		class={tone === 'correct'
+			? 'h-10 w-24 rounded-lg border border-emerald-600 bg-emerald-50 px-3 text-center font-mono text-base text-emerald-900 outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-emerald-950/50 dark:text-emerald-100'
+			: tone === 'incorrect'
+				? 'h-10 w-24 rounded-lg border border-red-600 bg-red-50 px-3 text-center font-mono text-base text-red-900 outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-red-950/50 dark:text-red-100'
+				: 'h-10 w-24 rounded-lg border border-input bg-card px-3 text-center font-mono text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'}
 		data-testid="v2-quiz-number-input"
 	/>
 	{#if unit}

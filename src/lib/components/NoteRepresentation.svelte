@@ -2,6 +2,7 @@
 	import { playNoteInfo } from '#lib/audio/note-player.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
+		createSpelledNote,
 		formatNoteName,
 		normalizeRepresentation,
 		notesInOctave,
@@ -68,13 +69,31 @@
 			null
 	);
 
-	const blackKeys = [
-		{ left: 14.285, label: 'C♯' },
-		{ left: 28.571, label: 'D♯' },
-		{ left: 57.142, label: 'F♯' },
-		{ left: 71.428, label: 'G♯' },
-		{ left: 85.714, label: 'A♯' }
-	];
+	const blackKeyDefinitions = [
+		{ letter: 'C', left: 14.285 },
+		{ letter: 'D', left: 28.571 },
+		{ letter: 'F', left: 57.142 },
+		{ letter: 'G', left: 71.428 },
+		{ letter: 'A', left: 85.714 }
+	] as const;
+	const blackKeys = $derived(
+		blackKeyDefinitions.map((definition) => {
+			const spelled = createSpelledNote(definition.letter, 1, octave);
+			const note = notes.find((candidate) => candidate.id === spelled.id) ?? {
+				id: spelled.id,
+				name: spelled.letter,
+				octave: spelled.octave,
+				pitchClass: spelled.pitchClass,
+				midi: spelled.midi,
+				frequencyHz: spelled.frequencyHz,
+				degree: spelled.degree,
+				solfege: spelled.solfege
+			};
+			const available =
+				availableIds.has(spelled.id) || notes.some((candidate) => candidate.midi === spelled.midi);
+			return { ...definition, id: spelled.id, note, available };
+		})
+	);
 	const FRET_STRINGS = [
 		{ label: 'E3', baseMidi: 52 },
 		{ label: 'A3', baseMidi: 57 },
@@ -109,6 +128,12 @@
 		});
 		return () => handle.destroy();
 	});
+
+	function keyLabelFor(note: NoteInfo): string {
+		return keyboardNoteNamesVisible
+			? formatNoteName(note.id, noteNaming)
+			: m.representation_keyboard_key({ index: 1 });
+	}
 
 	function select(note: NoteInfo) {
 		if (playable) playNoteInfo(note);
@@ -156,9 +181,8 @@
 						class={[
 							'relative flex flex-1 flex-col items-end justify-end border-r p-2 text-xs font-medium transition-colors last:border-r-0',
 							highlightId === note.id
-								? 'bg-primary text-primary-foreground'
+								? 'bg-sky-100 text-sky-950 ring-2 ring-primary ring-inset dark:bg-sky-900/60 dark:text-sky-50'
 								: 'bg-background text-muted-foreground hover:bg-accent',
-							'',
 							!interactive && !availableIds.has(note.id) ? 'opacity-60' : ''
 						]}
 						aria-pressed={highlightId === note.id}
@@ -173,12 +197,29 @@
 						{/if}
 					</button>
 				{/each}
-				{#each blackKeys as key (key.label)}
-					<span
-						class="pointer-events-none absolute top-0 h-24 w-[8%] -translate-x-1/2 rounded-b-md border border-zinc-800 bg-zinc-900"
+				{#each blackKeys as key (key.id)}
+					<button
+						type="button"
+						class={[
+							'absolute top-0 z-20 h-24 w-[8%] -translate-x-1/2 rounded-b-md border border-zinc-800 text-[9px] text-zinc-100 transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+							highlightId === key.id
+								? 'bg-primary text-primary-foreground'
+								: key.available
+									? 'bg-zinc-900 hover:bg-zinc-700'
+									: 'cursor-not-allowed bg-zinc-900 opacity-60',
+							!key.available ? 'key-disabled-hatched' : ''
+						]}
 						style={`left: ${key.left}%`}
-						aria-hidden="true"
-					></span>
+						aria-pressed={highlightId === key.id}
+						aria-label={keyLabelFor(key.note)}
+						data-testid={`note-representation-key-${key.id}`}
+						disabled={!interactive || !key.available}
+						onclick={() => select(key.note)}
+					>
+						{#if keyboardNoteNamesVisible && key.available}
+							<span>{formatNoteName(key.id, noteNaming)}</span>
+						{/if}
+					</button>
 				{/each}
 			</div>
 		</div>
@@ -320,3 +361,13 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	.key-disabled-hatched {
+		background-image: repeating-linear-gradient(
+			135deg,
+			color-mix(in oklab, var(--color-muted-foreground) 55%, transparent) 0 2px,
+			transparent 2px 7px
+		);
+	}
+</style>

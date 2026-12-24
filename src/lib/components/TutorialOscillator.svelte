@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import {
+		getSharedAudioContext,
+		startContinuousTone,
+		type ContinuousTone
+	} from '#lib/audio/note-player.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -25,69 +30,19 @@
 	);
 	let playing = $state(false);
 
-	let audioContext: AudioContext | null = null;
-	let oscillator: OscillatorNode | null = null;
-	let gainNode: GainNode | null = null;
-
-	function getAudioContext(): AudioContext {
-		if (!audioContext) {
-			const AudioContextConstructor =
-				window.AudioContext ??
-				(window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-			if (!AudioContextConstructor) throw new Error('Web Audio is not available');
-			audioContext = new AudioContextConstructor();
-		}
-		return audioContext;
-	}
+	let tone: ContinuousTone | null = null;
 
 	function start() {
-		try {
-			const context = getAudioContext();
-			if (context.state === 'suspended') void context.resume();
-			stopVoice();
-
-			const nextOscillator = context.createOscillator();
-			const nextGain = context.createGain();
-			nextOscillator.type = 'sine';
-			nextOscillator.frequency.value = currentFrequency;
-
-			const startTime = context.currentTime;
-			nextGain.gain.setValueAtTime(0.0001, startTime);
-			nextGain.gain.exponentialRampToValueAtTime(0.14, startTime + 0.02);
-
-			nextOscillator.connect(nextGain);
-			nextGain.connect(context.destination);
-			nextOscillator.start(startTime);
-
-			oscillator = nextOscillator;
-			gainNode = nextGain;
-			playing = true;
-		} catch {
-			playing = false;
-		}
+		const context = getSharedAudioContext();
+		if (!context) return;
+		stopVoice();
+		tone = startContinuousTone(context, { frequencyHz: currentFrequency, volume: 0.14 });
+		playing = true;
 	}
 
 	function stopVoice() {
-		const context = audioContext;
-		const currentOscillator = oscillator;
-		const currentGain = gainNode;
-		oscillator = null;
-		gainNode = null;
-		if (!context || !currentOscillator || !currentGain) return;
-		try {
-			const now = context.currentTime;
-			currentGain.gain.cancelScheduledValues(now);
-			currentGain.gain.setValueAtTime(Math.max(0.0001, currentGain.gain.value), now);
-			currentGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
-			currentOscillator.stop(now + 0.05);
-			currentOscillator.onended = () => {
-				currentOscillator.disconnect();
-				currentGain.disconnect();
-			};
-		} catch {
-			currentOscillator.disconnect();
-			currentGain.disconnect();
-		}
+		tone?.stop();
+		tone = null;
 	}
 
 	function stop() {
@@ -101,18 +56,12 @@
 	}
 
 	function updateFrequency() {
-		if (oscillator && audioContext) {
-			oscillator.frequency.setTargetAtTime(currentFrequency, audioContext.currentTime, 0.01);
-		}
+		tone?.setFrequency(currentFrequency);
 	}
 
 	onMount(() => {
 		return () => {
 			stopVoice();
-			if (audioContext) {
-				void audioContext.close();
-				audioContext = null;
-			}
 		};
 	});
 </script>

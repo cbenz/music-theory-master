@@ -23,7 +23,7 @@ import {
 	type V2Statement
 } from '#lib/domain/index.ts';
 
-function messageTextWith(
+export function messageTextWith(
 	key: string | undefined,
 	params?: Record<string, unknown>
 ): string | undefined {
@@ -145,8 +145,17 @@ export function v2QuestionText(question: V2Question): string {
 }
 
 export function v2QuestionOptions(question: V2Question): ChoiceOption[] {
-	const payload = question.statement.payload as { options?: ChoiceOption[] } | undefined;
-	if (Array.isArray(payload?.options)) return payload.options;
+	const payload = question.statement.payload as { options?: unknown } | undefined;
+	if (Array.isArray(payload?.options)) {
+		const choices = payload.options.filter(
+			(option): option is ChoiceOption =>
+				typeof option === 'object' &&
+				option !== null &&
+				typeof (option as ChoiceOption).id === 'string' &&
+				typeof (option as ChoiceOption).text === 'string'
+		);
+		if (choices.length === payload.options.length) return choices;
+	}
 	const parameters = question.parameters as { options?: ChoiceOption[] } | undefined;
 	return Array.isArray(parameters?.options) ? parameters.options : [];
 }

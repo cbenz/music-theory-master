@@ -133,6 +133,18 @@ describe('v2 tutorial manipulation gating', () => {
 	});
 });
 
+describe('v2 answer evaluation reuse', () => {
+	it('treats note-set mini-quiz answers as unordered through evaluateV2Answer', () => {
+		const question = {
+			...activity.pool.questions[0],
+			id: 'note-set-check',
+			expectedAnswer: { type: 'note-set', value: ['C4', 'E4', 'G4'] }
+		};
+		expect(isV2AnswerCorrect(question, ['G4', 'C4', 'E4'])).toBe(true);
+		expect(isV2AnswerCorrect(question, ['C4', 'E4', 'A4'])).toBe(false);
+	});
+});
+
 describe('v2 tutorial mini-quiz checkpoint', () => {
 	it('stays locked until manipulation, reveals in place and allows retry with immediate evaluation', () => {
 		const visited = withFirstStepVisited();
