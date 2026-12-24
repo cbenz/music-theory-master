@@ -39,7 +39,8 @@ export const GUIDED_PATH_TOPIC_IDS = [
 	'measures',
 	'rhythmic-values',
 	'rhythmic-notation',
-	'dotted-triplets'
+	'dotted-triplets',
+	'tapping-accuracy'
 ] as const;
 
 export type V2GuidedPathState = 'start' | 'continue' | 'complete';

@@ -741,13 +741,130 @@ const DOTTED_TRIPLETS_TOPIC = topic({
 	pool: DOTTED_TRIPLETS_POOL
 });
 
+const TAPPING_ACCURACY_POOL: V2Question[] = [
+	numberQuestion({
+		id: 'rhythm-tapping-q1',
+		topicId: 'tapping-accuracy',
+		statementKey: 'rhythm_q_tapping_tolerance_ms',
+		expected: 250,
+		unit: 'ms',
+		min: 0,
+		max: 1000,
+		step: 1,
+		layer: 'physical'
+	}),
+	choiceQuestion({
+		id: 'rhythm-tapping-q2',
+		topicId: 'tapping-accuracy',
+		statementKey: 'rhythm_q_tapping_outside_window',
+		options: [
+			{
+				id: 'out-of-window',
+				text: 'Out of the tolerance window',
+				messageKey: 'rhythm_option_tapping_out'
+			},
+			{
+				id: 'early-hit',
+				text: 'An early hit',
+				messageKey: 'rhythm_option_tapping_early_hit'
+			},
+			{
+				id: 'on-time',
+				text: 'On time',
+				messageKey: 'rhythm_option_tapping_on_time'
+			}
+		],
+		expected: 'out-of-window',
+		layer: 'physical'
+	}),
+	choiceQuestion({
+		id: 'rhythm-tapping-q3',
+		topicId: 'tapping-accuracy',
+		statementKey: 'rhythm_q_tapping_gaussian_peak',
+		options: [
+			{
+				id: 'closest',
+				text: 'Taps closest to the target',
+				messageKey: 'rhythm_option_tapping_closest'
+			},
+			{
+				id: 'edge',
+				text: 'Taps at the edge of the tolerance',
+				messageKey: 'rhythm_option_tapping_edge'
+			},
+			{
+				id: 'missed',
+				text: 'Missed targets',
+				messageKey: 'rhythm_option_tapping_missed'
+			}
+		],
+		expected: 'closest',
+		layer: 'physical'
+	}),
+	choiceQuestion({
+		id: 'rhythm-tapping-q4',
+		topicId: 'tapping-accuracy',
+		statementKey: 'rhythm_q_tapping_early_tap',
+		options: [
+			{ id: 'minus-80', text: '−80 ms', messageKey: 'rhythm_option_tapping_minus_80' },
+			{ id: 'zero', text: '0 ms', messageKey: 'rhythm_option_tapping_zero' },
+			{ id: 'plus-80', text: '+80 ms', messageKey: 'rhythm_option_tapping_plus_80' }
+		],
+		expected: 'minus-80',
+		layer: 'physical'
+	})
+];
+
+const TAPPING_ACCURACY_TOPIC = topic({
+	id: 'tapping-accuracy',
+	titleKey: 'rhythm_topic_tapping_accuracy',
+	descriptionKey: 'rhythm_activity_tapping_accuracy_description',
+	activityId: 'activity-tapping-accuracy',
+	layer: 'physical',
+	steps: [
+		step({
+			id: 'tapping-start',
+			titleKey: 'rhythm_step_tapping_start_title',
+			bodyKey: 'rhythm_step_tapping_start_body',
+			instructionKey: 'rhythm_step_tapping_start_instruction',
+			blocks: [
+				{
+					kind: 'rhythm-tapping',
+					tempo: 96,
+					tolerance: 'large',
+					attempts: 1,
+					metronome: true
+				}
+			]
+		}),
+		step({
+			id: 'tapping-read',
+			titleKey: 'rhythm_step_tapping_read_title',
+			bodyKey: 'rhythm_step_tapping_read_body',
+			instructionKey: 'rhythm_step_tapping_read_instruction',
+			blocks: [
+				{
+					kind: 'rhythm-tapping',
+					tempo: 80,
+					tolerance: 'normal',
+					attempts: 2,
+					metronome: true
+				}
+			],
+			miniQuizIds: ['rhythm-tapping-q1', 'rhythm-tapping-q2']
+		})
+	],
+	pool: TAPPING_ACCURACY_POOL
+});
+
 export const RHYTHM_TOPICS: V2Topic[] = [
 	NOTE_DURATION_TOPIC,
 	TEMPO_TOPIC,
 	MEASURES_TOPIC,
 	RHYTHMIC_VALUES_TOPIC,
 	RHYTHMIC_NOTATION_TOPIC,
-	DOTTED_TRIPLETS_TOPIC
+	DOTTED_TRIPLETS_TOPIC,
+	TAPPING_ACCURACY_TOPIC
 ];
 
 export const RHYTHM_SECTION_EXPLORERS: Explore[] = [

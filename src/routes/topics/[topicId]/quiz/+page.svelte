@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import V2QuizFlow from '#lib/components/V2QuizFlow.svelte';
+	import RhythmTappingQuiz from '#lib/components/rhythm/RhythmTappingQuiz.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
@@ -60,7 +61,9 @@
 			<span aria-hidden="true">/</span>
 			<span class="px-1 py-0.5 font-medium text-foreground">{m.activity_kind_quiz()}</span>
 		</nav>
-		{#if topic}
+		{#if topic?.id === 'tapping-accuracy'}
+			<RhythmTappingQuiz mode="quiz" topicId={topic.id} />
+		{:else if topic}
 			<V2QuizFlow {topic} {catalog} />
 		{:else if collection}
 			<V2QuizFlow {collection} {catalog} mode="collection" />

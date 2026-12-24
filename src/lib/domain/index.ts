@@ -2,6 +2,8 @@ export * from './types';
 export * from './representations';
 export * from './notes';
 export * from './rhythm';
+export * from './rhythm-tapping';
+export * from './rhythm-tapping-progress';
 export * from './note-naming';
 export * from './notes-v2';
 export * from './acoustics';

@@ -150,7 +150,8 @@ test.describe('guided path home', () => {
 			'measures',
 			'rhythmic-values',
 			'rhythmic-notation',
-			'dotted-triplets'
+			'dotted-triplets',
+			'tapping-accuracy'
 		]);
 
 		const nextTutorial = page.getByTestId('next-tutorial');
