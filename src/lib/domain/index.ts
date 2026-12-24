@@ -13,3 +13,5 @@ export * from './notation';
 export * from './persistence';
 export * from './questions';
 export * from './v2';
+export * from './v2-quiz';
+export * from './v2-pilot-catalog';

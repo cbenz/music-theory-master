@@ -10,6 +10,7 @@ import {
 	pinQuestion as pinQuestionInData,
 	recordExploreVisit,
 	recordQuizSession as recordQuizSessionInData,
+	recordV2QuizSession as recordV2QuizSessionInData,
 	recordTutorialStep as recordTutorialStepInData,
 	saveUserData,
 	skipMiniQuiz as skipMiniQuizInData,
@@ -20,7 +21,9 @@ import {
 	type Locale,
 	type PersistenceAdapter,
 	type Question,
-	type UserData
+	type UserData,
+	type V2ContentCatalog,
+	type V2QuizSession
 } from '#lib/domain/index.ts';
 
 class UserDataStore {
@@ -107,6 +110,13 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordQuizSessionInData(contentCatalog, this.data, activityId, result);
+		await this.#persist();
+	}
+
+	async recordV2QuizSession(catalog: V2ContentCatalog, session: V2QuizSession): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordV2QuizSessionInData(catalog, this.data, session);
 		await this.#persist();
 	}
 
