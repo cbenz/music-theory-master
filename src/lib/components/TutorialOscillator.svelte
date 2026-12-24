@@ -143,7 +143,7 @@
 		step="1"
 		bind:value={currentFrequency}
 		oninput={updateFrequency}
-		class="h-2 w-full cursor-pointer accent-primary"
+		class="h-2 w-full cursor-default accent-primary"
 		aria-label={m.oscillator_frequency_label()}
 	/>
 

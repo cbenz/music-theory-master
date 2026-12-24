@@ -86,7 +86,7 @@
 				<label
 					for="import-data-input"
 					class={buttonVariants({ variant: 'outline' }) +
-						(loading || importing ? ' pointer-events-none opacity-50' : ' cursor-pointer')}
+						(loading || importing ? ' pointer-events-none opacity-50' : '')}
 				>
 					{importing ? m.data_importing() : m.data_import()}
 				</label>

@@ -204,7 +204,7 @@
 						isKeySelected(key)
 							? 'bg-primary text-primary-foreground'
 							: 'bg-background text-muted-foreground hover:bg-accent',
-						interactive ? 'cursor-pointer' : 'cursor-default'
+						'cursor-default'
 					]}
 					aria-pressed={isKeySelected(key)}
 					aria-label={keyLabel(key)}
@@ -232,7 +232,7 @@
 						isKeySelected(key)
 							? 'bg-primary text-primary-foreground'
 							: 'bg-zinc-900 text-zinc-200 hover:bg-zinc-700',
-						interactive ? 'cursor-pointer' : 'cursor-default'
+						'cursor-default'
 					]}
 					style={`left: ${key.leftPercent}%`}
 					aria-pressed={isKeySelected(key)}
@@ -263,7 +263,7 @@
 						selectedMidiSet.has(note.midi)
 							? 'bg-primary text-primary-foreground'
 							: 'bg-secondary/50 text-foreground hover:bg-accent',
-						interactive ? 'cursor-pointer' : 'cursor-default'
+						'cursor-default'
 					]}
 					aria-pressed={selectedMidiSet.has(note.midi)}
 					data-testid={`interval-piano-roll-${note.id}`}
@@ -302,7 +302,7 @@
 										selectedMidiSet.has(cell.note.midi)
 											? 'border-primary bg-primary text-primary-foreground'
 											: 'bg-secondary/50 text-foreground hover:bg-accent',
-										interactive ? 'cursor-pointer' : 'cursor-default'
+										'cursor-default'
 									]}
 									aria-pressed={selectedMidiSet.has(cell.note.midi)}
 									data-testid={`interval-fretboard-${cell.note.id}-${cell.fret}`}
@@ -333,7 +333,7 @@
 						selectedMidiSet.has(note.midi)
 							? 'border-primary bg-primary text-primary-foreground'
 							: 'bg-card text-foreground hover:bg-accent',
-						interactive ? 'cursor-pointer' : 'cursor-default'
+						'cursor-default'
 					]}
 					aria-pressed={selectedMidiSet.has(note.midi)}
 					data-testid={`interval-${representation}-${note.id}`}
@@ -361,7 +361,7 @@
 						selectedPitchClasses.has(entry.pitchClass)
 							? 'border-primary bg-primary text-primary-foreground'
 							: 'bg-background text-foreground hover:bg-accent',
-						interactive ? 'cursor-pointer' : 'cursor-default'
+						'cursor-default'
 					]}
 					style={`left: ${50 + 38 * Math.cos(((-90 + entry.pitchClass * 30) * Math.PI) / 180)}%; top: ${50 + 38 * Math.sin(((-90 + entry.pitchClass * 30) * Math.PI) / 180)}%; transform: translate(-50%, -50%);`}
 					aria-pressed={selectedPitchClasses.has(entry.pitchClass)}

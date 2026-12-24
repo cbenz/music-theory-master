@@ -7,6 +7,7 @@
 	import { getDueReviewItems } from '#lib/domain/index.ts';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
 	import type { LayoutProps } from './$types';
 	import '../routes/layout.css';
 
@@ -128,11 +129,7 @@
 					{m.settings_hide_staff()}
 				</Button>
 
-				<div
-					class="flex items-center rounded-lg border bg-card p-0.5"
-					role="group"
-					aria-label={m.language_label()}
-				>
+				<ButtonGroup.Root class="rounded-lg border bg-card p-0.5" aria-label={m.language_label()}>
 					{#each locales as availableLocale (availableLocale)}
 						<Button
 							variant={availableLocale === locale ? 'default' : 'ghost'}
@@ -145,7 +142,7 @@
 							{localeLabels[availableLocale]()}
 						</Button>
 					{/each}
-				</div>
+				</ButtonGroup.Root>
 			</div>
 		</div>
 	</header>
