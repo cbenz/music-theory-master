@@ -120,6 +120,7 @@ export type MixedActivity = {
 	layer: Layer;
 	tradition?: string;
 	requiresNotation: boolean;
+	keyboardNoteNames?: boolean;
 	tutorial: V2Tutorial;
 	pool: QuestionPool;
 };
@@ -132,6 +133,7 @@ export type Explore = {
 	tradition?: string;
 	toolId: string;
 	requiresNotation: false;
+	keyboardNoteNames?: boolean;
 	representations: RepresentationSpec;
 };
 

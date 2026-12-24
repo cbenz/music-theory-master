@@ -1,9 +1,22 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import HelpPopover from '#lib/components/HelpPopover.svelte';
+	import LanguageDropdown from '#lib/components/LanguageDropdown.svelte';
+	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import { exportUserData, UserDataImportError } from '#lib/domain/index.ts';
+	import { Separator } from '#lib/components/ui/separator/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
+	import {
+		defaultNoteNaming,
+		exportUserData,
+		notesInOctave,
+		UserDataImportError,
+		type NoteNaming
+	} from '#lib/domain/index.ts';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	type Feedback = { kind: 'success' | 'error'; message: string };
@@ -12,10 +25,34 @@
 	let importing = $state(false);
 
 	const loading = $derived(!userDataStore.ready || !userDataStore.data);
+	const settings = $derived(
+		userDataStore.data?.settings ?? {
+			hideStaff: false,
+			noteNaming: defaultNoteNaming(getLocale()),
+			keyboardNoteNames: true
+		}
+	);
+	const namingLabel = $derived(
+		settings.noteNaming === 'solfege'
+			? m.settings_note_naming_solfege()
+			: m.settings_note_naming_letters()
+	);
 
 	onMount(() => {
 		void userDataStore.init();
 	});
+
+	function chooseNoteNaming(noteNaming: NoteNaming) {
+		void userDataStore.setNoteNaming(noteNaming);
+	}
+
+	function toggleHideStaff(checked: boolean) {
+		void userDataStore.setHideStaff(checked);
+	}
+
+	function toggleKeyboardNoteNames(checked: boolean) {
+		void userDataStore.setKeyboardNoteNames(checked);
+	}
 
 	function exportData() {
 		const data = userDataStore.data;
@@ -66,15 +103,174 @@
 	<title>{m.settings_title()} · {m.app_title()}</title>
 </svelte:head>
 
-<div class="flex max-w-3xl flex-col gap-6">
+<div class="flex max-w-3xl flex-col gap-6" data-testid="settings-page">
 	<header class="flex flex-col gap-2">
 		<h1 class="text-3xl font-semibold tracking-tight">{m.settings_title()}</h1>
 		<p class="text-base leading-relaxed text-muted-foreground">{m.settings_description()}</p>
 	</header>
 
-	<Card.Root>
+	<Card.Root id="display" data-testid="settings-display-section">
 		<Card.Header>
-			<Card.Title>{m.settings_title()}</Card.Title>
+			<Card.Title>{m.settings_display_title()}</Card.Title>
+			<Card.Description>{m.settings_display_description()}</Card.Description>
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-5">
+			<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+				<div class="flex flex-col gap-0.5">
+					<span class="text-sm font-medium">{m.language_label()}</span>
+					<span class="text-xs text-muted-foreground">{m.settings_language_description()}</span>
+				</div>
+				<LanguageDropdown alwaysShowLabel class="w-fit" />
+			</div>
+
+			<Separator />
+
+			<div class="flex flex-col gap-2">
+				<div class="flex items-center gap-2">
+					<span class="text-sm font-medium">{m.settings_note_naming_label()}</span>
+					<HelpPopover
+						label={m.help_label()}
+						title={m.settings_note_naming_help_title()}
+						testId="note-naming-help"
+					>
+						{m.settings_note_naming_help()}
+					</HelpPopover>
+				</div>
+				<p class="text-xs text-muted-foreground">{m.settings_note_naming_description()}</p>
+				<ButtonGroup.Root
+					orientation="vertical"
+					class="w-full sm:w-fit"
+					aria-label={m.settings_note_naming_label()}
+					data-testid="note-naming-group"
+				>
+					<Button
+						variant={settings.noteNaming === 'letters' ? 'default' : 'outline'}
+						size="sm"
+						class="justify-start sm:w-64"
+						aria-pressed={settings.noteNaming === 'letters'}
+						onclick={() => chooseNoteNaming('letters')}
+						data-testid="note-naming-letters"
+					>
+						{m.settings_note_naming_letters()}
+					</Button>
+					<Button
+						variant={settings.noteNaming === 'solfege' ? 'default' : 'outline'}
+						size="sm"
+						class="justify-start sm:w-64"
+						aria-pressed={settings.noteNaming === 'solfege'}
+						onclick={() => chooseNoteNaming('solfege')}
+						data-testid="note-naming-solfege"
+					>
+						{m.settings_note_naming_solfege()}
+					</Button>
+				</ButtonGroup.Root>
+			</div>
+
+			<Separator />
+
+			<div class="flex items-center justify-between gap-3">
+				<div class="flex flex-col gap-0.5">
+					<label for="hide-staff-switch" class="text-sm font-medium">
+						{m.settings_hide_staff()}
+					</label>
+					<span class="text-xs text-muted-foreground">
+						{m.settings_hide_staff_description()}
+					</span>
+				</div>
+				<Switch
+					id="hide-staff-switch"
+					checked={settings.hideStaff}
+					onCheckedChange={toggleHideStaff}
+					data-testid="hide-staff-toggle"
+				/>
+			</div>
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root id="representations" data-testid="settings-representations-section">
+		<Card.Header>
+			<Card.Title>{m.settings_representations_title()}</Card.Title>
+			<Card.Description>{m.settings_representations_description()}</Card.Description>
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-6">
+			<section class="flex flex-col gap-3" data-testid="settings-keyboard-section">
+				<div class="flex items-center gap-2">
+					<h3 class="text-sm font-semibold">{m.settings_keyboard_note_names_label()}</h3>
+					<HelpPopover
+						label={m.help_label()}
+						title={m.settings_keyboard_note_names_help_title()}
+						testId="keyboard-names-help"
+					>
+						{m.settings_keyboard_note_names_help()}
+					</HelpPopover>
+				</div>
+				<div class="flex items-center justify-between gap-3">
+					<div class="flex flex-col gap-0.5">
+						<label for="keyboard-note-names-switch" class="text-sm font-medium">
+							{m.settings_keyboard_note_names_label()}
+						</label>
+						<span class="text-xs text-muted-foreground">
+							{m.settings_keyboard_note_names_description()}
+						</span>
+					</div>
+					<Switch
+						id="keyboard-note-names-switch"
+						checked={settings.keyboardNoteNames}
+						onCheckedChange={toggleKeyboardNoteNames}
+						data-testid="keyboard-note-names-switch"
+					/>
+				</div>
+				<p class="text-xs text-muted-foreground" data-testid="keyboard-names-inheritance">
+					{m.settings_keyboard_inheritance({ naming: namingLabel })}
+				</p>
+				<div class="flex flex-col gap-2" data-testid="settings-keyboard-preview">
+					<span class="text-xs font-medium text-muted-foreground">
+						{m.settings_keyboard_preview_label()}
+					</span>
+					<NoteRepresentation
+						representation="keyboard"
+						notes={notesInOctave(4)}
+						highlightId="C4"
+						showNoteNames
+						noteNaming={settings.noteNaming}
+						globalKeyboardNoteNames={settings.keyboardNoteNames}
+						allowKeyboardNoteNamesToggle={false}
+						showPlayButton={false}
+						playable={false}
+					/>
+				</div>
+			</section>
+
+			<Separator />
+
+			<section class="flex flex-col gap-3" data-testid="settings-note-grid-section">
+				<h3 class="text-sm font-semibold">{m.representation_grid()}</h3>
+				<p class="text-xs text-muted-foreground">{m.settings_note_grid_description()}</p>
+				<div class="rounded-lg border bg-card/60 p-3" data-testid="settings-note-grid-preview">
+					<NoteRepresentation
+						representation="grid"
+						notes={notesInOctave(4)}
+						highlightId="C4"
+						showNoteNames
+						noteNaming={settings.noteNaming}
+						showPlayButton={false}
+						playable={false}
+					/>
+				</div>
+			</section>
+
+			<Separator />
+
+			<section class="flex flex-col gap-2" data-testid="settings-staff-section">
+				<h3 class="text-sm font-semibold">{m.representation_staff()}</h3>
+				<p class="text-xs text-muted-foreground">{m.settings_staff_description()}</p>
+			</section>
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root id="data" data-testid="settings-data-section">
+		<Card.Header>
+			<Card.Title>{m.settings_data_title()}</Card.Title>
 			<Card.Description>{m.data_import_hint()}</Card.Description>
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-4">

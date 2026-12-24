@@ -605,6 +605,7 @@ const NOTE_NAMES_IDENTIFY_QUIZ: QuizActivity = {
 		default: 'keyboard',
 		allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
 	},
+	keyboardNoteNames: false,
 	requiresNotation: false
 };
 
@@ -623,6 +624,7 @@ const NOTE_NAMES_IDENTIFY_STAFF_QUIZ: QuizActivity = {
 		default: 'staff',
 		allowed: ['staff']
 	},
+	keyboardNoteNames: false,
 	requiresNotation: true
 };
 
@@ -641,6 +643,7 @@ const NOTE_NAMES_CONSTRUCT_QUIZ: QuizActivity = {
 		default: 'keyboard',
 		allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
 	},
+	keyboardNoteNames: false,
 	requiresNotation: false
 };
 

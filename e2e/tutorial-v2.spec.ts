@@ -107,7 +107,8 @@ test.describe('v2 pilot tutorial', () => {
 		page
 	}) => {
 		await page.goto('/');
-		await page.getByRole('button', { name: 'Français' }).click();
+		await page.getByTestId('language-menu-trigger').click();
+		await page.getByTestId('language-option-fr').click();
 		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 		await page.goto('/tutorials/note-names');
 		await expect(page.getByRole('heading', { level: 1, name: 'Nommer les notes' })).toBeVisible();

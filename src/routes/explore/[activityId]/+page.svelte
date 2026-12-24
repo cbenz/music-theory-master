@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import ChordsExplorer from '#lib/components/ChordsExplorer.svelte';
 	import ImpulseTapper from '#lib/components/ImpulseTapper.svelte';
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
@@ -14,6 +15,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalog,
+		defaultNoteNaming,
 		getActivity,
 		getProgress,
 		getTopic,
@@ -51,6 +53,13 @@
 				activity.toolId === 'timbre')
 	);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
+	const noteNaming = $derived(
+		userDataStore.data?.settings.noteNaming ?? defaultNoteNaming(getLocale())
+	);
+	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
+	const keyboardNoteNamesOverride = $derived(
+		activity?.kind === 'explore' ? (activity.keyboardNoteNames ?? null) : null
+	);
 	let preferredRepresentation = $state<Representation | null>(null);
 	const currentRepresentation = $derived(
 		activity?.kind === 'explore'
@@ -181,6 +190,9 @@
 						requiresNotation={activity.requiresNotation}
 						{hideStaff}
 						data={userDataStore.data}
+						{noteNaming}
+						{globalKeyboardNoteNames}
+						{keyboardNoteNamesOverride}
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'chords'}
 					<ChordsExplorer
@@ -194,6 +206,9 @@
 						representations={activity.representations}
 						requiresNotation={activity.requiresNotation}
 						{hideStaff}
+						{noteNaming}
+						{globalKeyboardNoteNames}
+						{keyboardNoteNamesOverride}
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'interval-construction'}
 					<IntervalExplorer
@@ -201,6 +216,9 @@
 						representations={activity.representations}
 						requiresNotation={activity.requiresNotation}
 						{hideStaff}
+						{noteNaming}
+						{globalKeyboardNoteNames}
+						{keyboardNoteNamesOverride}
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'interference'}
 					<SoundLab

@@ -10,6 +10,7 @@
 	import {
 		answerCurrentQuestion,
 		contentCatalog,
+		defaultNoteNaming,
 		createQuizSession,
 		getActivity,
 		getCurrentQuizQuestion,
@@ -48,6 +49,11 @@
 	);
 	const status = $derived(progress?.status ?? 'not-started');
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
+	const noteNaming = $derived(
+		userDataStore.data?.settings.noteNaming ?? defaultNoteNaming(getLocale())
+	);
+	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
+	const keyboardNoteNamesOverride = $derived(quiz?.keyboardNoteNames ?? null);
 
 	let session = $state<QuizSession | null>(null);
 	let showingFeedback = $state(false);
@@ -297,6 +303,9 @@
 							mode="quiz"
 							disabled
 							{hideStaff}
+							{noteNaming}
+							{globalKeyboardNoteNames}
+							{keyboardNoteNamesOverride}
 							onAnswer={() => {}}
 						/>
 						<div
@@ -315,7 +324,7 @@
 							{#if !lastAnswer.correct}
 								<p class="mt-1">
 									{m.quiz_feedback_expected()}
-									{quizAnswerLabel(answeredQuestion.expectedAnswer.value)}
+									{quizAnswerLabel(answeredQuestion.expectedAnswer.value, { noteNaming })}
 								</p>
 							{/if}
 						</div>
@@ -369,6 +378,9 @@
 							representation={currentRepresentation}
 							mode="quiz"
 							{hideStaff}
+							{noteNaming}
+							{globalKeyboardNoteNames}
+							{keyboardNoteNamesOverride}
 							onAnswer={answer}
 						/>
 						<div>

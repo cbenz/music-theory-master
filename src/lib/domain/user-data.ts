@@ -1,4 +1,5 @@
 import { contentCatalog, getActivity } from './catalog';
+import { defaultNoteNaming } from './note-naming';
 import { isAnswerCorrect } from './quiz';
 import type {
 	Answer,
@@ -689,7 +690,14 @@ export function getProgress(data: UserData, activityId: string): ProgressRecord 
 }
 
 export function setUserDataLocale(data: UserData, locale: Locale): UserData {
-	return { ...clone(data), locale };
+	const next = clone(data);
+	// Follow the locale default while the learner has not explicitly chosen a
+	// different note naming convention.
+	if (next.settings.noteNaming === defaultNoteNaming(data.locale)) {
+		next.settings.noteNaming = defaultNoteNaming(locale);
+	}
+	next.locale = locale;
+	return next;
 }
 
 export function setHideStaff(data: UserData, hideStaff: boolean): UserData {
