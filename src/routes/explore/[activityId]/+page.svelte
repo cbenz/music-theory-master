@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import ChordsExplorer from '#lib/components/ChordsExplorer.svelte';
+	import EnvelopeExplorer from '#lib/components/EnvelopeExplorer.svelte';
 	import HearingRange from '#lib/components/HearingRange.svelte';
 	import ImpulseTapper from '#lib/components/ImpulseTapper.svelte';
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
@@ -113,7 +114,8 @@
 				activity.toolId === 'rhythm-tempo' ||
 				activity.toolId === 'rhythm-measure' ||
 				activity.toolId === 'rhythm-values' ||
-				activity.toolId === 'rhythm-lab')
+				activity.toolId === 'rhythm-lab' ||
+				activity.toolId === 'envelope')
 	);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	const noteNaming = $derived(
@@ -333,6 +335,8 @@
 					<HearingRange />
 				{:else if activity.kind === 'explore' && activity.toolId === 'string-experiment'}
 					<StringExperiment />
+				{:else if activity.kind === 'explore' && activity.toolId === 'envelope'}
+					<EnvelopeExplorer />
 				{:else if activity.kind === 'explore' && activity.toolId.startsWith('rhythm-')}
 					<RhythmExplorer toolId={activity.toolId} />
 				{:else}

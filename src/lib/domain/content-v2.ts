@@ -551,6 +551,23 @@ const PILOT_ACTIVITY = NOTE_NAMES_ACTIVITY;
 
 NOTE_NAMES_TOPIC.explore = [convertExplore('explore-note-names')];
 
+const SOUND_COLOUR_TOPIC: V2Topic = (() => {
+	const topic = buildMigratedTopic({
+		topicId: 'sound-colour',
+		activityId: 'tutorial-sound-colour',
+		parentId: 'sound-acoustics',
+		title: 'Amplitude, timbre and interference',
+		titleKey: 'activity_tutorial_sound_colour',
+		v1TutorialId: 'tutorial-sound-colour',
+		quizActivityIds: ['quiz-sound-acoustics-identify-1']
+	});
+	topic.explore = [SOUND_COLOUR_EXPLORE];
+	topic.activity.tutorial.steps
+		.find((step) => step.id === 'sound-colour-amplitude-timbre')
+		?.blocks.push({ kind: 'envelope', preset: 'piano', frequency: 330 });
+	return topic;
+})();
+
 function miniQuizSubset(pool: V2Question[], count = 2) {
 	return {
 		questionIds: pool.slice(0, count).map((question) => question.id),
@@ -1058,18 +1075,7 @@ const V2_TOPICS: V2Topic[] = [
 		quizActivityIds: ['quiz-sound-acoustics-compare-1'],
 		exploreIds: ['explore-frequency']
 	}),
-	{
-		...buildMigratedTopic({
-			topicId: 'sound-colour',
-			activityId: 'tutorial-sound-colour',
-			parentId: 'sound-acoustics',
-			title: 'Amplitude, timbre and interference',
-			titleKey: 'activity_tutorial_sound_colour',
-			v1TutorialId: 'tutorial-sound-colour',
-			quizActivityIds: ['quiz-sound-acoustics-identify-1']
-		}),
-		explore: [SOUND_COLOUR_EXPLORE]
-	},
+	SOUND_COLOUR_TOPIC,
 	...SOUND_TOPICS,
 	buildMigratedTopic({
 		topicId: 'intervals',

@@ -161,6 +161,147 @@ export function stringHarmonicFrequency(fundamentalHz: number, harmonic: number)
 	return fundamentalHz * harmonic;
 }
 
+export type Envelope = {
+	/** Attack duration in seconds (horizontal). */
+	attack: number;
+	/** Decay duration in seconds (horizontal). */
+	decay: number;
+	/** Sustain level between 0 and 1 (vertical), not a duration. */
+	sustain: number;
+	/** Release duration in seconds (horizontal). */
+	release: number;
+};
+
+export type EnvelopePresetId = 'percussion' | 'organ' | 'piano' | 'pad';
+
+export type EnvelopePreset = {
+	id: EnvelopePresetId;
+	envelope: Envelope;
+};
+
+/** Fixed sustain stage duration used by the visualisation and the synth. */
+export const ENVELOPE_HOLD_SECONDS = 0.5;
+/** Silent gap between two looped envelope cycles. */
+export const ENVELOPE_LOOP_PAUSE_MS = 300;
+export const ENVELOPE_MAX_SEGMENT_SECONDS = 10;
+
+export const DEFAULT_ENVELOPE: Envelope = {
+	attack: 0.08,
+	decay: 0.2,
+	sustain: 0.6,
+	release: 0.4
+};
+
+export const ENVELOPE_PRESETS: readonly EnvelopePreset[] = [
+	{
+		id: 'percussion',
+		envelope: { attack: 0.01, decay: 0.12, sustain: 0, release: 0.08 }
+	},
+	{
+		id: 'organ',
+		envelope: { attack: 0.02, decay: 0.02, sustain: 1, release: 0.15 }
+	},
+	{
+		id: 'piano',
+		envelope: { attack: 0.01, decay: 0.35, sustain: 0.25, release: 0.5 }
+	},
+	{
+		id: 'pad',
+		envelope: { attack: 0.45, decay: 0.25, sustain: 0.65, release: 1.1 }
+	}
+];
+
+export function isEnvelopePresetId(value: unknown): value is EnvelopePresetId {
+	return typeof value === 'string' && ENVELOPE_PRESETS.some((preset) => preset.id === value);
+}
+
+export function envelopePreset(id: EnvelopePresetId): Envelope {
+	const preset = ENVELOPE_PRESETS.find((item) => item.id === id);
+	return { ...(preset ? preset.envelope : DEFAULT_ENVELOPE) };
+}
+
+function clampEnvelopeDuration(value: number, fallback: number): number {
+	if (!Number.isFinite(value)) return fallback;
+	return Math.min(ENVELOPE_MAX_SEGMENT_SECONDS, Math.max(0, value));
+}
+
+/** Builds a safe envelope, clamping each parameter into its valid range. */
+export function createEnvelope(partial: Partial<Envelope> = {}): Envelope {
+	const sustain = partial.sustain;
+	return {
+		attack: clampEnvelopeDuration(
+			partial.attack ?? DEFAULT_ENVELOPE.attack,
+			DEFAULT_ENVELOPE.attack
+		),
+		decay: clampEnvelopeDuration(partial.decay ?? DEFAULT_ENVELOPE.decay, DEFAULT_ENVELOPE.decay),
+		sustain: Number.isFinite(sustain)
+			? Math.min(1, Math.max(0, sustain as number))
+			: DEFAULT_ENVELOPE.sustain,
+		release: clampEnvelopeDuration(
+			partial.release ?? DEFAULT_ENVELOPE.release,
+			DEFAULT_ENVELOPE.release
+		)
+	};
+}
+
+export function validateEnvelope(input: Partial<Envelope>): string[] {
+	const issues: string[] = [];
+	const durationKeys = ['attack', 'decay', 'release'] as const;
+	for (const key of durationKeys) {
+		const value = input[key];
+		if (value === undefined) continue;
+		if (
+			typeof value !== 'number' ||
+			!Number.isFinite(value) ||
+			value < 0 ||
+			value > ENVELOPE_MAX_SEGMENT_SECONDS
+		) {
+			issues.push(`invalid-envelope-${key}`);
+		}
+	}
+	const sustain = input.sustain;
+	if (
+		sustain !== undefined &&
+		(typeof sustain !== 'number' || !Number.isFinite(sustain) || sustain < 0 || sustain > 1)
+	) {
+		issues.push('invalid-envelope-sustain');
+	}
+	return issues;
+}
+
+/** Total duration of one envelope cycle, including the fixed sustain hold. */
+export function envelopeDuration(env: Envelope): number {
+	const attack = Number.isFinite(env.attack) ? Math.max(0, env.attack) : 0;
+	const decay = Number.isFinite(env.decay) ? Math.max(0, env.decay) : 0;
+	const release = Number.isFinite(env.release) ? Math.max(0, env.release) : 0;
+	return attack + decay + ENVELOPE_HOLD_SECONDS + release;
+}
+
+/**
+ * Samples the envelope level (0..1) at a time in seconds. Zero attack,
+ * decay or release are valid edge cases and never divide by zero.
+ */
+export function envelopeLevelAt(env: Envelope, timeSeconds: number): number {
+	if (!Number.isFinite(timeSeconds) || timeSeconds <= 0) return 0;
+	const attack = Number.isFinite(env.attack) ? Math.max(0, env.attack) : 0;
+	const decay = Number.isFinite(env.decay) ? Math.max(0, env.decay) : 0;
+	const release = Number.isFinite(env.release) ? Math.max(0, env.release) : 0;
+	const sustain = Number.isFinite(env.sustain) ? Math.min(1, Math.max(0, env.sustain)) : 0;
+	const duration = attack + decay + ENVELOPE_HOLD_SECONDS + release;
+	if (timeSeconds >= duration) return 0;
+	if (timeSeconds < attack) return timeSeconds / attack;
+	const afterAttack = timeSeconds - attack;
+	if (afterAttack < decay) {
+		return 1 - (1 - sustain) * (afterAttack / decay);
+	}
+	const afterDecay = afterAttack - decay;
+	if (afterDecay < ENVELOPE_HOLD_SECONDS) return sustain;
+	const afterHold = afterDecay - ENVELOPE_HOLD_SECONDS;
+	if (release <= 0) return 0;
+	const releaseLevel = sustain * (1 - afterHold / release);
+	return releaseLevel <= 1e-9 ? 0 : Math.max(0, Math.min(1, releaseLevel));
+}
+
 export const STRING_STOP_FRACTIONS = [
 	{ id: 'open', numerator: 1, denominator: 1, ratioLabel: '1/1' },
 	{ id: 'half', numerator: 1, denominator: 2, ratioLabel: '1/2' },
