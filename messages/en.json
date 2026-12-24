@@ -5,6 +5,7 @@
 	"nav_topics": "Topics",
 	"nav_pinned": "Pinned",
 	"nav_review": "Review",
+	"nav_quizzes": "Quizzes",
 	"home_title": "Explore music from sound to harmony",
 	"home_intro": "Start with the physics of sound, then follow the branches at your own pace. Staff notation is optional everywhere except where reading notes is the point.",
 	"home_label": "Home",
@@ -687,5 +688,10 @@
 	"help_label": "Help",
 	"user_menu_label": "User menu",
 	"keyboard_note_names_toggle": "Note names",
-	"settings_language_description": "Changes the interface language and reloads the app."
+	"settings_language_description": "Changes the interface language and reloads the app.",
+	"quizzes_title": "Quizzes",
+	"quizzes_description": "Practice what you have unlocked with the Mixed quiz, and replay due questions.",
+	"v2_quiz_mixed_title": "Mixed quiz",
+	"v2_quiz_mixed_intro": "A cross-topic session over questions from topics whose Tutorial is done, ordered by spaced repetition.",
+	"v2_quiz_mixed_empty": "Finish a Topic Tutorial to unlock the Mixed quiz."
 }

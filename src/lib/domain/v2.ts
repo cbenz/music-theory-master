@@ -206,6 +206,18 @@ export function getV2Topic(catalog: V2ContentCatalog, topicId: string): V2Topic 
 	return catalog.topics.find((topic) => topic.id === topicId);
 }
 
+/** Finds a Question by id across all Topic pools of a catalogue. */
+export function getV2Question(
+	catalog: V2ContentCatalog,
+	questionId: string
+): V2Question | undefined {
+	for (const topic of catalog.topics) {
+		const found = topic.activity.pool.questions.find((question) => question.id === questionId);
+		if (found) return found;
+	}
+	return undefined;
+}
+
 export function getV2ChildSections(catalog: V2ContentCatalog, parentId?: string): Section[] {
 	return catalog.sections.filter((section) => section.parentId === parentId);
 }
