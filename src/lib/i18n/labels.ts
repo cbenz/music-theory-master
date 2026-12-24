@@ -6,7 +6,9 @@ import {
 	intervalNatureLabel as fallbackIntervalNatureLabel,
 	normalizeRepresentation,
 	parseChordAnswerKey,
-	parseQuestionPayload
+	parseQuestionPayload,
+	rhythmValueId,
+	rhythmValueMessageKey
 } from '#lib/domain/index.ts';
 import type {
 	Activity,
@@ -23,6 +25,7 @@ import type {
 	ProgressStatus,
 	Question,
 	Representation,
+	RhythmValueSpec,
 	Topic,
 	Explore,
 	Hint,
@@ -345,6 +348,14 @@ export function v2HintText(hint: Hint | undefined): string {
 
 export function v2ExploreLabel(explore: Explore): string {
 	return messageText(explore.titleKey) ?? explore.toolId;
+}
+
+export function v2ExploreDescription(explore: Explore): string {
+	return messageText(explore.descriptionKey) ?? '';
+}
+
+export function rhythmValueLabel(spec: RhythmValueSpec): string {
+	return messageText(rhythmValueMessageKey(spec)) ?? rhythmValueId(spec);
 }
 
 export function v2StatusLabel(status: ProgressStatus): string {

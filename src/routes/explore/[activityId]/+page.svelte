@@ -8,6 +8,7 @@
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteNamesExplorer from '#lib/components/NoteNamesExplorer.svelte';
+	import RhythmExplorer from '#lib/components/rhythm/RhythmExplorer.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationToggles from '#lib/components/RepresentationToggles.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
@@ -107,7 +108,12 @@
 				activity.toolId === 'sound-lab' ||
 				activity.toolId === 'sound-properties' ||
 				activity.toolId === 'hearing-range' ||
-				activity.toolId === 'string-experiment')
+				activity.toolId === 'string-experiment' ||
+				activity.toolId === 'rhythm-duration' ||
+				activity.toolId === 'rhythm-tempo' ||
+				activity.toolId === 'rhythm-measure' ||
+				activity.toolId === 'rhythm-values' ||
+				activity.toolId === 'rhythm-lab')
 	);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	const noteNaming = $derived(
@@ -327,6 +333,8 @@
 					<HearingRange />
 				{:else if activity.kind === 'explore' && activity.toolId === 'string-experiment'}
 					<StringExperiment />
+				{:else if activity.kind === 'explore' && activity.toolId.startsWith('rhythm-')}
+					<RhythmExplorer toolId={activity.toolId} />
 				{:else}
 					<ImpulseTapper representations={activeRepresentations} />
 				{/if}

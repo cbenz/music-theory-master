@@ -6,6 +6,8 @@
 		initial = null,
 		min,
 		max,
+		step = 'any',
+		unit,
 		disabled = false,
 		tone = 'default',
 		onSubmit
@@ -13,6 +15,8 @@
 		initial?: number | null;
 		min?: number;
 		max?: number;
+		step?: number | string;
+		unit?: string;
 		disabled?: boolean;
 		tone?: 'default' | 'correct' | 'incorrect';
 		onSubmit: (value: number) => void;
@@ -36,7 +40,7 @@
 		type="number"
 		{min}
 		{max}
-		step="1"
+		{step}
 		value={raw}
 		oninput={(event) => (edited = event.currentTarget.value)}
 		{disabled}
@@ -50,6 +54,9 @@
 		]}
 		data-testid="v2-quiz-number-input"
 	/>
+	{#if unit}
+		<span class="text-sm text-muted-foreground" data-testid="v2-quiz-number-unit">{unit}</span>
+	{/if}
 	<Button size="sm" disabled={disabled || !valid} onclick={submit} data-testid="v2-quiz-validate">
 		{m.v2_quiz_validate()}
 	</Button>

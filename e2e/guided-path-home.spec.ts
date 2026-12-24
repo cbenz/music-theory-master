@@ -143,7 +143,13 @@ test.describe('guided path home', () => {
 			'note-representations',
 			'note-length',
 			'volume-nuances',
-			'note-names-world'
+			'note-names-world',
+			'note-duration',
+			'tempo-metronome',
+			'measures',
+			'rhythmic-values',
+			'rhythmic-notation',
+			'dotted-triplets'
 		]);
 
 		const nextTutorial = page.getByTestId('next-tutorial');
