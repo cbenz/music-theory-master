@@ -1,6 +1,7 @@
 export * from './types';
 export * from './representations';
 export * from './notes';
+export * from './rhythm';
 export * from './note-naming';
 export * from './chords';
 export * from './intervals';

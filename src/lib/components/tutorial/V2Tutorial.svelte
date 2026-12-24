@@ -11,6 +11,10 @@
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import NotePlayground from '#lib/components/tutorial/NotePlayground.svelte';
+	import RhythmDuration from '#lib/components/rhythm/RhythmDuration.svelte';
+	import RhythmMeasure from '#lib/components/rhythm/RhythmMeasure.svelte';
+	import RhythmMetronome from '#lib/components/rhythm/RhythmMetronome.svelte';
+	import RhythmPattern from '#lib/components/rhythm/RhythmPattern.svelte';
 	import SynchronizedNoteRepresentations from '#lib/components/SynchronizedNoteRepresentations.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
@@ -51,6 +55,7 @@
 	let initialized = $state(false);
 	let finished = $state(false);
 	let playedNotes = $state<string[]>([]);
+	let interactions = $state<string[]>([]);
 	let selectedNoteId = $state<string | null>(null);
 	let miniQuizAnswers = $state<Record<string, Record<string, string>>>({});
 	let skipDialogOpen = $state(false);
@@ -92,13 +97,15 @@
 	const stepComplete = $derived(isV2TutorialStepComplete(stepState));
 	const stepPassed = $derived(stepState?.passed === true);
 	const stepSkipped = $derived(stepState?.skipped === true);
-	const gateMet = $derived(currentStep ? isV2ManipulationGateMet(currentStep, playedNotes) : false);
+	const gateMet = $derived(
+		currentStep ? isV2ManipulationGateMet(currentStep, playedNotes, interactions) : false
+	);
 	const answers = $derived(currentStep ? (miniQuizAnswers[currentStep.id] ?? {}) : {});
 	const miniQuizEvaluation = $derived(
 		currentStep?.miniQuiz ? evaluateV2MiniQuiz(activity, currentStep, answers) : undefined
 	);
 	const miniQuizRevealed = $derived(
-		currentStep ? isV2MiniQuizRevealed(currentStep, playedNotes, stepState) : false
+		currentStep ? isV2MiniQuizRevealed(currentStep, playedNotes, stepState, interactions) : false
 	);
 	const ready = $derived(
 		!currentStep
@@ -140,18 +147,23 @@
 			return v2StatementText(currentStep.instruction);
 		}
 		if (gateMet) return m.v2_pilot_instruction_done();
-		if (playedNotes.length === 0) {
+		if (playedNotes.length === 0 && interactions.length === 0) {
 			return v2StatementText(currentStep.instruction);
 		}
+		const gate = currentStep.manipulationGate;
 		const distinct = new Set(playedNotes);
-		const missing = (currentStep.manipulationGate.requiredNotes ?? []).find(
-			(noteId) => !distinct.has(noteId)
-		);
+		const missing = (gate.requiredNotes ?? []).find((noteId) => !distinct.has(noteId));
 		if (missing) {
 			const note = noteFromId(missing);
 			return m.v2_pilot_instruction_missing_required({
 				note: note ? noteDisplayName(note, naming) : missing
 			});
+		}
+		if (gate.minDistinctNotes !== undefined && distinct.size < gate.minDistinctNotes) {
+			return m.v2_pilot_instruction_more();
+		}
+		if (gate.minInteractions !== undefined && new Set(interactions).size < gate.minInteractions) {
+			return m.v2_pilot_instruction_interact();
 		}
 		return m.v2_pilot_instruction_more();
 	});
@@ -200,6 +212,7 @@
 	function selectStep(stepId: string) {
 		currentStepId = stepId;
 		playedNotes = [];
+		interactions = [];
 		selectedNoteId = null;
 		nextHelpOpen = false;
 		helpOpen = false;
@@ -209,6 +222,12 @@
 		selectedNoteId = note.id;
 		if (!playedNotes.includes(note.id)) {
 			playedNotes = [...playedNotes, note.id];
+		}
+	}
+
+	function handleInteraction(key: string) {
+		if (!interactions.includes(key)) {
+			interactions = [...interactions, key];
 		}
 	}
 
@@ -245,6 +264,7 @@
 		if (!ready) return;
 		await userDataStore.completeV2TutorialStep(topic.id, currentStep.id, {
 			playedNotes,
+			interactions,
 			answers
 		});
 		if (isLastStep) {
@@ -445,6 +465,38 @@
 						{naming}
 						selectedId={selectedNoteId}
 						onselect={handleNoteSelect}
+					/>
+				{:else if block.kind === 'rhythm-duration'}
+					<RhythmDuration
+						values={block.values}
+						tempo={block.tempo}
+						oninteract={() => handleInteraction(`block-${index}`)}
+					/>
+				{:else if block.kind === 'rhythm-metronome'}
+					<RhythmMetronome
+						tempo={block.tempo}
+						minTempo={block.minTempo}
+						maxTempo={block.maxTempo}
+						beats={block.beats}
+						oninteract={() => handleInteraction(`block-${index}`)}
+					/>
+				{:else if block.kind === 'rhythm-measure'}
+					<RhythmMeasure
+						timeSignature={block.timeSignature}
+						tempo={block.tempo}
+						values={block.values}
+						allowedValues={block.allowedValues}
+						oninteract={() => handleInteraction(`block-${index}`)}
+					/>
+				{:else if block.kind === 'rhythm-pattern'}
+					<RhythmPattern
+						values={block.values}
+						tempo={block.tempo}
+						notation={block.notation}
+						editable={block.editable}
+						palette={block.palette}
+						showTempo={block.showTempo}
+						oninteract={() => handleInteraction(`block-${index}`)}
 					/>
 				{:else if block.kind === 'text'}
 					<p class="text-sm leading-relaxed">{textBlockContent(block)}</p>

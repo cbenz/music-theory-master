@@ -7,6 +7,7 @@
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteNamesExplorer from '#lib/components/NoteNamesExplorer.svelte';
+	import RhythmExplorer from '#lib/components/rhythm/RhythmExplorer.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationToggles from '#lib/components/RepresentationToggles.svelte';
@@ -15,6 +16,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalog,
+		contentCatalogV2,
 		defaultNoteNaming,
 		getActivity,
 		getEffectiveAllowedRepresentationsForActivity,
@@ -30,12 +32,26 @@
 		activityDescription,
 		activityKindLabel,
 		activityTitle,
-		topicTitle
+		topicTitle,
+		v2ExploreDescription,
+		v2ExploreLabel
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
-	const activity = $derived(getActivity(contentCatalog, page.params.activityId ?? ''));
+	const activityId = $derived(page.params.activityId ?? '');
+	const activity = $derived(getActivity(contentCatalog, activityId));
+	const v2Explore = $derived(
+		activity
+			? undefined
+			: [
+					...contentCatalogV2.sections.flatMap((section) => section.explore ?? []),
+					...contentCatalogV2.topics.flatMap((topic) => topic.explore ?? [])
+				].find((explore) => explore.id === activityId)
+	);
+	const v2Visited = $derived(
+		v2Explore ? userDataStore.data?.exploreVisits[v2Explore.id]?.visited === true : false
+	);
 	const topic = $derived(activity ? getTopic(contentCatalog, activity.topicId) : undefined);
 	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
 	const supported = $derived(
@@ -99,6 +115,10 @@
 	);
 
 	$effect(() => {
+		if (v2Explore) {
+			void userDataStore.recordV2ExploreVisit(v2Explore.id);
+			return;
+		}
 		if (activity && supported) {
 			void userDataStore.recordVisit(activity.id);
 		}
@@ -107,13 +127,68 @@
 
 <svelte:head>
 	<title>
-		{activity && supported
-			? `${activityTitle(activity)} · ${m.app_title()}`
-			: m.activity_not_found()}
+		{v2Explore
+			? `${v2ExploreLabel(v2Explore)} · ${m.app_title()}`
+			: activity && supported
+				? `${activityTitle(activity)} · ${m.app_title()}`
+				: m.activity_not_found()}
 	</title>
 </svelte:head>
 
-{#if !activity || !topic || !supported}
+{#if v2Explore}
+	<div class="flex flex-col gap-6" data-testid="v2-explore">
+		<nav
+			aria-label={m.nav_breadcrumb()}
+			class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+		>
+			<a
+				href={resolve('/')}
+				class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
+			>
+				{m.nav_topics()}
+			</a>
+		</nav>
+
+		<header class="flex flex-col gap-2">
+			<span
+				class="w-fit rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold tracking-wide text-secondary-foreground uppercase"
+			>
+				{activityKindLabel('explore')}
+			</span>
+			<h1 class="text-3xl font-semibold tracking-tight">{v2ExploreLabel(v2Explore)}</h1>
+			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
+				{v2ExploreDescription(v2Explore)}
+			</p>
+		</header>
+
+		<Card.Root>
+			<Card.Content class="pt-6">
+				<RhythmExplorer toolId={v2Explore.toolId} />
+			</Card.Content>
+		</Card.Root>
+
+		<div class="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+			<span class="inline-flex items-center gap-1.5">
+				{#if v2Visited}
+					<span class="inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+					{m.visit_recorded()}
+				{:else}
+					<span
+						class="inline-block h-2 w-2 animate-pulse rounded-full bg-muted-foreground/50"
+						aria-hidden="true"
+					></span>
+					{m.visit_pending()}
+				{/if}
+			</span>
+			<a
+				href={resolve('/')}
+				class={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' no-underline'}
+			>
+				← {m.nav_topics()}
+			</a>
+		</div>
+	</div>
+{:else if !activity || !topic || !supported}
 	<Card.Root class="max-w-xl">
 		<Card.Header>
 			<Card.Title>{m.activity_not_found()}</Card.Title>

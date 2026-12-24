@@ -14,6 +14,7 @@ import type {
 	V2Topic
 } from './v2';
 import { v2PilotCatalog } from './v2-pilot-catalog';
+import { RHYTHM_SECTION_EXPLORERS, RHYTHM_SECTION_QUIZ, RHYTHM_TOPICS } from './rhythm-content';
 
 const NOTE_NAMES_POOL: V2Question[] = [
 	{
@@ -643,7 +644,8 @@ const V2_TOPICS: V2Topic[] = [
 		titleKey: 'activity_tutorial_chords_consonance',
 		v1TutorialId: 'tutorial-chords-consonance',
 		quizActivityIds: ['quiz-chords-consonance-1']
-	})
+	}),
+	...RHYTHM_TOPICS
 ];
 
 // Preserve the v1 tutorial mini-quiz questions and generated quizzes for the
@@ -675,6 +677,9 @@ const V2_SECTIONS: Section[] = [
 V2_SECTIONS[0].explore = ['explore-interference', 'explore-timbre'].map(convertExplore);
 V2_SECTIONS[0].quiz = sectionQuizFromRecap('quiz-sound-acoustics-recap', 'sound-acoustics');
 V2_SECTIONS[1].quiz = sectionQuizFromRecap('quiz-notes-notation-recap', 'notes');
+const RHYTHM_SECTION = V2_SECTIONS[2];
+RHYTHM_SECTION.explore = RHYTHM_SECTION_EXPLORERS;
+RHYTHM_SECTION.quiz = RHYTHM_SECTION_QUIZ;
 V2_SECTIONS[3].quiz = sectionQuizFromRecap('quiz-intervals-recap', 'intervals-section');
 V2_SECTIONS[5].quiz = sectionQuizFromRecap('quiz-chords-recap', 'chords-section');
 

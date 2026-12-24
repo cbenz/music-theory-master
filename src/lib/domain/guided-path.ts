@@ -17,7 +17,13 @@ export const GUIDED_PATH_TOPIC_IDS = [
 	'intervals-ratios',
 	'chords-ratios',
 	'intervals-consonance',
-	'chords-consonance'
+	'chords-consonance',
+	'note-duration',
+	'tempo-metronome',
+	'measures',
+	'rhythmic-values',
+	'rhythmic-notation',
+	'dotted-triplets'
 ] as const;
 
 export type V2GuidedPathState = 'start' | 'continue' | 'complete';
