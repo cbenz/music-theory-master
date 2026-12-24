@@ -1,3 +1,5 @@
+import type { AcousticWaveform, LabPresetId, LabWaveformView } from './acoustics';
+
 export type Layer = 'physical' | 'psychoacoustic' | 'cultural';
 
 export type LayerName = Layer;
@@ -106,9 +108,34 @@ export type Block =
 	| { kind: 'interactive'; componentId: string; props?: Record<string, unknown> }
 	| {
 			kind: 'sound-lab';
-			mode?: 'timbre' | 'harmonics' | 'interference';
+			mode?: 'timbre' | 'harmonics' | 'interference' | 'lab' | 'waveform' | 'noise';
 			frequencyA?: number;
 			frequencyB?: number;
+			preset?: LabPresetId;
+			views?: LabWaveformView[];
+			oscillators?: Array<{
+				id: string;
+				frequency: number;
+				amplitude: number;
+				waveform: AcousticWaveform;
+				phase: number;
+			}>;
+	  }
+	| {
+			kind: 'sound-properties';
+			frequency?: number;
+			amplitude?: number;
+			waveform?: AcousticWaveform;
+			showControls?: boolean;
+	  }
+	| {
+			kind: 'hearing-range';
+			frequency?: number;
+	  }
+	| {
+			kind: 'string-experiment';
+			fundamental?: number;
+			stoppedFraction?: number;
 	  }
 	| {
 			kind: 'interval';

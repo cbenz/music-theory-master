@@ -8,11 +8,14 @@
 	import { Progress } from '#lib/components/ui/progress/index.ts';
 	import MiniQuizCard from '#lib/components/tutorial/MiniQuizCard.svelte';
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
+	import HearingRange from '#lib/components/HearingRange.svelte';
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import NotePlayground from '#lib/components/tutorial/NotePlayground.svelte';
 	import SynchronizedNoteRepresentations from '#lib/components/SynchronizedNoteRepresentations.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
+	import SoundProperties from '#lib/components/SoundProperties.svelte';
+	import StringExperiment from '#lib/components/StringExperiment.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import {
 		contentCatalog,
@@ -512,7 +515,24 @@
 						mode={block.mode}
 						frequencyA={block.frequencyA}
 						frequencyB={block.frequencyB}
+						preset={block.preset}
+						views={block.views}
+						oscillators={block.oscillators}
 						representations={stepRepresentations}
+					/>
+				{:else if block.kind === 'sound-properties'}
+					<SoundProperties
+						frequency={block.frequency}
+						amplitude={block.amplitude}
+						waveform={block.waveform}
+						showControls={block.showControls !== false}
+					/>
+				{:else if block.kind === 'hearing-range'}
+					<HearingRange frequency={block.frequency} />
+				{:else if block.kind === 'string-experiment'}
+					<StringExperiment
+						fundamental={block.fundamental}
+						stoppedFraction={block.stoppedFraction}
 					/>
 				{:else if block.kind === 'interval'}
 					<IntervalExplorer
