@@ -853,5 +853,7 @@
 	"quizzes_description": "Entraînez-vous sur ce que vous avez débloqué avec le quiz mixte et rejouez les questions à revoir.",
 	"v2_quiz_mixed_title": "Quiz mixte",
 	"v2_quiz_mixed_intro": "Une session inter-sujets sur les questions des sujets dont le tutoriel est terminé, ordonnée par répétition espacée.",
-	"v2_quiz_mixed_empty": "Terminez un tutoriel de sujet pour débloquer le quiz mixte."
+	"v2_quiz_mixed_empty": "Terminez un tutoriel de sujet pour débloquer le quiz mixte.",
+	"v2_section_quiz_empty": "Cette section n'a pas encore de questions de quiz.",
+	"v2_section_tutorial_next": "Tutoriel suivant"
 }

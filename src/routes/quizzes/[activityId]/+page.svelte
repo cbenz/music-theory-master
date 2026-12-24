@@ -3,12 +3,14 @@
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import QuestionView from '#lib/components/QuestionView.svelte';
+	import V2QuizFlow from '#lib/components/V2QuizFlow.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		answerCurrentQuestion,
 		contentCatalog,
+		contentCatalogV2,
 		defaultNoteNaming,
 		createQuizSession,
 		getActivity,
@@ -19,6 +21,7 @@
 		getQuizSessionScore,
 		getTopic,
 		getTopicPath,
+		getV2SectionByQuizId,
 		isNotationNudgeVisible,
 		isQuestionPinned,
 		type Question,
@@ -31,13 +34,17 @@
 		layerLabel,
 		progressStatusLabel,
 		quizAnswerLabel,
-		topicTitle
+		topicTitle,
+		v2SectionTitle
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	const QUESTION_COUNT = 4;
 
+	const sectionQuizSection = $derived(
+		getV2SectionByQuizId(contentCatalogV2, page.params.activityId ?? '')
+	);
 	const activity = $derived(getActivity(contentCatalog, page.params.activityId ?? ''));
 	const quiz = $derived(activity?.kind === 'quiz' ? activity : undefined);
 	const topic = $derived(activity ? getTopic(contentCatalog, activity.topicId) : undefined);
@@ -147,11 +154,39 @@
 
 <svelte:head>
 	<title>
-		{quiz ? `${activityTitle(quiz)} · ${m.app_title()}` : m.activity_not_found()}
+		{sectionQuizSection
+			? `${v2SectionTitle(sectionQuizSection)} · ${m.v2_section_quiz_title()} · ${m.app_title()}`
+			: quiz
+				? `${activityTitle(quiz)} · ${m.app_title()}`
+				: m.activity_not_found()}
 	</title>
 </svelte:head>
 
-{#if !quiz || !topic}
+{#if sectionQuizSection}
+	<div class="flex flex-col gap-6" data-testid="v2-section-quiz-page">
+		<nav
+			aria-label={m.nav_breadcrumb()}
+			class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+		>
+			<a
+				href={resolve('/')}
+				class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
+			>
+				{m.nav_topics()}
+			</a>
+			<span aria-hidden="true">/</span>
+			<span class="px-1 py-0.5 font-medium text-foreground">
+				{v2SectionTitle(sectionQuizSection)}
+			</span>
+			<span aria-hidden="true">/</span>
+			<span class="px-1 py-0.5 font-medium text-foreground">{m.v2_section_quiz_title()}</span>
+		</nav>
+		<V2QuizFlow mode="section" section={sectionQuizSection} catalog={contentCatalogV2} />
+		<div>
+			<Button href={resolve('/')} variant="ghost" size="sm">{m.back_to_topics()}</Button>
+		</div>
+	</div>
+{:else if !quiz || !topic}
 	<Card.Root class="max-w-xl">
 		<Card.Header>
 			<Card.Title>{m.activity_not_found()}</Card.Title>

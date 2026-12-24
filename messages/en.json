@@ -853,5 +853,7 @@
 	"quizzes_description": "Practice what you have unlocked with the Mixed quiz, and replay due questions.",
 	"v2_quiz_mixed_title": "Mixed quiz",
 	"v2_quiz_mixed_intro": "A cross-topic session over questions from topics whose Tutorial is done, ordered by spaced repetition.",
-	"v2_quiz_mixed_empty": "Finish a Topic Tutorial to unlock the Mixed quiz."
+	"v2_quiz_mixed_empty": "Finish a Topic Tutorial to unlock the Mixed quiz.",
+	"v2_section_quiz_empty": "This section has no quiz questions yet.",
+	"v2_section_tutorial_next": "Next tutorial"
 }
