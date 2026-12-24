@@ -16,6 +16,7 @@ export * from './questions';
 export * from './v2';
 export * from './tutorial-v2';
 export * from './completion-v2';
+export * from './guided-path';
 export * from './content-v2';
 export * from './v2-quiz';
 export * from './v2-pilot-catalog';
