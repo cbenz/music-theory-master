@@ -170,12 +170,12 @@ describe('v2 Section quiz scope and sampling', () => {
 		session = goToNextV2Question(session);
 
 		data = recordV2SectionQuizSession(catalog, data, session, AT);
-		expect(data.progress['quiz-parent']).toMatchObject({
+		expect(data.sectionQuizProgress['quiz-parent']).toMatchObject({
 			status: 'done',
 			attempts: 2,
 			successes: 2
 		});
-		expect(data.progress['quiz-parent']?.recentSessions).toHaveLength(1);
+		expect(data.sectionQuizProgress['quiz-parent']?.recentSessions).toHaveLength(1);
 		expect(data.topicProgress).toEqual({});
 		expect(data.questionSrs[first.id]?.lastResult).toBe('fail');
 		expect(data.questionSrs[second.id]?.lastResult).toBe('pass');
@@ -183,7 +183,7 @@ describe('v2 Section quiz scope and sampling', () => {
 
 		// recordV2QuizSession dispatches section sessions to the same recorder.
 		const viaDispatcher = recordV2QuizSession(catalog, createDefaultUserData('en'), session, AT);
-		expect(viaDispatcher.progress['quiz-parent']?.status).toBe('done');
+		expect(viaDispatcher.sectionQuizProgress['quiz-parent']?.status).toBe('done');
 	});
 
 	it('requires the Section quiz for completion only after all descendant Topics are done', () => {

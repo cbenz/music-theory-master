@@ -21,7 +21,6 @@ import {
 	type V2Question,
 	type V2Topic
 } from './index';
-import { v2PilotCatalog } from './v2-pilot-catalog';
 
 function asTutorialDone(data: UserData, topicIds: string[]): UserData {
 	const topicProgress = { ...data.topicProgress };
@@ -48,7 +47,7 @@ function asTutorialDone(data: UserData, topicIds: string[]): UserData {
 }
 
 function pilotQuestion(id: string): V2Question {
-	const found = v2PilotCatalog.topics
+	const found = contentCatalogV2.topics
 		.flatMap((topic) => topic.activity.pool.questions)
 		.find((question) => question.id === id);
 	if (!found) throw new Error(`missing pilot question ${id}`);
@@ -123,7 +122,7 @@ describe('shared per-question SRS across quiz entry points', () => {
 
 	it('updates the same SRS schedule and Review item snapshot when answered in a quiz and a due review', () => {
 		const question = pilotQuestion('v2-note-e4');
-		let data = recordV2QuizResult(v2PilotCatalog, createDefaultUserData('en'), 'note-names', {
+		let data = recordV2QuizResult(contentCatalogV2, createDefaultUserData('en'), 'note-names', {
 			at: t0,
 			questionResults: [{ question, correct: false }]
 		});
@@ -149,7 +148,7 @@ describe('shared per-question SRS across quiz entry points', () => {
 
 		// Answering the same Question correctly in a per-Topic Quiz advances both
 		// the shared schedule and the existing Review item snapshot.
-		data = recordV2QuizResult(v2PilotCatalog, data, 'note-names', {
+		data = recordV2QuizResult(contentCatalogV2, data, 'note-names', {
 			at: t2,
 			questionResults: [{ question, correct: true }]
 		});
@@ -167,22 +166,22 @@ describe('shared per-question SRS across quiz entry points', () => {
 
 	it('resets the shared schedule and Review item snapshot when missed in a Mixed quiz', () => {
 		const question = pilotQuestion('v2-note-e4');
-		let data = recordV2QuizResult(v2PilotCatalog, createDefaultUserData('en'), 'note-names', {
+		let data = recordV2QuizResult(contentCatalogV2, createDefaultUserData('en'), 'note-names', {
 			at: t0,
 			questionResults: [{ question, correct: true }]
 		});
-		data = recordV2QuizResult(v2PilotCatalog, data, 'note-names', {
+		data = recordV2QuizResult(contentCatalogV2, data, 'note-names', {
 			at: t1,
 			questionResults: [{ question, correct: true }]
 		});
 		expect(getQuestionSrs(data, question.id)?.intervalIndex).toBe(1);
 
 		const done = asTutorialDone(data, ['note-names']);
-		let session = createV2MixedQuizSession(v2PilotCatalog, done, { seed: 1, now: t2 });
+		let session = createV2MixedQuizSession(contentCatalogV2, done, { seed: 1, now: t2 });
 		session = answerSession(session, new Set([question.id]));
 		expect(session.completed).toBe(true);
 
-		const next = recordV2MixedQuizSession(v2PilotCatalog, done, session, t3);
+		const next = recordV2MixedQuizSession(contentCatalogV2, done, session, t3);
 		expect(getQuestionSrs(next, question.id)).toMatchObject({
 			intervalIndex: 0,
 			lastResult: 'fail'
@@ -197,9 +196,9 @@ describe('shared per-question SRS across quiz entry points', () => {
 
 	it('records a Mixed quiz without changing per-Topic quiz scores or session history', () => {
 		const data = asTutorialDone(createDefaultUserData('en'), ['note-names']);
-		let session = createV2MixedQuizSession(v2PilotCatalog, data, { seed: 1, now: t0 });
+		let session = createV2MixedQuizSession(contentCatalogV2, data, { seed: 1, now: t0 });
 		session = answerSession(session);
-		const next = recordV2MixedQuizSession(v2PilotCatalog, data, session, t1);
+		const next = recordV2MixedQuizSession(contentCatalogV2, data, session, t1);
 		expect(next.topicProgress['note-names']?.quiz.attempts).toBe(0);
 		expect(next.topicProgress['note-names']?.quiz.recentSessions).toEqual([]);
 		for (const question of session.questions) {
@@ -209,8 +208,8 @@ describe('shared per-question SRS across quiz entry points', () => {
 
 	it('rejects recording an incomplete Mixed quiz session', () => {
 		const data = asTutorialDone(createDefaultUserData('en'), ['note-names']);
-		const session = createV2MixedQuizSession(v2PilotCatalog, data, { seed: 1, now: t0 });
-		expect(() => recordV2MixedQuizSession(v2PilotCatalog, data, session, t1)).toThrow(
+		const session = createV2MixedQuizSession(contentCatalogV2, data, { seed: 1, now: t0 });
+		expect(() => recordV2MixedQuizSession(contentCatalogV2, data, session, t1)).toThrow(
 			/not completed/i
 		);
 	});

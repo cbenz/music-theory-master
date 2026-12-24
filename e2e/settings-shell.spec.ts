@@ -166,8 +166,8 @@ test.describe('settings', () => {
 		await page.reload();
 		await expect(page.getByTestId('note-representation-key-C4')).toContainText('C');
 
-		await page.goto('/quizzes/quiz-note-names-construct-1');
-		await page.getByTestId('quiz-start').click();
+		await page.goto('/topics/note-names/quiz');
+		await page.getByTestId('v2-quiz-start').click();
 		await expect(page.getByTestId('note-representation-keyboard')).toBeVisible();
 		await expect(page.getByTestId('note-representation-key-C4')).not.toContainText('C');
 		await expect(page.getByTestId('keyboard-note-names-toggle')).toHaveCount(0);

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	contentCatalog,
-	getActivity,
 	getEffectiveAllowedRepresentations,
 	getEffectiveAllowedRepresentationsForActivity,
 	resolveActivityRepresentation,
@@ -50,9 +48,17 @@ describe('effective representation resolution', () => {
 	});
 
 	it('resolves activities centrally using requiresNotation and hideStaff', () => {
-		const optional = getActivity(contentCatalog, 'tutorial-note-names');
-		const notationDependent = getActivity(contentCatalog, 'quiz-note-names-identify-2');
-		if (!optional || !notationDependent) throw new Error('expected activities');
+		const optional: { representations: RepresentationSpec; requiresNotation: boolean } = {
+			representations: {
+				default: 'staff',
+				allowed: ['staff', 'keyboard', 'degrees', 'grid']
+			},
+			requiresNotation: false
+		};
+		const notationDependent: { representations: RepresentationSpec; requiresNotation: boolean } = {
+			representations: { default: 'staff', allowed: ['staff'] },
+			requiresNotation: true
+		};
 
 		expect(getEffectiveAllowedRepresentationsForActivity(optional)).toEqual([
 			'staff',

@@ -5,7 +5,6 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		canAdvanceV2Quiz,
-		contentCatalog,
 		contentCatalogV2,
 		createDefaultUserData,
 		createV2MixedQuizSession,
@@ -19,13 +18,13 @@
 		getV2QuizSessionScore,
 		goToNextV2Question,
 		goToPreviousV2Question,
+		isQuestionPinned,
 		isNotationNudgeVisible,
 		isV2MixedQuizAvailable,
 		isV2SectionQuizAvailable,
 		normalizeRepresentation,
 		submitV2QuizAnswer,
 		useV2Hint,
-		v2PilotCatalog,
 		V2_MIXED_QUIZ_DEFAULT_COUNT,
 		V2_SECTION_QUIZ_DEFAULT_COUNT,
 		type NoteNaming,
@@ -49,7 +48,7 @@
 		topic,
 		collection,
 		section,
-		catalog = v2PilotCatalog,
+		catalog = contentCatalogV2,
 		mode = 'topic'
 	}: {
 		topic?: V2Topic;
@@ -97,6 +96,11 @@
 		mode === 'section' && section ? isV2SectionQuizAvailable(contentCatalogV2, section.id) : true
 	);
 	const currentQuestion = $derived(session ? getCurrentV2Question(session) : undefined);
+	const currentPinned = $derived(
+		currentQuestion && userDataStore.data
+			? isQuestionPinned(userDataStore.data, currentQuestion.id)
+			: false
+	);
 	const currentState = $derived(session ? getV2QuestionState(session) : undefined);
 	const canAdvance = $derived(session ? canAdvanceV2Quiz(session) : false);
 	const isLastQuestion = $derived(
@@ -119,12 +123,11 @@
 		}).includes('staff');
 		if (!showsStaff) return false;
 		return isNotationNudgeVisible(
-			contentCatalog,
 			currentData,
 			'staff',
 			mode === 'section'
 				? (section?.quiz?.id ?? 'v2-section-quiz')
-				: (topic?.activity.legacyActivityIds?.[0] ?? topic?.activity.id ?? 'v2-mixed-quiz')
+				: (topic?.activity.id ?? 'v2-mixed-quiz')
 		);
 	});
 
@@ -197,6 +200,15 @@
 			} else {
 				await userDataStore.recordV2QuizSession(catalog, nextSession);
 			}
+		}
+	}
+
+	async function togglePin() {
+		if (!currentQuestion) return;
+		if (currentPinned) {
+			await userDataStore.unpinQuestion(currentQuestion.id);
+		} else {
+			await userDataStore.pinQuestion(currentQuestion);
 		}
 	}
 
@@ -333,6 +345,18 @@
 		</header>
 
 		<NotationNudge visible={notationNudgeVisible} />
+
+		<div class="flex justify-end">
+			<Button
+				variant="ghost"
+				size="sm"
+				class="text-muted-foreground"
+				onclick={togglePin}
+				data-testid="v2-quiz-pin"
+			>
+				{currentPinned ? m.pinned_pinned() : m.pinned_pin()}
+			</Button>
+		</div>
 
 		<V2QuestionCard
 			question={currentQuestion}

@@ -3,7 +3,6 @@
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import {
-		contentCatalog,
 		formatNoteName,
 		isNotationNudgeVisible,
 		normalizeRepresentation,
@@ -52,7 +51,7 @@
 	);
 	const notationNudgeVisible = $derived(
 		data && visibleRepresentations.some((rep) => normalizeRepresentation(rep) === 'staff')
-			? isNotationNudgeVisible(contentCatalog, data, 'staff', 'explore-note-names')
+			? isNotationNudgeVisible(data, 'staff', 'explore-note-names')
 			: false
 	);
 

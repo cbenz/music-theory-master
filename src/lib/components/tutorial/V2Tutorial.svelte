@@ -28,7 +28,6 @@
 	import StringExperiment from '#lib/components/StringExperiment.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import {
-		contentCatalog,
 		contentCatalogV2,
 		evaluateV2MiniQuiz,
 		getEffectiveRepresentations,
@@ -189,12 +188,7 @@
 	});
 	const notationNudgeVisible = $derived(
 		data && activity && stepRepresentations.includes('staff')
-			? isNotationNudgeVisible(
-					contentCatalog,
-					data,
-					'staff',
-					activity.legacyActivityIds?.[0] ?? activity.id
-				)
+			? isNotationNudgeVisible(data, 'staff', activity.id)
 			: false
 	);
 

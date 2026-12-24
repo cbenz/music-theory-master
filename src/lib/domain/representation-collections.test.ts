@@ -388,7 +388,6 @@ describe('virtual representation collection quiz', () => {
 		expect(next.reviewItems.some((item) => item.question.id === 'q-keyboard')).toBe(true);
 		// No per-Topic quiz stats, virtual progress or separate score record is written.
 		expect(next.topicProgress).toEqual({});
-		expect(next.progress).toEqual({});
 		expect(Object.keys(next.topicProgress).some((id) => id.startsWith('virtual-'))).toBe(false);
 	});
 

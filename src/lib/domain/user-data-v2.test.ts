@@ -1,40 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import {
 	CURRENT_USER_DATA_VERSION,
-	contentCatalog,
+	contentCatalogV2,
 	createDefaultUserData,
 	createInMemoryAdapter,
 	exportUserData,
-	generateQuizQuestions,
-	getActivity,
 	getQuestionSrs,
+	getV2Topic,
 	importUserData,
 	loadUserData,
 	migrateUserData,
 	passReviewItem,
 	recordQuestionSrsResult,
-	recordQuizSession,
+	recordV2QuizResult,
 	saveUserData,
 	setKeyboardNoteNames,
 	setNoteNaming,
 	setTopicStatus,
 	UserDataImportError,
-	type Question,
-	type QuizActivity,
-	type UserData
+	type UserData,
+	type V2Question
 } from './index';
 
-function getCompareQuestion(seed = 42, index = 0): Question {
-	const activity = getActivity(contentCatalog, 'quiz-sound-acoustics-compare-1');
-	if (!activity || activity.kind !== 'quiz') throw new Error('expected compare quiz');
-	const quiz: QuizActivity = activity;
-	const question = generateQuizQuestions(quiz, { seed })[index];
-	if (!question) throw new Error('expected question');
-	return question;
+function shippedQuestion(): V2Question {
+	const topic = getV2Topic(contentCatalogV2, 'frequency');
+	const found = topic?.activity.pool.questions.find(
+		(question) => question.expectedAnswer.type === 'choice'
+	);
+	if (!found) throw new Error('expected frequency question');
+	return found;
 }
 
 function legacyV3Fixture(): Record<string, unknown> {
-	const question = getCompareQuestion();
 	return {
 		version: 3,
 		locale: 'fr',
@@ -85,8 +82,15 @@ function legacyV3Fixture(): Record<string, unknown> {
 		},
 		reviewItems: [
 			{
-				id: `review-${question.id}`,
-				question,
+				id: 'review-legacy-question',
+				question: {
+					id: 'legacy-question',
+					topicId: 'sound-acoustics',
+					layer: 'psychoacoustic',
+					statement: { text: 'Which sounds higher?' },
+					expectedAnswer: { type: 'choice', value: 'higher' },
+					representations: { default: 'audio', allowed: ['audio'] }
+				},
 				intervalIndex: 1,
 				dueAt: '2026-12-24T10:05:00.000Z',
 				lastResult: 'pass'
@@ -94,8 +98,15 @@ function legacyV3Fixture(): Record<string, unknown> {
 		],
 		pinnedQuestions: [
 			{
-				id: question.id,
-				question,
+				id: 'legacy-question',
+				question: {
+					id: 'legacy-question',
+					topicId: 'sound-acoustics',
+					layer: 'psychoacoustic',
+					statement: { text: 'Which sounds higher?' },
+					expectedAnswer: { type: 'choice', value: 'higher' },
+					representations: { default: 'audio', allowed: ['audio'] }
+				},
 				pinnedAt: '2026-12-20T10:06:00.000Z'
 			}
 		]
@@ -112,6 +123,7 @@ describe('v2 user data schema', () => {
 			keyboardNoteNames: true
 		});
 		expect(fr.topicProgress).toEqual({});
+		expect(fr.sectionQuizProgress).toEqual({});
 		expect(fr.questionSrs).toEqual({});
 		expect(fr.exploreVisits).toEqual({});
 		expect(createDefaultUserData('en').settings.noteNaming).toBe('letters');
@@ -132,7 +144,7 @@ describe('v2 user data schema', () => {
 });
 
 describe('legacy user data migration to v2', () => {
-	it('preserves progress, review items, pinned questions, locale and settings', () => {
+	it('preserves progress, review items, pinned questions, locale and settings without legacy fields', () => {
 		const legacy = legacyV3Fixture();
 		const migrated = migrateUserData(legacy);
 
@@ -143,21 +155,39 @@ describe('legacy user data migration to v2', () => {
 			noteNaming: 'solfege',
 			keyboardNoteNames: true
 		});
-		expect(migrated.progress).toEqual(legacy.progress);
-		expect(migrated.reviewItems).toEqual(legacy.reviewItems);
-		expect(migrated.pinnedQuestions).toEqual(legacy.pinnedQuestions);
+		expect('progress' in migrated).toBe(false);
+		expect(migrated.reviewItems).toHaveLength(1);
+		expect(migrated.pinnedQuestions).toHaveLength(1);
+		expect(migrated.reviewItems[0]).toMatchObject({
+			id: 'review-legacy-question',
+			intervalIndex: 1,
+			dueAt: '2026-12-24T10:05:00.000Z',
+			lastResult: 'pass',
+			question: {
+				id: 'legacy-question',
+				topicId: 'frequency',
+				layer: 'psychoacoustic',
+				perception: 'hear',
+				production: 'name',
+				format: 'identify',
+				expectedAnswer: { type: 'choice', value: 'higher' },
+				representations: ['audio']
+			}
+		});
+		expect(migrated.pinnedQuestions[0]).toMatchObject({
+			id: 'legacy-question',
+			question: { id: 'legacy-question', topicId: 'frequency' },
+			pinnedAt: '2026-12-20T10:06:00.000Z'
+		});
 	});
 
 	it('maps legacy tutorial, quiz and explore records to per-Topic progress', () => {
 		const migrated = migrateUserData(legacyV3Fixture());
 
 		expect(migrated.exploreVisits).toEqual({ 'explore-frequency': { visited: true } });
-		const topic = migrated.topicProgress['sound-acoustics'];
-		expect(topic).toBeDefined();
-		expect(topic?.topicId).toBe('sound-acoustics');
-		expect(topic?.tutorial).toMatchObject({
+		expect(migrated.topicProgress['frequency']?.tutorial).toMatchObject({
 			status: 'done',
-			currentStepId: 'sound-colour-harmonics',
+			currentStepId: 'pitch',
 			completedAtLeastOnce: true,
 			steps: {
 				vibration: { reached: true, passed: true },
@@ -165,8 +195,7 @@ describe('legacy user data migration to v2', () => {
 				pitch: { reached: true, passed: true }
 			}
 		});
-		expect(topic?.tutorial.steps['sound-colour-harmonics']).toEqual({ reached: true });
-		expect(topic?.quiz).toMatchObject({
+		expect(migrated.topicProgress['frequency']?.quiz).toMatchObject({
 			status: 'done',
 			attempts: 8,
 			successes: 7,
@@ -174,26 +203,52 @@ describe('legacy user data migration to v2', () => {
 			bestScore: 100,
 			completedAtLeastOnce: true
 		});
-		expect(topic?.quiz.recentSessions).toHaveLength(2);
+		expect(migrated.topicProgress['frequency']?.quiz.recentSessions).toHaveLength(2);
+		expect(migrated.topicProgress['sound-colour']?.tutorial).toMatchObject({
+			status: 'in-progress',
+			currentStepId: 'sound-colour-harmonics',
+			completedAtLeastOnce: false
+		});
+	});
+
+	it('moves legacy Section quiz progress out of progress into sectionQuizProgress', () => {
+		const migrated = migrateUserData({
+			version: 4,
+			locale: 'en',
+			settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
+			progress: {
+				'quiz-intervals-recap': {
+					activityId: 'quiz-intervals-recap',
+					status: 'done',
+					attempts: 4,
+					successes: 3,
+					lastPracticedAt: '2026-12-21T10:00:00.000Z',
+					recentSessions: [{ at: '2026-12-21T10:00:00.000Z', score: 300, total: 400 }]
+				}
+			},
+			topicProgress: {},
+			questionSrs: {},
+			exploreVisits: {},
+			reviewItems: [],
+			pinnedQuestions: []
+		});
+		expect(migrated.sectionQuizProgress['quiz-intervals-recap']).toMatchObject({
+			status: 'done',
+			attempts: 4,
+			successes: 3,
+			bestScore: 75,
+			completedAtLeastOnce: true
+		});
+		expect('progress' in migrated).toBe(false);
 	});
 
 	it('seeds one shared spaced-repetition record per Question from legacy Review items', () => {
-		const legacy = legacyV3Fixture();
-		const migrated = migrateUserData(legacy);
-		const reviewItem = (
-			legacy.reviewItems as Array<{
-				question: Question;
-				intervalIndex: number;
-				dueAt: string;
-				lastResult: 'pass' | 'fail';
-			}>
-		)[0];
-
-		expect(migrated.questionSrs[reviewItem.question.id]).toEqual({
-			questionId: reviewItem.question.id,
-			intervalIndex: reviewItem.intervalIndex,
-			dueAt: reviewItem.dueAt,
-			lastResult: reviewItem.lastResult
+		const migrated = migrateUserData(legacyV3Fixture());
+		expect(migrated.questionSrs['legacy-question']).toEqual({
+			questionId: 'legacy-question',
+			intervalIndex: 1,
+			dueAt: '2026-12-24T10:05:00.000Z',
+			lastResult: 'pass'
 		});
 	});
 });
@@ -201,33 +256,26 @@ describe('legacy user data migration to v2', () => {
 describe('tutorial completion history', () => {
 	it('keeps completed-at-least-once when the current status returns to in progress or to do again', () => {
 		const migrated = migrateUserData(legacyV3Fixture());
-		const inProgress = setTopicStatus(migrated, 'sound-acoustics', 'in-progress');
-		expect(inProgress.topicProgress['sound-acoustics']?.status).toBe('in-progress');
-		expect(inProgress.topicProgress['sound-acoustics']?.tutorial.status).toBe('in-progress');
-		expect(inProgress.topicProgress['sound-acoustics']?.tutorial.completedAtLeastOnce).toBe(true);
+		const inProgress = setTopicStatus(migrated, 'frequency', 'in-progress');
+		expect(inProgress.topicProgress['frequency']?.status).toBe('in-progress');
+		expect(inProgress.topicProgress['frequency']?.tutorial.status).toBe('in-progress');
+		expect(inProgress.topicProgress['frequency']?.tutorial.completedAtLeastOnce).toBe(true);
 
-		const notStarted = setTopicStatus(inProgress, 'sound-acoustics', 'not-started');
-		expect(notStarted.topicProgress['sound-acoustics']?.tutorial.status).toBe('not-started');
-		expect(notStarted.topicProgress['sound-acoustics']?.tutorial.completedAtLeastOnce).toBe(true);
-		expect(notStarted.topicProgress['sound-acoustics']?.tutorial.completedAt).toBeDefined();
+		const notStarted = setTopicStatus(inProgress, 'frequency', 'not-started');
+		expect(notStarted.topicProgress['frequency']?.tutorial.status).toBe('not-started');
+		expect(notStarted.topicProgress['frequency']?.tutorial.completedAtLeastOnce).toBe(true);
+		expect(notStarted.topicProgress['frequency']?.tutorial.completedAt).toBeDefined();
 	});
 });
 
 describe('shared per-Question spaced repetition', () => {
 	it('shares one record between quiz misses, review passes and direct entry points', () => {
-		const question = getCompareQuestion();
+		const question = shippedQuestion();
 		const now = '2026-12-21T10:00:00.000Z';
-		const missed = recordQuizSession(
-			contentCatalog,
-			createDefaultUserData(),
-			'quiz-sound-acoustics-compare-1',
-			{
-				score: 0,
-				total: 1,
-				at: now,
-				missedQuestions: [question]
-			}
-		);
+		const missed = recordV2QuizResult(contentCatalogV2, createDefaultUserData('en'), 'frequency', {
+			at: now,
+			questionResults: [{ question, correct: false }]
+		});
 		expect(getQuestionSrs(missed, question.id)).toEqual({
 			questionId: question.id,
 			intervalIndex: 0,
@@ -261,17 +309,28 @@ describe('shared per-Question spaced repetition', () => {
 
 describe('v2 export, import and persistence', () => {
 	function richData(): UserData {
+		const question = shippedQuestion();
 		let data = createDefaultUserData('en');
 		data = setNoteNaming(data, 'letters');
 		data = setKeyboardNoteNames(data, false);
-		const question = getCompareQuestion();
-		data = recordQuizSession(contentCatalog, data, 'quiz-sound-acoustics-compare-1', {
-			score: 0,
-			total: 1,
+		data = recordV2QuizResult(contentCatalogV2, data, 'frequency', {
 			at: '2026-12-21T10:00:00.000Z',
-			missedQuestions: [question]
+			questionResults: [{ question, correct: false }]
 		});
-		return setTopicStatus(data, 'sound-acoustics', 'in-progress');
+		return setTopicStatus(
+			{
+				...data,
+				topicProgress: {
+					...data.topicProgress,
+					frequency: {
+						...data.topicProgress.frequency,
+						tutorial: { status: 'done', steps: {}, completedAtLeastOnce: true }
+					}
+				}
+			},
+			'frequency',
+			'in-progress'
+		);
 	}
 
 	it('round-trips new settings, Topic progress, explore visits and SRS through export/import', () => {
@@ -283,7 +342,7 @@ describe('v2 export, import and persistence', () => {
 			noteNaming: 'letters',
 			keyboardNoteNames: false
 		});
-		expect(imported.topicProgress['sound-acoustics']).toBeDefined();
+		expect(imported.topicProgress['frequency']).toBeDefined();
 		expect(imported.questionSrs).toEqual(data.questionSrs);
 	});
 
@@ -314,7 +373,7 @@ describe('v2 export, import and persistence', () => {
 			{
 				...base,
 				topicProgress: {
-					'note-names': { ...base.topicProgress['sound-acoustics'], topicId: 'other' }
+					'note-names': { ...base.topicProgress['frequency'], topicId: 'other' }
 				}
 			},
 			{ ...base, exploreVisits: { 'explore-frequency': { visited: false } } }

@@ -1,5 +1,5 @@
 import { spelledNoteFromId, type SpelledNote } from './intervals';
-import { createSeededRandom } from './question-generators';
+import { createSeededRandom } from './random';
 import { stableQuestionId, uniqueQuestionId } from './questions';
 import type { V2Question } from './v2';
 

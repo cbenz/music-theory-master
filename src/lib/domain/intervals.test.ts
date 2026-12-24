@@ -1,27 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
 	INTERVAL_NATURES,
-	contentCatalog,
 	constructInterval,
-	createDefaultUserData,
 	createNote,
 	createSpelledNote,
-	getActivity,
-	getProgress,
-	getTopicActivities,
 	identifyInterval,
 	invertInterval,
 	intervalNatureFromId,
 	intervalNatureId,
 	intervalNatureLabel,
 	intervalSemitones,
-	recordExploreVisit,
-	recordTutorialStep,
-	skipMiniQuiz,
-	spelledNoteFromId,
-	validateCatalog,
-	type ExploreActivity,
-	type TutorialActivity
+	spelledNoteFromId
 } from './index';
 
 describe('spelled notes and interval natures', () => {
@@ -256,83 +245,5 @@ describe('constructing intervals from a nature and a starting note', () => {
 				expect(identifyInterval(root, target)).toEqual(nature);
 			}
 		}
-	});
-});
-
-describe('Intervals catalog slice', () => {
-	function getTutorial(id: string): TutorialActivity {
-		const activity = getActivity(contentCatalog, id);
-		if (!activity || activity.kind !== 'tutorial') throw new Error(`expected tutorial ${id}`);
-		return activity;
-	}
-
-	function getExplore(id: string): ExploreActivity {
-		const activity = getActivity(contentCatalog, id);
-		if (!activity || activity.kind !== 'explore') throw new Error(`expected explore ${id}`);
-		return activity;
-	}
-
-	it('ships the Intervals tutorial and Explore activities under the intervals topic', () => {
-		expect(validateCatalog(contentCatalog)).toEqual([]);
-		const activities = getTopicActivities(contentCatalog, 'intervals');
-		expect(activities.length).toBeGreaterThanOrEqual(3);
-		for (const activity of activities) {
-			expect(activity.topicId).toBe('intervals');
-			expect(activity.requiresNotation).toBe(false);
-			expect(
-				activity.representations.allowed.some((representation) => representation !== 'staff')
-			).toBe(true);
-		}
-		const tutorial = getTutorial('tutorial-intervals');
-		expect(tutorial).toMatchObject({
-			kind: 'tutorial',
-			topicId: 'intervals',
-			level: 1,
-			layer: 'cultural'
-		});
-		expect(tutorial.representations.allowed).toEqual(
-			expect.arrayContaining(['keyboard', 'staff', 'degrees', 'chromatic-circle'])
-		);
-		expect(tutorial.steps.length).toBeGreaterThanOrEqual(2);
-		expect(
-			tutorial.steps.flatMap((step) => step.blocks).some((block) => block.kind === 'interval')
-		).toBe(true);
-		expect(
-			tutorial.steps.flatMap((step) => step.blocks).some((block) => block.kind === 'text')
-		).toBe(true);
-
-		const identification = getExplore('explore-interval-identification');
-		expect(identification).toMatchObject({
-			topicId: 'intervals',
-			toolId: 'interval-identification',
-			requiresNotation: false
-		});
-		const construction = getExplore('explore-interval-construction');
-		expect(construction).toMatchObject({
-			topicId: 'intervals',
-			toolId: 'interval-construction',
-			requiresNotation: false
-		});
-		expect(identification.representations.allowed).toEqual(
-			expect.arrayContaining(['keyboard', 'staff', 'degrees', 'chromatic-circle'])
-		);
-	});
-
-	it('tracks Intervals tutorial steps and Explore visits like other activities', () => {
-		const tutorial = getTutorial('tutorial-intervals');
-		let data = createDefaultUserData();
-		data = recordTutorialStep(contentCatalog, data, tutorial.id, tutorial.steps[0].id);
-		if (tutorial.steps[0].miniQuiz) {
-			expect(getProgress(data, tutorial.id)?.status).toBe('in-progress');
-			data = skipMiniQuiz(contentCatalog, data, tutorial.id, tutorial.steps[0].id);
-		}
-		for (const step of tutorial.steps.slice(1)) {
-			data = recordTutorialStep(contentCatalog, data, tutorial.id, step.id);
-			if (step.miniQuiz) data = skipMiniQuiz(contentCatalog, data, tutorial.id, step.id);
-		}
-		expect(getProgress(data, tutorial.id)?.status).toBe('done');
-
-		const explore = recordExploreVisit(contentCatalog, data, 'explore-interval-identification');
-		expect(getProgress(explore, 'explore-interval-identification')?.visited).toBe(true);
 	});
 });

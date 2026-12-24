@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	REPRESENTATIONS,
-	contentCatalog,
 	contentCatalogV2,
 	getEffectiveRepresentations,
 	getRepresentationDefinition,
@@ -23,20 +22,6 @@ describe('Note grid representation id', () => {
 		expect(REPRESENTATIONS).toContain('grid');
 		expect(REPRESENTATIONS).not.toContain('piano-roll');
 		expect(getRepresentationDefinition('grid').messageKey).toBe('representation_grid');
-
-		const v1UsesLegacy = contentCatalog.activities.some(
-			(activity) =>
-				activity.representations.default === 'piano-roll' ||
-				activity.representations.allowed.includes('piano-roll')
-		);
-		expect(v1UsesLegacy).toBe(false);
-		expect(
-			contentCatalog.activities.some(
-				(activity) =>
-					activity.representations.default === 'grid' ||
-					activity.representations.allowed.includes('grid')
-			)
-		).toBe(true);
 
 		const v2UsesLegacy = contentCatalogV2.topics.some((topic) =>
 			[...topic.activity.tutorial.steps, ...topic.activity.pool.questions].some((item) =>

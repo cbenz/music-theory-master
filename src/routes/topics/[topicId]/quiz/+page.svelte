@@ -8,16 +8,13 @@
 	import {
 		contentCatalogV2,
 		getV2RepresentationCollection,
-		getV2Topic,
-		v2PilotCatalog,
-		type V2ContentCatalog
+		getV2Topic
 	} from '#lib/domain/index.ts';
 	import { v2RepresentationCollectionTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	const topicId = $derived(page.params.topicId ?? '');
-	const pilotTopic = $derived(getV2Topic(v2PilotCatalog, topicId));
-	const catalog = $derived<V2ContentCatalog>(pilotTopic ? v2PilotCatalog : contentCatalogV2);
+	const catalog = contentCatalogV2;
 	const topic = $derived(getV2Topic(catalog, topicId));
 	const collection = $derived(
 		topic ? undefined : getV2RepresentationCollection(contentCatalogV2, topicId)

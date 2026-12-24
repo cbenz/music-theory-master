@@ -61,11 +61,13 @@ test.describe('transverse representations', () => {
 	test('keeps hide staff, non-staff fallback and the notation nudge behaviour', async ({
 		page
 	}) => {
-		await page.goto('/quizzes/quiz-intervals-identify-2');
+		await page.goto('/topics/intervals/quiz');
+		await page.getByTestId('v2-quiz-start').click();
+		await expect(page.getByTestId('v2-question-card')).toBeVisible();
 		await expect(page.getByTestId('notation-nudge')).toBeVisible();
 		await expect(page.getByTestId('notation-nudge-link')).toHaveAttribute(
 			'href',
-			'/tutorials/tutorial-note-names'
+			'/tutorials/note-names'
 		);
 
 		await page.goto('/settings');
