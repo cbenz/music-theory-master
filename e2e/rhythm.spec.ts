@@ -40,7 +40,7 @@ test.describe('Rhythm & meter content', () => {
 		// Explore tools open the v2 rhythm playground and record the visit.
 		await page.getByTestId('topic-explorer-rhythmic-values').click();
 		await expect(page).toHaveURL(/\/explore\/explore-rhythm-values$/);
-		await expect(page.getByTestId('v2-explore')).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Rhythm pattern' })).toBeVisible();
 		await expect(page.getByTestId('explore-pattern')).toBeVisible();
 		await expect(page.getByText('Visit saved locally')).toBeVisible();
 	});

@@ -303,6 +303,8 @@
 				initial={numberInitial}
 				min={parameters.min}
 				max={parameters.max}
+				step={parameters.step}
+				unit={parameters.unit}
 				disabled={disabled || isCorrect}
 				tone={isCorrect ? 'correct' : isIncorrect ? 'incorrect' : 'default'}
 				onSubmit={(value) => answer(value)}

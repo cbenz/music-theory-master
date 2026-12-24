@@ -290,7 +290,6 @@
 			onAnswer={answer}
 		/>
 
-
 		<div class="flex flex-col gap-2" data-testid="v2-question-navigation">
 			<p class={['text-sm font-medium', gateTone]} data-testid="v2-gate-hint">
 				{gateHint()}
