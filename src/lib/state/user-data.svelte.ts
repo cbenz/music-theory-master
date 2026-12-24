@@ -13,6 +13,7 @@ import {
 	recordExploreVisit,
 	recordV2ExploreVisit as recordV2ExploreVisitInData,
 	recordQuizSession as recordQuizSessionInData,
+	recordV2MixedQuizSession as recordV2MixedQuizSessionInData,
 	recordV2QuizSession as recordV2QuizSessionInData,
 	recordTutorialStep as recordTutorialStepInData,
 	saveUserData,
@@ -159,6 +160,13 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordV2QuizSessionInData(catalog, this.data, session);
+		await this.#persist();
+	}
+
+	async recordV2MixedQuizSession(catalog: V2ContentCatalog, session: V2QuizSession): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordV2MixedQuizSessionInData(catalog, this.data, session);
 		await this.#persist();
 	}
 

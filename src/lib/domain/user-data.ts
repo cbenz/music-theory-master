@@ -1,4 +1,6 @@
 import { contentCatalog, getActivity } from './catalog';
+import { contentCatalogV2 } from './content-v2';
+import { findV2Explore } from './v2';
 import { defaultNoteNaming } from './note-naming';
 import { isAnswerCorrect } from './quiz';
 import type {
@@ -826,10 +828,11 @@ export function recordExploreVisit(
 	at: string = new Date().toISOString()
 ): UserData {
 	const activity = getActivity(catalog, activityId);
-	if (!activity) {
+	const v2Explore = activity ? undefined : findV2Explore(contentCatalogV2, activityId);
+	if (!activity && !v2Explore) {
 		throw new Error(`Unknown activity: ${activityId}`);
 	}
-	if (activity.kind !== 'explore') {
+	if (activity && activity.kind !== 'explore') {
 		throw new Error(`Activity ${activityId} is not an explore activity`);
 	}
 
@@ -846,6 +849,10 @@ export function recordExploreVisit(
 		progress: {
 			...clone(data.progress),
 			[activityId]: record
+		},
+		exploreVisits: {
+			...clone(data.exploreVisits),
+			[activityId]: { visited: true }
 		}
 	};
 }

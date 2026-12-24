@@ -1,14 +1,17 @@
 import { isChordType, type ChordType } from './chords';
 import { isNoteName, type NoteName } from './notes';
 import { createSeededRandom } from './question-generators';
+import { deriveV2TopicCompletion } from './completion-v2';
 import { recordQuestionSrsResult, upsertMissedQuestionReview } from './review';
 import type { Question, UserData, TopicProgressState } from './types';
 import {
+	getV2Section,
 	getV2Topic,
 	HINT_SCORE_PENALTY,
 	type MixedActivity,
 	type V2ContentCatalog,
-	type V2Question
+	type V2Question,
+	type V2Topic
 } from './v2';
 
 /** Maximum points a single Question can earn before any Hint penalty. */
@@ -39,9 +42,14 @@ export type V2QuizQuestionState = {
 	incorrectAttempts: number;
 };
 
+export type V2QuizSessionScope = 'topic' | 'mixed';
+
 export type V2QuizSession = {
+	scope: V2QuizSessionScope;
 	topicId: string;
 	activityId: string;
+	/** Topics contributing Questions to a Mixed quiz session. */
+	topicIds?: string[];
 	seed: number;
 	questions: V2Question[];
 	currentIndex: number;
@@ -287,6 +295,7 @@ export function createV2QuizSession(
 		states[question.id] = emptyState(question.id);
 	}
 	return {
+		scope: 'topic',
 		topicId: activity.topicId,
 		activityId: activity.id,
 		seed,
@@ -441,6 +450,168 @@ export function toV2QuizResultInput(session: V2QuizSession): V2QuizResultInput {
 	};
 }
 
+export type V2QuestionSrsStatus = 'due' | 'fragile' | 'new' | 'scheduled';
+
+/** Classifies a Question against the shared SRS state for practice ordering. */
+export function getV2QuestionSrsStatus(
+	data: UserData,
+	questionId: string,
+	now: string
+): V2QuestionSrsStatus {
+	const srs = data.questionSrs[questionId];
+	if (!srs) return 'new';
+	const nowTime = Date.parse(now);
+	const dueTime = Date.parse(srs.dueAt);
+	if (!Number.isNaN(nowTime) && !Number.isNaN(dueTime) && dueTime <= nowTime) return 'due';
+	if (srs.lastResult === 'fail' || srs.intervalIndex <= 0) return 'fragile';
+	return 'scheduled';
+}
+
+const SRS_STATUS_RANK: Record<V2QuestionSrsStatus, number> = {
+	due: 0,
+	fragile: 1,
+	new: 2,
+	scheduled: 3
+};
+
+/**
+ * Orders Questions for practice: due first (oldest due first), then fragile
+ * (failed or still at the first interval), then new, then healthy scheduled
+ * Questions by lowest interval. The input order breaks ties.
+ */
+export function orderV2QuestionsBySrs(
+	questions: V2Question[],
+	data: UserData,
+	now: string
+): V2Question[] {
+	const ranked = questions.map((question, index) => {
+		const srs = data.questionSrs[question.id];
+		const status = getV2QuestionSrsStatus(data, question.id, now);
+		const dueTime = srs ? Date.parse(srs.dueAt) : Number.NaN;
+		return { question, index, status, srs, dueTime };
+	});
+	ranked.sort((left, right) => {
+		const rank =
+			SRS_STATUS_RANK[left.status] - SRS_STATUS_RANK[right.status] ||
+			(left.status === 'due' ? left.dueTime - right.dueTime : 0) ||
+			(left.srs?.intervalIndex ?? -1) - (right.srs?.intervalIndex ?? -1) ||
+			(left.status === 'scheduled' ? left.dueTime - right.dueTime : 0) ||
+			left.index - right.index;
+		return Number.isNaN(rank) ? left.index - right.index : rank;
+	});
+	return ranked.map((entry) => entry.question);
+}
+
+function isVirtualRepresentationTopic(catalog: V2ContentCatalog, topic: V2Topic): boolean {
+	if (topic.id.startsWith('virtual-')) return true;
+	let parentId = topic.parentId;
+	const seen = new Set<string>();
+	while (parentId && !seen.has(parentId)) {
+		seen.add(parentId);
+		if (parentId === 'representations') return true;
+		parentId = getV2Section(catalog, parentId)?.parentId;
+	}
+	return false;
+}
+
+/** Topics whose Tutorial is done and which contribute Questions to the Mixed quiz. */
+export function getV2MixedQuizTopics(catalog: V2ContentCatalog, data: UserData): V2Topic[] {
+	return catalog.topics.filter(
+		(topic) =>
+			deriveV2TopicCompletion(data, topic.id).tutorialDone &&
+			!isVirtualRepresentationTopic(catalog, topic)
+	);
+}
+
+/** All Questions of done-Tutorial Topics, ordered by shared spaced repetition. */
+export function getV2MixedQuizQuestions(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	now: string = new Date().toISOString()
+): V2Question[] {
+	const seen = new Set<string>();
+	const questions: V2Question[] = [];
+	for (const topic of getV2MixedQuizTopics(catalog, data)) {
+		for (const question of topic.activity.pool.questions) {
+			if (seen.has(question.id)) continue;
+			seen.add(question.id);
+			questions.push(question);
+		}
+	}
+	return orderV2QuestionsBySrs(questions, data, now);
+}
+
+export function isV2MixedQuizAvailable(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	now: string = new Date().toISOString()
+): boolean {
+	return getV2MixedQuizQuestions(catalog, data, now).length > 0;
+}
+
+export const V2_MIXED_QUIZ_DEFAULT_COUNT = 10;
+
+/** Creates a Mixed quiz session over all done-Tutorial Topics, ordered by SRS. */
+export function createV2MixedQuizSession(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	options: { seed?: number; count?: number; now?: string } = {}
+): V2QuizSession {
+	const now = options.now ?? new Date().toISOString();
+	const seed = options.seed ?? 0;
+	const ordered = getV2MixedQuizQuestions(catalog, data, now);
+	const questions =
+		options.count === undefined ? ordered : ordered.slice(0, Math.max(0, options.count));
+	const states: Record<string, V2QuizQuestionState> = {};
+	for (const question of questions) {
+		states[question.id] = emptyState(question.id);
+	}
+	return {
+		scope: 'mixed',
+		topicId: '',
+		activityId: 'v2-mixed-quiz',
+		topicIds: [...new Set(questions.map((question) => question.topicId))],
+		seed,
+		questions,
+		currentIndex: 0,
+		states,
+		completed: questions.length === 0
+	};
+}
+
+/** Creates a per-Topic Quiz session, drawing due and fragile Questions first. */
+export function createV2TopicQuizSession(
+	topic: V2Topic,
+	data: UserData,
+	options: { seed?: number; count?: number; now?: string } = {}
+): V2QuizSession {
+	const now = options.now ?? new Date().toISOString();
+	const ordered = orderV2QuestionsBySrs(topic.activity.pool.questions, data, now);
+	const requested =
+		options.count === undefined ? ordered : ordered.slice(0, Math.max(0, options.count));
+	const session = createV2QuizSession(topic.activity, {
+		seed: options.seed ?? 0,
+		questions: requested
+	});
+	return session;
+}
+
+function applyV2QuestionResults(
+	data: UserData,
+	results: V2QuizQuestionResult[],
+	at: string
+): UserData {
+	let next = data;
+	for (const item of results) {
+		if (!item.correct || item.hadIncorrectAttempt) {
+			next = upsertMissedQuestionReview(next, toQuestionSnapshot(item.question), at);
+		} else if (item.correct) {
+			next = recordQuestionSrsResult(next, item.question.id, 'pass', at);
+		}
+	}
+	return next;
+}
+
 function emptyTutorialState(): TopicProgressState['tutorial'] {
 	return { status: 'not-started', steps: {}, completedAtLeastOnce: false };
 }
@@ -496,7 +667,7 @@ export function recordV2QuizResult(
 		throw new Error('Cannot record a quiz session without answered questions');
 	}
 	const at = result.at ?? new Date().toISOString();
-	let next = clone(data);
+	const next = clone(data);
 	const existing = next.topicProgress[topicId];
 	const tutorial = existing?.tutorial ? clone(existing.tutorial) : emptyTutorialState();
 	const quiz = existing?.quiz ? clone(existing.quiz) : emptyQuizState();
@@ -529,15 +700,7 @@ export function recordV2QuizResult(
 		}
 	};
 
-	for (const item of result.questionResults) {
-		if (!item.correct || item.hadIncorrectAttempt) {
-			next = upsertMissedQuestionReview(next, toQuestionSnapshot(item.question), at);
-		} else if (item.correct) {
-			next = recordQuestionSrsResult(next, item.question.id, 'pass', at);
-		}
-	}
-
-	return next;
+	return applyV2QuestionResults(next, result.questionResults, at);
 }
 
 export function recordV2QuizSession(
@@ -546,6 +709,9 @@ export function recordV2QuizSession(
 	session: V2QuizSession,
 	now?: string
 ): UserData {
+	if (session.scope === 'mixed') {
+		return recordV2MixedQuizSession(catalog, data, session, now);
+	}
 	if (!session.completed) {
 		throw new Error('Cannot record a quiz session that is not completed');
 	}
@@ -554,4 +720,28 @@ export function recordV2QuizSession(
 		questionResults: result.questionResults,
 		...(now !== undefined ? { at: now } : {})
 	});
+}
+
+/**
+ * Records a Mixed quiz session: updates the shared per-Question SRS state and
+ * Review item snapshots, while leaving per-Topic quiz stats and session history
+ * untouched because the Mixed quiz is distinct from per-Topic and Section quizzes.
+ */
+export function recordV2MixedQuizSession(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	session: V2QuizSession,
+	now?: string
+): UserData {
+	void catalog;
+	if (!session.completed) {
+		throw new Error('Cannot record a quiz session that is not completed');
+	}
+	if (session.scope !== 'mixed') {
+		throw new Error('Cannot record a per-Topic session as a Mixed quiz');
+	}
+	const at = now ?? new Date().toISOString();
+	const next = clone(data);
+	const result = toV2QuizResultInput(session);
+	return applyV2QuestionResults(next, result.questionResults, at);
 }
