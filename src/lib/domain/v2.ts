@@ -1,3 +1,4 @@
+import { ACOUSTIC_WAVEFORMS, MAX_OSCILLATORS, validateOscillatorConfig } from './acoustics';
 import { isLayer } from './catalog';
 import {
 	getEffectiveRepresentations,
@@ -269,6 +270,30 @@ export function getV2SectionDescendantTopics(
 	return catalog.topics.filter(
 		(topic) => topic.parentId !== undefined && descendantSectionIds.has(topic.parentId)
 	);
+}
+
+export type V2ExploreLocation = {
+	explore: Explore;
+	section: Section;
+	topic?: V2Topic;
+};
+
+/** Resolves an Explore activity id from either a Section or a Topic. */
+export function findV2Explore(
+	catalog: V2ContentCatalog,
+	exploreId: string
+): V2ExploreLocation | undefined {
+	for (const section of catalog.sections) {
+		const explore = (section.explore ?? []).find((item) => item.id === exploreId);
+		if (explore) return { explore, section };
+	}
+	for (const topic of catalog.topics) {
+		const explore = (topic.explore ?? []).find((item) => item.id === exploreId);
+		if (!explore) continue;
+		const section = getV2Section(catalog, topic.parentId ?? '');
+		if (section) return { explore, section, topic };
+	}
+	return undefined;
 }
 
 export function selectMiniQuizQuestions(
@@ -776,21 +801,125 @@ function validateTutorialSteps(
 				}
 				continue;
 			}
-			if (block.kind !== 'oscillator') continue;
-			const { frequency, minFrequency, maxFrequency } = block;
-			const min = minFrequency ?? 20;
-			const max = maxFrequency ?? 20000;
-			const invalidRange = min > max || min <= 0;
-			const invalidFrequency =
-				frequency !== undefined && (frequency < min || frequency > max || frequency <= 0);
-			if (invalidRange || invalidFrequency) {
-				issues.push(
-					issue(
-						'invalid-oscillator-range',
-						`Oscillator block in activity ${activity.id} step ${step.id} has an invalid frequency range`,
-						`${path}.blocks`
-					)
-				);
+			if (block.kind === 'oscillator') {
+				const { frequency, minFrequency, maxFrequency } = block;
+				const min = minFrequency ?? 20;
+				const max = maxFrequency ?? 20000;
+				const invalidRange = min > max || min <= 0;
+				const invalidFrequency =
+					frequency !== undefined && (frequency < min || frequency > max || frequency <= 0);
+				if (invalidRange || invalidFrequency) {
+					issues.push(
+						issue(
+							'invalid-oscillator-range',
+							`Oscillator block in activity ${activity.id} step ${step.id} has an invalid frequency range`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'sound-properties') {
+				const invalidFrequency =
+					block.frequency !== undefined &&
+					(!Number.isFinite(block.frequency) || block.frequency <= 0 || block.frequency > 40000);
+				const invalidAmplitude =
+					block.amplitude !== undefined &&
+					(!Number.isFinite(block.amplitude) || block.amplitude < 0 || block.amplitude > 1);
+				const invalidWaveform =
+					block.waveform !== undefined &&
+					!(ACOUSTIC_WAVEFORMS as readonly string[]).includes(block.waveform);
+				if (invalidFrequency || invalidAmplitude || invalidWaveform) {
+					issues.push(
+						issue(
+							'invalid-sound-properties',
+							`Sound properties block in activity ${activity.id} step ${step.id} has invalid parameters`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'hearing-range') {
+				const invalidFrequency =
+					block.frequency !== undefined &&
+					(!Number.isFinite(block.frequency) || block.frequency <= 0 || block.frequency > 40000);
+				if (invalidFrequency) {
+					issues.push(
+						issue(
+							'invalid-hearing-range',
+							`Hearing range block in activity ${activity.id} step ${step.id} has an invalid frequency`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'string-experiment') {
+				const invalidFundamental =
+					block.fundamental !== undefined &&
+					(!Number.isFinite(block.fundamental) ||
+						block.fundamental <= 0 ||
+						block.fundamental > 20000);
+				const invalidFraction =
+					block.stoppedFraction !== undefined &&
+					(!Number.isFinite(block.stoppedFraction) ||
+						block.stoppedFraction <= 0 ||
+						block.stoppedFraction > 1);
+				if (invalidFundamental || invalidFraction) {
+					issues.push(
+						issue(
+							'invalid-string-experiment',
+							`String experiment block in activity ${activity.id} step ${step.id} has invalid parameters`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'sound-lab') {
+				const localIssues: string[] = [];
+				const allowedModes = ['timbre', 'harmonics', 'interference', 'lab', 'waveform', 'noise'];
+				if (block.mode !== undefined && !allowedModes.includes(block.mode)) {
+					localIssues.push('mode');
+				}
+				if (block.views !== undefined) {
+					const allowedViews = ['waveform', 'spectrum', 'spectrogram'];
+					if (
+						!Array.isArray(block.views) ||
+						block.views.length === 0 ||
+						block.views.some((view) => !allowedViews.includes(view))
+					) {
+						localIssues.push('views');
+					}
+				}
+				if (block.oscillators !== undefined) {
+					if (
+						!Array.isArray(block.oscillators) ||
+						block.oscillators.length === 0 ||
+						block.oscillators.length > MAX_OSCILLATORS
+					) {
+						localIssues.push('oscillator-count');
+					} else {
+						const ids = new Set<string>();
+						for (const oscillator of block.oscillators) {
+							if (ids.has(oscillator.id)) localIssues.push('duplicate-oscillator-id');
+							ids.add(oscillator.id);
+							for (const configIssue of validateOscillatorConfig(oscillator)) {
+								localIssues.push(configIssue);
+							}
+						}
+					}
+				}
+				if (localIssues.length > 0) {
+					issues.push(
+						issue(
+							'invalid-sound-lab',
+							`Sound lab block in activity ${activity.id} step ${step.id} has invalid parameters (${localIssues.join(', ')})`,
+							`${path}.blocks`
+						)
+					);
+				}
 			}
 		}
 	}

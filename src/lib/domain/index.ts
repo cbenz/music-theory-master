@@ -2,6 +2,7 @@ export * from './types';
 export * from './representations';
 export * from './notes';
 export * from './note-naming';
+export * from './acoustics';
 export * from './chords';
 export * from './intervals';
 export * from './catalog';

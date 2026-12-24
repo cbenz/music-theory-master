@@ -305,7 +305,9 @@ export function v2QuestionText(question: V2Question): string {
 
 export function v2QuestionOptions(question: V2Question): ChoiceOption[] {
 	const payload = question.statement.payload as { options?: ChoiceOption[] } | undefined;
-	return Array.isArray(payload?.options) ? payload.options : [];
+	if (Array.isArray(payload?.options)) return payload.options;
+	const parameters = question.parameters as { options?: ChoiceOption[] } | undefined;
+	return Array.isArray(parameters?.options) ? parameters.options : [];
 }
 
 export function v2OptionText(option: ChoiceOption): string {
