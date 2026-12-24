@@ -4,6 +4,7 @@
 	import RhythmMeasure from './RhythmMeasure.svelte';
 	import RhythmMetronome from './RhythmMetronome.svelte';
 	import RhythmPattern from './RhythmPattern.svelte';
+	import RhythmTracksExplorer from './RhythmTracksExplorer.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { toolId }: { toolId: string } = $props();
@@ -42,6 +43,8 @@
 		showTempo
 		palette={RHYTHM_VALUE_LIBRARY}
 	/>
+{:else if toolId === 'rhythm-tracks'}
+	<RhythmTracksExplorer />
 {:else if toolId === 'rhythm-lab'}
 	<div class="flex flex-col gap-6" data-testid="explore-rhythm-lab">
 		<section class="flex flex-col gap-2">

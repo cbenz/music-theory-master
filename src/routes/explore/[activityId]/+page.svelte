@@ -115,6 +115,7 @@
 				activity.toolId === 'rhythm-measure' ||
 				activity.toolId === 'rhythm-values' ||
 				activity.toolId === 'rhythm-lab' ||
+				activity.toolId === 'rhythm-tracks' ||
 				activity.toolId === 'envelope')
 	);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);

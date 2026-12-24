@@ -18,6 +18,7 @@ import {
 	resetSampledPiano,
 	tryPlaySampledPiano
 } from './sampled-piano.ts';
+import { playRhythmPercussion, playRhythmTick } from './rhythm-player.ts';
 
 function getQuiz(id: string): QuizActivity {
 	const activity = getActivity(contentCatalog, id);
@@ -68,6 +69,8 @@ describe('question audio plans', () => {
 		expect(playQuestionAudio(firstQuestion('quiz-note-names-identify-1'))).toBe(false);
 		expect(playNoteInfo({ frequencyHz: 440, midi: 69 })).toBe(false);
 		expect(playChordNotes([{ frequencyHz: 440, midi: 69 }])).toBe(false);
+		expect(playRhythmPercussion('wood')).toBe(false);
+		expect(playRhythmTick(true)).toBe(false);
 	});
 });
 

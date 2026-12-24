@@ -24,3 +24,5 @@ export * from './content-v2';
 export * from './v2-quiz';
 export * from './representation-collections';
 export * from './v2-pilot-catalog';
+
+export * from './rhythm-explorer';
