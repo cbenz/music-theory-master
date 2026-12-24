@@ -847,5 +847,11 @@
 	"sound_lab_silenced_count": "{count} oscillator(s) outside the audible range are not synthesized.",
 	"sound_lab_beat_readout": "Beat frequency Δf = {delta} Hz",
 	"sound_lab_views_label": "Views",
-	"sound_lab_waveform_hint": "Compare the wave shape, the spectrum peaks and the spectrogram over time."
+	"sound_lab_waveform_hint": "Compare the wave shape, the spectrum peaks and the spectrogram over time.",
+	"nav_quizzes": "Quizzes",
+	"quizzes_title": "Quizzes",
+	"quizzes_description": "Practice what you have unlocked with the Mixed quiz, and replay due questions.",
+	"v2_quiz_mixed_title": "Mixed quiz",
+	"v2_quiz_mixed_intro": "A cross-topic session over questions from topics whose Tutorial is done, ordered by spaced repetition.",
+	"v2_quiz_mixed_empty": "Finish a Topic Tutorial to unlock the Mixed quiz."
 }

@@ -64,13 +64,26 @@ export function recordQuestionSrsResult(
 	result: 'pass' | 'fail',
 	now: string
 ): UserData {
-	const next = clone(data);
-	const current = next.questionSrs[questionId];
+	const current = data.questionSrs[questionId];
 	const intervalIndex =
 		result === 'pass'
 			? Math.min((current?.intervalIndex ?? -1) + 1, REVIEW_INTERVALS_DAYS.length - 1)
 			: 0;
-	return withQuestionSrs(next, srsStateFor(questionId, intervalIndex, now, result));
+	const state = srsStateFor(questionId, intervalIndex, now, result);
+	const next = withQuestionSrs(clone(data), state);
+	// Keep an existing Review item snapshot on the same shared schedule.
+	const reviewIndex = next.reviewItems.findIndex((item) => item.question.id === questionId);
+	if (reviewIndex !== -1) {
+		const item = next.reviewItems[reviewIndex];
+		next.reviewItems[reviewIndex] = {
+			...item,
+			question: clone(item.question),
+			intervalIndex,
+			dueAt: state.dueAt,
+			lastResult: result
+		};
+	}
+	return next;
 }
 
 export function upsertMissedQuestionReview(

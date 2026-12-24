@@ -847,5 +847,11 @@
 	"sound_lab_silenced_count": "{count} oscillateur(s) hors de la plage audible ne sont pas synthétisés.",
 	"sound_lab_beat_readout": "Fréquence de battement Δf = {delta} Hz",
 	"sound_lab_views_label": "Vues",
-	"sound_lab_waveform_hint": "Comparez la forme de l’onde, les pics du spectre et le spectrogramme dans le temps."
+	"sound_lab_waveform_hint": "Comparez la forme de l’onde, les pics du spectre et le spectrogramme dans le temps.",
+	"nav_quizzes": "Quiz",
+	"quizzes_title": "Quiz",
+	"quizzes_description": "Entraînez-vous sur ce que vous avez débloqué avec le quiz mixte et rejouez les questions à revoir.",
+	"v2_quiz_mixed_title": "Quiz mixte",
+	"v2_quiz_mixed_intro": "Une session inter-sujets sur les questions des sujets dont le tutoriel est terminé, ordonnée par répétition espacée.",
+	"v2_quiz_mixed_empty": "Terminez un tutoriel de sujet pour débloquer le quiz mixte."
 }

@@ -16,7 +16,7 @@ test.describe('app shell', () => {
 		await expect(page.getByTestId('user-menu-pinned')).toBeVisible();
 		await expect(page.getByTestId('user-menu-pinned')).toHaveAttribute('href', '/pinned');
 		await expect(page.getByTestId('user-menu-review')).toBeVisible();
-		await expect(page.getByTestId('user-menu-review')).toHaveAttribute('href', '/review');
+		await expect(page.getByTestId('user-menu-review')).toHaveAttribute('href', '/quizzes');
 		await expect(page.getByTestId('user-menu-data')).toBeVisible();
 		await expect(page.getByTestId('user-menu-data')).toHaveAttribute('href', '/settings#data');
 		await expect(page.getByTestId('user-menu-settings')).toBeVisible();
