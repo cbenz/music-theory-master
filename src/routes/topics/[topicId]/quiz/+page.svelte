@@ -4,10 +4,19 @@
 	import V2QuizFlow from '#lib/components/V2QuizFlow.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import { getV2Topic, v2PilotCatalog } from '#lib/domain/index.ts';
+	import {
+		contentCatalogV2,
+		getV2Topic,
+		v2PilotCatalog,
+		type V2ContentCatalog
+	} from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
-	const topic = $derived(getV2Topic(v2PilotCatalog, page.params.topicId ?? ''));
+	const topicId = $derived(page.params.topicId ?? '');
+	const catalog = $derived<V2ContentCatalog>(
+		getV2Topic(v2PilotCatalog, topicId) ? v2PilotCatalog : contentCatalogV2
+	);
+	const topic = $derived(getV2Topic(catalog, topicId));
 </script>
 
 <svelte:head>
@@ -44,7 +53,7 @@
 			<span aria-hidden="true">/</span>
 			<span class="px-1 py-0.5 font-medium text-foreground">{m.activity_kind_quiz()}</span>
 		</nav>
-		<V2QuizFlow {topic} catalog={v2PilotCatalog} />
+		<V2QuizFlow {topic} {catalog} />
 		<div>
 			<Button href={resolve('/')} variant="ghost" size="sm">{m.back_to_topics()}</Button>
 		</div>

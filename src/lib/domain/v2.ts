@@ -115,6 +115,8 @@ export type MixedActivity = {
 	topicId: string;
 	titleKey?: string;
 	descriptionKey?: string;
+	/** Legacy v1 activity ids that still resolve to this Activity's Tutorial. */
+	legacyActivityIds?: string[];
 	layer: Layer;
 	tradition?: string;
 	requiresNotation: boolean;

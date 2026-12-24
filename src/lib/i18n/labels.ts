@@ -22,6 +22,7 @@ import type {
 	Question,
 	Representation,
 	Topic,
+	Explore,
 	Hint,
 	MixedActivity,
 	NoteNaming,
@@ -279,4 +280,12 @@ export function v2OptionText(option: ChoiceOption): string {
 export function v2HintText(hint: Hint | undefined): string {
 	if (!hint) return '';
 	return messageText(hint.messageKey) ?? hint.text ?? '';
+}
+
+export function v2ExploreLabel(explore: Explore): string {
+	return messageText(explore.titleKey) ?? explore.toolId;
+}
+
+export function v2StatusLabel(status: ProgressStatus): string {
+	return messageText(`v2_status_${status.replaceAll('-', '_')}`) ?? status;
 }

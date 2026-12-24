@@ -18,6 +18,7 @@ import {
 	skipMiniQuiz as skipMiniQuizInData,
 	submitMiniQuizAnswers as submitMiniQuizAnswersInData,
 	setHideStaff as setHideStaffInData,
+	setTopicStatus as setTopicStatusInData,
 	setUserDataLocale,
 	skipV2TutorialStep as skipV2TutorialStepInData,
 	visitV2TutorialStep as visitV2TutorialStepInData,
@@ -182,6 +183,16 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = setHideStaffInData(this.data, hideStaff);
+		await this.#persist();
+	}
+
+	async setTopicStatus(
+		topicId: string,
+		status: 'not-started' | 'in-progress' | 'done'
+	): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = setTopicStatusInData(this.data, topicId, status);
 		await this.#persist();
 	}
 
