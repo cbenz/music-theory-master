@@ -1,5 +1,4 @@
 import type {
-	Activity,
 	CanonicalRepresentation,
 	LegacyRepresentation,
 	Representation,
@@ -196,7 +195,10 @@ export type ActivityRepresentationOptions = {
 	hideStaff?: boolean;
 };
 
-type RepresentationActivity = Pick<Activity, 'representations' | 'requiresNotation'>;
+type RepresentationActivity = {
+	representations: RepresentationSpec;
+	requiresNotation: boolean;
+};
 
 export function getEffectiveAllowedRepresentationsForActivity(
 	activity: RepresentationActivity,

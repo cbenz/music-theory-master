@@ -1,5 +1,3 @@
-import { parseQuestionPayload } from '#lib/domain/index.ts';
-import type { Question } from '#lib/domain/index.ts';
 import { tryPlaySampledPiano } from './sampled-piano.ts';
 
 let sharedContext: AudioContext | null = null;
@@ -140,102 +138,6 @@ export function playChordNotes(notes: Array<{ frequencyHz: number; midi?: number
 				duration: 0.9,
 				startDelay: 0.04,
 				volume
-			}) || played;
-	}
-	return played;
-}
-
-export type QuestionAudioEvent = {
-	frequencyHz: number;
-	midi?: number;
-	start: number;
-	duration: number;
-	volume: number;
-};
-
-function eventFor(
-	pitch: { frequencyHz: number; midi?: number },
-	start: number,
-	duration: number,
-	volume = 0.16
-): QuestionAudioEvent {
-	return {
-		frequencyHz: pitch.frequencyHz,
-		...(pitch.midi !== undefined ? { midi: pitch.midi } : {}),
-		start,
-		duration,
-		volume
-	};
-}
-
-/**
- * Pure playback plan for every frozen Question type. Tests assert that note,
- * chord, interval and compare questions all schedule audible events.
- */
-export function planQuestionAudio(question: Question | undefined): QuestionAudioEvent[] {
-	const payload = parseQuestionPayload(question);
-	if (!payload) return [];
-	const sequence = (pitches: Array<{ frequencyHz: number; midi?: number }>): QuestionAudioEvent[] =>
-		pitches.map((pitch, index) => eventFor(pitch, index * 0.7, 0.55));
-	const chord = (pitches: Array<{ frequencyHz: number; midi?: number }>): QuestionAudioEvent[] => {
-		const volume = Math.min(0.16, 0.4 / Math.max(1, pitches.length));
-		return pitches.map((pitch) => eventFor(pitch, 0, 0.9, volume));
-	};
-
-	switch (payload.kind) {
-		case 'compare-pitch':
-			return sequence([
-				{ frequencyHz: payload.firstFrequencyHz, midi: frequencyToMidi(payload.firstFrequencyHz) },
-				{ frequencyHz: payload.secondFrequencyHz, midi: frequencyToMidi(payload.secondFrequencyHz) }
-			]);
-		case 'identify-note':
-			return sequence([payload.note]);
-		case 'construct-note':
-			return sequence([payload.target]);
-		case 'identify-interval':
-			return sequence(payload.notes);
-		case 'construct-interval':
-			return sequence([payload.root, payload.target]);
-		case 'compare-interval':
-			return sequence([
-				payload.first.root,
-				payload.first.second,
-				payload.second.root,
-				payload.second.second
-			]);
-		case 'identify-chord':
-			return chord(payload.chord.inversionNotes);
-		case 'construct-chord':
-			return chord(payload.target.inversionNotes);
-		case 'fix-chord':
-			return chord(payload.presentedNotes);
-		case 'concept-choice':
-			return [];
-	}
-}
-
-export function playQuestionAudio(question: Question | undefined): boolean {
-	const events = planQuestionAudio(question);
-	if (events.length === 0) return false;
-	const context = getSharedAudioContext();
-	if (!context) return false;
-	let played = false;
-	for (const event of events) {
-		const midi = event.midi ?? frequencyToMidi(event.frequencyHz);
-		if (
-			tryPlaySampledPiano(context, midi, {
-				duration: event.duration,
-				time: context.currentTime + 0.05 + event.start
-			})
-		) {
-			played = true;
-			continue;
-		}
-		played =
-			playFrequencyHz(event.frequencyHz, {
-				duration: event.duration,
-				startDelay: 0.05 + event.start,
-				volume: event.volume
 			}) || played;
 	}
 	return played;

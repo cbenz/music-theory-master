@@ -1,28 +1,21 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import QuestionView from '#lib/components/QuestionView.svelte';
 	import V2QuestionCard from '#lib/components/V2QuestionCard.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
-		contentCatalog,
 		contentCatalogV2,
 		defaultNoteNaming,
 		evaluateV2Answer,
 		getDueReviewItems,
-		getTopic,
-		getV2Question,
 		getV2Topic,
-		isAnswerCorrect,
 		reviewIntervalDays,
-		type Question,
 		type ReviewItem,
 		type V2Question,
 		type V2QuizQuestionState
 	} from '#lib/domain/index.ts';
-	import { layerLabel, questionText, topicTitle } from '#lib/i18n/labels.ts';
-	import { v2TopicTitle } from '#lib/i18n/labels.ts';
+	import { layerLabel, v2QuestionText, v2TopicTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
@@ -49,9 +42,6 @@
 	);
 	const activeItem = $derived(allItems.find((item) => item.id === activeId));
 	const activeQuestion = $derived(activeItem?.question);
-	const activeV2Question = $derived(
-		activeQuestion ? getV2Question(contentCatalogV2, activeQuestion.id) : undefined
-	);
 
 	onMount(() => {
 		let cancelled = false;
@@ -77,11 +67,9 @@
 		};
 	}
 
-	function topicNameFor(question: Question): string {
+	function topicNameFor(question: V2Question): string {
 		const v2Topic = getV2Topic(contentCatalogV2, question.topicId);
-		if (v2Topic) return v2TopicTitle(v2Topic);
-		const topic = getTopic(contentCatalog, question.topicId);
-		return topic ? topicTitle(topic) : question.topicId;
+		return v2Topic ? v2TopicTitle(v2Topic) : question.topicId;
 	}
 
 	function openItem(itemId: string) {
@@ -89,8 +77,7 @@
 		feedback = null;
 		v2HintOpen = false;
 		const item = allItems.find((candidate) => candidate.id === itemId);
-		const v2Question = item ? getV2Question(contentCatalogV2, item.question.id) : undefined;
-		v2State = v2Question ? emptyV2State(v2Question.id) : null;
+		v2State = item ? emptyV2State(item.question.id) : null;
 	}
 
 	function closeItem() {
@@ -98,22 +85,6 @@
 		feedback = null;
 		v2State = null;
 		v2HintOpen = false;
-	}
-
-	async function answer(value: unknown) {
-		if (!activeItem || submitting || feedback) return;
-		const correct = isAnswerCorrect(activeItem.question, value);
-		submitting = true;
-		try {
-			if (correct) {
-				await userDataStore.passReviewItem(activeItem.id);
-			} else {
-				await userDataStore.failReviewItem(activeItem.id);
-			}
-			feedback = { correct };
-		} finally {
-			submitting = false;
-		}
 	}
 
 	async function answerV2(question: V2Question, value: unknown) {
@@ -173,7 +144,7 @@
 			<Card.Content class="pt-6 text-sm text-muted-foreground">{m.loading()}</Card.Content>
 		</Card.Root>
 	{:else}
-		{#if activeItem && activeQuestion}
+		{#if activeItem && activeQuestion && v2State}
 			<Card.Root data-testid="review-active-item">
 				<Card.Header class="gap-2">
 					<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -189,32 +160,20 @@
 					<Card.Title class="text-xl">{m.review_item_question()}</Card.Title>
 				</Card.Header>
 				<Card.Content class="flex flex-col gap-4">
-					{#if activeV2Question && v2State}
-						<V2QuestionCard
-							question={activeV2Question}
-							questionState={v2State}
-							{noteNaming}
-							{hideStaff}
-							{globalKeyboardNoteNames}
-							hintOpen={v2HintOpen}
-							disabled={submitting || feedback !== null}
-							testIdPrefix="review"
-							onHintOpenChange={hintV2}
-							onAnswer={(value) => {
-								if (activeV2Question) void answerV2(activeV2Question, value);
-							}}
-						/>
-					{:else}
-						<QuestionView
-							question={activeQuestion}
-							mode="review"
-							disabled={submitting || feedback !== null}
-							{hideStaff}
-							{noteNaming}
-							{globalKeyboardNoteNames}
-							onAnswer={answer}
-						/>
-					{/if}
+					<V2QuestionCard
+						question={activeQuestion}
+						questionState={v2State}
+						{noteNaming}
+						{hideStaff}
+						{globalKeyboardNoteNames}
+						hintOpen={v2HintOpen}
+						disabled={submitting || feedback !== null}
+						testIdPrefix="review"
+						onHintOpenChange={hintV2}
+						onAnswer={(value) => {
+							if (activeQuestion) void answerV2(activeQuestion, value);
+						}}
+					/>
 
 					{#if feedback}
 						<div
@@ -274,7 +233,7 @@
 									class="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between"
 								>
 									<div class="flex flex-col gap-1">
-										<p class="text-sm font-medium">{questionText(item.question)}</p>
+										<p class="text-sm font-medium">{v2QuestionText(item.question)}</p>
 										<p class="text-xs text-muted-foreground">
 											{topicNameFor(item.question)} ·
 											{layerLabel(item.question.layer)} ·
@@ -317,7 +276,7 @@
 							class="flex flex-col gap-1 rounded-lg border bg-card p-3 text-sm"
 							data-testid={`review-all-item-${item.id}`}
 						>
-							<span class="font-medium">{questionText(item.question)}</span>
+							<span class="font-medium">{v2QuestionText(item.question)}</span>
 							<span class="text-xs text-muted-foreground">
 								{statusLabel(item)} · {m.review_interval_label()}:
 								{reviewIntervalDays(item.intervalIndex)}

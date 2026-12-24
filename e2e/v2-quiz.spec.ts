@@ -10,11 +10,36 @@ function questionId(page: Page) {
 	return page.getByTestId('v2-question-card').getAttribute('data-question-id');
 }
 
+async function questionTotal(page: Page): Promise<number> {
+	const counter = await page.getByTestId('v2-quiz-question-counter').textContent();
+	const match = counter?.match(/\/\s*(\d+)/);
+	return Number(match?.[1] ?? '0');
+}
+
+async function finishChoiceQuestions(page: Page) {
+	for (let guard = 0; guard < 100; guard += 1) {
+		if ((await page.getByTestId('v2-quiz-result-score').count()) > 0) return;
+		const options = page.getByTestId('v2-response-card').locator('[data-testid^="v2-choice-"]');
+		const optionCount = await options.count();
+		if (optionCount === 0) {
+			throw new Error(`Cannot finish question ${await questionId(page)} with choice answers`);
+		}
+		for (let index = 0; index < optionCount; index += 1) {
+			await options.nth(index).click();
+			const correct = await page.getByTestId('v2-quiz-feedback').getAttribute('data-correct');
+			if (correct === 'true') break;
+		}
+		await expect(page.getByTestId('v2-quiz-feedback')).toHaveAttribute('data-correct', 'true');
+		await page.getByTestId('v2-quiz-next').click();
+	}
+}
+
 test.describe('v2 pilot quiz', () => {
 	test('answers note questions with immediate part feedback, hint penalty and neutral unanswered state', async ({
 		page
 	}) => {
 		await startQuiz(page, 'note-names');
+		const total = await questionTotal(page);
 
 		let sawFullAccidentalLabels = false;
 		let sawSymbolAccidentalLabels = false;
@@ -78,9 +103,15 @@ test.describe('v2 pilot quiz', () => {
 		expect(sawSymbolAccidentalLabels).toBe(true);
 		expect(hintUsed).toBe(true);
 
+		await finishChoiceQuestions(page);
+
 		await expect(page.getByTestId('v2-quiz-result-score')).toBeVisible();
-		// Three correct questions at 100 points, minus the 10-point hint penalty.
-		await expect(page.getByTestId('v2-quiz-result-score')).toHaveText('290 / 300');
+		// Three note questions at 100 points (minus the 10-point hint penalty),
+		// plus every remaining choice question answered correctly.
+		const expectedScore = 290 + (total - 3) * 100;
+		await expect(page.getByTestId('v2-quiz-result-score')).toHaveText(
+			`${expectedScore} / ${total * 100}`
+		);
 		await expect(page.getByTestId('v2-result-hint-penalty')).toBeVisible();
 		await expect(page.getByTestId('v2-result-question-score')).toContainText(['90 / 100']);
 	});
@@ -105,9 +136,9 @@ test.describe('v2 pilot quiz', () => {
 			await expect(page.getByTestId('v2-response-card').getByTestId('v2-quiz-next')).toHaveCount(0);
 			await page.getByTestId('v2-quiz-next').click();
 		}
-		await expect(page.getByTestId('v2-quiz-result-score')).toHaveText('200 / 200');
 
 		await startQuiz(page, 'intervals');
+		const total = await questionTotal(page);
 		for (let step = 0; step < 2; step += 1) {
 			const id = await questionId(page);
 			if (id === 'v2-interval-fifth') {
@@ -128,6 +159,9 @@ test.describe('v2 pilot quiz', () => {
 			await expect(page.getByTestId('v2-quiz-feedback')).toHaveAttribute('data-correct', 'true');
 			await page.getByTestId('v2-quiz-next').click();
 		}
-		await expect(page.getByTestId('v2-quiz-result-score')).toHaveText('200 / 200');
+		await finishChoiceQuestions(page);
+		await expect(page.getByTestId('v2-quiz-result-score')).toHaveText(
+			`${total * 100} / ${total * 100}`
+		);
 	});
 });

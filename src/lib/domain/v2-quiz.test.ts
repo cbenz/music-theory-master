@@ -3,6 +3,7 @@ import {
 	HINT_SCORE_PENALTY,
 	V2_QUESTION_POINTS,
 	canAdvanceV2Quiz,
+	contentCatalogV2,
 	createDefaultUserData,
 	createV2QuizSession,
 	evaluateV2Answer,
@@ -18,7 +19,6 @@ import {
 	submitV2QuizAnswer,
 	useV2Hint,
 	validateCatalogV2,
-	v2PilotCatalog,
 	type MixedActivity,
 	type V2Question
 } from './index';
@@ -268,7 +268,7 @@ describe('v2 quiz session and hint scoring', () => {
 		});
 
 		const data = recordV2QuizSession(
-			v2PilotCatalog,
+			contentCatalogV2,
 			createDefaultUserData('en'),
 			session,
 			'2026-12-24T10:00:00.000Z'
@@ -285,7 +285,7 @@ describe('v2 quiz stats and shared SRS', () => {
 	const at2 = '2026-12-25T10:00:00.000Z';
 
 	it('updates attempts, successes, recent sessions, best score and Topic quiz state on completion', () => {
-		const topic = getV2Topic(v2PilotCatalog, 'note-names');
+		const topic = getV2Topic(contentCatalogV2, 'note-names');
 		if (!topic) throw new Error('missing pilot topic');
 		let session = createV2QuizSession(topic.activity, {
 			seed: 2,
@@ -302,7 +302,7 @@ describe('v2 quiz stats and shared SRS', () => {
 			session = goToNextV2Question(session);
 		}
 		const initial = createDefaultUserData('en');
-		const afterFirst = recordV2QuizSession(v2PilotCatalog, initial, session, at1);
+		const afterFirst = recordV2QuizSession(contentCatalogV2, initial, session, at1);
 		const quiz = afterFirst.topicProgress['note-names']?.quiz;
 		expect(quiz).toMatchObject({
 			status: 'done',
@@ -329,11 +329,11 @@ describe('v2 quiz stats and shared SRS', () => {
 	});
 
 	it('records wrong answers in the shared SRS and Review items, and accumulates stats across sessions', () => {
-		const topic = getV2Topic(v2PilotCatalog, 'note-names');
+		const topic = getV2Topic(contentCatalogV2, 'note-names');
 		if (!topic) throw new Error('missing pilot topic');
 		const initial = createDefaultUserData('en');
 		const question = sessionQuestion('v2-note-e4');
-		const wrong = recordV2QuizResult(v2PilotCatalog, initial, 'note-names', {
+		const wrong = recordV2QuizResult(contentCatalogV2, initial, 'note-names', {
 			at: at1,
 			questionResults: [{ question, correct: false, hintUsed: true }]
 		});
@@ -350,7 +350,7 @@ describe('v2 quiz stats and shared SRS', () => {
 		});
 		expect(wrong.reviewItems.some((item) => item.question.id === question.id)).toBe(true);
 
-		const right = recordV2QuizResult(v2PilotCatalog, wrong, 'note-names', {
+		const right = recordV2QuizResult(contentCatalogV2, wrong, 'note-names', {
 			at: at2,
 			questionResults: [{ question, correct: true, hintUsed: true }]
 		});
@@ -369,13 +369,13 @@ describe('v2 quiz stats and shared SRS', () => {
 		const activity = activityWith([noteQuestion()]);
 		const session = createV2QuizSession(activity, { seed: 1, questions: activity.pool.questions });
 		expect(() =>
-			recordV2QuizSession(v2PilotCatalog, createDefaultUserData('en'), session, at1)
+			recordV2QuizSession(contentCatalogV2, createDefaultUserData('en'), session, at1)
 		).toThrow(/not completed/i);
 	});
 
 	it('ships a valid pilot catalog covering note, accidental, interval and chord questions', () => {
-		expect(validateCatalogV2(v2PilotCatalog)).toEqual([]);
-		const flat = v2PilotCatalog.topics.flatMap((topic) => topic.activity.pool.questions);
+		expect(validateCatalogV2(contentCatalogV2)).toEqual([]);
+		const flat = contentCatalogV2.topics.flatMap((topic) => topic.activity.pool.questions);
 		const types = new Set(flat.map((question) => question.expectedAnswer.type));
 		expect(types.has('note')).toBe(true);
 		expect(types.has('interval')).toBe(true);
@@ -392,7 +392,7 @@ describe('v2 quiz stats and shared SRS', () => {
 });
 
 function sessionQuestion(id: string): V2Question {
-	const found = v2PilotCatalog.topics
+	const found = contentCatalogV2.topics
 		.flatMap((topic) => topic.activity.pool.questions)
 		.find((question) => question.id === id);
 	if (!found) throw new Error(`missing pilot question ${id}`);

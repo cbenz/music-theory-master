@@ -6,7 +6,6 @@ import {
 	validateEnvelope,
 	validateOscillatorConfig
 } from './acoustics';
-import { isLayer } from './catalog';
 import { spelledNoteFromId } from './intervals';
 import {
 	validateMeasure,
@@ -36,11 +35,16 @@ import type {
 	Answer,
 	Block,
 	Layer,
-	QuestionGenerator,
 	Representation,
 	RepresentationSpec,
 	ValidationIssue
 } from './types';
+
+export const LAYERS: readonly Layer[] = ['physical', 'psychoacoustic', 'cultural'];
+
+export function isLayer(value: unknown): value is Layer {
+	return typeof value === 'string' && (LAYERS as readonly string[]).includes(value);
+}
 
 export const PERCEPTIONS = ['read', 'hear'] as const;
 export type Perception = (typeof PERCEPTIONS)[number];
@@ -244,8 +248,6 @@ export type MixedActivity = {
 	topicId: string;
 	titleKey?: string;
 	descriptionKey?: string;
-	/** Legacy v1 activity ids that still resolve to this Activity's Tutorial. */
-	legacyActivityIds?: string[];
 	layer: Layer;
 	tradition?: string;
 	requiresNotation: boolean;
@@ -275,7 +277,6 @@ export type SectionQuiz = {
 	tradition?: string;
 	requiresNotation: boolean;
 	questions?: V2Question[];
-	generator?: QuestionGenerator;
 };
 
 export type V2Topic = {
@@ -1396,11 +1397,11 @@ function validateSectionQuiz(
 		validateTradition({ id: quiz.id, layer: 'cultural', tradition: quiz.tradition }, path, issues);
 	}
 
-	if (quiz.questions === undefined && quiz.generator === undefined) {
+	if (quiz.questions === undefined) {
 		issues.push(
 			issue(
 				'section-quiz-without-questions',
-				`Section quiz ${quiz.id} must declare questions or a generator`,
+				`Section quiz ${quiz.id} must declare questions`,
 				`${path}`
 			)
 		);

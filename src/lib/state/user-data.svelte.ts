@@ -3,7 +3,6 @@ import { createIndexedDbAdapter } from '#lib/persistence/indexed-db.ts';
 import {
 	completeV2RepresentationCollectionStep as completeV2RepresentationCollectionStepInData,
 	completeV2TutorialStep as completeV2TutorialStepInData,
-	contentCatalog,
 	contentCatalogV2,
 	createInMemoryAdapter,
 	failReviewItem as failReviewItemInData,
@@ -11,17 +10,12 @@ import {
 	importUserData as parseImportedUserData,
 	passReviewItem as passReviewItemInData,
 	pinQuestion as pinQuestionInData,
-	recordExploreVisit,
 	recordV2ExploreVisit as recordV2ExploreVisitInData,
-	recordQuizSession as recordQuizSessionInData,
-	recordV2MixedQuizSession as recordV2MixedQuizSessionInData,
 	recordRhythmTappingSession as recordRhythmTappingSessionInData,
 	recordV2RepresentationCollectionQuizSession as recordV2RepresentationCollectionQuizSessionInData,
 	recordV2QuizSession as recordV2QuizSessionInData,
-	recordTutorialStep as recordTutorialStepInData,
+	recordV2MixedQuizSession as recordV2MixedQuizSessionInData,
 	saveUserData,
-	skipMiniQuiz as skipMiniQuizInData,
-	submitMiniQuizAnswers as submitMiniQuizAnswersInData,
 	setHideStaff as setHideStaffInData,
 	setKeyboardNoteNames as setKeyboardNoteNamesInData,
 	setNoteNaming as setNoteNamingInData,
@@ -35,11 +29,11 @@ import {
 	type Locale,
 	type NoteNaming,
 	type PersistenceAdapter,
-	type Question,
-	type UserData,
 	type RhythmTappingSessionInput,
+	type UserData,
 	type V2CompleteStepOptions,
 	type V2ContentCatalog,
+	type V2Question,
 	type V2QuizSession
 } from '#lib/domain/index.ts';
 
@@ -80,50 +74,10 @@ class UserDataStore {
 		}
 	}
 
-	async recordVisit(activityId: string): Promise<void> {
-		await this.init();
-		if (!this.data) return;
-		this.data = recordExploreVisit(contentCatalog, this.data, activityId);
-		await this.#persist();
-	}
-
 	async recordV2ExploreVisit(exploreId: string): Promise<void> {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordV2ExploreVisitInData(this.data, exploreId);
-		await this.#persist();
-	}
-
-	async recordTutorialStep(activityId: string, stepId: string): Promise<void> {
-		await this.init();
-		if (!this.data) return;
-		this.data = recordTutorialStepInData(contentCatalog, this.data, activityId, stepId);
-		await this.#persist();
-	}
-
-	async submitMiniQuizAnswers(
-		activityId: string,
-		stepId: string,
-		answers: Record<string, string>
-	): Promise<boolean> {
-		await this.init();
-		if (!this.data) return false;
-		const result = submitMiniQuizAnswersInData(
-			contentCatalog,
-			this.data,
-			activityId,
-			stepId,
-			answers
-		);
-		this.data = result.data;
-		if (result.passed) await this.#persist();
-		return result.passed;
-	}
-
-	async skipMiniQuiz(activityId: string, stepId: string): Promise<void> {
-		await this.init();
-		if (!this.data) return;
-		this.data = skipMiniQuizInData(contentCatalog, this.data, activityId, stepId);
 		await this.#persist();
 	}
 
@@ -203,16 +157,6 @@ class UserDataStore {
 		await this.#persist();
 	}
 
-	async recordQuizResult(
-		activityId: string,
-		result: { score: number; total: number; missedQuestions?: Question[] }
-	): Promise<void> {
-		await this.init();
-		if (!this.data) return;
-		this.data = recordQuizSessionInData(contentCatalog, this.data, activityId, result);
-		await this.#persist();
-	}
-
 	async recordV2QuizSession(catalog: V2ContentCatalog, session: V2QuizSession): Promise<void> {
 		await this.init();
 		if (!this.data) return;
@@ -237,7 +181,7 @@ class UserDataStore {
 		await this.#persist();
 	}
 
-	async pinQuestion(question: Question): Promise<void> {
+	async pinQuestion(question: V2Question): Promise<void> {
 		await this.init();
 		if (!this.data) return;
 		this.data = pinQuestionInData(this.data, question);

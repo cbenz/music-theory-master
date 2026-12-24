@@ -19,28 +19,20 @@
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
-		contentCatalog,
 		contentCatalogV2,
 		defaultNoteNaming,
 		findV2Explore,
-		getActivity,
 		getEffectiveAllowedRepresentationsForActivity,
-		getProgress,
-		getTopic,
-		getTopicPath,
 		getV2TopicPath,
 		isNotationNudgeVisible,
 		normalizeRepresentation,
 		resolveActivityRepresentation,
-		type ExploreActivity,
-		type Representation,
-		type V2Topic
+		type Explore,
+		type Representation
 	} from '#lib/domain/index.ts';
 	import {
-		activityDescription,
-		activityKindLabel,
-		activityTitle,
-		topicTitle,
+		v2ExploreDescription,
+		v2ExploreLabel,
 		v2SectionTitle,
 		v2TopicTitle
 	} from '#lib/i18n/labels.ts';
@@ -48,103 +40,67 @@
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	const activityId = $derived(page.params.activityId ?? '');
-	const v1Activity = $derived(getActivity(contentCatalog, activityId));
-	const v2Location = $derived(v1Activity ? undefined : findV2Explore(contentCatalogV2, activityId));
-	const activity = $derived.by((): ExploreActivity | undefined => {
-		if (v1Activity?.kind === 'explore') return v1Activity;
-		if (!v2Location) return undefined;
-		const { explore } = v2Location;
-		return {
-			kind: 'explore',
-			id: explore.id,
-			...(explore.titleKey !== undefined ? { titleKey: explore.titleKey } : {}),
-			...(explore.descriptionKey !== undefined ? { descriptionKey: explore.descriptionKey } : {}),
-			topicId: v2Location.topic?.id ?? v2Location.section.id,
-			layer: explore.layer,
-			...(explore.tradition !== undefined ? { tradition: explore.tradition } : {}),
-			toolId: explore.toolId,
-			representations: explore.representations,
-			requiresNotation: false as const,
-			...(explore.keyboardNoteNames !== undefined
-				? { keyboardNoteNames: explore.keyboardNoteNames }
-				: {})
-		};
-	});
-	const v1Topic = $derived(activity ? getTopic(contentCatalog, activity.topicId) : undefined);
-	const v1Path = $derived(v1Topic ? getTopicPath(contentCatalog, v1Topic.id) : []);
-	const v2Topic = $derived(
-		v2Location?.topic ?? (activity ? findV2TopicForActivity(activity.id) : undefined)
-	);
+	const location = $derived(findV2Explore(contentCatalogV2, activityId));
+	const explore = $derived<Explore | undefined>(location?.explore);
+	const v2Topic = $derived(location?.topic);
 	const v2Path = $derived(v2Topic ? getV2TopicPath(contentCatalogV2, v2Topic.id) : []);
-	const crumbs = $derived.by((): Array<{ id: string; label: string; topicId?: string }> => {
-		if (v1Topic) {
-			return v1Path.map((topic) => ({ id: topic.id, label: topicTitle(topic), topicId: topic.id }));
-		}
-		return v2Path.map((node) => ({
+	const crumbs = $derived(
+		v2Path.map((node) => ({
 			id: node.id,
 			label: 'activity' in node ? v2TopicTitle(node) : v2SectionTitle(node),
 			...(('activity' in node ? { topicId: node.id } : {}) as { topicId?: string })
-		}));
-	});
-	const backTopicId = $derived(v1Topic?.id ?? v2Topic?.id);
-	const backLabel = $derived(
-		v1Topic ? topicTitle(v1Topic) : v2Topic ? v2TopicTitle(v2Topic) : m.nav_topics()
+		}))
 	);
-	function findV2TopicForActivity(id: string): V2Topic | undefined {
-		for (const topic of contentCatalogV2.topics) {
-			if ((topic.explore ?? []).some((explore) => explore.id === id)) return topic;
-		}
-		return undefined;
-	}
+	const backTopicId = $derived(v2Topic?.id);
+	const backLabel = $derived(v2Topic ? v2TopicTitle(v2Topic) : m.nav_topics());
 
 	const supported = $derived(
-		activity?.kind === 'explore' &&
-			(activity.toolId === 'frequency' ||
-				activity.toolId === 'note-names' ||
-				activity.toolId === 'chords' ||
-				activity.toolId === 'interval-identification' ||
-				activity.toolId === 'interval-construction' ||
-				activity.toolId === 'interference' ||
-				activity.toolId === 'timbre' ||
-				activity.toolId === 'sound-lab' ||
-				activity.toolId === 'sound-properties' ||
-				activity.toolId === 'hearing-range' ||
-				activity.toolId === 'string-experiment' ||
-				activity.toolId === 'rhythm-duration' ||
-				activity.toolId === 'rhythm-tempo' ||
-				activity.toolId === 'rhythm-measure' ||
-				activity.toolId === 'rhythm-values' ||
-				activity.toolId === 'rhythm-lab' ||
-				activity.toolId === 'rhythm-tracks' ||
-				activity.toolId === 'envelope')
+		explore
+			? [
+					'frequency',
+					'note-names',
+					'chords',
+					'interval-identification',
+					'interval-construction',
+					'interference',
+					'timbre',
+					'sound-lab',
+					'sound-properties',
+					'hearing-range',
+					'string-experiment',
+					'rhythm-duration',
+					'rhythm-tempo',
+					'rhythm-measure',
+					'rhythm-values',
+					'rhythm-lab',
+					'rhythm-tracks',
+					'envelope'
+				].includes(explore.toolId)
+			: false
 	);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	const noteNaming = $derived(
 		userDataStore.data?.settings.noteNaming ?? defaultNoteNaming(getLocale())
 	);
 	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
-	const keyboardNoteNamesOverride = $derived(
-		activity?.kind === 'explore' ? (activity.keyboardNoteNames ?? null) : null
-	);
+	const keyboardNoteNamesOverride = $derived(explore?.keyboardNoteNames ?? null);
 	const effectiveAllowed = $derived(
-		activity?.kind === 'explore'
-			? getEffectiveAllowedRepresentationsForActivity(activity, { hideStaff })
-			: []
+		explore ? getEffectiveAllowedRepresentationsForActivity(explore, { hideStaff }) : []
 	);
 	const defaultRepresentation = $derived.by((): Representation | null => {
-		if (activity?.kind !== 'explore') return null;
-		return resolveActivityRepresentation(activity, { hideStaff });
+		if (!explore) return null;
+		return resolveActivityRepresentation(explore, { hideStaff });
 	});
 	let chosenActivityId = $state<string | null>(null);
 	let chosenRepresentations = $state<Representation[]>([]);
 	$effect(() => {
-		if (activity?.kind !== 'explore') return;
-		if (chosenActivityId === activity.id) return;
-		chosenActivityId = activity.id;
+		if (!explore) return;
+		if (chosenActivityId === explore.id) return;
+		chosenActivityId = explore.id;
 		chosenRepresentations = defaultRepresentation ? [defaultRepresentation] : [];
 	});
 	const activeRepresentations = $derived.by((): Representation[] => {
-		if (chosenActivityId !== (activity?.id ?? null)) {
+		if (chosenActivityId !== (explore?.id ?? null)) {
 			return defaultRepresentation ? [defaultRepresentation] : [];
 		}
 		return chosenRepresentations.filter((representation) =>
@@ -152,38 +108,32 @@
 		);
 	});
 	const notationNudgeVisible = $derived(
-		activity?.kind === 'explore' &&
+		explore &&
 			userDataStore.data &&
-			activeRepresentations.some(
-				(representation) => normalizeRepresentation(representation) === 'staff'
-			)
-			? isNotationNudgeVisible(contentCatalog, userDataStore.data, 'staff', activity.id)
+			activeRepresentations.some((rep) => normalizeRepresentation(rep) === 'staff')
+			? isNotationNudgeVisible(userDataStore.data, 'staff', explore.id)
 			: false
 	);
 	const visited = $derived(
-		activity
-			? userDataStore.data
-				? getProgress(userDataStore.data, activity.id)?.visited === true
-				: false
-			: false
+		explore ? userDataStore.data?.exploreVisits[explore.id]?.visited === true : false
 	);
 
 	$effect(() => {
-		if (activity && supported) {
-			void userDataStore.recordVisit(activity.id);
+		if (explore && supported) {
+			void userDataStore.recordV2ExploreVisit(explore.id);
 		}
 	});
 </script>
 
 <svelte:head>
 	<title>
-		{activity && supported
-			? `${activityTitle(activity)} · ${m.app_title()}`
+		{explore && supported
+			? `${v2ExploreLabel(explore)} · ${m.app_title()}`
 			: m.activity_not_found()}
 	</title>
 </svelte:head>
 
-{#if !activity || !supported}
+{#if !explore || !supported}
 	<Card.Root class="max-w-xl">
 		<Card.Header>
 			<Card.Title>{m.activity_not_found()}</Card.Title>
@@ -220,7 +170,7 @@
 				{/if}
 			{/each}
 			<span aria-hidden="true">/</span>
-			<span class="px-1 py-0.5 font-medium text-foreground">{activityTitle(activity)}</span>
+			<span class="px-1 py-0.5 font-medium text-foreground">{v2ExploreLabel(explore)}</span>
 		</nav>
 
 		<header class="flex flex-col gap-2">
@@ -228,42 +178,24 @@
 				<span
 					class="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold tracking-wide text-secondary-foreground uppercase"
 				>
-					{activityKindLabel(activity.kind)}
+					{m.activity_kind_explore()}
 				</span>
-				<LayerBadge layer={activity.layer} />
-				{#if activity.tradition}
-					<TraditionBadge tradition={activity.tradition} />
+				<LayerBadge layer={explore.layer} />
+				{#if explore.tradition}
+					<TraditionBadge tradition={explore.tradition} />
 				{/if}
 			</div>
-			<h1 class="text-3xl font-semibold tracking-tight">
-				{#if activity.kind === 'explore' && activity.toolId === 'note-names'}
-					{m.explore_note_names_title()}
-				{:else if activity.kind === 'explore' && activity.toolId === 'chords'}
-					{m.explore_chords_title()}
-				{:else if activity.kind === 'explore' && activity.toolId === 'interval-identification'}
-					{m.explore_interval_identification_title()}
-				{:else if activity.kind === 'explore' && activity.toolId === 'interval-construction'}
-					{m.explore_interval_construction_title()}
-				{:else if activity.kind === 'explore' && activity.toolId === 'interference'}
-					{m.activity_explore_interference()}
-				{:else if activity.kind === 'explore' && activity.toolId === 'timbre'}
-					{m.activity_explore_timbre()}
-				{:else if activity.kind === 'explore' && activity.toolId === 'frequency'}
-					{m.explore_frequency_title()}
-				{:else}
-					{activityTitle(activity)}
-				{/if}
-			</h1>
+			<h1 class="text-3xl font-semibold tracking-tight">{v2ExploreLabel(explore)}</h1>
 			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
-				{activityDescription(activity)}
+				{v2ExploreDescription(explore)}
 			</p>
 			<RepresentationToggles
-				spec={activity.representations}
+				spec={explore.representations}
 				value={activeRepresentations}
-				requiresNotation={activity.requiresNotation}
+				requiresNotation={explore.requiresNotation}
 				{hideStaff}
 				onchange={(next: Representation[]) => {
-					chosenActivityId = activity.id;
+					chosenActivityId = explore.id;
 					chosenRepresentations = next;
 				}}
 			/>
@@ -272,10 +204,10 @@
 
 		<Card.Root>
 			<Card.Content class="pt-6">
-				{#if activity.kind === 'explore' && activity.toolId === 'note-names'}
+				{#if explore.toolId === 'note-names'}
 					<NoteNamesExplorer
-						representations={activity.representations}
-						requiresNotation={activity.requiresNotation}
+						representations={explore.representations}
+						requiresNotation={explore.requiresNotation}
 						{hideStaff}
 						data={userDataStore.data}
 						{noteNaming}
@@ -283,36 +215,36 @@
 						{keyboardNoteNamesOverride}
 						{activeRepresentations}
 					/>
-				{:else if activity.kind === 'explore' && activity.toolId === 'chords'}
+				{:else if explore.toolId === 'chords'}
 					<ChordsExplorer
-						representations={activity.representations}
-						requiresNotation={activity.requiresNotation}
+						representations={explore.representations}
+						requiresNotation={explore.requiresNotation}
 						{hideStaff}
 						{activeRepresentations}
 					/>
-				{:else if activity.kind === 'explore' && activity.toolId === 'interval-identification'}
+				{:else if explore.toolId === 'interval-identification'}
 					<IntervalExplorer
 						mode="identify"
-						representations={activity.representations}
-						requiresNotation={activity.requiresNotation}
+						representations={explore.representations}
+						requiresNotation={explore.requiresNotation}
 						{hideStaff}
 						{noteNaming}
 						{globalKeyboardNoteNames}
 						{keyboardNoteNamesOverride}
 						{activeRepresentations}
 					/>
-				{:else if activity.kind === 'explore' && activity.toolId === 'interval-construction'}
+				{:else if explore.toolId === 'interval-construction'}
 					<IntervalExplorer
 						mode="construct"
-						representations={activity.representations}
-						requiresNotation={activity.requiresNotation}
+						representations={explore.representations}
+						requiresNotation={explore.requiresNotation}
 						{hideStaff}
 						{noteNaming}
 						{globalKeyboardNoteNames}
 						{keyboardNoteNamesOverride}
 						{activeRepresentations}
 					/>
-				{:else if activity.kind === 'explore' && activity.toolId === 'interference'}
+				{:else if explore.toolId === 'interference'}
 					<SoundLab
 						mode="interference"
 						frequencyA={440}
@@ -320,7 +252,7 @@
 						representations={activeRepresentations}
 						allowViewToggles
 					/>
-				{:else if activity.kind === 'explore' && activity.toolId === 'timbre'}
+				{:else if explore.toolId === 'timbre'}
 					<SoundLab
 						mode="timbre"
 						frequencyA={220}
@@ -328,18 +260,18 @@
 						representations={activeRepresentations}
 						allowViewToggles
 					/>
-				{:else if activity.kind === 'explore' && activity.toolId === 'sound-lab'}
+				{:else if explore.toolId === 'sound-lab'}
 					<SoundLab mode="lab" representations={activeRepresentations} allowViewToggles editable />
-				{:else if activity.kind === 'explore' && activity.toolId === 'sound-properties'}
+				{:else if explore.toolId === 'sound-properties'}
 					<SoundProperties />
-				{:else if activity.kind === 'explore' && activity.toolId === 'hearing-range'}
+				{:else if explore.toolId === 'hearing-range'}
 					<HearingRange />
-				{:else if activity.kind === 'explore' && activity.toolId === 'string-experiment'}
+				{:else if explore.toolId === 'string-experiment'}
 					<StringExperiment />
-				{:else if activity.kind === 'explore' && activity.toolId === 'envelope'}
+				{:else if explore.toolId === 'envelope'}
 					<EnvelopeExplorer />
-				{:else if activity.kind === 'explore' && activity.toolId.startsWith('rhythm-')}
-					<RhythmExplorer toolId={activity.toolId} />
+				{:else if explore.toolId.startsWith('rhythm-')}
+					<RhythmExplorer toolId={explore.toolId} />
 				{:else}
 					<ImpulseTapper representations={activeRepresentations} />
 				{/if}

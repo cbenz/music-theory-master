@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	CURRENT_USER_DATA_VERSION,
-	contentCatalog,
 	createDefaultUserData,
 	createInMemoryAdapter,
 	loadUserData,
 	migrateUserData,
-	recordExploreVisit,
+	recordV2ExploreVisit,
 	saveUserData,
 	setHideStaff,
 	setUserDataLocale
@@ -15,11 +14,9 @@ import {
 describe('user data persistence', () => {
 	it('round-trips a visit and locale through the persistence port', async () => {
 		const adapter = createInMemoryAdapter();
-		const data = recordExploreVisit(
-			contentCatalog,
+		const data = recordV2ExploreVisit(
 			setUserDataLocale(createDefaultUserData('en'), 'fr'),
-			'explore-frequency',
-			'2026-12-21T10:00:00.000Z'
+			'explore-frequency'
 		);
 
 		await saveUserData(adapter, data);
@@ -28,7 +25,7 @@ describe('user data persistence', () => {
 		expect(loaded).toEqual(data);
 		expect(loaded.version).toBe(CURRENT_USER_DATA_VERSION);
 		expect(loaded.locale).toBe('fr');
-		expect(loaded.progress['explore-frequency'].visited).toBe(true);
+		expect(loaded.exploreVisits['explore-frequency']?.visited).toBe(true);
 	});
 
 	it('persists the hideStaff setting across a reload', async () => {
@@ -55,8 +52,8 @@ describe('user data persistence', () => {
 			version: CURRENT_USER_DATA_VERSION,
 			locale: 'fr',
 			settings: { hideStaff: false, noteNaming: 'solfege', keyboardNoteNames: true },
-			progress: {},
 			topicProgress: {},
+			sectionQuizProgress: {},
 			questionSrs: {},
 			exploreVisits: {},
 			reviewItems: [],
@@ -81,15 +78,8 @@ describe('user data persistence', () => {
 		const adapter = createInMemoryAdapter();
 		const data = createDefaultUserData();
 		await saveUserData(adapter, data);
-		data.progress['explore-frequency'] = {
-			activityId: 'explore-frequency',
-			status: 'in-progress',
-			attempts: 1,
-			successes: 1,
-			recentSessions: [],
-			visited: true
-		};
+		data.exploreVisits['explore-frequency'] = { visited: true };
 		const loaded = await loadUserData(adapter);
-		expect(loaded.progress).toEqual({});
+		expect(loaded.exploreVisits).toEqual({});
 	});
 });

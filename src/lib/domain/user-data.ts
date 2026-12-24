@@ -1,32 +1,96 @@
-import { contentCatalog, getActivity } from './catalog';
 import { contentCatalogV2 } from './content-v2';
-import { findV2Explore } from './v2';
 import { defaultNoteNaming } from './note-naming';
-import { isAnswerCorrect } from './quiz';
+import { evaluateV2Answer } from './v2-quiz';
+import { findV2Explore, isLayer, type V2Question } from './v2';
+import { isRepresentation, normalizeRepresentation } from './representations';
 import type {
 	Answer,
-	ContentCatalog,
 	ExploreVisit,
 	Locale,
 	NoteNaming,
 	PinnedQuestion,
-	ProgressRecord,
 	ProgressStatus,
-	Question,
 	QuestionSrsState,
 	QuizStatsState,
-	Step,
 	TopicProgressState,
-	TutorialActivity,
 	TutorialProgressState,
-	TutorialStepProgress,
 	UserData,
 	UserSettings
 } from './types';
 
-export const CURRENT_USER_DATA_VERSION = 4;
+export const CURRENT_USER_DATA_VERSION = 5;
 
 type JsonRecord = Record<string, unknown>;
+
+type LegacyTarget =
+	{ kind: 'explore' } | { kind: 'section-quiz' } | { kind: 'activity'; topicId: string };
+
+const LEGACY_ACTIVITY_TARGETS: Record<string, LegacyTarget> = {
+	'explore-frequency': { kind: 'explore' },
+	'explore-note-names': { kind: 'explore' },
+	'explore-note-representations': { kind: 'explore' },
+	'explore-interference': { kind: 'explore' },
+	'explore-timbre': { kind: 'explore' },
+	'explore-chords': { kind: 'explore' },
+	'explore-interval-identification': { kind: 'explore' },
+	'explore-interval-construction': { kind: 'explore' },
+	'tutorial-vibration-to-pitch': { kind: 'activity', topicId: 'frequency' },
+	'quiz-sound-acoustics-compare-1': { kind: 'activity', topicId: 'frequency' },
+	'tutorial-sound-colour': { kind: 'activity', topicId: 'sound-colour' },
+	'quiz-sound-acoustics-identify-1': { kind: 'activity', topicId: 'sound-colour' },
+	'tutorial-note-names': { kind: 'activity', topicId: 'note-names' },
+	'quiz-note-names-identify-1': { kind: 'activity', topicId: 'note-names' },
+	'quiz-note-names-construct-1': { kind: 'activity', topicId: 'note-names' },
+	'tutorial-staff-reading': { kind: 'activity', topicId: 'staff-reading' },
+	'quiz-note-names-identify-2': { kind: 'activity', topicId: 'staff-reading' },
+	'tutorial-intervals': { kind: 'activity', topicId: 'intervals' },
+	'tutorial-intervals-ratios': { kind: 'activity', topicId: 'intervals-ratios' },
+	'tutorial-intervals-consonance': { kind: 'activity', topicId: 'intervals-consonance' },
+	'quiz-intervals-ratio-1': { kind: 'activity', topicId: 'intervals-ratios' },
+	'quiz-intervals-consonance-1': { kind: 'activity', topicId: 'intervals-consonance' },
+	'quiz-intervals-identify-1': { kind: 'activity', topicId: 'intervals' },
+	'quiz-intervals-identify-2': { kind: 'activity', topicId: 'intervals' },
+	'quiz-intervals-identify-3': { kind: 'activity', topicId: 'intervals' },
+	'quiz-intervals-construct-1': { kind: 'activity', topicId: 'intervals' },
+	'quiz-intervals-construct-2': { kind: 'activity', topicId: 'intervals' },
+	'quiz-intervals-construct-3': { kind: 'activity', topicId: 'intervals' },
+	'quiz-intervals-compare-1': { kind: 'activity', topicId: 'intervals' },
+	'quiz-intervals-compare-2': { kind: 'activity', topicId: 'intervals' },
+	'quiz-intervals-compare-3': { kind: 'activity', topicId: 'intervals' },
+	'tutorial-chords': { kind: 'activity', topicId: 'chords' },
+	'tutorial-chords-ratios': { kind: 'activity', topicId: 'chords-ratios' },
+	'tutorial-chords-consonance': { kind: 'activity', topicId: 'chords-consonance' },
+	'quiz-chords-ratio-1': { kind: 'activity', topicId: 'chords-ratios' },
+	'quiz-chords-consonance-1': { kind: 'activity', topicId: 'chords-consonance' },
+	'quiz-chords-identify-1': { kind: 'activity', topicId: 'chords' },
+	'quiz-chords-identify-2': { kind: 'activity', topicId: 'chords' },
+	'quiz-chords-construct-1': { kind: 'activity', topicId: 'chords' },
+	'quiz-chords-construct-2': { kind: 'activity', topicId: 'chords' },
+	'quiz-chords-fix-1': { kind: 'activity', topicId: 'chords' },
+	'quiz-chords-fix-2': { kind: 'activity', topicId: 'chords' },
+	'quiz-sound-acoustics-recap': { kind: 'section-quiz' },
+	'quiz-notes-notation-recap': { kind: 'section-quiz' },
+	'quiz-intervals-recap': { kind: 'section-quiz' },
+	'quiz-chords-recap': { kind: 'section-quiz' }
+};
+
+const LEGACY_SECTION_QUIZ_IDS = new Set([
+	'quiz-sound-acoustics-recap',
+	'quiz-notes-notation-recap',
+	'quiz-intervals-recap',
+	'quiz-chords-recap'
+]);
+
+const LEGACY_TOPIC_IDS: Record<string, string> = {
+	'sound-acoustics': 'frequency',
+	'notes-notation': 'note-names',
+	'note-names': 'note-names',
+	frequency: 'frequency',
+	intervals: 'intervals',
+	chords: 'chords',
+	'scales-keys': 'major-scale',
+	'harmony-progressions': 'chords-in-a-key'
+};
 
 type Migration = (document: JsonRecord) => JsonRecord;
 
@@ -41,6 +105,11 @@ function clone<T>(value: T): T {
 
 function isLocale(value: unknown): value is Locale {
 	return value === 'fr' || value === 'en';
+}
+
+function normalizeLegacyTopicId(value: unknown): string | undefined {
+	if (typeof value !== 'string' || value.length === 0) return undefined;
+	return LEGACY_TOPIC_IDS[value] ?? value;
 }
 
 const MIGRATIONS: Record<number, Migration> = {
@@ -67,8 +136,11 @@ const MIGRATIONS: Record<number, Migration> = {
 		progress: migrateLegacyTutorialSteps(document.progress)
 	}),
 	// Version 3 -> 4: add the v2 model (per-Topic progress, shared per-Question SRS,
-	// Explore visits and note-naming settings) while keeping legacy progress intact.
-	3: (document) => migrateLegacyDataToV2(document)
+	// Section quiz progress, Explore visits and note-naming settings).
+	3: (document) => migrateLegacyDataToV4(document),
+	// Version 4 -> 5: convert review/pinned snapshots to v2 Questions, move any
+	// remaining Section quiz progress out of `progress`, and drop legacy fields.
+	4: (document) => finalizeV5(document)
 };
 
 function migrateLegacyTutorialSteps(progress: unknown): unknown {
@@ -141,15 +213,100 @@ function inferLegacyKind(record: JsonRecord): 'tutorial' | 'quiz' | 'explore' {
 	return 'explore';
 }
 
-function migrateLegacyDataToV2(document: JsonRecord): JsonRecord {
+function resolveLegacyTarget(activityId: string, rawRecord: JsonRecord): LegacyTarget {
+	const known = LEGACY_ACTIVITY_TARGETS[activityId];
+	if (known) return known;
+	const inferred = inferLegacyKind(rawRecord);
+	if (inferred === 'explore') return { kind: 'explore' };
+	if (LEGACY_SECTION_QUIZ_IDS.has(activityId)) return { kind: 'section-quiz' };
+	const topicId = normalizeLegacyTopicId(rawRecord.topicId) ?? normalizeLegacyTopicId(activityId);
+	return { kind: 'activity', topicId: topicId ?? 'frequency' };
+}
+
+function readTutorialRecord(
+	rawRecord: JsonRecord,
+	entry: { tutorial?: TutorialProgressState }
+): TutorialProgressState {
+	const status = isProgressStatus(rawRecord.status) ? rawRecord.status : 'not-started';
+	const tutorial = entry.tutorial ?? emptyTutorialState();
+	tutorial.status = mergeStatus(tutorial.status, status);
+	const rawSteps = isRecord(rawRecord.tutorialSteps) ? rawRecord.tutorialSteps : undefined;
+	let steps = rawSteps;
+	if (!steps && typeof rawRecord.tutorialStepId === 'string') {
+		steps = {
+			[rawRecord.tutorialStepId]:
+				status === 'done' ? { reached: true, passed: true } : { reached: true }
+		};
+	}
+	if (steps) {
+		for (const [stepId, state] of Object.entries(steps)) {
+			if (!isRecord(state)) continue;
+			tutorial.steps[stepId] = {
+				...tutorial.steps[stepId],
+				reached: state.reached === true,
+				...(typeof state.passed === 'boolean' ? { passed: state.passed } : {}),
+				...(typeof state.skipped === 'boolean' ? { skipped: state.skipped } : {})
+			};
+		}
+	}
+	if (typeof rawRecord.tutorialStepId === 'string') {
+		const currentTime = timestampOf(rawRecord.lastPracticedAt);
+		const previousTime = timestampOf(tutorial.lastPracticedAt);
+		if (!tutorial.currentStepId || Number.isNaN(previousTime) || currentTime >= previousTime) {
+			tutorial.currentStepId = rawRecord.tutorialStepId;
+		}
+	}
+	if (status === 'done') {
+		tutorial.completedAtLeastOnce = true;
+		tutorial.completedAt =
+			latestTimestamp(tutorial.completedAt, rawRecord.lastPracticedAt) ?? tutorial.completedAt;
+	}
+	tutorial.lastPracticedAt = latestTimestamp(tutorial.lastPracticedAt, rawRecord.lastPracticedAt);
+	return tutorial;
+}
+
+function readQuizRecord(rawRecord: JsonRecord, existing?: QuizStatsState): QuizStatsState {
+	const status = isProgressStatus(rawRecord.status) ? rawRecord.status : 'not-started';
+	const quiz = existing
+		? { ...existing, recentSessions: [...existing.recentSessions] }
+		: emptyQuizState();
+	quiz.status = mergeStatus(quiz.status, status);
+	quiz.attempts +=
+		typeof rawRecord.attempts === 'number' && Number.isFinite(rawRecord.attempts)
+			? rawRecord.attempts
+			: 0;
+	quiz.successes +=
+		typeof rawRecord.successes === 'number' && Number.isFinite(rawRecord.successes)
+			? rawRecord.successes
+			: 0;
+	if (Array.isArray(rawRecord.recentSessions)) {
+		for (const session of rawRecord.recentSessions) {
+			if (
+				isRecord(session) &&
+				typeof session.at === 'string' &&
+				typeof session.score === 'number' &&
+				typeof session.total === 'number'
+			) {
+				quiz.recentSessions.push({
+					at: session.at,
+					score: session.score,
+					total: session.total
+				});
+			}
+		}
+	}
+	if (status === 'done') quiz.completedAtLeastOnce = true;
+	quiz.lastPracticedAt = latestTimestamp(quiz.lastPracticedAt, rawRecord.lastPracticedAt);
+	return quiz;
+}
+
+function migrateLegacyDataToV4(document: JsonRecord): JsonRecord {
 	const locale = document.locale === 'fr' ? 'fr' : 'en';
 	const rawSettings = isRecord(document.settings) ? document.settings : {};
 	const noteNaming: NoteNaming =
 		rawSettings.noteNaming === 'letters' || rawSettings.noteNaming === 'solfege'
 			? rawSettings.noteNaming
-			: locale === 'fr'
-				? 'solfege'
-				: 'letters';
+			: defaultNoteNaming(locale);
 	const keyboardNoteNames =
 		typeof rawSettings.keyboardNoteNames === 'boolean' ? rawSettings.keyboardNoteNames : true;
 	const settings = {
@@ -161,6 +318,7 @@ function migrateLegacyDataToV2(document: JsonRecord): JsonRecord {
 	const legacyProgress = isRecord(document.progress) ? document.progress : {};
 	const explorers: Record<string, ExploreVisit> = {};
 	const topicProgress: Record<string, TopicProgressState> = {};
+	const sectionQuizProgress: Record<string, QuizStatsState> = {};
 	const topicRecords = new Map<
 		string,
 		{ tutorial?: TutorialProgressState; quiz?: QuizStatsState }
@@ -168,91 +326,32 @@ function migrateLegacyDataToV2(document: JsonRecord): JsonRecord {
 
 	for (const [activityId, rawRecord] of Object.entries(legacyProgress)) {
 		if (!isRecord(rawRecord)) continue;
-		const activity = getActivity(contentCatalog, activityId);
-		const kind = activity?.kind ?? inferLegacyKind(rawRecord);
-		if (kind === 'explore') {
-			if (rawRecord.visited === true || activity?.kind === 'explore') {
+		const target = resolveLegacyTarget(activityId, rawRecord);
+		if (target.kind === 'explore') {
+			if (rawRecord.visited === true || target.kind === 'explore') {
 				explorers[activityId] = { visited: true };
 			}
 			continue;
 		}
-		const topicId =
-			activity?.topicId ?? (typeof rawRecord.topicId === 'string' ? rawRecord.topicId : undefined);
-		if (!topicId) continue;
-		const entry = topicRecords.get(topicId) ?? {};
-		if (kind === 'tutorial') {
-			const status = isProgressStatus(rawRecord.status) ? rawRecord.status : 'not-started';
-			const tutorial = entry.tutorial ?? emptyTutorialState();
-			tutorial.status = mergeStatus(tutorial.status, status);
-			const rawSteps = isRecord(rawRecord.tutorialSteps) ? rawRecord.tutorialSteps : undefined;
-			let steps = rawSteps;
-			if (!steps && typeof rawRecord.tutorialStepId === 'string') {
-				steps = {
-					[rawRecord.tutorialStepId]:
-						status === 'done' ? { reached: true, passed: true } : { reached: true }
-				};
-			}
-			if (steps) {
-				for (const [stepId, state] of Object.entries(steps)) {
-					if (!isRecord(state)) continue;
-					tutorial.steps[stepId] = {
-						...tutorial.steps[stepId],
-						reached: state.reached === true,
-						...(typeof state.passed === 'boolean' ? { passed: state.passed } : {}),
-						...(typeof state.skipped === 'boolean' ? { skipped: state.skipped } : {})
-					};
-				}
-			}
-			if (typeof rawRecord.tutorialStepId === 'string') {
-				const currentTime = timestampOf(rawRecord.lastPracticedAt);
-				const previousTime = timestampOf(tutorial.lastPracticedAt);
-				if (!tutorial.currentStepId || Number.isNaN(previousTime) || currentTime >= previousTime) {
-					tutorial.currentStepId = rawRecord.tutorialStepId;
-				}
-			}
-			if (status === 'done') {
-				tutorial.completedAtLeastOnce = true;
-				tutorial.completedAt =
-					latestTimestamp(tutorial.completedAt, rawRecord.lastPracticedAt) ?? tutorial.completedAt;
-			}
-			tutorial.lastPracticedAt = latestTimestamp(
-				tutorial.lastPracticedAt,
-				rawRecord.lastPracticedAt
-			);
-			entry.tutorial = tutorial;
-		} else {
-			const status = isProgressStatus(rawRecord.status) ? rawRecord.status : 'not-started';
-			const quiz = entry.quiz ?? emptyQuizState();
-			quiz.status = mergeStatus(quiz.status, status);
-			quiz.attempts +=
-				typeof rawRecord.attempts === 'number' && Number.isFinite(rawRecord.attempts)
-					? rawRecord.attempts
-					: 0;
-			quiz.successes +=
-				typeof rawRecord.successes === 'number' && Number.isFinite(rawRecord.successes)
-					? rawRecord.successes
-					: 0;
-			if (Array.isArray(rawRecord.recentSessions)) {
-				for (const session of rawRecord.recentSessions) {
-					if (
-						isRecord(session) &&
-						typeof session.at === 'string' &&
-						typeof session.score === 'number' &&
-						typeof session.total === 'number'
-					) {
-						quiz.recentSessions.push({
-							at: session.at,
-							score: session.score,
-							total: session.total
-						});
-					}
-				}
-			}
-			if (status === 'done') quiz.completedAtLeastOnce = true;
-			quiz.lastPracticedAt = latestTimestamp(quiz.lastPracticedAt, rawRecord.lastPracticedAt);
-			entry.quiz = quiz;
+		if (target.kind === 'section-quiz') {
+			sectionQuizProgress[activityId] = readQuizRecord(rawRecord, sectionQuizProgress[activityId]);
+			continue;
 		}
-		topicRecords.set(topicId, entry);
+		const kind =
+			rawRecord.tutorialSteps !== undefined ||
+			typeof rawRecord.tutorialStepId === 'string' ||
+			rawRecord.attempts === undefined
+				? inferLegacyKind(rawRecord)
+				: inferLegacyKind(rawRecord);
+		const entry = topicRecords.get(target.topicId) ?? {};
+		if (kind === 'explore') {
+			explorers[activityId] = { visited: true };
+		} else if (kind === 'tutorial') {
+			entry.tutorial = readTutorialRecord(rawRecord, entry);
+		} else {
+			entry.quiz = readQuizRecord(rawRecord, entry.quiz);
+		}
+		topicRecords.set(target.topicId, entry);
 	}
 
 	for (const [topicId, entry] of topicRecords) {
@@ -268,6 +367,19 @@ function migrateLegacyDataToV2(document: JsonRecord): JsonRecord {
 			);
 		}
 		topicProgress[topicId] = { topicId, tutorial, quiz };
+	}
+
+	for (const [quizId, quiz] of Object.entries(sectionQuizProgress)) {
+		quiz.recentSessions.sort((left, right) => Date.parse(left.at) - Date.parse(right.at));
+		quiz.recentSessions = quiz.recentSessions.slice(-10);
+		if (quiz.recentSessions.length > 0) {
+			quiz.bestScore = Math.max(
+				...quiz.recentSessions.map((session) =>
+					session.total > 0 ? Math.round((session.score / session.total) * 100) : 0
+				)
+			);
+		}
+		sectionQuizProgress[quizId] = quiz;
 	}
 
 	const questionSrs: Record<string, QuestionSrsState> = {};
@@ -299,8 +411,162 @@ function migrateLegacyDataToV2(document: JsonRecord): JsonRecord {
 		version: 4,
 		settings,
 		topicProgress,
+		sectionQuizProgress,
 		questionSrs,
 		exploreVisits: explorers
+	};
+}
+
+function finalizeV5(document: JsonRecord): JsonRecord {
+	const locale = document.locale === 'fr' ? 'fr' : 'en';
+	const rawSettings = isRecord(document.settings) ? document.settings : {};
+	const noteNaming: NoteNaming =
+		rawSettings.noteNaming === 'letters' || rawSettings.noteNaming === 'solfege'
+			? rawSettings.noteNaming
+			: defaultNoteNaming(locale);
+	const keyboardNoteNames =
+		typeof rawSettings.keyboardNoteNames === 'boolean' ? rawSettings.keyboardNoteNames : true;
+	const settings: UserSettings = {
+		hideStaff: rawSettings.hideStaff === true,
+		noteNaming,
+		keyboardNoteNames
+	};
+
+	const legacyProgress = isRecord(document.progress) ? document.progress : {};
+	const sectionQuizProgress: Record<string, unknown> = isRecord(document.sectionQuizProgress)
+		? { ...document.sectionQuizProgress }
+		: {};
+	for (const [activityId, rawRecord] of Object.entries(legacyProgress)) {
+		if (!isRecord(rawRecord)) continue;
+		if (!LEGACY_SECTION_QUIZ_IDS.has(activityId)) continue;
+		if (activityId in sectionQuizProgress) continue;
+		sectionQuizProgress[activityId] = readQuizRecord(rawRecord, undefined);
+	}
+	for (const [quizId, rawQuiz] of Object.entries(sectionQuizProgress)) {
+		if (!isRecord(rawQuiz)) continue;
+		const quiz = rawQuiz as unknown as QuizStatsState;
+		if (Array.isArray(quiz.recentSessions)) {
+			quiz.recentSessions = [...quiz.recentSessions]
+				.sort((left, right) => Date.parse(left.at) - Date.parse(right.at))
+				.slice(-10);
+			if (quiz.recentSessions.length > 0 && quiz.bestScore === undefined) {
+				quiz.bestScore = Math.max(
+					...quiz.recentSessions.map((session) =>
+						session.total > 0 ? Math.round((session.score / session.total) * 100) : 0
+					)
+				);
+			}
+		}
+		sectionQuizProgress[quizId] = quiz;
+	}
+
+	const reviewItems = Array.isArray(document.reviewItems)
+		? document.reviewItems.map((item) => normalizeReviewItem(item))
+		: [];
+	const pinnedQuestions = Array.isArray(document.pinnedQuestions)
+		? document.pinnedQuestions.map((item) => normalizePinnedQuestion(item))
+		: [];
+
+	return {
+		version: 5,
+		locale,
+		settings,
+		topicProgress: isRecord(document.topicProgress) ? document.topicProgress : {},
+		sectionQuizProgress,
+		questionSrs: isRecord(document.questionSrs) ? document.questionSrs : {},
+		exploreVisits: isRecord(document.exploreVisits) ? document.exploreVisits : {},
+		reviewItems,
+		pinnedQuestions
+	};
+}
+
+function normalizeRepresentationArray(value: unknown): V2Question['representations'] {
+	const candidates: unknown[] = [];
+	if (Array.isArray(value)) {
+		for (const item of value) candidates.push(item);
+	} else if (isRecord(value)) {
+		if (Array.isArray(value.allowed)) {
+			for (const item of value.allowed) candidates.push(item);
+		}
+		if (typeof value.default === 'string') candidates.push(value.default);
+	}
+	const result: V2Question['representations'] = [];
+	for (const candidate of candidates) {
+		if (!isRepresentation(candidate)) continue;
+		const normalized = normalizeRepresentation(candidate);
+		if (!result.includes(normalized)) result.push(normalized);
+	}
+	return result.length > 0 ? result : ['audio'];
+}
+
+function legacyAnswer(value: unknown): Answer {
+	if (isRecord(value) && typeof value.type === 'string') {
+		return { type: value.type, value: clone(value.value) };
+	}
+	return { type: 'choice', value: clone(value) };
+}
+
+function normalizeQuestionSnapshot(value: unknown): V2Question {
+	if (!isRecord(value)) throw new Error('Invalid question snapshot');
+	const id = typeof value.id === 'string' ? value.id : '';
+	const rawTopicId = typeof value.topicId === 'string' ? value.topicId : '';
+	const topicId = normalizeLegacyTopicId(rawTopicId) ?? rawTopicId;
+	if (!id || !topicId) throw new Error('Invalid question snapshot identity');
+	const layer = isLayer(value.layer) ? value.layer : 'cultural';
+	const statement = isRecord(value.statement)
+		? clone(value.statement)
+		: { text: typeof value.statement === 'string' ? value.statement : '' };
+	const expectedAnswer = legacyAnswer(value.expectedAnswer);
+	const representations = normalizeRepresentationArray(value.representations);
+	const perception =
+		value.perception === 'hear' || value.perception === 'read'
+			? value.perception
+			: representations.every((representation) => representation === 'audio')
+				? 'hear'
+				: 'read';
+	const production =
+		value.production === 'play' ||
+		value.production === 'sing' ||
+		value.production === 'write' ||
+		value.production === 'name'
+			? value.production
+			: 'name';
+	const format =
+		value.format === 'compare' ||
+		value.format === 'construct' ||
+		value.format === 'fix' ||
+		value.format === 'identify'
+			? value.format
+			: 'identify';
+	return {
+		id,
+		topicId,
+		layer,
+		...(typeof value.tradition === 'string' ? { tradition: value.tradition } : {}),
+		perception,
+		production,
+		format,
+		statement: { ...statement },
+		expectedAnswer,
+		representations,
+		...(isRecord(value.hint) ? { hint: clone(value.hint) } : {}),
+		...(isRecord(value.parameters) ? { parameters: clone(value.parameters) } : {})
+	};
+}
+
+function normalizeReviewItem(value: unknown): unknown {
+	if (!isRecord(value) || !isRecord(value.question)) return value;
+	return {
+		...value,
+		question: normalizeQuestionSnapshot(value.question)
+	};
+}
+
+function normalizePinnedQuestion(value: unknown): unknown {
+	if (!isRecord(value) || !isRecord(value.question)) return value;
+	return {
+		...value,
+		question: normalizeQuestionSnapshot(value.question)
 	};
 }
 
@@ -316,97 +582,36 @@ function validateQuestionSnapshot(value: unknown, path: string): void {
 	if (typeof value.topicId !== 'string' || value.topicId.length === 0) {
 		invalid(`${path}.topicId`, 'must be a non-empty string');
 	}
-	if (
-		value.layer !== 'physical' &&
-		value.layer !== 'psychoacoustic' &&
-		value.layer !== 'cultural'
-	) {
-		invalid(`${path}.layer`, 'must be a valid layer');
-	}
+	if (!isLayer(value.layer)) invalid(`${path}.layer`, 'must be a valid layer');
 	if (!isRecord(value.statement)) invalid(`${path}.statement`, 'must be an object');
 	if (!isRecord(value.expectedAnswer) || typeof value.expectedAnswer.type !== 'string') {
 		invalid(`${path}.expectedAnswer`, 'must have a string type');
 	}
-	if (
-		!isRecord(value.representations) ||
-		typeof value.representations.default !== 'string' ||
-		!Array.isArray(value.representations.allowed) ||
-		!value.representations.allowed.every((item) => typeof item === 'string')
-	) {
-		invalid(`${path}.representations`, 'must have a default and allowed representations');
-	}
-}
-
-function validateProgressRecord(activityId: string, value: unknown, path: string): void {
-	if (!isRecord(value)) invalid(path, 'must be an object');
-	if (typeof value.activityId !== 'string' || value.activityId !== activityId) {
-		invalid(`${path}.activityId`, 'must match its progress key');
-	}
-	if (value.visited !== undefined && typeof value.visited !== 'boolean') {
-		invalid(`${path}.visited`, 'must be a boolean');
-	}
-	// An Explore visit only stores `{ activityId, visited: true }`.
-	const visitOnly = value.visited === true && value.status === undefined;
-	if (visitOnly) {
-		if (
-			value.attempts !== undefined ||
-			value.successes !== undefined ||
-			value.lastPracticedAt !== undefined ||
-			value.recentSessions !== undefined ||
-			value.tutorialSteps !== undefined
-		) {
-			invalid(path, 'explore visits must not store scored progress fields');
-		}
-		return;
-	}
-	if (value.status !== 'not-started' && value.status !== 'in-progress' && value.status !== 'done') {
-		invalid(`${path}.status`, 'must be a valid progress status');
+	if (value.perception !== 'read' && value.perception !== 'hear') {
+		invalid(`${path}.perception`, 'must be read or hear');
 	}
 	if (
-		typeof value.attempts !== 'number' ||
-		!Number.isFinite(value.attempts) ||
-		value.attempts < 0
+		value.production !== 'name' &&
+		value.production !== 'play' &&
+		value.production !== 'sing' &&
+		value.production !== 'write'
 	) {
-		invalid(`${path}.attempts`, 'must be a non-negative number');
+		invalid(`${path}.production`, 'must be a valid production');
 	}
 	if (
-		typeof value.successes !== 'number' ||
-		!Number.isFinite(value.successes) ||
-		value.successes < 0
+		value.format !== 'identify' &&
+		value.format !== 'compare' &&
+		value.format !== 'construct' &&
+		value.format !== 'fix'
 	) {
-		invalid(`${path}.successes`, 'must be a non-negative number');
-	}
-	if (value.lastPracticedAt !== undefined && typeof value.lastPracticedAt !== 'string') {
-		invalid(`${path}.lastPracticedAt`, 'must be a string');
+		invalid(`${path}.format`, 'must be a valid question format');
 	}
 	if (
-		!Array.isArray(value.recentSessions) ||
-		!value.recentSessions.every(
-			(session) =>
-				isRecord(session) &&
-				typeof session.at === 'string' &&
-				typeof session.score === 'number' &&
-				typeof session.total === 'number'
-		)
+		!Array.isArray(value.representations) ||
+		value.representations.length === 0 ||
+		!value.representations.every((item) => typeof item === 'string' && isRepresentation(item))
 	) {
-		invalid(`${path}.recentSessions`, 'must be an array of sessions');
-	}
-	if (value.tutorialStepId !== undefined && typeof value.tutorialStepId !== 'string') {
-		invalid(`${path}.tutorialStepId`, 'must be a string');
-	}
-	if (value.tutorialSteps !== undefined) {
-		if (!isRecord(value.tutorialSteps)) invalid(`${path}.tutorialSteps`, 'must be an object');
-		for (const [stepId, state] of Object.entries(value.tutorialSteps)) {
-			if (!isRecord(state)) invalid(`${path}.tutorialSteps.${stepId}`, 'must be an object');
-			if (typeof state.reached !== 'boolean') {
-				invalid(`${path}.tutorialSteps.${stepId}.reached`, 'must be a boolean');
-			}
-			for (const key of ['passed', 'skipped'] as const) {
-				if (state[key] !== undefined && typeof state[key] !== 'boolean') {
-					invalid(`${path}.tutorialSteps.${stepId}.${key}`, 'must be a boolean');
-				}
-			}
-		}
+		invalid(`${path}.representations`, 'must be a non-empty array of representations');
 	}
 }
 
@@ -528,6 +733,14 @@ function validateTopicProgress(value: unknown): void {
 	}
 }
 
+function validateSectionQuizProgress(value: unknown): void {
+	if (!isRecord(value)) invalid('sectionQuizProgress', 'must be an object');
+	for (const [quizId, record] of Object.entries(value)) {
+		void quizId;
+		validateQuizStatsState(record, `sectionQuizProgress.${quizId}`);
+	}
+}
+
 function validateQuestionSrs(value: unknown): void {
 	if (!isRecord(value)) invalid('questionSrs', 'must be an object');
 	for (const [questionId, record] of Object.entries(value)) {
@@ -595,15 +808,10 @@ function normalizeUserData(document: JsonRecord): UserData {
 			invalid('settings.keyboardNoteNames', 'must be a boolean');
 		}
 	}
-	if (document.progress !== undefined && !isRecord(document.progress)) {
-		invalid('progress', 'must be an object');
-	}
-	if (isRecord(document.progress)) {
-		for (const [activityId, record] of Object.entries(document.progress)) {
-			validateProgressRecord(activityId, record, `progress.${activityId}`);
-		}
-	}
 	if (document.topicProgress !== undefined) validateTopicProgress(document.topicProgress);
+	if (document.sectionQuizProgress !== undefined) {
+		validateSectionQuizProgress(document.sectionQuizProgress);
+	}
 	if (document.questionSrs !== undefined) validateQuestionSrs(document.questionSrs);
 	if (document.exploreVisits !== undefined) validateExploreVisits(document.exploreVisits);
 	if (document.reviewItems !== undefined) validateReviewItems(document.reviewItems);
@@ -625,8 +833,8 @@ function normalizeUserData(document: JsonRecord): UserData {
 		version: CURRENT_USER_DATA_VERSION,
 		locale: document.locale,
 		settings,
-		progress: isRecord(document.progress) ? document.progress : {},
 		topicProgress: isRecord(document.topicProgress) ? document.topicProgress : {},
+		sectionQuizProgress: isRecord(document.sectionQuizProgress) ? document.sectionQuizProgress : {},
 		questionSrs: isRecord(document.questionSrs) ? document.questionSrs : {},
 		exploreVisits: isRecord(document.exploreVisits) ? document.exploreVisits : {},
 		reviewItems: Array.isArray(document.reviewItems) ? document.reviewItems : [],
@@ -643,8 +851,8 @@ export function createDefaultUserData(locale: Locale = 'en'): UserData {
 			noteNaming: locale === 'fr' ? 'solfege' : 'letters',
 			keyboardNoteNames: true
 		},
-		progress: {},
 		topicProgress: {},
+		sectionQuizProgress: {},
 		questionSrs: {},
 		exploreVisits: {},
 		reviewItems: [],
@@ -685,10 +893,6 @@ export function migrateUserData(raw: unknown): UserData {
 	}
 
 	return normalizeUserData(document);
-}
-
-export function getProgress(data: UserData, activityId: string): ProgressRecord | undefined {
-	return data.progress[activityId];
 }
 
 export function setUserDataLocale(data: UserData, locale: Locale): UserData {
@@ -755,7 +959,7 @@ export function isQuestionPinned(data: UserData, questionId: string): boolean {
 
 export function pinQuestion(
 	data: UserData,
-	question: Question,
+	question: V2Question,
 	at: string = new Date().toISOString()
 ): UserData {
 	const snapshot: PinnedQuestion = {
@@ -802,7 +1006,7 @@ export function replayPinnedQuestion(
 	}
 	// Replaying a pinned question is unscored: the same document is returned untouched.
 	return {
-		correct: isAnswerCorrect(pinned.question, answer),
+		correct: evaluateV2Answer(pinned.question, answer).status === 'correct',
 		expectedAnswer: clone(pinned.question.expectedAnswer),
 		data
 	};
@@ -812,6 +1016,9 @@ export function recordV2ExploreVisit(data: UserData, exploreId: string): UserDat
 	if (!exploreId || exploreId.trim().length === 0) {
 		throw new Error('Explore id is required');
 	}
+	if (!findV2Explore(contentCatalogV2, exploreId)) {
+		throw new Error(`Unknown Explore activity: ${exploreId}`);
+	}
 	return {
 		...clone(data),
 		exploreVisits: {
@@ -819,258 +1026,4 @@ export function recordV2ExploreVisit(data: UserData, exploreId: string): UserDat
 			[exploreId]: { visited: true }
 		}
 	};
-}
-
-export function recordExploreVisit(
-	catalog: ContentCatalog,
-	data: UserData,
-	activityId: string,
-	at: string = new Date().toISOString()
-): UserData {
-	const activity = getActivity(catalog, activityId);
-	const v2Explore = activity ? undefined : findV2Explore(contentCatalogV2, activityId);
-	if (!activity && !v2Explore) {
-		throw new Error(`Unknown activity: ${activityId}`);
-	}
-	if (activity && activity.kind !== 'explore') {
-		throw new Error(`Activity ${activityId} is not an explore activity`);
-	}
-
-	// Explore activities record only visit semantics: no attempts, successes,
-	// sessions or practice timestamp. `at` is accepted for API compatibility.
-	void at;
-	const record: ProgressRecord = {
-		activityId,
-		visited: true
-	};
-
-	return {
-		...clone(data),
-		progress: {
-			...clone(data.progress),
-			[activityId]: record
-		},
-		exploreVisits: {
-			...clone(data.exploreVisits),
-			[activityId]: { visited: true }
-		}
-	};
-}
-
-function getTutorialActivity(catalog: ContentCatalog, activityId: string): TutorialActivity {
-	const activity = getActivity(catalog, activityId);
-	if (!activity) {
-		throw new Error(`Unknown activity: ${activityId}`);
-	}
-	if (activity.kind !== 'tutorial') {
-		throw new Error(`Activity ${activityId} is not a tutorial activity`);
-	}
-	return activity;
-}
-
-export function isTutorialStepComplete(state: TutorialStepProgress | undefined): boolean {
-	return state?.passed === true || state?.skipped === true;
-}
-
-export function isTutorialComplete(activity: TutorialActivity, data: UserData): boolean {
-	const record = data.progress[activity.id];
-	// A legacy v2 done tutorial may only carry its last step; status done means
-	// every step was completed when it was recorded.
-	if (record?.status === 'done') return true;
-	const steps = record?.tutorialSteps ?? {};
-	return activity.steps.every((step) => isTutorialStepComplete(steps[step.id]));
-}
-
-export function isStepUnlocked(
-	activity: TutorialActivity,
-	data: UserData,
-	stepId: string
-): boolean {
-	const index = activity.steps.findIndex((step) => step.id === stepId);
-	if (index === -1) return false;
-	const record = data.progress[activity.id];
-	if (record?.status === 'done') return true;
-	const steps = record?.tutorialSteps ?? {};
-	return activity.steps
-		.slice(0, index)
-		.every((step) => !step.miniQuiz || isTutorialStepComplete(steps[step.id]));
-}
-
-export function getTutorialCurrentStep(
-	activity: TutorialActivity,
-	data: UserData
-): Step | undefined {
-	const storedStepId = data.progress[activity.id]?.tutorialStepId;
-	if (storedStepId) {
-		const storedStep = activity.steps.find((step) => step.id === storedStepId);
-		if (storedStep) return storedStep;
-	}
-	return activity.steps[0];
-}
-
-export function getAdjacentTutorialStep(
-	activity: TutorialActivity,
-	stepId: string,
-	direction: 'previous' | 'next'
-): Step | undefined {
-	const index = activity.steps.findIndex((step) => step.id === stepId);
-	if (index === -1) return undefined;
-	return activity.steps[index + (direction === 'next' ? 1 : -1)];
-}
-
-function cloneTutorialSteps(
-	existing: ProgressRecord | undefined
-): Record<string, TutorialStepProgress> {
-	const steps: Record<string, TutorialStepProgress> = {};
-	for (const [id, state] of Object.entries(existing?.tutorialSteps ?? {})) {
-		steps[id] = { ...state };
-	}
-	return steps;
-}
-
-function buildTutorialRecord(
-	activity: TutorialActivity,
-	existing: ProgressRecord | undefined,
-	steps: Record<string, TutorialStepProgress>,
-	stepId: string,
-	at: string
-): ProgressRecord {
-	const allStepsComplete = activity.steps.every((step) => isTutorialStepComplete(steps[step.id]));
-	const status = existing?.status === 'done' || allStepsComplete ? 'done' : 'in-progress';
-
-	return {
-		activityId: activity.id,
-		status,
-		attempts: existing?.attempts ?? 0,
-		successes: existing?.successes ?? 0,
-		lastPracticedAt: at,
-		recentSessions: (existing?.recentSessions ?? []).map((session) => ({ ...session })),
-		tutorialStepId: stepId,
-		tutorialSteps: steps,
-		...(existing?.visited !== undefined ? { visited: existing.visited } : {})
-	};
-}
-
-function withTutorialRecord(data: UserData, record: ProgressRecord): UserData {
-	return {
-		...clone(data),
-		progress: {
-			...clone(data.progress),
-			[record.activityId]: record
-		}
-	};
-}
-
-function getTutorialStep(activity: TutorialActivity, stepId: string): Step {
-	const step = activity.steps.find((candidate) => candidate.id === stepId);
-	if (!step) {
-		throw new Error(`Unknown tutorial step: ${stepId}`);
-	}
-	return step;
-}
-
-export function recordTutorialStep(
-	catalog: ContentCatalog,
-	data: UserData,
-	activityId: string,
-	stepId: string,
-	at: string = new Date().toISOString()
-): UserData {
-	const activity = getTutorialActivity(catalog, activityId);
-	const step = getTutorialStep(activity, stepId);
-	if (!isStepUnlocked(activity, data, stepId)) {
-		throw new Error(`Tutorial step ${stepId} is locked until its mini-quiz is passed or skipped`);
-	}
-
-	const existing = data.progress[activityId];
-	const steps = cloneTutorialSteps(existing);
-	steps[stepId] = {
-		...steps[stepId],
-		reached: true,
-		...(step.miniQuiz ? {} : { passed: true })
-	};
-
-	const record = buildTutorialRecord(activity, existing, steps, stepId, at);
-	return withTutorialRecord(data, record);
-}
-
-export type MiniQuizEvaluation = {
-	passed: boolean;
-	results: Record<string, boolean>;
-};
-
-export function evaluateMiniQuiz(step: Step, answers: Record<string, string>): MiniQuizEvaluation {
-	const miniQuiz = step.miniQuiz;
-	if (!miniQuiz) {
-		throw new Error(`Tutorial step ${step.id} has no mini-quiz`);
-	}
-
-	const results: Record<string, boolean> = {};
-	let passed = true;
-	for (const question of miniQuiz.questions) {
-		const correct =
-			question.expectedAnswer.type === 'choice' &&
-			answers[question.id] === String(question.expectedAnswer.value);
-		results[question.id] = correct;
-		if (!correct) passed = false;
-	}
-	return { passed, results };
-}
-
-export type MiniQuizSubmission = MiniQuizEvaluation & {
-	data: UserData;
-};
-
-export function submitMiniQuizAnswers(
-	catalog: ContentCatalog,
-	data: UserData,
-	activityId: string,
-	stepId: string,
-	answers: Record<string, string>,
-	at: string = new Date().toISOString()
-): MiniQuizSubmission {
-	const activity = getTutorialActivity(catalog, activityId);
-	const step = getTutorialStep(activity, stepId);
-	if (!step.miniQuiz) {
-		throw new Error(`Tutorial step ${stepId} has no mini-quiz`);
-	}
-
-	const evaluation = evaluateMiniQuiz(step, answers);
-	if (!evaluation.passed) {
-		return { ...evaluation, data };
-	}
-
-	const existing = data.progress[activityId];
-	if (existing?.tutorialSteps?.[stepId]?.reached !== true) {
-		throw new Error(`Tutorial step ${stepId} has not been reached`);
-	}
-
-	const steps = cloneTutorialSteps(existing);
-	steps[stepId] = { ...steps[stepId], reached: true, passed: true, skipped: false };
-	const record = buildTutorialRecord(activity, existing, steps, stepId, at);
-	return { ...evaluation, data: withTutorialRecord(data, record) };
-}
-
-export function skipMiniQuiz(
-	catalog: ContentCatalog,
-	data: UserData,
-	activityId: string,
-	stepId: string,
-	at: string = new Date().toISOString()
-): UserData {
-	const activity = getTutorialActivity(catalog, activityId);
-	const step = getTutorialStep(activity, stepId);
-	if (!step.miniQuiz) {
-		throw new Error(`Tutorial step ${stepId} has no mini-quiz`);
-	}
-
-	const existing = data.progress[activityId];
-	if (existing?.tutorialSteps?.[stepId]?.reached !== true) {
-		throw new Error(`Tutorial step ${stepId} has not been reached`);
-	}
-
-	const steps = cloneTutorialSteps(existing);
-	steps[stepId] = { ...steps[stepId], reached: true, skipped: true, passed: false };
-	const record = buildTutorialRecord(activity, existing, steps, stepId, at);
-	return withTutorialRecord(data, record);
 }

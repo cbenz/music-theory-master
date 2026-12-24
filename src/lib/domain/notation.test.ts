@@ -1,112 +1,74 @@
 import { describe, expect, it } from 'vitest';
 import {
-	contentCatalog,
+	contentCatalogV2,
 	createDefaultUserData,
-	getActivity,
-	getTopicActivities,
+	getV2Topic,
 	isNotationNudgeVisible,
 	isNoteReadingComplete,
-	recordQuizSession,
-	recordTutorialStep,
-	skipMiniQuiz,
-	type TutorialActivity,
+	recordV2QuizResult,
+	skipV2TutorialStep,
 	type UserData
 } from './index';
 
-function getTutorial(id: string): TutorialActivity {
-	const activity = getActivity(contentCatalog, id);
-	if (!activity || activity.kind !== 'tutorial') throw new Error(`expected tutorial ${id}`);
-	return activity;
-}
-
-function getNoteReadingQuizIds(): string[] {
-	return getTopicActivities(contentCatalog, 'note-names')
-		.filter((activity) => activity.kind === 'quiz')
-		.map((activity) => activity.id);
-}
-
-function completeNoteReadingTutorial(data = createDefaultUserData()): UserData {
-	const tutorial = getTutorial('tutorial-note-names');
+function completeNoteReadingTutorial(data = createDefaultUserData('en')): UserData {
+	const topic = getV2Topic(contentCatalogV2, 'note-names');
+	if (!topic) throw new Error('expected note-names topic');
 	let next = data;
-	for (const step of tutorial.steps) {
-		next = recordTutorialStep(contentCatalog, next, tutorial.id, step.id);
-		if (step.miniQuiz) {
-			next = skipMiniQuiz(contentCatalog, next, tutorial.id, step.id);
-		}
+	for (const step of topic.activity.tutorial.steps) {
+		next = skipV2TutorialStep(contentCatalogV2, next, topic.id, step.id);
 	}
 	return next;
 }
 
-function completeNoteReadingQuizzes(data: UserData): UserData {
-	return getNoteReadingQuizIds().reduce(
-		(next, quizId) => recordQuizSession(contentCatalog, next, quizId, { score: 1, total: 1 }),
-		data
-	);
+function completeNoteReadingQuiz(data: UserData): UserData {
+	const topic = getV2Topic(contentCatalogV2, 'note-names');
+	const question = topic?.activity.pool.questions[0];
+	if (!topic || !question) throw new Error('expected note-names question');
+	return recordV2QuizResult(contentCatalogV2, data, topic.id, {
+		questionResults: [{ question, correct: true, hintUsed: false }]
+	});
 }
 
 describe('note-reading completion', () => {
-	it('lists the note-reading tutorial and its identify and construct quizzes under note-names', () => {
-		expect(getNoteReadingQuizIds().sort()).toEqual([
-			'quiz-note-names-construct-1',
-			'quiz-note-names-identify-1',
-			'quiz-note-names-identify-2'
-		]);
-	});
-
-	it('is complete only once the tutorial and every note-reading quiz are done', () => {
-		const empty = createDefaultUserData();
-		expect(isNoteReadingComplete(contentCatalog, empty)).toBe(false);
+	it('is complete only once the note-names Tutorial and Quiz are both done', () => {
+		const empty = createDefaultUserData('en');
+		expect(isNoteReadingComplete(empty)).toBe(false);
 
 		const tutorialOnly = completeNoteReadingTutorial();
-		expect(isNoteReadingComplete(contentCatalog, tutorialOnly)).toBe(false);
+		expect(isNoteReadingComplete(tutorialOnly)).toBe(false);
 
-		const quizzesOnly = completeNoteReadingQuizzes(empty);
-		expect(isNoteReadingComplete(contentCatalog, quizzesOnly)).toBe(false);
+		const quizOnly = completeNoteReadingQuiz(empty);
+		expect(isNoteReadingComplete(quizOnly)).toBe(false);
 
-		const allQuizIds = getNoteReadingQuizIds();
-		let partial = tutorialOnly;
-		for (const quizId of allQuizIds.slice(0, -1)) {
-			partial = recordQuizSession(contentCatalog, partial, quizId, { score: 1, total: 1 });
-		}
-		expect(isNoteReadingComplete(contentCatalog, partial)).toBe(false);
-
-		const complete = completeNoteReadingQuizzes(tutorialOnly);
-		expect(isNoteReadingComplete(contentCatalog, complete)).toBe(true);
-	});
-
-	it('is not complete when only the tutorial and identification quizzes are done but construct remains', () => {
-		const tutorial = completeNoteReadingTutorial();
-		let partial = recordQuizSession(contentCatalog, tutorial, 'quiz-note-names-identify-1', {
-			score: 1,
-			total: 1
-		});
-		partial = recordQuizSession(contentCatalog, partial, 'quiz-note-names-identify-2', {
-			score: 1,
-			total: 1
-		});
-		expect(isNoteReadingComplete(contentCatalog, partial)).toBe(false);
+		const complete = completeNoteReadingQuiz(tutorialOnly);
+		expect(isNoteReadingComplete(complete)).toBe(true);
 	});
 });
 
 describe('notation nudge visibility', () => {
 	it('shows on staff before note-reading completion and never on another representation', () => {
-		const empty = createDefaultUserData();
-		expect(isNotationNudgeVisible(contentCatalog, empty, 'staff')).toBe(true);
-		expect(isNotationNudgeVisible(contentCatalog, empty, 'keyboard')).toBe(false);
-		expect(isNotationNudgeVisible(contentCatalog, empty, 'audio')).toBe(false);
+		const empty = createDefaultUserData('en');
+		expect(isNotationNudgeVisible(empty, 'staff')).toBe(true);
+		expect(isNotationNudgeVisible(empty, 'keyboard')).toBe(false);
+		expect(isNotationNudgeVisible(empty, 'audio')).toBe(false);
 	});
 
-	it('stays visible until the tutorial and all its quizzes are complete', () => {
-		const tutorial = completeNoteReadingTutorial();
-		expect(isNotationNudgeVisible(contentCatalog, tutorial, 'staff')).toBe(true);
+	it('disappears once the note-reading Tutorial and Quiz are complete', () => {
+		const complete = completeNoteReadingQuiz(completeNoteReadingTutorial());
+		expect(isNotationNudgeVisible(complete, 'staff')).toBe(false);
+	});
 
-		const partial = recordQuizSession(contentCatalog, tutorial, 'quiz-note-names-identify-1', {
-			score: 1,
-			total: 1
-		});
-		expect(isNotationNudgeVisible(contentCatalog, partial, 'staff')).toBe(true);
-
-		const complete = completeNoteReadingQuizzes(tutorial);
-		expect(isNotationNudgeVisible(contentCatalog, complete, 'staff')).toBe(false);
+	it('never self-links on the note-reading lessons or their explorer', () => {
+		const empty = createDefaultUserData('en');
+		for (const activityId of [
+			'note-names',
+			'activity-note-names',
+			'staff-reading',
+			'explore-note-names'
+		]) {
+			expect(isNotationNudgeVisible(empty, 'staff', activityId)).toBe(false);
+		}
+		expect(isNotationNudgeVisible(empty, 'staff', 'chords')).toBe(true);
+		expect(isNotationNudgeVisible(empty, 'staff', 'intervals')).toBe(true);
 	});
 });

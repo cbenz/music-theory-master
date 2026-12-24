@@ -12,6 +12,7 @@ import {
 	recordV2QuizResult,
 	setTopicStatus,
 	skipV2TutorialStep,
+	validateCatalogV2,
 	type V2ContentCatalog,
 	type V2Topic,
 	type V2Question
@@ -232,13 +233,13 @@ describe('v2 completion derivation', () => {
 		});
 		const quizRecorded = {
 			...onlyB,
-			progress: {
+			sectionQuizProgress: {
 				'section-quiz': {
-					activityId: 'section-quiz',
 					status: 'done' as const,
 					attempts: 1,
 					successes: 1,
-					recentSessions: []
+					recentSessions: [],
+					completedAtLeastOnce: true
 				}
 			}
 		};
@@ -263,73 +264,60 @@ describe('v2 completion derivation', () => {
 	});
 });
 
-describe('v2 migrated content catalogue', () => {
-	it('migrates v1 Sections, Topics, mixed Activities, Questions and Explore tools', async () => {
-		const { contentCatalog, generateQuizQuestions } = await import('./index');
-		const { validateCatalogV2, getV2Section } = await import('./index');
+describe('shipped v2 content coverage', () => {
+	it('is valid and makes every content category reachable as Tutorial, Quiz, Section quiz and Explore', () => {
 		expect(validateCatalogV2(contentCatalogV2)).toEqual([]);
-
-		const sectionTitles = contentCatalogV2.sections.map((section) => section.title);
-		for (const title of [
-			'Sound & acoustics',
-			'Notes',
-			'Rhythm & meter',
-			'Intervals',
-			'Scales & keys',
-			'Chords',
-			'Harmony & progressions'
-		]) {
-			expect(sectionTitles).toContain(title);
+		const sectionIds = [
+			'sound-acoustics',
+			'notes',
+			'rhythm-meter',
+			'intervals-section',
+			'scales-keys',
+			'chords-section',
+			'harmony-progressions'
+		];
+		for (const sectionId of sectionIds) {
+			const section = contentCatalogV2.sections.find((candidate) => candidate.id === sectionId);
+			expect(section, sectionId).toBeDefined();
+			const topics = contentCatalogV2.topics.filter((topic) => topic.parentId === sectionId);
+			expect(topics.length, `${sectionId} topics`).toBeGreaterThan(0);
+			for (const topic of topics) {
+				expect(topic.activity.tutorial.steps.length, `${topic.id} tutorial`).toBeGreaterThan(0);
+				expect(topic.activity.pool.questions.length, `${topic.id} pool`).toBeGreaterThan(0);
+			}
+			expect(section?.quiz, `${sectionId} quiz`).toBeDefined();
+			expect(section?.quiz?.questions?.length ?? 0, `${sectionId} quiz questions`).toBeGreaterThan(
+				0
+			);
+			const explores = [
+				...(section?.explore ?? []),
+				...topics.flatMap((topic) => topic.explore ?? [])
+			];
+			expect(explores.length, `${sectionId} explore`).toBeGreaterThan(0);
 		}
+	});
 
-		const v2ExploreIds = new Set([
-			...contentCatalogV2.sections.flatMap((section) => (section.explore ?? []).map((e) => e.id)),
-			...contentCatalogV2.topics.flatMap((topic) => (topic.explore ?? []).map((e) => e.id))
-		]);
-		const v1ExploreIds = contentCatalog.activities
-			.filter((activity) => activity.kind === 'explore')
-			.map((activity) => activity.id);
-		expect(v1ExploreIds.length).toBeGreaterThan(0);
-		for (const id of v1ExploreIds) expect(v2ExploreIds.has(id)).toBe(true);
-
-		const v2ActivityIds = new Set(
-			contentCatalogV2.topics.flatMap((topic) => [
-				topic.activity.id,
-				...(topic.activity.legacyActivityIds ?? [])
-			])
-		);
-		const v1TutorialIds = contentCatalog.activities
-			.filter((activity) => activity.kind === 'tutorial')
-			.map((activity) => activity.id);
-		for (const id of v1TutorialIds) expect(v2ActivityIds.has(id)).toBe(true);
-
-		const allQuestionIds = new Set([
-			...contentCatalogV2.topics.flatMap((topic) =>
-				topic.activity.pool.questions.map((question) => question.id)
-			),
-			...contentCatalogV2.sections.flatMap((section) =>
-				(section.quiz?.questions ?? []).map((question) => question.id)
-			)
-		]);
-		for (const activity of contentCatalog.activities) {
-			if (activity.kind === 'tutorial') {
-				for (const step of activity.steps) {
-					for (const miniQuestion of step.miniQuiz?.questions ?? []) {
-						expect(allQuestionIds.has(miniQuestion.id)).toBe(true);
-					}
-				}
-			} else if (activity.kind === 'quiz' && !activity.recap) {
-				for (const generated of generateQuizQuestions(activity, { seed: 1, count: 4 })) {
-					expect(allQuestionIds.has(generated.id)).toBe(true);
-				}
+	it('keeps the Scales & keys and Harmony & progressions content interactive with mixed pools', () => {
+		for (const topicId of ['major-scale', 'key-signatures', 'chords-in-a-key', 'cadences']) {
+			const topic = getV2Topic(contentCatalogV2, topicId);
+			expect(topic, topicId).toBeDefined();
+			expect(topic?.activity.tutorial.steps.length, `${topicId} steps`).toBeGreaterThan(0);
+			expect(topic?.activity.pool.questions.length, `${topicId} questions`).toBeGreaterThan(0);
+			for (const step of topic?.activity.tutorial.steps ?? []) {
+				expect(
+					step.blocks.some(
+						(block) =>
+							block.kind === 'note-playground' ||
+							block.kind === 'interval' ||
+							block.kind === 'chord'
+					),
+					`${topicId}/${step.id} manipulable`
+				).toBe(true);
+			}
+			for (const question of topic?.activity.pool.questions ?? []) {
+				expect(question.statement.messageKey ?? question.statement.text).toBeTruthy();
+				expect(question.expectedAnswer.type).toBe('choice');
 			}
 		}
-
-		// Old topic recap quizzes become Section quizzes.
-		const notesSection = getV2Section(contentCatalogV2, 'notes');
-		expect(notesSection?.quiz?.id).toBe('quiz-notes-notation-recap');
-		expect(getV2Section(contentCatalogV2, 'intervals-section')?.quiz?.id).toBe(
-			'quiz-intervals-recap'
-		);
 	});
 });

@@ -1,9 +1,9 @@
 import { isChordType, type ChordType } from './chords';
 import { isNoteName, type NoteName } from './notes';
-import { createSeededRandom } from './question-generators';
+import { createSeededRandom } from './random';
 import { deriveV2TopicCompletion } from './completion-v2';
 import { recordQuestionSrsResult, upsertMissedQuestionReview } from './review';
-import type { Question, UserData, TopicProgressState } from './types';
+import type { UserData, TopicProgressState } from './types';
 import {
 	getV2Section,
 	getV2SectionDescendantTopics,
@@ -671,7 +671,7 @@ export function applyV2QuestionResults(
 	let next = data;
 	for (const item of results) {
 		if (!item.correct || item.hadIncorrectAttempt) {
-			next = upsertMissedQuestionReview(next, toQuestionSnapshot(item.question), at);
+			next = upsertMissedQuestionReview(next, item.question, at);
 		} else if (item.correct) {
 			next = recordQuestionSrsResult(next, item.question.id, 'pass', at);
 		}
@@ -690,34 +690,6 @@ function emptyQuizState(): TopicProgressState['quiz'] {
 		successes: 0,
 		recentSessions: [],
 		completedAtLeastOnce: false
-	};
-}
-
-/** Converts a v2 Question into the v1 snapshot shape stored in Review items. */
-export function toQuestionSnapshot(question: V2Question): Question {
-	return {
-		id: question.id,
-		topicId: question.topicId,
-		layer: question.layer,
-		...(question.tradition !== undefined ? { tradition: question.tradition } : {}),
-		statement: {
-			...(question.statement.text !== undefined ? { text: question.statement.text } : {}),
-			...(question.statement.messageKey !== undefined
-				? { messageKey: question.statement.messageKey }
-				: {}),
-			...(question.statement.payload !== undefined
-				? { payload: clone(question.statement.payload) }
-				: {})
-		},
-		expectedAnswer: {
-			type: question.expectedAnswer.type,
-			value: clone(question.expectedAnswer.value)
-		},
-		representations: {
-			default: question.representations[0] ?? 'audio',
-			allowed: [...question.representations]
-		},
-		...(question.parameters !== undefined ? { parameters: clone(question.parameters) } : {})
 	};
 }
 
@@ -823,21 +795,22 @@ export function recordV2SectionQuizSession(
 		0
 	);
 	const maxScore = totalQuestions * V2_QUESTION_POINTS;
-	const existing = next.progress[session.activityId];
+	const existing = next.sectionQuizProgress[session.activityId];
 	const recentSessions = [
 		...(existing?.recentSessions ?? []),
 		{ at, score, total: maxScore }
 	].slice(-10);
-	next.progress = {
-		...next.progress,
+	const percentage = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+	next.sectionQuizProgress = {
+		...next.sectionQuizProgress,
 		[session.activityId]: {
-			...existing,
-			activityId: session.activityId,
 			status: 'done',
 			attempts: (existing?.attempts ?? 0) + totalQuestions,
 			successes: (existing?.successes ?? 0) + correctCount,
 			lastPracticedAt: at,
-			recentSessions
+			recentSessions,
+			bestScore: Math.max(existing?.bestScore ?? 0, percentage),
+			completedAtLeastOnce: true
 		}
 	};
 	return applyV2QuestionResults(next, result.questionResults, at);

@@ -37,11 +37,8 @@ export function getV2TutorialTopic(
 	topicOrActivityId: string
 ): V2Topic | undefined {
 	return (
-		catalog.topics.find(
-			(topic) =>
-				topic.activity.id === topicOrActivityId ||
-				topic.activity.legacyActivityIds?.includes(topicOrActivityId) === true
-		) ?? getV2Topic(catalog, topicOrActivityId)
+		catalog.topics.find((topic) => topic.activity.id === topicOrActivityId) ??
+		getV2Topic(catalog, topicOrActivityId)
 	);
 }
 

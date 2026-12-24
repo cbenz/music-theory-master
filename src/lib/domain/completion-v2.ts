@@ -81,7 +81,7 @@ export function canMarkV2TopicDone(data: UserData, topicId: string): boolean {
 function sectionQuizDone(catalog: V2ContentCatalog, data: UserData, sectionId: string): boolean {
 	const quiz = getV2Section(catalog, sectionId)?.quiz;
 	if (!quiz) return true;
-	return data.progress[quiz.id]?.status === 'done';
+	return data.sectionQuizProgress[quiz.id]?.status === 'done';
 }
 
 /**
@@ -112,7 +112,7 @@ export function deriveV2SectionCompletion(
 	const done = allTopicsDone && quizDone;
 	const anyStarted =
 		topics.some((topic) => deriveV2TopicStatus(data, topic.id) !== 'not-started') ||
-		(section.quiz !== undefined && data.progress[section.quiz.id] !== undefined);
+		(section.quiz !== undefined && data.sectionQuizProgress[section.quiz.id] !== undefined);
 	const status: ProgressStatus = done
 		? 'done'
 		: anyStarted || doneTopics > 0
