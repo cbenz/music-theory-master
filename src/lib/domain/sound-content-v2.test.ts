@@ -20,6 +20,7 @@ const SOUND_TOPIC_IDS = [
 	'harmonics',
 	'strings',
 	'interference-beating',
+	'adsr-envelope',
 	'sound-colour'
 ];
 
@@ -120,6 +121,30 @@ describe('Sound & acoustics v2 content', () => {
 		).toBe(true);
 	});
 
+	it('ships an ADSR envelope Topic with Tutorial, Quiz pool and Explore', () => {
+		const topic = getV2Topic(contentCatalogV2, 'adsr-envelope');
+		if (!topic) throw new Error('missing adsr-envelope');
+		expect(topic.parentId).toBe('sound-acoustics');
+		expect(topic.activity.tutorial.steps.length).toBeGreaterThanOrEqual(2);
+		const blocks = topic.activity.tutorial.steps.flatMap((step) => step.blocks);
+		expect(blocks.some((block) => block.kind === 'envelope')).toBe(true);
+		expect(topic.activity.pool.questions).toHaveLength(4);
+		expect(topic.explore?.some((explore) => explore.toolId === 'envelope')).toBe(true);
+		const texts = topic.activity.pool.questions.map((question) => JSON.stringify(question));
+		expect(texts.join(' ')).toMatch(/sustain/i);
+		expect(texts.join(' ')).toMatch(/decay/i);
+	});
+
+	it('reuses the envelope block in waveform and timbre/spectrogram content', () => {
+		const waveform = getV2Topic(contentCatalogV2, 'waveform');
+		const waveformBlocks = waveform?.activity.tutorial.steps.flatMap((step) => step.blocks) ?? [];
+		expect(waveformBlocks.some((block) => block.kind === 'envelope')).toBe(true);
+
+		const soundColour = getV2Topic(contentCatalogV2, 'sound-colour');
+		const colourBlocks = soundColour?.activity.tutorial.steps.flatMap((step) => step.blocks) ?? [];
+		expect(colourBlocks.some((block) => block.kind === 'envelope')).toBe(true);
+	});
+
 	it('includes waveform/spectrum/spectrogram options in the sound lab content', () => {
 		const allSoundBlocks = soundTopics().flatMap((topic) =>
 			topic.activity.tutorial.steps.flatMap((step) => step.blocks)
@@ -193,6 +218,19 @@ describe('sound block validation', () => {
 				})
 			)
 		).toEqual([]);
+		expect(
+			validateCatalogV2(
+				catalogWithBlock({
+					kind: 'envelope',
+					attack: 0.08,
+					decay: 0,
+					sustain: 0.6,
+					release: 0.4,
+					preset: 'piano',
+					frequency: 330
+				})
+			)
+		).toEqual([]);
 	});
 
 	it('rejects invalid acoustic parameters', () => {
@@ -223,5 +261,10 @@ describe('sound block validation', () => {
 				oscillators: [{ id: 'a', frequency: 0, amplitude: 3, waveform: 'sine', phase: 0 }]
 			})
 		).toContain('invalid-sound-lab');
+		expect(codes({ kind: 'envelope', attack: -0.1 })).toContain('invalid-envelope');
+		expect(codes({ kind: 'envelope', decay: 0, sustain: 2 })).toContain('invalid-envelope');
+		expect(codes({ kind: 'envelope', preset: 'unknown' })).toContain('invalid-envelope');
+		expect(codes({ kind: 'envelope', frequency: 0 })).toContain('invalid-envelope');
+		expect(codes({ kind: 'envelope', release: Number.NaN })).toContain('invalid-envelope');
 	});
 });

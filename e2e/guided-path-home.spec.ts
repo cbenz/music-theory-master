@@ -132,6 +132,7 @@ test.describe('guided path home', () => {
 			'harmonics',
 			'strings',
 			'interference-beating',
+			'adsr-envelope',
 			'staff-reading',
 			'chords',
 			'intervals-ratios',

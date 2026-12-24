@@ -144,8 +144,8 @@ const NOTE_NAMES_ACTIVITY: MixedActivity = {
 				],
 				representations: ['keyboard', 'grid'],
 				representationLessons: [
-					{ representation: 'keyboard', mode: 'manipulate' },
-					{ representation: 'grid', mode: 'manipulate' }
+					{ representation: 'keyboard', mode: 'read' },
+					{ representation: 'grid', mode: 'read' }
 				],
 				manipulationGate: { requiredNotes: ['C4'], minDistinctNotes: 2 },
 				miniQuiz: {
@@ -550,6 +550,23 @@ function sectionQuizFromRecap(activityId: string, sectionId: string): SectionQui
 const PILOT_ACTIVITY = NOTE_NAMES_ACTIVITY;
 
 NOTE_NAMES_TOPIC.explore = [convertExplore('explore-note-names')];
+
+const SOUND_COLOUR_TOPIC: V2Topic = (() => {
+	const topic = buildMigratedTopic({
+		topicId: 'sound-colour',
+		activityId: 'tutorial-sound-colour',
+		parentId: 'sound-acoustics',
+		title: 'Amplitude, timbre and interference',
+		titleKey: 'activity_tutorial_sound_colour',
+		v1TutorialId: 'tutorial-sound-colour',
+		quizActivityIds: ['quiz-sound-acoustics-identify-1']
+	});
+	topic.explore = [SOUND_COLOUR_EXPLORE];
+	topic.activity.tutorial.steps
+		.find((step) => step.id === 'sound-colour-amplitude-timbre')
+		?.blocks.push({ kind: 'envelope', preset: 'piano', frequency: 330 });
+	return topic;
+})();
 
 function miniQuizSubset(pool: V2Question[], count = 2) {
 	return {
@@ -1058,18 +1075,7 @@ const V2_TOPICS: V2Topic[] = [
 		quizActivityIds: ['quiz-sound-acoustics-compare-1'],
 		exploreIds: ['explore-frequency']
 	}),
-	{
-		...buildMigratedTopic({
-			topicId: 'sound-colour',
-			activityId: 'tutorial-sound-colour',
-			parentId: 'sound-acoustics',
-			title: 'Amplitude, timbre and interference',
-			titleKey: 'activity_tutorial_sound_colour',
-			v1TutorialId: 'tutorial-sound-colour',
-			quizActivityIds: ['quiz-sound-acoustics-identify-1']
-		}),
-		explore: [SOUND_COLOUR_EXPLORE]
-	},
+	SOUND_COLOUR_TOPIC,
 	...SOUND_TOPICS,
 	buildMigratedTopic({
 		topicId: 'intervals',
@@ -1148,6 +1154,18 @@ const V2_TOPICS: V2Topic[] = [
 	}),
 	...RHYTHM_TOPICS
 ];
+
+// Sheet music lessons alternate reading and writing across the notation topic.
+const staffReadingTopic = V2_TOPICS.find((topic) => topic.id === 'staff-reading');
+if (staffReadingTopic) {
+	const staffSteps = staffReadingTopic.activity.tutorial.steps;
+	const staffModes = ['read', 'write', 'read'] as const;
+	staffSteps.forEach((step, index) => {
+		step.representationLessons = [
+			{ representation: 'staff', mode: staffModes[index % staffModes.length] }
+		];
+	});
+}
 
 // Preserve the v1 tutorial mini-quiz questions and generated quizzes for the
 // pilot note-names Activity as well, so nothing from the v1 catalogue is lost.

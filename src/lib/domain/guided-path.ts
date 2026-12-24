@@ -21,6 +21,7 @@ export const GUIDED_PATH_TOPIC_IDS = [
 	'harmonics',
 	'strings',
 	'interference-beating',
+	'adsr-envelope',
 	'staff-reading',
 	'chords',
 	'intervals-ratios',

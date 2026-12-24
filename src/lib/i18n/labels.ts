@@ -32,6 +32,7 @@ import type {
 	MixedActivity,
 	Section,
 	V2Question,
+	V2RepresentationCollection,
 	V2Statement,
 	V2Topic
 } from '#lib/domain/index.ts';
@@ -306,6 +307,16 @@ export function v2ActivityTitle(activity: MixedActivity): string {
 
 export function v2ActivityDescription(activity: MixedActivity): string {
 	return messageText(activity.descriptionKey) ?? '';
+}
+
+const COLLECTION_TITLE_KEYS: Record<string, string> = {
+	'virtual-sheet-music': 'v2_collection_sheet_music',
+	'virtual-keyboard': 'v2_collection_piano_keyboard',
+	'virtual-note-grid': 'v2_collection_note_grid'
+};
+
+export function v2RepresentationCollectionTitle(collection: V2RepresentationCollection): string {
+	return messageText(COLLECTION_TITLE_KEYS[collection.id]) ?? collection.title;
 }
 
 export function v2StatementText(statement: V2Statement | undefined): string {
