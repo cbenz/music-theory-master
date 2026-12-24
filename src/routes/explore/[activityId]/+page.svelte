@@ -3,41 +3,98 @@
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import ChordsExplorer from '#lib/components/ChordsExplorer.svelte';
+	import HearingRange from '#lib/components/HearingRange.svelte';
 	import ImpulseTapper from '#lib/components/ImpulseTapper.svelte';
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteNamesExplorer from '#lib/components/NoteNamesExplorer.svelte';
-	import SoundLab from '#lib/components/SoundLab.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationToggles from '#lib/components/RepresentationToggles.svelte';
+	import SoundLab from '#lib/components/SoundLab.svelte';
+	import SoundProperties from '#lib/components/SoundProperties.svelte';
+	import StringExperiment from '#lib/components/StringExperiment.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalog,
+		contentCatalogV2,
 		defaultNoteNaming,
+		findV2Explore,
 		getActivity,
 		getEffectiveAllowedRepresentationsForActivity,
 		getProgress,
 		getTopic,
 		getTopicPath,
+		getV2TopicPath,
 		isNotationNudgeVisible,
 		normalizeRepresentation,
 		resolveActivityRepresentation,
-		type Representation
+		type ExploreActivity,
+		type Representation,
+		type V2Topic
 	} from '#lib/domain/index.ts';
 	import {
 		activityDescription,
 		activityKindLabel,
 		activityTitle,
-		topicTitle
+		topicTitle,
+		v2SectionTitle,
+		v2TopicTitle
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
-	const activity = $derived(getActivity(contentCatalog, page.params.activityId ?? ''));
-	const topic = $derived(activity ? getTopic(contentCatalog, activity.topicId) : undefined);
-	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
+	const activityId = $derived(page.params.activityId ?? '');
+	const v1Activity = $derived(getActivity(contentCatalog, activityId));
+	const v2Location = $derived(v1Activity ? undefined : findV2Explore(contentCatalogV2, activityId));
+	const activity = $derived.by((): ExploreActivity | undefined => {
+		if (v1Activity?.kind === 'explore') return v1Activity;
+		if (!v2Location) return undefined;
+		const { explore } = v2Location;
+		return {
+			kind: 'explore',
+			id: explore.id,
+			...(explore.titleKey !== undefined ? { titleKey: explore.titleKey } : {}),
+			...(explore.descriptionKey !== undefined ? { descriptionKey: explore.descriptionKey } : {}),
+			topicId: v2Location.topic?.id ?? v2Location.section.id,
+			layer: explore.layer,
+			...(explore.tradition !== undefined ? { tradition: explore.tradition } : {}),
+			toolId: explore.toolId,
+			representations: explore.representations,
+			requiresNotation: false as const,
+			...(explore.keyboardNoteNames !== undefined
+				? { keyboardNoteNames: explore.keyboardNoteNames }
+				: {})
+		};
+	});
+	const v1Topic = $derived(activity ? getTopic(contentCatalog, activity.topicId) : undefined);
+	const v1Path = $derived(v1Topic ? getTopicPath(contentCatalog, v1Topic.id) : []);
+	const v2Topic = $derived(
+		v2Location?.topic ?? (activity ? findV2TopicForActivity(activity.id) : undefined)
+	);
+	const v2Path = $derived(v2Topic ? getV2TopicPath(contentCatalogV2, v2Topic.id) : []);
+	const crumbs = $derived.by((): Array<{ id: string; label: string; topicId?: string }> => {
+		if (v1Topic) {
+			return v1Path.map((topic) => ({ id: topic.id, label: topicTitle(topic), topicId: topic.id }));
+		}
+		return v2Path.map((node) => ({
+			id: node.id,
+			label: 'activity' in node ? v2TopicTitle(node) : v2SectionTitle(node),
+			...(('activity' in node ? { topicId: node.id } : {}) as { topicId?: string })
+		}));
+	});
+	const backTopicId = $derived(v1Topic?.id ?? v2Topic?.id);
+	const backLabel = $derived(
+		v1Topic ? topicTitle(v1Topic) : v2Topic ? v2TopicTitle(v2Topic) : m.nav_topics()
+	);
+	function findV2TopicForActivity(id: string): V2Topic | undefined {
+		for (const topic of contentCatalogV2.topics) {
+			if ((topic.explore ?? []).some((explore) => explore.id === id)) return topic;
+		}
+		return undefined;
+	}
+
 	const supported = $derived(
 		activity?.kind === 'explore' &&
 			(activity.toolId === 'frequency' ||
@@ -46,7 +103,11 @@
 				activity.toolId === 'interval-identification' ||
 				activity.toolId === 'interval-construction' ||
 				activity.toolId === 'interference' ||
-				activity.toolId === 'timbre')
+				activity.toolId === 'timbre' ||
+				activity.toolId === 'sound-lab' ||
+				activity.toolId === 'sound-properties' ||
+				activity.toolId === 'hearing-range' ||
+				activity.toolId === 'string-experiment')
 	);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	const noteNaming = $derived(
@@ -113,7 +174,7 @@
 	</title>
 </svelte:head>
 
-{#if !activity || !topic || !supported}
+{#if !activity || !supported}
 	<Card.Root class="max-w-xl">
 		<Card.Header>
 			<Card.Title>{m.activity_not_found()}</Card.Title>
@@ -136,14 +197,18 @@
 			>
 				{m.nav_topics()}
 			</a>
-			{#each path as ancestor (ancestor.id)}
+			{#each crumbs as ancestor (ancestor.id)}
 				<span aria-hidden="true">/</span>
-				<a
-					href={resolve('/topics/[topicId]', { topicId: ancestor.id })}
-					class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
-				>
-					{topicTitle(ancestor)}
-				</a>
+				{#if ancestor.topicId}
+					<a
+						href={resolve('/topics/[topicId]', { topicId: ancestor.topicId })}
+						class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
+					>
+						{ancestor.label}
+					</a>
+				{:else}
+					<span class="px-1 py-0.5">{ancestor.label}</span>
+				{/if}
 			{/each}
 			<span aria-hidden="true">/</span>
 			<span class="px-1 py-0.5 font-medium text-foreground">{activityTitle(activity)}</span>
@@ -174,8 +239,10 @@
 					{m.activity_explore_interference()}
 				{:else if activity.kind === 'explore' && activity.toolId === 'timbre'}
 					{m.activity_explore_timbre()}
-				{:else}
+				{:else if activity.kind === 'explore' && activity.toolId === 'frequency'}
 					{m.explore_frequency_title()}
+				{:else}
+					{activityTitle(activity)}
 				{/if}
 			</h1>
 			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
@@ -242,6 +309,7 @@
 						frequencyA={440}
 						frequencyB={444}
 						representations={activeRepresentations}
+						allowViewToggles
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'timbre'}
 					<SoundLab
@@ -249,7 +317,16 @@
 						frequencyA={220}
 						frequencyB={440}
 						representations={activeRepresentations}
+						allowViewToggles
 					/>
+				{:else if activity.kind === 'explore' && activity.toolId === 'sound-lab'}
+					<SoundLab mode="lab" representations={activeRepresentations} allowViewToggles editable />
+				{:else if activity.kind === 'explore' && activity.toolId === 'sound-properties'}
+					<SoundProperties />
+				{:else if activity.kind === 'explore' && activity.toolId === 'hearing-range'}
+					<HearingRange />
+				{:else if activity.kind === 'explore' && activity.toolId === 'string-experiment'}
+					<StringExperiment />
 				{:else}
 					<ImpulseTapper representations={activeRepresentations} />
 				{/if}
@@ -269,12 +346,21 @@
 					{m.visit_pending()}
 				{/if}
 			</span>
-			<a
-				href={resolve('/topics/[topicId]', { topicId: topic.id })}
-				class={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' no-underline'}
-			>
-				← {topicTitle(topic)}
-			</a>
+			{#if backTopicId}
+				<a
+					href={resolve('/topics/[topicId]', { topicId: backTopicId })}
+					class={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' no-underline'}
+				>
+					← {backLabel}
+				</a>
+			{:else}
+				<a
+					href={resolve('/')}
+					class={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' no-underline'}
+				>
+					← {backLabel}
+				</a>
+			{/if}
 		</div>
 	</div>
 {/if}
