@@ -8,6 +8,7 @@
 	import { Progress } from '#lib/components/ui/progress/index.ts';
 	import MiniQuizCard from '#lib/components/tutorial/MiniQuizCard.svelte';
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
+	import EnvelopeExplorer from '#lib/components/EnvelopeExplorer.svelte';
 	import HearingRange from '#lib/components/HearingRange.svelte';
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
@@ -504,6 +505,18 @@
 					<StringExperiment
 						fundamental={block.fundamental}
 						stoppedFraction={block.stoppedFraction}
+					/>
+				{:else if block.kind === 'envelope'}
+					<EnvelopeExplorer
+						attack={block.attack}
+						decay={block.decay}
+						sustain={block.sustain}
+						release={block.release}
+						preset={block.preset}
+						frequency={block.frequency}
+						showControls={block.showControls !== false}
+						allowPresets={block.showControls !== false}
+						loop={block.loop === true}
 					/>
 				{:else if block.kind === 'interval'}
 					<IntervalExplorer

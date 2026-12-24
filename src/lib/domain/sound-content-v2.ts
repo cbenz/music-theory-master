@@ -382,7 +382,8 @@ const WAVEFORM_TOPIC: V2Topic = {
 							oscillators: [
 								{ id: 'a', frequency: 220, amplitude: 0.5, waveform: 'sawtooth', phase: 0 }
 							]
-						}
+						},
+						{ kind: 'envelope', preset: 'piano', frequency: 330 }
 					],
 					representations: ['waveform', 'spectrum', 'audio'],
 					miniQuiz: {
@@ -1180,6 +1181,120 @@ const INTERFERENCE_TOPIC: V2Topic = {
 	]
 };
 
+const ADSR_ENVELOPE_POOL: V2Question[] = [
+	choiceQuestion(
+		'adsr-envelope-q1',
+		'adsr-envelope',
+		'physical',
+		'Which ADSR stage sets how long the sound takes to rise to its peak level?',
+		'attack',
+		[
+			['attack', 'Attack (A)'],
+			['decay', 'Decay (D)'],
+			['release', 'Release (R)']
+		],
+		'Attack controls the rise time along the horizontal time axis.',
+		['waveform', 'audio']
+	),
+	choiceQuestion(
+		'adsr-envelope-q2',
+		'adsr-envelope',
+		'physical',
+		'On an envelope curve, what does the sustain (S) parameter control?',
+		'vertical',
+		[
+			['vertical', 'The vertical level held after decay'],
+			['horizontal', 'The horizontal duration of the hold'],
+			['rise', 'The rise speed of the attack']
+		],
+		'Sustain sets a level (height on the vertical axis), not a duration; the hold duration is fixed.',
+		['waveform', 'audio']
+	),
+	choiceQuestion(
+		'adsr-envelope-q3',
+		'adsr-envelope',
+		'physical',
+		'Which stage controls how long the sound fades away after the hold?',
+		'release',
+		[
+			['release', 'Release (R)'],
+			['decay', 'Decay (D)'],
+			['attack', 'Attack (A)']
+		],
+		'Release is the fade-out time after the sustain stage.',
+		['waveform', 'audio']
+	),
+	choiceQuestion(
+		'adsr-envelope-q4',
+		'adsr-envelope',
+		'physical',
+		'What happens when decay is set to zero?',
+		'instant',
+		[
+			['instant', 'The level drops straight to the sustain level, safely'],
+			['crash', 'The envelope crashes because it divides by zero'],
+			['silent', 'The sound is always silent']
+		],
+		'A zero decay is valid: the envelope goes from the peak to the sustain level immediately, with no division by zero.',
+		['waveform', 'audio']
+	)
+];
+
+const ADSR_ENVELOPE_TOPIC: V2Topic = {
+	id: 'adsr-envelope',
+	parentId: 'sound-acoustics',
+	title: 'ADSR envelope',
+	titleKey: 'v2_adsr_envelope_title',
+	activity: {
+		id: 'activity-adsr-envelope',
+		topicId: 'adsr-envelope',
+		titleKey: 'v2_adsr_envelope_activity_title',
+		descriptionKey: 'v2_adsr_envelope_activity_description',
+		layer: 'physical',
+		requiresNotation: false,
+		tutorial: {
+			steps: [
+				{
+					id: 'adsr-envelope-shape',
+					title: { messageKey: 'v2_adsr_envelope_step_1_title' },
+					body: { messageKey: 'v2_adsr_envelope_step_1_body' },
+					instruction: { messageKey: 'v2_adsr_envelope_step_1_instruction' },
+					blocks: [{ kind: 'envelope', preset: 'piano', frequency: 330 }],
+					representations: ['waveform', 'audio'],
+					miniQuiz: {
+						questionIds: ['adsr-envelope-q1', 'adsr-envelope-q2'],
+						allowSkip: true
+					}
+				},
+				{
+					id: 'adsr-envelope-loop',
+					title: { messageKey: 'v2_adsr_envelope_step_2_title' },
+					body: { messageKey: 'v2_adsr_envelope_step_2_body' },
+					instruction: { messageKey: 'v2_adsr_envelope_step_2_instruction' },
+					blocks: [{ kind: 'envelope', preset: 'organ', frequency: 440 }],
+					representations: ['waveform', 'audio'],
+					miniQuiz: {
+						questionIds: ['adsr-envelope-q3', 'adsr-envelope-q4'],
+						allowSkip: true
+					}
+				}
+			]
+		},
+		pool: { questions: ADSR_ENVELOPE_POOL }
+	},
+	explore: [
+		explore(
+			'explore-adsr-envelope',
+			'v2_explore_adsr_envelope_title',
+			'v2_explore_adsr_envelope_description',
+			'physical',
+			'envelope',
+			'waveform',
+			['waveform', 'audio']
+		)
+	]
+};
+
 export const SOUND_TOPICS: V2Topic[] = [
 	SOUND_PROPERTIES_TOPIC,
 	VOLUME_TOPIC,
@@ -1189,7 +1304,8 @@ export const SOUND_TOPICS: V2Topic[] = [
 	SIMULTANEOUS_FREQUENCIES_TOPIC,
 	HARMONICS_TOPIC,
 	STRINGS_TOPIC,
-	INTERFERENCE_TOPIC
+	INTERFERENCE_TOPIC,
+	ADSR_ENVELOPE_TOPIC
 ];
 
 export const SOUND_LAB_EXPLORE = explore(
