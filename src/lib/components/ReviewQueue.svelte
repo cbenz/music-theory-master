@@ -192,7 +192,7 @@
 					{#if activeV2Question && v2State}
 						<V2QuestionCard
 							question={activeV2Question}
-							state={v2State}
+							questionState={v2State}
 							{noteNaming}
 							{hideStaff}
 							{globalKeyboardNoteNames}

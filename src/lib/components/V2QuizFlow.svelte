@@ -280,7 +280,7 @@
 
 		<V2QuestionCard
 			question={currentQuestion}
-			state={currentState}
+			questionState={currentState}
 			{noteNaming}
 			{hideStaff}
 			{globalKeyboardNoteNames}

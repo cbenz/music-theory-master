@@ -4,6 +4,7 @@
 	import NoteSelector from './NoteSelector.svelte';
 	import V2NumberInput from './V2NumberInput.svelte';
 	import V2PromptFigure from './V2PromptFigure.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Popover from '#lib/components/ui/popover/index.ts';
 	import {
 		isNoteName,
@@ -29,7 +30,7 @@
 
 	let {
 		question,
-		state,
+		questionState,
 		noteNaming,
 		hideStaff = false,
 		globalKeyboardNoteNames = true,
@@ -41,7 +42,7 @@
 		onAnswer
 	}: {
 		question: V2Question;
-		state: V2QuizQuestionState;
+		questionState: V2QuizQuestionState;
 		noteNaming: NoteNaming;
 		hideStaff?: boolean;
 		globalKeyboardNoteNames?: boolean;
@@ -53,7 +54,7 @@
 		onAnswer: (answer: unknown) => void;
 	} = $props();
 
-	const evaluation = $derived(state.evaluation);
+	const evaluation = $derived(questionState.evaluation);
 	const kind = $derived(v2QuestionKind(question));
 	const parameters = $derived(v2QuestionParameters(question));
 	const options = $derived(v2ChoiceOptions(question));
@@ -66,7 +67,7 @@
 	const isIncorrect = $derived(evaluation.correct === false);
 
 	const selectedNote = $derived.by((): NoteAnswerValue | null => {
-		const answer = state.answer;
+		const answer = questionState.answer;
 		if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return null;
 		const record = answer as Record<string, unknown>;
 		if (typeof record.name !== 'string' || !isNoteName(record.name)) return null;
@@ -75,9 +76,11 @@
 			...(typeof record.accidental === 'number' ? { accidental: record.accidental } : {})
 		};
 	});
-	const selectedChoice = $derived(typeof state.answer === 'string' ? state.answer : null);
+	const selectedChoice = $derived(
+		typeof questionState.answer === 'string' ? questionState.answer : null
+	);
 	const chordDraft = $derived.by((): ChordDraft => {
-		const answer = state.answer;
+		const answer = questionState.answer;
 		if (!answer || typeof answer !== 'object' || Array.isArray(answer)) {
 			return { root: null, quality: undefined };
 		}
@@ -100,7 +103,9 @@
 			quality: typeof record.quality === 'string' ? record.quality : undefined
 		};
 	});
-	const numberInitial = $derived(typeof state.answer === 'number' ? state.answer : null);
+	const numberInitial = $derived(
+		typeof questionState.answer === 'number' ? questionState.answer : null
+	);
 
 	function partVerdict(id: string): boolean | undefined {
 		if (!evaluation || evaluation.status === 'unanswered') return undefined;
@@ -128,6 +133,47 @@
 		const verdict = partVerdict('quality');
 		if (verdict === true) return 'correct';
 		if (verdict === false) return 'incorrect';
+		return 'selected';
+	}
+
+	let noteSetDraft = $state<string[] | null>(null);
+	let noteSetDraftQuestionId = $state<string | null>(null);
+	const submittedNoteSet = $derived(
+		Array.isArray(questionState.answer) ? questionState.answer.map((item) => String(item)) : []
+	);
+	const noteSetSelection = $derived(
+		noteSetDraftQuestionId === question.id && noteSetDraft !== null
+			? noteSetDraft
+			: submittedNoteSet
+	);
+	const noteSetExpectedSize = $derived(
+		Array.isArray(question.expectedAnswer.value)
+			? question.expectedAnswer.value.length
+			: options.length
+	);
+
+	function toggleNoteSetOption(id: string) {
+		if (disabled || isCorrect) return;
+		const current =
+			noteSetDraftQuestionId === question.id && noteSetDraft !== null
+				? noteSetDraft
+				: submittedNoteSet;
+		const next = current.includes(id)
+			? current.filter((candidate) => candidate !== id)
+			: [...current, id];
+		noteSetDraftQuestionId = question.id;
+		noteSetDraft = next;
+	}
+
+	function submitNoteSet() {
+		if (disabled || isCorrect || noteSetSelection.length !== noteSetExpectedSize) return;
+		onAnswer([...noteSetSelection]);
+	}
+
+	function noteSetTone(id: string): AnswerButtonToneValue {
+		if (!noteSetSelection.includes(id)) return 'default';
+		if (isCorrect) return 'correct';
+		if (isIncorrect) return 'incorrect';
 		return 'selected';
 	}
 
@@ -176,7 +222,7 @@
 					</Popover.Root>
 				{/if}
 			</div>
-			{#if state.hintUsed}
+			{#if questionState.hintUsed}
 				<span
 					class="mt-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-100"
 					data-testid="v2-hint-penalty"
@@ -261,6 +307,32 @@
 				tone={isCorrect ? 'correct' : isIncorrect ? 'incorrect' : 'default'}
 				onSubmit={(value) => answer(value)}
 			/>
+		{:else if kind === 'note-set'}
+			<div class="flex flex-col gap-3">
+				<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.v2_quiz_your_answer()}>
+					{#each options as option (option.id)}
+						<AnswerButton
+							tone={noteSetTone(option.id)}
+							aria-pressed={noteSetSelection.includes(option.id)}
+							disabled={disabled || isCorrect}
+							data-testid={`v2-choice-${option.id}`}
+							onclick={() => toggleNoteSetOption(option.id)}
+						>
+							{choiceLabel(option)}
+						</AnswerButton>
+					{/each}
+				</div>
+				<div>
+					<Button
+						size="sm"
+						disabled={disabled || isCorrect || noteSetSelection.length !== noteSetExpectedSize}
+						onclick={submitNoteSet}
+						data-testid="v2-quiz-validate"
+					>
+						{m.v2_quiz_validate()}
+					</Button>
+				</div>
+			</div>
 		{:else}
 			<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.v2_quiz_your_answer()}>
 				{#each options as option (option.id)}
