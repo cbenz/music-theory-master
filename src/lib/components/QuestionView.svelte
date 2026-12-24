@@ -12,6 +12,7 @@
 		resolveRepresentation,
 		type ChordNote,
 		type NoteInfo,
+		type NoteNaming,
 		type Question,
 		type Representation,
 		type SpelledNote
@@ -31,6 +32,9 @@
 		mode = 'quiz',
 		disabled = false,
 		hideStaff = false,
+		noteNaming = 'letters',
+		globalKeyboardNoteNames = true,
+		keyboardNoteNamesOverride = null,
 		onAnswer
 	}: {
 		question: Question;
@@ -38,6 +42,9 @@
 		mode?: 'quiz' | 'review' | 'pinned';
 		disabled?: boolean;
 		hideStaff?: boolean;
+		noteNaming?: NoteNaming;
+		globalKeyboardNoteNames?: boolean;
+		keyboardNoteNamesOverride?: boolean | null;
 		onAnswer: (answer: unknown) => void;
 	} = $props();
 
@@ -46,8 +53,12 @@
 	let lastQuestionId = $state<string | null>(null);
 
 	const payload = $derived(parseQuestionPayload(question));
-	const prompt = $derived(questionText(question));
+	const prompt = $derived(questionText(question, { noteNaming }));
 	const options = $derived(questionOptions(question));
+	const effectiveKeyboardOverride = $derived(
+		payload?.kind === 'identify-note' ? false : keyboardNoteNamesOverride
+	);
+	const allowKeyboardNamesToggle = $derived(effectiveKeyboardOverride !== false);
 	const requiresNotation = $derived(
 		!question.representations.allowed.some(isNonStaffRepresentation)
 	);
@@ -158,7 +169,7 @@
 					onclick={() => answerKey(option.id)}
 					data-testid={`${mode}-answer-${option.id}`}
 				>
-					{optionText(question, option)}
+					{optionText(question, option, { noteNaming })}
 				</Button>
 			{/each}
 		</div>
@@ -168,6 +179,10 @@
 			notes={[payload.note]}
 			highlightId={payload.note.id}
 			showNoteNames={false}
+			{noteNaming}
+			{globalKeyboardNoteNames}
+			keyboardNoteNamesOverride={effectiveKeyboardOverride}
+			allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
 			playNote={payload.note}
 		/>
 		<div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
@@ -179,7 +194,7 @@
 					onclick={() => answerKey(option.id)}
 					data-testid={`${mode}-answer-${option.id}`}
 				>
-					{optionText(question, option)}
+					{optionText(question, option, { noteNaming })}
 				</Button>
 			{/each}
 		</div>
@@ -189,6 +204,10 @@
 			notes={payload.choices}
 			interactive={!disabled}
 			showNoteNames={activeRepresentation === 'keyboard'}
+			{noteNaming}
+			{globalKeyboardNoteNames}
+			keyboardNoteNamesOverride={effectiveKeyboardOverride}
+			allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
 			playNote={payload.target}
 			playLabel={m.quiz_play_target_note()}
 			onNoteSelect={(note: NoteInfo) => answer(note.id)}
@@ -211,6 +230,10 @@
 					notes={payload.notes}
 					selectedIds={payload.notes.map((note) => note.id)}
 					showNoteNames={true}
+					{noteNaming}
+					{globalKeyboardNoteNames}
+					keyboardNoteNamesOverride={effectiveKeyboardOverride}
+					allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
 				/>
 			{/if}
 		</div>
@@ -223,7 +246,7 @@
 					onclick={() => answerKey(option.id)}
 					data-testid={`${mode}-answer-${option.id}`}
 				>
-					{optionText(question, option)}
+					{optionText(question, option, { noteNaming })}
 				</Button>
 			{/each}
 		</div>
@@ -245,6 +268,10 @@
 			selectedIds={[payload.root.id]}
 			interactive={!disabled}
 			showNoteNames={true}
+			{noteNaming}
+			{globalKeyboardNoteNames}
+			keyboardNoteNamesOverride={effectiveKeyboardOverride}
+			allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
 			onNoteSelect={(note: SpelledNote) => {
 				if (disabled || !constructIntervalChoiceIds.has(note.id)) return;
 				playNoteInfo(note);
@@ -271,6 +298,10 @@
 						notes={[payload.first.root, payload.first.second]}
 						selectedIds={[payload.first.root.id, payload.first.second.id]}
 						showNoteNames={true}
+						{noteNaming}
+						{globalKeyboardNoteNames}
+						keyboardNoteNamesOverride={effectiveKeyboardOverride}
+						allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
 					/>
 					<span class="text-sm font-medium">{m.quiz_interval_second()}</span>
 					<IntervalRepresentation
@@ -278,6 +309,10 @@
 						notes={[payload.second.root, payload.second.second]}
 						selectedIds={[payload.second.root.id, payload.second.second.id]}
 						showNoteNames={true}
+						{noteNaming}
+						{globalKeyboardNoteNames}
+						keyboardNoteNamesOverride={effectiveKeyboardOverride}
+						allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
 					/>
 				</div>
 			{/if}
@@ -291,7 +326,7 @@
 					onclick={() => answerKey(option.id)}
 					data-testid={`${mode}-answer-${option.id}`}
 				>
-					{optionText(question, option)}
+					{optionText(question, option, { noteNaming })}
 				</Button>
 			{/each}
 		</div>
@@ -311,7 +346,7 @@
 					onclick={() => answerKey(option.id)}
 					data-testid={`${mode}-answer-${option.id}`}
 				>
-					{optionText(question, option)}
+					{optionText(question, option, { noteNaming })}
 				</Button>
 			{/each}
 		</div>
@@ -398,7 +433,7 @@
 					onclick={() => answerKey(option.id)}
 					data-testid={`${mode}-answer-${option.id}`}
 				>
-					{optionText(question, option)}
+					{optionText(question, option, { noteNaming })}
 				</Button>
 			{/each}
 		</div>

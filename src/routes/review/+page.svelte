@@ -7,6 +7,7 @@
 	import QuestionView from '#lib/components/QuestionView.svelte';
 	import {
 		contentCatalog,
+		defaultNoteNaming,
 		getDueReviewItems,
 		getTopic,
 		isAnswerCorrect,
@@ -26,6 +27,8 @@
 
 	const data = $derived(userDataStore.data);
 	const hideStaff = $derived(data?.settings.hideStaff === true);
+	const noteNaming = $derived(data?.settings.noteNaming ?? defaultNoteNaming(getLocale()));
+	const globalKeyboardNoteNames = $derived(data?.settings.keyboardNoteNames ?? true);
 	const dueItems = $derived(data ? getDueReviewItems(data, now) : []);
 	const allItems = $derived(
 		data
@@ -136,6 +139,8 @@
 						mode="review"
 						disabled={submitting || feedback !== null}
 						{hideStaff}
+						{noteNaming}
+						{globalKeyboardNoteNames}
 						onAnswer={answer}
 					/>
 

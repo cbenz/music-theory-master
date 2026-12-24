@@ -5,10 +5,12 @@
 	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import {
 		contentCatalog,
+		formatNoteName,
 		isNotationNudgeVisible,
 		notesInOctave,
 		resolveRepresentation,
 		type NoteInfo,
+		type NoteNaming,
 		type Representation,
 		type RepresentationSpec,
 		type UserData
@@ -19,12 +21,18 @@
 		representations,
 		requiresNotation = false,
 		hideStaff = false,
-		data = null
+		data = null,
+		noteNaming = 'letters',
+		globalKeyboardNoteNames = true,
+		keyboardNoteNamesOverride = null
 	}: {
 		representations: RepresentationSpec;
 		requiresNotation?: boolean;
 		hideStaff?: boolean;
 		data?: UserData | null;
+		noteNaming?: NoteNaming;
+		globalKeyboardNoteNames?: boolean;
+		keyboardNoteNamesOverride?: boolean | null;
 	} = $props();
 
 	let preferred = $state<Representation | null>(null);
@@ -68,6 +76,9 @@
 		highlightId={selectedNote.id}
 		interactive
 		showNoteNames={representation !== 'staff'}
+		{noteNaming}
+		{globalKeyboardNoteNames}
+		{keyboardNoteNamesOverride}
 		showPlayButton={false}
 		onNoteSelect={selectNote}
 	/>
@@ -84,7 +95,9 @@
 		<dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
 			<div class="flex items-baseline gap-2">
 				<dt class="text-muted-foreground">{m.note_name_label()}</dt>
-				<dd class="text-lg font-semibold" data-testid="explore-note-name">{selectedNote.id}</dd>
+				<dd class="text-lg font-semibold" data-testid="explore-note-name">
+					{formatNoteName(selectedNote.id, noteNaming)}
+				</dd>
 			</div>
 			<div class="flex items-baseline gap-2">
 				<dt class="text-muted-foreground">{m.explore_note_names_degree()}</dt>
@@ -92,7 +105,7 @@
 			</div>
 			<div class="flex items-baseline gap-2">
 				<dt class="text-muted-foreground">{m.note_solfege_label()}</dt>
-				<dd class="font-medium">{selectedNote.solfege}</dd>
+				<dd class="font-medium">{formatNoteName(selectedNote.name, 'solfege')}</dd>
 			</div>
 			<div class="flex items-baseline gap-2">
 				<dt class="text-muted-foreground">{m.explore_note_names_frequency()}</dt>

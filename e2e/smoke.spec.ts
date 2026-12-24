@@ -1,29 +1,26 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('browser smoke', () => {
-	test('switches locale twice and keeps language buttons usable', async ({ page }) => {
+	test('switches locale twice through the flag dropdown and keeps it usable', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-		await expect(page.getByRole('link', { name: 'Topics' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Music Theory Master' })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Français' }).click();
-		await expect(page.getByRole('link', { name: 'Sujets' })).toBeVisible();
+		await page.getByTestId('language-menu-trigger').click();
+		await expect(page.getByTestId('language-option-en')).toContainText('🇬🇧');
+		await expect(page.getByTestId('language-option-en')).toContainText('English');
+		await expect(page.getByTestId('language-option-fr')).toContainText('🇫🇷');
+		await expect(page.getByTestId('language-option-fr')).toContainText('Français');
+		await page.getByTestId('language-option-fr').click();
+
 		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-		await expect(page.getByRole('button', { name: 'Français' })).toHaveAttribute(
-			'aria-pressed',
-			'true'
-		);
-		await expect(page.getByRole('button', { name: 'Français' })).toBeEnabled();
-		await expect(page.getByRole('button', { name: 'English' })).toBeEnabled();
+		await expect(page.getByTestId('language-menu-trigger')).toContainText('Français');
+		await page.getByTestId('language-menu-trigger').click();
+		await expect(page.getByTestId('language-option-fr')).toBeVisible();
+		await page.getByTestId('language-option-en').click();
 
-		await page.getByRole('button', { name: 'English' }).click();
-		await expect(page.getByRole('link', { name: 'Topics' })).toBeVisible();
 		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-		await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute(
-			'aria-pressed',
-			'true'
-		);
-		await expect(page.getByRole('button', { name: 'Français' })).toBeEnabled();
+		await expect(page.getByTestId('language-menu-trigger')).toContainText('English');
 	});
 
 	test('refreshes a deep English URL', async ({ page }) => {

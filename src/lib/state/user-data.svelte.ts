@@ -15,9 +15,12 @@ import {
 	skipMiniQuiz as skipMiniQuizInData,
 	submitMiniQuizAnswers as submitMiniQuizAnswersInData,
 	setHideStaff as setHideStaffInData,
+	setKeyboardNoteNames as setKeyboardNoteNamesInData,
+	setNoteNaming as setNoteNamingInData,
 	setUserDataLocale,
 	unpinQuestion as unpinQuestionInData,
 	type Locale,
+	type NoteNaming,
 	type PersistenceAdapter,
 	type Question,
 	type UserData
@@ -142,6 +145,20 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = setHideStaffInData(this.data, hideStaff);
+		await this.#persist();
+	}
+
+	async setNoteNaming(noteNaming: NoteNaming): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = setNoteNamingInData(this.data, noteNaming);
+		await this.#persist();
+	}
+
+	async setKeyboardNoteNames(keyboardNoteNames: boolean): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = setKeyboardNoteNamesInData(this.data, keyboardNoteNames);
 		await this.#persist();
 	}
 
