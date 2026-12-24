@@ -26,7 +26,7 @@
 	<header class="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
 		<div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
 			<a
-				href={resolve('/')}
+				href={resolve('/tutorials')}
 				class="flex min-w-0 items-center gap-2.5 text-foreground no-underline"
 				aria-label={m.app_title()}
 			>
