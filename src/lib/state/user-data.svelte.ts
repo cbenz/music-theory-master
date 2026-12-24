@@ -14,6 +14,7 @@ import {
 	recordV2ExploreVisit as recordV2ExploreVisitInData,
 	recordQuizSession as recordQuizSessionInData,
 	recordV2MixedQuizSession as recordV2MixedQuizSessionInData,
+	recordRhythmTappingSession as recordRhythmTappingSessionInData,
 	recordV2QuizSession as recordV2QuizSessionInData,
 	recordTutorialStep as recordTutorialStepInData,
 	saveUserData,
@@ -32,6 +33,7 @@ import {
 	type PersistenceAdapter,
 	type Question,
 	type UserData,
+	type RhythmTappingSessionInput,
 	type V2CompleteStepOptions,
 	type V2ContentCatalog,
 	type V2QuizSession
@@ -167,6 +169,16 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordV2MixedQuizSessionInData(catalog, this.data, session);
+		await this.#persist();
+	}
+
+	async recordRhythmTappingSession(
+		topicId: string,
+		result: RhythmTappingSessionInput
+	): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordRhythmTappingSessionInData(contentCatalogV2, this.data, topicId, result);
 		await this.#persist();
 	}
 

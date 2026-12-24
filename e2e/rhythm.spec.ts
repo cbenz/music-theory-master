@@ -14,7 +14,8 @@ test.describe('Rhythm & meter content', () => {
 			'measures',
 			'rhythmic-values',
 			'rhythmic-notation',
-			'dotted-triplets'
+			'dotted-triplets',
+			'tapping-accuracy'
 		]) {
 			await expect(page.getByTestId(`topic-row-${topicId}`)).toBeVisible();
 			await expect(page.getByTestId(`topic-tutorial-${topicId}`)).toHaveAttribute(

@@ -16,6 +16,15 @@ import {
 	isRepresentation,
 	normalizeRepresentation
 } from './representations';
+import {
+	isRhythmTappingToleranceId,
+	RHYTHM_TAPPING_ATTEMPT_OPTIONS,
+	RHYTHM_TAPPING_BEATS,
+	RHYTHM_TAPPING_MIN_TEMPO,
+	RHYTHM_TAPPING_MAX_TEMPO,
+	RHYTHM_TAPPING_TARGET_BEATS,
+	type RhythmTappingToleranceId
+} from './rhythm-tapping';
 import type {
 	Answer,
 	Block,
@@ -151,6 +160,15 @@ export type V2RhythmMeasureBlock = {
 	allowedValues?: RhythmValueSpec[];
 };
 
+export type V2RhythmTappingBlock = {
+	kind: 'rhythm-tapping';
+	tempo?: number;
+	tolerance?: RhythmTappingToleranceId;
+	attempts?: number;
+	metronome?: boolean;
+	targetBeats?: number[];
+};
+
 export type V2FrequencyNoteSliderBlock = {
 	kind: 'frequency-note-slider';
 	minFrequency?: number;
@@ -189,7 +207,8 @@ export type V2Block =
 	| V2RhythmDurationBlock
 	| V2RhythmMetronomeBlock
 	| V2RhythmPatternBlock
-	| V2RhythmMeasureBlock;
+	| V2RhythmMeasureBlock
+	| V2RhythmTappingBlock;
 
 export type V2ManipulationGate = {
 	requiredNotes?: string[];
@@ -981,6 +1000,50 @@ function validateTutorialSteps(
 					block.allowedValues.forEach((spec, index) => {
 						issues.push(...validateRhythmValue(spec, `${path}.blocks.allowedValues[${index}]`));
 					});
+				}
+				continue;
+			}
+			if (block.kind === 'rhythm-tapping') {
+				const localIssues: string[] = [];
+				const tempo = block.tempo ?? 96;
+				if (validateTempo(tempo).length > 0) localIssues.push('tempo');
+				if (tempo < RHYTHM_TAPPING_MIN_TEMPO || tempo > RHYTHM_TAPPING_MAX_TEMPO) {
+					localIssues.push('tempo-range');
+				}
+				if (block.tolerance !== undefined && !isRhythmTappingToleranceId(block.tolerance)) {
+					localIssues.push('tolerance');
+				}
+				if (
+					block.attempts !== undefined &&
+					(!Number.isInteger(block.attempts) ||
+						!(RHYTHM_TAPPING_ATTEMPT_OPTIONS as readonly number[]).includes(block.attempts))
+				) {
+					localIssues.push('attempts');
+				}
+				if (block.metronome !== undefined && typeof block.metronome !== 'boolean') {
+					localIssues.push('metronome');
+				}
+				const targets = block.targetBeats ?? [...RHYTHM_TAPPING_TARGET_BEATS];
+				if (
+					!Array.isArray(targets) ||
+					targets.length === 0 ||
+					targets.some((target) => !Number.isFinite(target) || target < 0) ||
+					targets.some(
+						(target, index) =>
+							index > 0 && target <= (targets[index - 1] ?? Number.NEGATIVE_INFINITY)
+					) ||
+					targets.some((target) => target >= RHYTHM_TAPPING_BEATS)
+				) {
+					localIssues.push('targets');
+				}
+				if (localIssues.length > 0) {
+					issues.push(
+						issue(
+							'invalid-rhythm-tapping',
+							`Rhythm tapping block in activity ${activity.id} step ${step.id} has invalid parameters (${localIssues.join(', ')})`,
+							`${path}.blocks`
+						)
+					);
 				}
 				continue;
 			}

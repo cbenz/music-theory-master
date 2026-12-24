@@ -18,7 +18,8 @@ const RHYTHM_TOPIC_IDS = [
 	'measures',
 	'rhythmic-values',
 	'rhythmic-notation',
-	'dotted-triplets'
+	'dotted-triplets',
+	'tapping-accuracy'
 ];
 
 function rhythmTopic(id: string): V2Topic {
@@ -58,6 +59,11 @@ describe('Rhythm & meter content', () => {
 		if (patternBlock?.kind === 'rhythm-pattern') {
 			expect(patternBlock.notation ?? false).toBe(false);
 		}
+
+		const tappingBlocks = rhythmTopic('tapping-accuracy').activity.tutorial.steps.flatMap(
+			(step) => step.blocks
+		);
+		expect(tappingBlocks.some((block) => block.kind === 'rhythm-tapping')).toBe(true);
 
 		const dottedBlocks = rhythmTopic('dotted-triplets').activity.tutorial.steps.flatMap(
 			(step) => step.blocks
@@ -128,6 +134,14 @@ describe('rhythm block validation in the v2 catalogue', () => {
 					timeSignature: { beats: 4, beatUnit: 4 },
 					values: [{ value: 'half' }, { value: 'half' }],
 					allowedValues: [{ value: 'quarter' }]
+				},
+				{
+					kind: 'rhythm-tapping',
+					tempo: 96,
+					tolerance: 'normal',
+					attempts: 3,
+					metronome: true,
+					targetBeats: [0, 1, 1.5, 2.5, 3]
 				}
 			],
 			representations: ['grid']
@@ -164,6 +178,15 @@ describe('rhythm block validation in the v2 catalogue', () => {
 			representations: ['grid']
 		});
 		expect(validateCatalogV2(invalidTempo).map((issue) => issue.code)).toContain('invalid-tempo');
+
+		const invalidTapping = catalogWithStep({
+			id: 'bad-tapping',
+			blocks: [{ kind: 'rhythm-tapping', tempo: 120, tolerance: 'normal', attempts: 9 }],
+			representations: ['grid']
+		});
+		expect(validateCatalogV2(invalidTapping).map((issue) => issue.code)).toContain(
+			'invalid-rhythm-tapping'
+		);
 
 		const invalidGate = catalogWithStep({
 			id: 'bad-gate',

@@ -20,6 +20,7 @@
 	import RhythmMeasure from '#lib/components/rhythm/RhythmMeasure.svelte';
 	import RhythmMetronome from '#lib/components/rhythm/RhythmMetronome.svelte';
 	import RhythmPattern from '#lib/components/rhythm/RhythmPattern.svelte';
+	import RhythmTappingQuiz from '#lib/components/rhythm/RhythmTappingQuiz.svelte';
 	import SynchronizedNoteRepresentations from '#lib/components/SynchronizedNoteRepresentations.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
 	import SoundProperties from '#lib/components/SoundProperties.svelte';
@@ -532,6 +533,16 @@
 						editable={block.editable}
 						palette={block.palette}
 						showTempo={block.showTempo}
+						oninteract={() => handleInteraction(`block-${index}`)}
+					/>
+				{:else if block.kind === 'rhythm-tapping'}
+					<RhythmTappingQuiz
+						tempo={block.tempo}
+						tolerance={block.tolerance}
+						attempts={block.attempts}
+						metronome={block.metronome}
+						mode="tutorial"
+						testId="tutorial-rhythm-tapping"
 						oninteract={() => handleInteraction(`block-${index}`)}
 					/>
 				{:else if block.kind === 'frequency-note-slider'}
