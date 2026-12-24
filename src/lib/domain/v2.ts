@@ -202,6 +202,13 @@ export function getV2Section(catalog: V2ContentCatalog, sectionId: string): Sect
 	return catalog.sections.find((section) => section.id === sectionId);
 }
 
+export function getV2SectionByQuizId(
+	catalog: V2ContentCatalog,
+	quizId: string
+): Section | undefined {
+	return catalog.sections.find((section) => section.quiz?.id === quizId);
+}
+
 export function getV2Topic(catalog: V2ContentCatalog, topicId: string): V2Topic | undefined {
 	return catalog.topics.find((topic) => topic.id === topicId);
 }
