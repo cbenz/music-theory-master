@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
@@ -18,6 +19,7 @@
 		contentCatalog,
 		contentCatalogV2,
 		createDefaultUserData,
+		defaultNoteNaming,
 		getActivity,
 		getAdjacentTutorialStep,
 		getProgress,
@@ -61,6 +63,11 @@
 	let preferredRepresentation = $state<Representation | null>(null);
 
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
+	const noteNaming = $derived(
+		userDataStore.data?.settings.noteNaming ?? defaultNoteNaming(getLocale())
+	);
+	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
+	const keyboardNoteNamesOverride = $derived(tutorial?.keyboardNoteNames ?? null);
 	const currentRepresentation = $derived(
 		tutorial
 			? resolveActivityRepresentation(tutorial, {
@@ -351,6 +358,9 @@
 									notes={noteFromIdList(block.noteId)}
 									highlightId={block.noteId}
 									showNoteNames={currentRepresentation !== 'staff'}
+									{noteNaming}
+									{globalKeyboardNoteNames}
+									{keyboardNoteNamesOverride}
 								/>
 							{:else if block.kind === 'chord'}
 								{#if parseChordSymbol(block.symbol ?? 'C')}
@@ -376,6 +386,9 @@
 									showSwitch={false}
 									initialNatureId={block.natureId}
 									initialRootNoteId={block.rootNoteId}
+									{noteNaming}
+									{globalKeyboardNoteNames}
+									{keyboardNoteNamesOverride}
 								/>
 							{/if}
 						{/each}
@@ -429,7 +442,7 @@
 														data-testid={`mini-quiz-option-${question.id}-${option.id}`}
 														onclick={() => selectAnswer(question.id, option.id)}
 													>
-														{optionText(question, option)}
+														{optionText(question, option, { noteNaming })}
 													</button>
 												{/each}
 											</div>

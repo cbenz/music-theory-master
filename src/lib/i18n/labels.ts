@@ -1,5 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
 import {
+	formatNoteName,
 	intervalNatureFromId,
 	intervalNatureId,
 	intervalNatureLabel as fallbackIntervalNatureLabel,
@@ -18,13 +19,13 @@ import type {
 	IntervalNature,
 	Layer,
 	NoteInfo,
+	NoteNaming,
 	ProgressStatus,
 	Question,
 	Representation,
 	Topic,
 	Hint,
 	MixedActivity,
-	NoteNaming,
 	Section,
 	V2Question,
 	V2Statement,
@@ -88,7 +89,16 @@ export function activityStatusLabel(activity: Activity, status: ActivityStatus):
 	return messageText(`activity_status_${status.replaceAll('-', '_')}`) ?? status;
 }
 
-export function questionText(question: Question): string {
+export type NoteDisplayOptions = {
+	noteNaming?: NoteNaming;
+};
+
+function namingOf(options: NoteDisplayOptions = {}): NoteNaming {
+	return options.noteNaming ?? 'letters';
+}
+
+export function questionText(question: Question, options: NoteDisplayOptions = {}): string {
+	const noteNaming = namingOf(options);
 	const explicit = messageText(question.statement.messageKey);
 	if (explicit) return explicit;
 
@@ -100,7 +110,9 @@ export function questionText(question: Question): string {
 			case 'identify-note':
 				return m.quiz_prompt_identify_note();
 			case 'construct-note':
-				return m.quiz_prompt_construct_note({ note: noteLabel(payload.target) });
+				return m.quiz_prompt_construct_note({
+					note: noteLabel(payload.target, { noteNaming })
+				});
 			case 'identify-chord':
 				return m.quiz_prompt_identify_chord();
 			case 'construct-chord':
@@ -119,7 +131,7 @@ export function questionText(question: Question): string {
 				const nature = intervalNatureFromId(payload.natureId);
 				return m.quiz_prompt_construct_interval({
 					nature: nature ? intervalNatureLabel(nature) : payload.natureId,
-					root: payload.root.id
+					root: formatNoteName(payload.root.id, noteNaming)
 				});
 			}
 			case 'compare-interval':
@@ -162,37 +174,56 @@ export function questionOptions(question: Question): ChoiceOption[] {
 	return Array.isArray(legacy?.options) ? legacy.options : [];
 }
 
-export function optionText(question: Question, option: ChoiceOption): string {
+export function optionText(
+	question: Question,
+	option: ChoiceOption,
+	options: NoteDisplayOptions = {}
+): string {
+	const noteNaming = namingOf(options);
+	const payload = parseQuestionPayload(question);
+	const isNoteOption =
+		payload?.kind === 'identify-note' ||
+		payload?.kind === 'construct-note' ||
+		payload?.kind === 'construct-interval' ||
+		question.topicId === 'note-names';
+	let text: string;
 	const explicit = messageText(option.messageKey);
-	if (explicit) return explicit;
-	const legacy = messageText(
-		`mini_quiz_${question.id.replaceAll('-', '_')}_${keySuffix(option.id)}`
-	);
-	if (legacy) return legacy;
-	if (parseChordAnswerKey(option.id)) return chordAnswerLabel(option.id);
-	const intervalNature = intervalNatureFromId(option.id);
-	if (intervalNature) return intervalNatureLabel(intervalNature);
-	const answerText = messageText(`quiz_answer_${keySuffix(option.id)}`);
-	if (answerText) return answerText;
-	return option.text;
+	if (explicit) {
+		text = explicit;
+	} else {
+		const legacy = messageText(
+			`mini_quiz_${question.id.replaceAll('-', '_')}_${keySuffix(option.id)}`
+		);
+		if (legacy) {
+			text = legacy;
+		} else if (parseChordAnswerKey(option.id)) {
+			return chordAnswerLabel(option.id);
+		} else if (intervalNatureFromId(option.id)) {
+			return intervalNatureLabel(intervalNatureFromId(option.id)!);
+		} else {
+			const answerText = messageText(`quiz_answer_${keySuffix(option.id)}`);
+			text = answerText ?? option.text;
+		}
+	}
+	return isNoteOption ? formatNoteName(text, noteNaming) : text;
 }
 
-export function quizAnswerLabel(value: unknown): string {
+export function quizAnswerLabel(value: unknown, options: NoteDisplayOptions = {}): string {
+	const noteNaming = namingOf(options);
 	if (typeof value === 'string') {
 		const answerText = messageText(`quiz_answer_${keySuffix(value)}`);
 		if (answerText) return answerText;
 		if (parseChordAnswerKey(value)) return chordAnswerLabel(value);
 		const intervalNature = intervalNatureFromId(value);
 		if (intervalNature) return intervalNatureLabel(intervalNature);
-		const noteMatch = /^([A-G])(#{1,2}|b{1,2})?(-?\d+)$/.exec(value);
+		const noteMatch = /^([A-G])(#{1,2}|b{1,2})?(-?\d+)?$/.exec(value);
 		if (noteMatch) {
-			const accidental = (noteMatch[2] ?? '').replaceAll('#', '♯').replaceAll('b', '♭');
-			return `${noteMatch[1]}${accidental}${noteMatch[3]}`;
+			return formatNoteName(value, noteNaming);
 		}
 		return value;
 	}
 	if (Array.isArray(value)) {
-		return value.map((item) => quizAnswerLabel(item)).join(' – ');
+		return value.map((item) => quizAnswerLabel(item, options)).join(' – ');
 	}
 	if (typeof value === 'number' || typeof value === 'boolean') {
 		return String(value);
@@ -200,8 +231,12 @@ export function quizAnswerLabel(value: unknown): string {
 	return '';
 }
 
-export function noteLabel(note: NoteInfo, options: { octave?: boolean } = {}): string {
-	return options.octave === false ? note.name : `${note.name}${note.octave}`;
+export function noteLabel(
+	note: NoteInfo,
+	options: { octave?: boolean } & NoteDisplayOptions = {}
+): string {
+	const base = options.octave === false ? note.name : `${note.name}${note.octave}`;
+	return formatNoteName(base, namingOf(options));
 }
 
 export function chordTypeLabel(type: ChordType): string {

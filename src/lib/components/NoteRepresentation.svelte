@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { playNoteInfo } from '#lib/audio/note-player.ts';
-	import { notesInOctave, type NoteInfo, type Representation } from '#lib/domain/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import {
+		formatNoteName,
+		notesInOctave,
+		resolveKeyboardNoteNames,
+		type NoteInfo,
+		type NoteNaming,
+		type Representation
+	} from '#lib/domain/index.ts';
 	import { renderStaff } from '#lib/representation/staff-adapter.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -10,6 +18,10 @@
 		highlightId = null,
 		interactive = false,
 		showNoteNames = false,
+		noteNaming = 'letters',
+		globalKeyboardNoteNames = true,
+		keyboardNoteNamesOverride = null,
+		allowKeyboardNoteNamesToggle = true,
 		playNote = null,
 		playLabel = null,
 		showPlayButton = true,
@@ -22,6 +34,10 @@
 		highlightId?: string | null;
 		interactive?: boolean;
 		showNoteNames?: boolean;
+		noteNaming?: NoteNaming;
+		globalKeyboardNoteNames?: boolean;
+		keyboardNoteNamesOverride?: boolean | null;
+		allowKeyboardNoteNamesToggle?: boolean;
 		playNote?: NoteInfo | null;
 		playLabel?: string | null;
 		showPlayButton?: boolean;
@@ -31,6 +47,15 @@
 	} = $props();
 
 	let staffContainer = $state<HTMLDivElement | null>(null);
+	let localKeyboardNoteNames = $state<boolean | null>(null);
+
+	const keyboardNoteNamesVisible = $derived(
+		resolveKeyboardNoteNames({
+			localToggle: allowKeyboardNoteNamesToggle ? localKeyboardNoteNames : null,
+			activityOverride: keyboardNoteNamesOverride,
+			globalDefault: globalKeyboardNoteNames
+		})
+	);
 
 	const octave = $derived(notes[0]?.octave ?? 4);
 	const octaveNotes = $derived(notesInOctave(octave));
@@ -104,43 +129,63 @@
 			<div bind:this={staffContainer}></div>
 		</div>
 	{:else if representation === 'keyboard'}
-		<div
-			class="relative flex h-44 w-full max-w-xl overflow-hidden rounded-lg border bg-card select-none"
-			data-testid="note-representation-keyboard"
-		>
-			{#each octaveNotes as note, index (note.id)}
-				<button
-					type="button"
-					class={[
-						'relative flex flex-1 flex-col items-end justify-end border-r p-2 text-xs font-medium transition-colors last:border-r-0',
-						highlightId === note.id
-							? 'bg-primary text-primary-foreground'
-							: 'bg-background text-muted-foreground hover:bg-accent',
-						'',
-						!interactive && !availableIds.has(note.id) ? 'opacity-60' : ''
-					]}
-					aria-pressed={highlightId === note.id}
-					aria-label={showNoteNames ? note.id : m.representation_keyboard_key({ index: index + 1 })}
-					data-testid={`note-representation-key-${note.id}`}
-					onclick={() => select(note)}
-				>
-					{#if showNoteNames}
-						<span>{note.name}</span>
-					{/if}
-				</button>
-			{/each}
-			{#each blackKeys as key (key.label)}
-				<span
-					class="pointer-events-none absolute top-0 h-24 w-[8%] -translate-x-1/2 rounded-b-md border border-zinc-800 bg-zinc-900"
-					style={`left: ${key.left}%`}
-					aria-hidden="true"
-				></span>
-			{/each}
+		<div class="flex flex-col gap-2">
+			{#if allowKeyboardNoteNamesToggle}
+				<div class="flex justify-end">
+					<Button
+						variant="ghost"
+						size="sm"
+						class="h-7 px-2 text-xs"
+						aria-pressed={keyboardNoteNamesVisible}
+						onclick={() => (localKeyboardNoteNames = !keyboardNoteNamesVisible)}
+						data-testid="keyboard-note-names-toggle"
+					>
+						{m.keyboard_note_names_toggle()}
+					</Button>
+				</div>
+			{/if}
+			<div
+				class="relative flex h-44 w-full max-w-xl overflow-hidden rounded-lg border bg-card select-none"
+				data-testid="note-representation-keyboard"
+			>
+				{#each octaveNotes as note, index (note.id)}
+					<button
+						type="button"
+						class={[
+							'relative flex flex-1 flex-col items-end justify-end border-r p-2 text-xs font-medium transition-colors last:border-r-0',
+							highlightId === note.id
+								? 'bg-primary text-primary-foreground'
+								: 'bg-background text-muted-foreground hover:bg-accent',
+							'',
+							!interactive && !availableIds.has(note.id) ? 'opacity-60' : ''
+						]}
+						aria-pressed={highlightId === note.id}
+						aria-label={keyboardNoteNamesVisible
+							? formatNoteName(note.id, noteNaming)
+							: m.representation_keyboard_key({ index: index + 1 })}
+						data-testid={`note-representation-key-${note.id}`}
+						onclick={() => select(note)}
+					>
+						{#if keyboardNoteNamesVisible}
+							<span>{formatNoteName(note.name, noteNaming)}</span>
+						{/if}
+					</button>
+				{/each}
+				{#each blackKeys as key (key.label)}
+					<span
+						class="pointer-events-none absolute top-0 h-24 w-[8%] -translate-x-1/2 rounded-b-md border border-zinc-800 bg-zinc-900"
+						style={`left: ${key.left}%`}
+						aria-hidden="true"
+					></span>
+				{/each}
+			</div>
 		</div>
-	{:else if representation === 'piano-roll'}
+	{:else if representation === 'piano-roll' || representation === 'grid'}
 		<div
 			class="flex flex-col gap-1 rounded-lg border bg-card p-3"
-			data-testid="note-representation-piano-roll"
+			data-testid={representation === 'grid'
+				? 'note-representation-grid'
+				: 'note-representation-piano-roll'}
 		>
 			{#each [...octaveNotes].reverse() as note (note.id)}
 				<button
@@ -159,7 +204,7 @@
 					onclick={() => select(note)}
 				>
 					<span class="w-8 font-medium">
-						{showNoteNames || highlightId === note.id ? note.id : ''}
+						{showNoteNames || highlightId === note.id ? formatNoteName(note.id, noteNaming) : ''}
 					</span>
 					<span
 						class={[
@@ -201,7 +246,9 @@
 										if (note) select(note);
 									}}
 								>
-									{showNoteNames || highlightId === cell.note.id ? cell.note.name : ''}
+									{showNoteNames || highlightId === cell.note.id
+										? formatNoteName(cell.note.name, noteNaming)
+										: ''}
 								</button>
 							{:else}
 								<span class="h-8 min-w-9 rounded-full border border-border/40 bg-secondary/20"
@@ -233,7 +280,9 @@
 						{representation === 'degrees' ? note.degree : note.solfege}
 					</span>
 					{#if showNoteNames}
-						<span class="text-[0.68rem] opacity-80">{note.name}</span>
+						<span class="text-[0.68rem] opacity-80">
+							{formatNoteName(note.name, noteNaming)}
+						</span>
 					{/if}
 				</button>
 			{/each}
@@ -252,7 +301,7 @@
 					data-testid={`note-representation-note-${note.id}`}
 					onclick={() => select(note)}
 				>
-					{note.id}
+					{formatNoteName(note.id, noteNaming)}
 				</button>
 			{/each}
 		</div>

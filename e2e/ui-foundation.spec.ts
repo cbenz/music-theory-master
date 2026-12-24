@@ -18,14 +18,16 @@ test.describe('UI kit foundation', () => {
 		await expect(primaryLink).toHaveAttribute('href', '/topics/sound-acoustics');
 		await expect(primaryLink).toHaveCSS('cursor', 'pointer');
 
-		const navLink = page.getByRole('link', { name: 'Topics' }).first();
-		await expect(navLink).toHaveCSS('cursor', 'pointer');
+		await expect(page.getByTestId('language-menu-trigger')).toHaveCSS('cursor', 'default');
+		await expect(page.getByTestId('user-menu-trigger')).toHaveCSS('cursor', 'default');
 
+		await page.goto('/settings');
 		const toggle = page.getByTestId('hide-staff-toggle');
+		await expect(toggle).toBeVisible();
 		await expect(toggle).toHaveCSS('cursor', 'default');
 
-		const languageGroup = page.getByRole('group', { name: 'Language' });
-		await expect(languageGroup).toHaveAttribute('data-slot', 'button-group');
+		const namingGroup = page.getByRole('group', { name: 'Note naming' });
+		await expect(namingGroup).toHaveAttribute('data-slot', 'button-group');
 	});
 
 	test('app icons and favicon render the waveform visibly at declared sizes', async ({ page }) => {

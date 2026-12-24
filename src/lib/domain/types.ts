@@ -135,6 +135,8 @@ export type TutorialActivity = {
 	steps: Step[];
 	representations: RepresentationSpec;
 	requiresNotation: boolean;
+	/** Activity-defined default for keyboard note-name display. */
+	keyboardNoteNames?: boolean;
 };
 
 export type QuizActivity = {
@@ -151,6 +153,8 @@ export type QuizActivity = {
 	generator: QuestionGenerator;
 	representations: RepresentationSpec;
 	requiresNotation: boolean;
+	/** Activity-defined default for keyboard note-name display. */
+	keyboardNoteNames?: boolean;
 };
 
 export type ExploreActivity = {
@@ -164,6 +168,8 @@ export type ExploreActivity = {
 	toolId: string;
 	representations: RepresentationSpec;
 	requiresNotation: false;
+	/** Activity-defined default for keyboard note-name display. */
+	keyboardNoteNames?: boolean;
 };
 
 export type Activity = TutorialActivity | QuizActivity | ExploreActivity;

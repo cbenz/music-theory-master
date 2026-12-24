@@ -12,10 +12,12 @@
 		intervalNatureFromId,
 		intervalNatureId,
 		intervalSemitones,
+		formatNoteName,
 		parseSpelledNoteName,
 		resolveRepresentation,
 		spelledNoteFromId,
 		type IntervalNature,
+		type NoteNaming,
 		type Representation,
 		type RepresentationSpec,
 		type SpelledNote
@@ -34,6 +36,9 @@
 		showSwitch = true,
 		initialNatureId = 'major-third',
 		initialRootNoteId = 'C4',
+		noteNaming = 'letters',
+		globalKeyboardNoteNames = true,
+		keyboardNoteNamesOverride = null,
 		class: className = ''
 	}: {
 		mode?: 'identify' | 'construct';
@@ -44,6 +49,9 @@
 		showSwitch?: boolean;
 		initialNatureId?: string;
 		initialRootNoteId?: string;
+		noteNaming?: NoteNaming;
+		globalKeyboardNoteNames?: boolean;
+		keyboardNoteNamesOverride?: boolean | null;
 		class?: string;
 	} = $props();
 
@@ -202,6 +210,9 @@
 			{selectedIds}
 			interactive
 			showNoteNames={true}
+			{noteNaming}
+			{globalKeyboardNoteNames}
+			{keyboardNoteNamesOverride}
 			onNoteSelect={selectNote}
 		/>
 
@@ -218,7 +229,7 @@
 						class="rounded-full border bg-card px-2.5 py-0.5 font-semibold"
 						data-testid="interval-identify-first"
 					>
-						{selection[0].id}
+						{formatNoteName(selection[0].id, noteNaming)}
 					</span>
 				</div>
 				<p class="text-sm text-muted-foreground">{m.interval_identify_second_prompt()}</p>
@@ -230,7 +241,7 @@
 							class="rounded-full border bg-card px-2.5 py-0.5 font-semibold"
 							data-testid="interval-identify-first"
 						>
-							{orderedPair[0]?.id}
+							{orderedPair[0] ? formatNoteName(orderedPair[0].id, noteNaming) : ''}
 						</span>
 					</div>
 					<div class="flex items-center gap-2">
@@ -239,7 +250,7 @@
 							class="rounded-full border bg-card px-2.5 py-0.5 font-semibold"
 							data-testid="interval-identify-second"
 						>
-							{orderedPair[1]?.id}
+							{orderedPair[1] ? formatNoteName(orderedPair[1].id, noteNaming) : ''}
 						</span>
 					</div>
 					<div class="flex items-baseline gap-2">
@@ -344,6 +355,9 @@
 				selectedIds={constructedIds}
 				interactive={false}
 				showNoteNames={true}
+				{noteNaming}
+				{globalKeyboardNoteNames}
+				{keyboardNoteNamesOverride}
 			/>
 		{/if}
 
@@ -358,14 +372,14 @@
 						class="rounded-full border bg-card px-2.5 py-0.5 font-semibold"
 						data-testid="interval-construct-root"
 					>
-						{rootNote.id}
+						{formatNoteName(rootNote.id, noteNaming)}
 					</span>
 					<span aria-hidden="true">→</span>
 					<span
 						class="rounded-full border bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground"
 						data-testid="interval-construct-target"
 					>
-						{constructedTarget.id}
+						{formatNoteName(constructedTarget.id, noteNaming)}
 					</span>
 					<span class="font-medium" data-testid="interval-construct-nature">
 						{intervalNatureLabel(nature)}

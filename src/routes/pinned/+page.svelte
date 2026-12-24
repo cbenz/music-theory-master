@@ -9,6 +9,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalog,
+		defaultNoteNaming,
 		getTopic,
 		listPinnedQuestions,
 		replayPinnedQuestion
@@ -40,6 +41,10 @@
 	);
 	const loading = $derived(!userDataStore.ready || !userDataStore.data);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
+	const noteNaming = $derived(
+		userDataStore.data?.settings.noteNaming ?? defaultNoteNaming(getLocale())
+	);
+	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
 
 	onMount(() => {
 		void userDataStore.init();
@@ -148,6 +153,8 @@
 								question={item.question}
 								mode="pinned"
 								{hideStaff}
+								{noteNaming}
+								{globalKeyboardNoteNames}
 								onAnswer={(value: unknown) => answerPinned(item.id, value)}
 							/>
 							{#if item.replay}
@@ -167,7 +174,7 @@
 									{#if !item.replay.correct}
 										<p class="mt-1">
 											{m.quiz_feedback_expected()}
-											{quizAnswerLabel(item.replay.expected)}
+											{quizAnswerLabel(item.replay.expected, { noteNaming })}
 										</p>
 									{/if}
 								</div>
