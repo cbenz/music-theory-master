@@ -888,5 +888,7 @@
 	"envelope_loop_note": "Hold stage fixed at {hold} s · loop with a {pause} s pause.",
 	"envelope_seconds": "{value} s",
 	"envelope_percent": "{value} %",
-	"envelope_audio_note": "The sound follows the curve when audio is available; the curve and playhead still animate without audio."
+	"envelope_audio_note": "The sound follows the curve when audio is available; the curve and playhead still animate without audio.",
+	"v2_section_quiz_empty": "This section has no quiz questions yet.",
+	"v2_section_tutorial_next": "Next tutorial"
 }

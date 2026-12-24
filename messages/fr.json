@@ -888,5 +888,7 @@
 	"envelope_loop_note": "Maintien fixe : {hold} s · boucle avec une pause de {pause} s.",
 	"envelope_seconds": "{value} s",
 	"envelope_percent": "{value} %",
-	"envelope_audio_note": "Le son suit la courbe lorsque l’audio est disponible ; la courbe et la tête de lecture restent animées sans audio."
+	"envelope_audio_note": "Le son suit la courbe lorsque l’audio est disponible ; la courbe et la tête de lecture restent animées sans audio.",
+	"v2_section_quiz_empty": "Cette section n'a pas encore de questions de quiz.",
+	"v2_section_tutorial_next": "Tutoriel suivant"
 }
