@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import {
 		noteFromId,
 		notesInOctave,
-		normalizeRepresentation,
+		normalizeRepresentationList,
 		type NoteInfo,
 		type NoteNaming,
 		type Representation
 	} from '#lib/domain/index.ts';
-	import { noteDisplayName } from '#lib/i18n/labels.ts';
+	import { noteDisplayName, representationLabel } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -35,15 +36,7 @@
 			: notesInOctave(octave)
 	);
 	const noteById = $derived(new Map(notes.map((note) => [note.id, note])));
-	const shownRepresentations = $derived(
-		representations
-			.map((representation) => normalizeRepresentation(representation))
-			.filter(
-				(representation, index, list) =>
-					(representation === 'keyboard' || representation === 'grid') &&
-					list.indexOf(representation) === index
-			)
-	);
+	const shownRepresentations = $derived(normalizeRepresentationList(representations));
 
 	const blackKeyNames = ['C', 'D', 'F', 'G', 'A'] as const;
 
@@ -135,10 +128,21 @@
 	onpointercancel={handlePointerUp}
 />
 
-<div class="flex flex-col gap-4 select-none" data-testid="note-playground">
+<div
+	class="flex flex-col gap-4 select-none"
+	data-testid="note-playground"
+	data-selected-id={selectedId ?? ''}
+>
 	{#each shownRepresentations as representation (representation)}
 		{#if representation === 'keyboard'}
-			<div data-representation="keyboard">
+			<section
+				class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+				data-representation="keyboard"
+				data-testid="tutorial-representation-keyboard"
+			>
+				<h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+					{representationLabel(representation)}
+				</h3>
 				<div class="relative w-full touch-none">
 					<div
 						class="grid w-full overflow-hidden rounded-b-lg border border-border bg-card shadow-sm"
@@ -183,9 +187,16 @@
 					</div>
 				</div>
 				<p class="mt-2 text-[11px] text-muted-foreground">{m.tutorial_playground_hint()}</p>
-			</div>
+			</section>
 		{:else if representation === 'grid'}
-			<div data-representation="grid" class="touch-none">
+			<section
+				class="flex touch-none flex-col gap-2 rounded-lg border bg-card/40 p-3"
+				data-representation="grid"
+				data-testid="tutorial-representation-grid"
+			>
+				<h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+					{representationLabel(representation)}
+				</h3>
 				<div
 					class="grid grid-cols-4 gap-1.5 sm:grid-cols-8"
 					role="group"
@@ -214,7 +225,28 @@
 						</button>
 					{/each}
 				</div>
-			</div>
+			</section>
+		{:else}
+			<section
+				class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+				data-representation={representation}
+				data-testid={`tutorial-representation-${representation}`}
+			>
+				<h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+					{representationLabel(representation)}
+				</h3>
+				<NoteRepresentation
+					{representation}
+					{notes}
+					highlightId={selectedId}
+					interactive
+					showNoteNames={representation !== 'staff'}
+					noteNaming={naming}
+					playable={false}
+					showPlayButton={false}
+					onNoteSelect={(note: NoteInfo) => select(note)}
+				/>
+			</section>
 		{/if}
 	{/each}
 </div>

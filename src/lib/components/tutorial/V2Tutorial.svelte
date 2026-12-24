@@ -9,14 +9,18 @@
 	import MiniQuizCard from '#lib/components/tutorial/MiniQuizCard.svelte';
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
 	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
+	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import NotePlayground from '#lib/components/tutorial/NotePlayground.svelte';
-	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
+	import SynchronizedNoteRepresentations from '#lib/components/SynchronizedNoteRepresentations.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import {
+		contentCatalog,
 		evaluateV2MiniQuiz,
+		getEffectiveRepresentations,
 		getV2TutorialProgress,
 		getV2TutorialResumeStep,
+		isNotationNudgeVisible,
 		isV2ManipulationGateMet,
 		isV2MiniQuizRevealed,
 		isV2TutorialStepComplete,
@@ -24,7 +28,6 @@
 		parseChordSymbol,
 		type NoteInfo,
 		type NoteNaming,
-		type Representation,
 		type RepresentationSpec,
 		type V2Topic
 	} from '#lib/domain/index.ts';
@@ -106,19 +109,27 @@
 	const isLastStep = $derived(currentIndex === steps.length - 1);
 	const naming: NoteNaming = $derived(data?.settings.noteNaming ?? 'letters');
 	const hideStaff = $derived(data?.settings.hideStaff === true);
-	const stepRepresentation = $derived.by((): Representation => {
-		const options = currentStep?.representations ?? ['keyboard'];
-		return (
-			options.find((representation) => representation !== 'staff' || !hideStaff) ??
-			options[0] ??
-			'keyboard'
-		);
-	});
+	const stepRepresentations = $derived(
+		getEffectiveRepresentations(currentStep?.representations ?? ['keyboard'], {
+			hideStaff,
+			requiresNotation: activity.requiresNotation
+		})
+	);
 	const stepRepresentationSpec = $derived.by((): RepresentationSpec => {
 		const options = currentStep?.representations ?? ['keyboard'];
 		const fallback = options[0] ?? 'keyboard';
 		return { default: fallback, allowed: [...options] };
 	});
+	const notationNudgeVisible = $derived(
+		data && stepRepresentations.includes('staff')
+			? isNotationNudgeVisible(
+					contentCatalog,
+					data,
+					'staff',
+					activity.legacyActivityIds?.[0] ?? activity.id
+				)
+			: false
+	);
 
 	const instructionText = $derived.by(() => {
 		if (!currentStep) return '';
@@ -375,6 +386,8 @@
 			{/if}
 		</div>
 
+		<NotationNudge visible={notationNudgeVisible} />
+
 		<div
 			class="min-w-0 rounded-2xl border bg-card p-4 shadow-sm"
 			data-testid="representation-block"
@@ -428,7 +441,7 @@
 					<NotePlayground
 						noteIds={block.notes}
 						octave={block.octave ?? 4}
-						representations={currentStep.representations}
+						representations={stepRepresentations}
 						{naming}
 						selectedId={selectedNoteId}
 						onselect={handleNoteSelect}
@@ -442,23 +455,35 @@
 						maxFrequency={block.maxFrequency}
 					/>
 				{:else if block.kind === 'note' && noteFromId(block.noteId)}
-					<NoteRepresentation
-						representation={stepRepresentation}
+					<SynchronizedNoteRepresentations
+						representations={stepRepresentations}
 						notes={noteFromId(block.noteId) ? [noteFromId(block.noteId)!] : []}
-						highlightId={block.noteId}
-						showNoteNames={stepRepresentation !== 'staff'}
+						highlightId={selectedNoteId ?? block.noteId}
+						interactive
+						showNoteNames={!stepRepresentations.includes('staff')}
+						noteNaming={naming}
+						onNoteSelect={handleNoteSelect}
 					/>
 				{:else if block.kind === 'chord' && parseChordSymbol(block.symbol ?? 'C')}
-					<ChordRepresentation
-						representation={stepRepresentation}
-						chord={parseChordSymbol(block.symbol ?? 'C')!}
-					/>
+					<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+						{#each stepRepresentations as representation (representation)}
+							<section
+								class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+								data-representation={representation}
+							>
+								<ChordRepresentation
+									{representation}
+									chord={parseChordSymbol(block.symbol ?? 'C')!}
+								/>
+							</section>
+						{/each}
+					</div>
 				{:else if block.kind === 'sound-lab'}
 					<SoundLab
 						mode={block.mode}
 						frequencyA={block.frequencyA}
 						frequencyB={block.frequencyB}
-						representation={stepRepresentation}
+						representations={stepRepresentations}
 					/>
 				{:else if block.kind === 'interval'}
 					<IntervalExplorer
@@ -466,10 +491,10 @@
 						representations={stepRepresentationSpec}
 						requiresNotation={activity.requiresNotation}
 						{hideStaff}
-						representation={stepRepresentation}
-						showSwitch={false}
+						activeRepresentations={stepRepresentations}
 						initialNatureId={block.natureId}
 						initialRootNoteId={block.rootNoteId}
+						noteNaming={naming}
 					/>
 				{/if}
 			{/each}

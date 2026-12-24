@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import SoundScope from '#lib/components/SoundScope.svelte';
 	import { getSharedAudioContext, type OscillatorWaveform } from '#lib/audio/note-player.ts';
-	import type { Representation } from '#lib/domain/index.ts';
+	import { normalizeRepresentationList, type Representation } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -10,12 +10,14 @@
 		frequencyA = 440,
 		frequencyB = 444,
 		representation = 'waveform',
+		representations = undefined,
 		class: className = ''
 	}: {
 		mode?: 'timbre' | 'harmonics' | 'interference';
 		frequencyA?: number;
 		frequencyB?: number;
 		representation?: Representation;
+		representations?: readonly Representation[];
 		class?: string;
 	} = $props();
 
@@ -45,8 +47,19 @@
 	let gainA: GainNode | null = null;
 	let gainB: GainNode | null = null;
 
-	const view = $derived(
-		representation === 'spectrum' ? 'spectrum' : representation === 'audio' ? 'none' : 'waveform'
+	const activeViews = $derived(
+		representations && representations.length > 0
+			? normalizeRepresentationList(representations)
+			: [representation]
+	);
+	const view = $derived<'waveform' | 'spectrum' | 'both' | 'none'>(
+		activeViews.includes('waveform') && activeViews.includes('spectrum')
+			? 'both'
+			: activeViews.includes('spectrum')
+				? 'spectrum'
+				: activeViews.includes('waveform')
+					? 'waveform'
+					: 'none'
 	);
 	const hint = $derived(
 		mode === 'interference'
@@ -295,6 +308,8 @@
 	</div>
 
 	{#if view !== 'none'}
-		<SoundScope {analyser} active={playing} {view} />
+		<div data-testid="sound-lab-views" data-views={view}>
+			<SoundScope {analyser} active={playing} {view} />
+		</div>
 	{/if}
 </div>

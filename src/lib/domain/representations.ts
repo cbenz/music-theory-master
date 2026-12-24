@@ -6,19 +6,6 @@ import type {
 	RepresentationSpec
 } from './types';
 
-export const REPRESENTATIONS: readonly Representation[] = [
-	'staff',
-	'keyboard',
-	'piano-roll',
-	'fretboard',
-	'waveform',
-	'spectrum',
-	'chromatic-circle',
-	'degrees',
-	'solfege',
-	'audio'
-];
-
 export const CANONICAL_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
 	'staff',
 	'keyboard',
@@ -31,6 +18,9 @@ export const CANONICAL_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
 	'solfege',
 	'audio'
 ];
+
+/** Canonical Representation ids. Legacy ids such as `piano-roll` are normalised to these. */
+export const REPRESENTATIONS: readonly Representation[] = CANONICAL_REPRESENTATIONS;
 
 export const LEGACY_REPRESENTATION_ALIASES: Record<LegacyRepresentation, CanonicalRepresentation> =
 	{
@@ -140,29 +130,66 @@ export type RepresentationResolutionOptions = {
 	requiresNotation?: boolean;
 };
 
+export function normalizeRepresentationList(
+	representations: readonly Representation[]
+): CanonicalRepresentation[] {
+	const result: CanonicalRepresentation[] = [];
+	for (const representation of representations) {
+		if (!isRepresentation(representation)) continue;
+		const normalized = normalizeRepresentation(representation);
+		if (!result.includes(normalized)) result.push(normalized);
+	}
+	return result;
+}
+
 export function getEffectiveAllowedRepresentations(
 	spec: RepresentationSpec,
 	options: RepresentationResolutionOptions = {}
-): Representation[] {
+): CanonicalRepresentation[] {
+	const allowed = normalizeRepresentationList(spec.allowed);
 	if (!options.hideStaff || options.requiresNotation) {
-		return [...spec.allowed];
+		return allowed;
 	}
-	return spec.allowed.filter(isNonStaffRepresentation);
+	return allowed.filter(isNonStaffRepresentation);
 }
 
 export function resolveRepresentation(
 	spec: RepresentationSpec,
 	options: RepresentationResolutionOptions = {}
-): Representation {
+): CanonicalRepresentation {
 	const effective = getEffectiveAllowedRepresentations(spec, options);
-	if (options.preferred && effective.includes(options.preferred)) {
-		return options.preferred;
+	const preferred = options.preferred ? normalizeRepresentation(options.preferred) : undefined;
+	if (preferred && effective.includes(preferred)) {
+		return preferred;
 	}
-	if (effective.includes(spec.default)) {
-		return spec.default;
+	const defaultRepresentation = normalizeRepresentation(spec.default);
+	if (effective.includes(defaultRepresentation)) {
+		return defaultRepresentation;
 	}
-	return effective[0] ?? spec.default;
+	return effective[0] ?? defaultRepresentation;
 }
+
+export type RepresentationSetInput = RepresentationSpec | readonly Representation[];
+
+export function getEffectiveRepresentations(
+	input: RepresentationSetInput,
+	options: Omit<RepresentationResolutionOptions, 'preferred'> = {}
+): CanonicalRepresentation[] {
+	const list = Array.isArray(input)
+		? normalizeRepresentationList(input)
+		: normalizeRepresentationList((input as RepresentationSpec).allowed);
+	if (!options.hideStaff || options.requiresNotation) {
+		return list;
+	}
+	return list.filter(isNonStaffRepresentation);
+}
+
+/**
+ * Resolves a content-declared set of Representations shown together and
+ * synchronized. The content order is kept; only hidden optional staff is
+ * removed and legacy ids are normalised.
+ */
+export const resolveRepresentations = getEffectiveRepresentations;
 
 export type ActivityRepresentationOptions = {
 	preferred?: Representation;

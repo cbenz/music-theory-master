@@ -1,11 +1,11 @@
 <script lang="ts">
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
-	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import {
 		buildChord,
 		CHORD_ROOTS,
 		CHORD_TYPES,
 		getChordType,
+		normalizeRepresentationList,
 		resolveRepresentation,
 		type ChordType,
 		type Representation,
@@ -17,24 +17,23 @@
 	let {
 		representations,
 		requiresNotation = false,
-		hideStaff = false
+		hideStaff = false,
+		activeRepresentations = undefined
 	}: {
 		representations: RepresentationSpec;
 		requiresNotation?: boolean;
 		hideStaff?: boolean;
+		activeRepresentations?: Representation[];
 	} = $props();
 
-	let preferred = $state<Representation | null>(null);
 	let root = $state<string>('C');
 	let selectedType = $state<ChordType>('major');
 	let inversion = $state(0);
 
-	const representation = $derived(
-		resolveRepresentation(representations, {
-			preferred: preferred ?? undefined,
-			hideStaff,
-			requiresNotation
-		})
+	const visibleRepresentations = $derived(
+		activeRepresentations && activeRepresentations.length > 0
+			? normalizeRepresentationList(activeRepresentations)
+			: [resolveRepresentation(representations, { hideStaff, requiresNotation })]
 	);
 	const typeDefinition = $derived(getChordType(selectedType));
 	const maxInversion = $derived(typeDefinition.family === 'triad' ? 2 : 3);
@@ -59,14 +58,6 @@
 </script>
 
 <div class="flex flex-col gap-6" data-testid="chords-explorer">
-	<RepresentationSwitch
-		spec={representations}
-		value={representation}
-		{requiresNotation}
-		{hideStaff}
-		onchange={(next: Representation) => (preferred = next)}
-	/>
-
 	<section class="flex flex-col gap-2" aria-labelledby="chord-root-heading">
 		<h2 id="chord-root-heading" class="text-sm font-medium text-muted-foreground">
 			{m.explore_chords_root_label()}
@@ -150,7 +141,17 @@
 	</section>
 
 	<div class="rounded-xl border bg-card/60 p-4" data-testid="chord-explore-display">
-		<ChordRepresentation {representation} {chord} playLabel={m.explore_chords_play_chord()} />
+		<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+			{#each visibleRepresentations as representation (representation)}
+				<section
+					class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+					data-representation={representation}
+					data-testid={`synchronized-representation-${representation}`}
+				>
+					<ChordRepresentation {representation} {chord} playLabel={m.explore_chords_play_chord()} />
+				</section>
+			{/each}
+		</div>
 		<dl class="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t pt-3 text-sm">
 			<div class="flex items-baseline gap-2">
 				<dt class="text-muted-foreground">{m.explore_chords_symbol_label()}</dt>

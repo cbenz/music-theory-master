@@ -3,6 +3,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		formatNoteName,
+		normalizeRepresentation,
 		notesInOctave,
 		resolveKeyboardNoteNames,
 		type NoteInfo,
@@ -48,6 +49,7 @@
 
 	let staffContainer = $state<HTMLDivElement | null>(null);
 	let localKeyboardNoteNames = $state<boolean | null>(null);
+	const canonical = $derived(normalizeRepresentation(representation));
 
 	const keyboardNoteNamesVisible = $derived(
 		resolveKeyboardNoteNames({
@@ -93,7 +95,7 @@
 	);
 
 	$effect(() => {
-		if (representation !== 'staff' || !staffContainer) return;
+		if (canonical !== 'staff' || !staffContainer) return;
 		const handle = renderStaff(staffContainer, {
 			notes,
 			selectedId: highlightId,
@@ -121,14 +123,14 @@
 </script>
 
 <div class={['flex flex-col gap-3', className]}>
-	{#if representation === 'staff'}
+	{#if canonical === 'staff'}
 		<div
 			class="overflow-x-auto rounded-lg border bg-white p-2"
 			data-testid="note-representation-staff"
 		>
 			<div bind:this={staffContainer}></div>
 		</div>
-	{:else if representation === 'keyboard'}
+	{:else if canonical === 'keyboard'}
 		<div class="flex flex-col gap-2">
 			{#if allowKeyboardNoteNamesToggle}
 				<div class="flex justify-end">
@@ -180,12 +182,10 @@
 				{/each}
 			</div>
 		</div>
-	{:else if representation === 'piano-roll' || representation === 'grid'}
+	{:else if canonical === 'grid'}
 		<div
 			class="flex flex-col gap-1 rounded-lg border bg-card p-3"
-			data-testid={representation === 'grid'
-				? 'note-representation-grid'
-				: 'note-representation-piano-roll'}
+			data-testid="note-representation-grid"
 		>
 			{#each [...octaveNotes].reverse() as note (note.id)}
 				<button
@@ -200,7 +200,7 @@
 						''
 					]}
 					aria-pressed={highlightId === note.id}
-					data-testid={`note-representation-piano-roll-${note.id}`}
+					data-testid={`note-representation-grid-${note.id}`}
 					onclick={() => select(note)}
 				>
 					<span class="w-8 font-medium">
@@ -217,7 +217,7 @@
 				</button>
 			{/each}
 		</div>
-	{:else if representation === 'fretboard'}
+	{:else if canonical === 'fretboard'}
 		<div
 			class="overflow-x-auto rounded-lg border bg-card p-3"
 			data-testid="note-representation-fretboard"
@@ -259,8 +259,8 @@
 				{/each}
 			</div>
 		</div>
-	{:else if representation === 'degrees' || representation === 'solfege'}
-		<div class="flex flex-wrap gap-2" data-testid={`note-representation-${representation}`}>
+	{:else if canonical === 'degrees' || canonical === 'solfege'}
+		<div class="flex flex-wrap gap-2" data-testid={`note-representation-${canonical}`}>
 			{#each octaveNotes as note (note.id)}
 				<button
 					type="button"
@@ -277,7 +277,7 @@
 					onclick={() => select(note)}
 				>
 					<span class="text-base font-semibold">
-						{representation === 'degrees' ? note.degree : note.solfege}
+						{canonical === 'degrees' ? note.degree : note.solfege}
 					</span>
 					{#if showNoteNames}
 						<span class="text-[0.68rem] opacity-80">
@@ -288,7 +288,7 @@
 			{/each}
 		</div>
 	{:else}
-		<div class="flex flex-wrap gap-2" data-testid={`note-representation-${representation}`}>
+		<div class="flex flex-wrap gap-2" data-testid={`note-representation-${canonical}`}>
 			{#each notes as note (note.id)}
 				<button
 					type="button"

@@ -8,7 +8,6 @@
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
-	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
@@ -22,6 +21,7 @@
 		defaultNoteNaming,
 		getActivity,
 		getAdjacentTutorialStep,
+		getEffectiveRepresentations,
 		getProgress,
 		getTopic,
 		getTopicPath,
@@ -31,9 +31,7 @@
 		isStepUnlocked,
 		isTutorialStepComplete,
 		noteFromId,
-		parseChordSymbol,
-		resolveActivityRepresentation,
-		type Representation
+		parseChordSymbol
 	} from '#lib/domain/index.ts';
 	import {
 		activityDescription,
@@ -60,7 +58,6 @@
 	let initialized = $state(false);
 	let selectedAnswers = $state<Record<string, string>>({});
 	let feedback = $state<'idle' | 'fail' | 'passed' | 'skipped'>('idle');
-	let preferredRepresentation = $state<Representation | null>(null);
 
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	const noteNaming = $derived(
@@ -68,22 +65,17 @@
 	);
 	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
 	const keyboardNoteNamesOverride = $derived(tutorial?.keyboardNoteNames ?? null);
-	const currentRepresentation = $derived(
+	const effectiveRepresentations = $derived(
 		tutorial
-			? resolveActivityRepresentation(tutorial, {
-					preferred: preferredRepresentation ?? undefined,
-					hideStaff
+			? getEffectiveRepresentations(tutorial.representations, {
+					hideStaff,
+					requiresNotation: tutorial.requiresNotation
 				})
-			: ('audio' as Representation)
+			: []
 	);
 	const notationNudgeVisible = $derived(
-		tutorial && userDataStore.data
-			? isNotationNudgeVisible(
-					contentCatalog,
-					userDataStore.data,
-					currentRepresentation,
-					tutorial.id
-				)
+		tutorial && userDataStore.data && effectiveRepresentations.includes('staff')
+			? isNotationNudgeVisible(contentCatalog, userDataStore.data, 'staff', tutorial.id)
 			: false
 	);
 
@@ -289,13 +281,6 @@
 					{m.notation_required_badge()}
 				</span>
 			{/if}
-			<RepresentationSwitch
-				spec={tutorial.representations}
-				value={currentRepresentation}
-				requiresNotation={tutorial.requiresNotation}
-				{hideStaff}
-				onchange={(next: Representation) => (preferredRepresentation = next)}
-			/>
 			<NotationNudge visible={notationNudgeVisible} />
 		</header>
 
@@ -353,28 +338,48 @@
 									maxFrequency={block.maxFrequency}
 								/>
 							{:else if block.kind === 'note'}
-								<NoteRepresentation
-									representation={currentRepresentation}
-									notes={noteFromIdList(block.noteId)}
-									highlightId={block.noteId}
-									showNoteNames={currentRepresentation !== 'staff'}
-									{noteNaming}
-									{globalKeyboardNoteNames}
-									{keyboardNoteNamesOverride}
-								/>
+								<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+									{#each effectiveRepresentations as representation (representation)}
+										<section
+											class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+											data-representation={representation}
+											data-testid={`synchronized-representation-${representation}`}
+										>
+											<NoteRepresentation
+												{representation}
+												notes={noteFromIdList(block.noteId)}
+												highlightId={block.noteId}
+												showNoteNames={representation !== 'staff'}
+												{noteNaming}
+												{globalKeyboardNoteNames}
+												{keyboardNoteNamesOverride}
+											/>
+										</section>
+									{/each}
+								</div>
 							{:else if block.kind === 'chord'}
 								{#if parseChordSymbol(block.symbol ?? 'C')}
-									<ChordRepresentation
-										representation={currentRepresentation}
-										chord={parseChordSymbol(block.symbol ?? 'C')!}
-									/>
+									<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+										{#each effectiveRepresentations as representation (representation)}
+											<section
+												class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+												data-representation={representation}
+												data-testid={`synchronized-representation-${representation}`}
+											>
+												<ChordRepresentation
+													{representation}
+													chord={parseChordSymbol(block.symbol ?? 'C')!}
+												/>
+											</section>
+										{/each}
+									</div>
 								{/if}
 							{:else if block.kind === 'sound-lab'}
 								<SoundLab
 									mode={block.mode}
 									frequencyA={block.frequencyA}
 									frequencyB={block.frequencyB}
-									representation={currentRepresentation}
+									representations={effectiveRepresentations}
 								/>
 							{:else if block.kind === 'interval'}
 								<IntervalExplorer
@@ -382,8 +387,7 @@
 									representations={tutorial.representations}
 									requiresNotation={tutorial.requiresNotation}
 									{hideStaff}
-									representation={currentRepresentation}
-									showSwitch={false}
+									activeRepresentations={effectiveRepresentations}
 									initialNatureId={block.natureId}
 									initialRootNoteId={block.rootNoteId}
 									{noteNaming}

@@ -2,7 +2,6 @@
 	import { untrack } from 'svelte';
 	import { playFrequencyHz, playFrequencySequence } from '#lib/audio/note-player.ts';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
-	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import {
 		INTERVAL_NATURES,
 		NOTE_NAMES,
@@ -13,6 +12,8 @@
 		intervalNatureId,
 		intervalSemitones,
 		formatNoteName,
+		normalizeRepresentation,
+		normalizeRepresentationList,
 		parseSpelledNoteName,
 		resolveRepresentation,
 		spelledNoteFromId,
@@ -33,7 +34,7 @@
 		requiresNotation = false,
 		hideStaff = false,
 		representation: controlledRepresentation = null,
-		showSwitch = true,
+		activeRepresentations = undefined,
 		initialNatureId = 'major-third',
 		initialRootNoteId = 'C4',
 		noteNaming = 'letters',
@@ -46,7 +47,7 @@
 		requiresNotation?: boolean;
 		hideStaff?: boolean;
 		representation?: Representation | null;
-		showSwitch?: boolean;
+		activeRepresentations?: Representation[];
 		initialNatureId?: string;
 		initialRootNoteId?: string;
 		noteNaming?: NoteNaming;
@@ -55,15 +56,13 @@
 		class?: string;
 	} = $props();
 
-	let preferredRepresentation = $state<Representation | null>(null);
-	const activeRepresentation = $derived(
-		controlledRepresentation ??
-			resolveRepresentation(representations, {
-				preferred: preferredRepresentation ?? undefined,
-				hideStaff,
-				requiresNotation
-			})
-	);
+	const visibleRepresentations = $derived.by((): Representation[] => {
+		if (activeRepresentations && activeRepresentations.length > 0) {
+			return normalizeRepresentationList(activeRepresentations);
+		}
+		if (controlledRepresentation) return [normalizeRepresentation(controlledRepresentation)];
+		return [resolveRepresentation(representations, { hideStaff, requiresNotation })];
+	});
 
 	function naturalOctave(): SpelledNote[] {
 		return NOTE_NAMES.map((name) => createSpelledNote(name, 0, 4));
@@ -87,21 +86,15 @@
 	}
 
 	const selectableNotes = $derived(
-		activeRepresentation === 'keyboard' || activeRepresentation === 'chromatic-circle'
+		visibleRepresentations.some(
+			(representation) => representation === 'keyboard' || representation === 'chromatic-circle'
+		)
 			? chromaticOctave()
 			: naturalOctave()
 	);
 
 	// Identify state
 	let selection = $state<SpelledNote[]>([]);
-	let lastRepresentation: Representation | null = null;
-
-	$effect(() => {
-		if (lastRepresentation !== null && lastRepresentation !== activeRepresentation) {
-			selection = [];
-		}
-		lastRepresentation = activeRepresentation;
-	});
 
 	const selectedIds = $derived(selection.map((note) => note.id));
 	const orderedPair = $derived(
@@ -189,32 +182,32 @@
 </script>
 
 <div class={['flex flex-col gap-5', className]}>
-	{#if showSwitch}
-		<RepresentationSwitch
-			spec={representations}
-			value={activeRepresentation}
-			{requiresNotation}
-			{hideStaff}
-			onchange={(next: Representation) => (preferredRepresentation = next)}
-		/>
-	{/if}
-
 	{#if mode === 'identify'}
 		<p class="text-sm text-muted-foreground" data-testid="interval-identify-hint">
 			{m.interval_identify_hint()}
 		</p>
 
-		<IntervalRepresentation
-			representation={activeRepresentation}
-			notes={selectableNotes}
-			{selectedIds}
-			interactive
-			showNoteNames={true}
-			{noteNaming}
-			{globalKeyboardNoteNames}
-			{keyboardNoteNamesOverride}
-			onNoteSelect={selectNote}
-		/>
+		<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+			{#each visibleRepresentations as representation (representation)}
+				<section
+					class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+					data-representation={representation}
+					data-testid={`synchronized-representation-${representation}`}
+				>
+					<IntervalRepresentation
+						{representation}
+						notes={selectableNotes}
+						{selectedIds}
+						interactive
+						showNoteNames={true}
+						{noteNaming}
+						{globalKeyboardNoteNames}
+						{keyboardNoteNamesOverride}
+						onNoteSelect={selectNote}
+					/>
+				</section>
+			{/each}
+		</div>
 
 		<div
 			class="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4"
@@ -349,16 +342,26 @@
 				{m.interval_construct_invalid_root()}
 			</p>
 		{:else}
-			<IntervalRepresentation
-				representation={activeRepresentation}
-				notes={constructedNotes}
-				selectedIds={constructedIds}
-				interactive={false}
-				showNoteNames={true}
-				{noteNaming}
-				{globalKeyboardNoteNames}
-				{keyboardNoteNamesOverride}
-			/>
+			<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+				{#each visibleRepresentations as representation (representation)}
+					<section
+						class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+						data-representation={representation}
+						data-testid={`synchronized-representation-${representation}`}
+					>
+						<IntervalRepresentation
+							{representation}
+							notes={constructedNotes}
+							selectedIds={constructedIds}
+							interactive={false}
+							showNoteNames={true}
+							{noteNaming}
+							{globalKeyboardNoteNames}
+							{keyboardNoteNamesOverride}
+						/>
+					</section>
+				{/each}
+			</div>
 		{/if}
 
 		<div

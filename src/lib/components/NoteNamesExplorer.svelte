@@ -2,11 +2,12 @@
 	import { playNoteInfo } from '#lib/audio/note-player.ts';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
-	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import {
 		contentCatalog,
 		formatNoteName,
 		isNotationNudgeVisible,
+		normalizeRepresentation,
+		normalizeRepresentationList,
 		notesInOctave,
 		resolveRepresentation,
 		type NoteInfo,
@@ -24,7 +25,8 @@
 		data = null,
 		noteNaming = 'letters',
 		globalKeyboardNoteNames = true,
-		keyboardNoteNamesOverride = null
+		keyboardNoteNamesOverride = null,
+		activeRepresentations = undefined
 	}: {
 		representations: RepresentationSpec;
 		requiresNotation?: boolean;
@@ -33,27 +35,26 @@
 		noteNaming?: NoteNaming;
 		globalKeyboardNoteNames?: boolean;
 		keyboardNoteNamesOverride?: boolean | null;
+		activeRepresentations?: Representation[];
 	} = $props();
 
-	let preferred = $state<Representation | null>(null);
 	let selectedNote = $state<NoteInfo>(notesInOctave(4)[0]);
 
-	const representation = $derived(
-		resolveRepresentation(representations, {
-			preferred: preferred ?? undefined,
-			hideStaff,
-			requiresNotation
-		})
+	const visibleRepresentations = $derived(
+		activeRepresentations && activeRepresentations.length > 0
+			? normalizeRepresentationList(activeRepresentations)
+			: [
+					resolveRepresentation(representations, {
+						hideStaff,
+						requiresNotation
+					})
+				]
 	);
 	const notationNudgeVisible = $derived(
-		data
-			? isNotationNudgeVisible(contentCatalog, data, representation, 'explore-note-names')
+		data && visibleRepresentations.some((rep) => normalizeRepresentation(rep) === 'staff')
+			? isNotationNudgeVisible(contentCatalog, data, 'staff', 'explore-note-names')
 			: false
 	);
-
-	function changeRepresentation(next: Representation) {
-		preferred = next;
-	}
 
 	function selectNote(note: NoteInfo) {
 		selectedNote = note;
@@ -61,27 +62,30 @@
 </script>
 
 <div class="flex flex-col gap-5">
-	<RepresentationSwitch
-		spec={representations}
-		value={representation}
-		{requiresNotation}
-		{hideStaff}
-		onchange={changeRepresentation}
-	/>
 	<NotationNudge visible={notationNudgeVisible} />
 
-	<NoteRepresentation
-		{representation}
-		notes={notesInOctave(selectedNote.octave)}
-		highlightId={selectedNote.id}
-		interactive
-		showNoteNames={representation !== 'staff'}
-		{noteNaming}
-		{globalKeyboardNoteNames}
-		{keyboardNoteNamesOverride}
-		showPlayButton={false}
-		onNoteSelect={selectNote}
-	/>
+	<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+		{#each visibleRepresentations as representation (representation)}
+			<section
+				class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+				data-representation={representation}
+				data-testid={`synchronized-representation-${representation}`}
+			>
+				<NoteRepresentation
+					{representation}
+					notes={notesInOctave(selectedNote.octave)}
+					highlightId={selectedNote.id}
+					interactive
+					showNoteNames={representation !== 'staff'}
+					{noteNaming}
+					{globalKeyboardNoteNames}
+					{keyboardNoteNamesOverride}
+					showPlayButton={false}
+					onNoteSelect={selectNote}
+				/>
+			</section>
+		{/each}
+	</div>
 
 	<div class="flex flex-wrap items-center gap-4 rounded-lg border bg-muted/40 p-4">
 		<button
