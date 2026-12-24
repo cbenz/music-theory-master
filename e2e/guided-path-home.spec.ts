@@ -137,7 +137,13 @@ test.describe('guided path home', () => {
 			'intervals-ratios',
 			'chords-ratios',
 			'intervals-consonance',
-			'chords-consonance'
+			'chords-consonance',
+			'frequency-to-note',
+			'note-to-frequency',
+			'note-representations',
+			'note-length',
+			'volume-nuances',
+			'note-names-world'
 		]);
 
 		const nextTutorial = page.getByTestId('next-tutorial');
