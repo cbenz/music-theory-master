@@ -1,15 +1,14 @@
 <script lang="ts">
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
-	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
-	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
+	import SynchronizedNoteRepresentations from '#lib/components/SynchronizedNoteRepresentations.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		chordNoteSetKey,
-		getEffectiveAllowedRepresentations,
+		getEffectiveRepresentations,
 		isNonStaffRepresentation,
+		normalizeRepresentation,
 		parseQuestionPayload,
-		resolveRepresentation,
 		type ChordNote,
 		type NoteInfo,
 		type NoteNaming,
@@ -48,7 +47,6 @@
 		onAnswer: (answer: unknown) => void;
 	} = $props();
 
-	let preferredRepresentation = $state<Representation | null>(null);
 	let constructSelection = $state<string[]>([]);
 	let lastQuestionId = $state<string | null>(null);
 
@@ -62,21 +60,13 @@
 	const requiresNotation = $derived(
 		!question.representations.allowed.some(isNonStaffRepresentation)
 	);
-	const effectiveAllowed = $derived(
-		getEffectiveAllowedRepresentations(question.representations, {
-			hideStaff,
-			requiresNotation
-		})
-	);
-	const activeRepresentation = $derived.by(() => {
-		if (representation && effectiveAllowed.includes(representation)) return representation;
-		return resolveRepresentation(question.representations, {
-			preferred: preferredRepresentation ?? undefined,
+	const effectiveRepresentations = $derived.by((): Representation[] => {
+		if (representation) return [normalizeRepresentation(representation)];
+		return getEffectiveRepresentations(question.representations, {
 			hideStaff,
 			requiresNotation
 		});
 	});
-	const showSwitch = $derived(representation === null && effectiveAllowed.length > 1);
 	const hasAudio = $derived(planQuestionAudio(question).length > 0);
 	const selectedConstructNotes = $derived.by((): ChordNote[] => {
 		if (payload?.kind !== 'construct-chord') return [];
@@ -102,7 +92,6 @@
 		if (question.id === lastQuestionId) return;
 		lastQuestionId = question.id;
 		constructSelection = [];
-		preferredRepresentation = null;
 	});
 
 	function answer(value: unknown) {
@@ -133,16 +122,6 @@
 	data-testid={`${mode}-question-view`}
 	data-question-kind={payload?.kind ?? 'unknown'}
 >
-	{#if showSwitch}
-		<RepresentationSwitch
-			spec={question.representations}
-			value={activeRepresentation}
-			{requiresNotation}
-			{hideStaff}
-			onchange={(next: Representation) => (preferredRepresentation = next)}
-		/>
-	{/if}
-
 	<p class="text-base leading-relaxed" data-testid={`${mode}-prompt`}>{prompt}</p>
 
 	{#if payload?.kind === 'compare-pitch'}
@@ -174,8 +153,8 @@
 			{/each}
 		</div>
 	{:else if payload?.kind === 'identify-note'}
-		<NoteRepresentation
-			representation={activeRepresentation}
+		<SynchronizedNoteRepresentations
+			representations={effectiveRepresentations}
 			notes={[payload.note]}
 			highlightId={payload.note.id}
 			showNoteNames={false}
@@ -183,7 +162,6 @@
 			{globalKeyboardNoteNames}
 			keyboardNoteNamesOverride={effectiveKeyboardOverride}
 			allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
-			playNote={payload.note}
 		/>
 		<div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
 			{#each payload.options as option (option.id)}
@@ -199,17 +177,15 @@
 			{/each}
 		</div>
 	{:else if payload?.kind === 'construct-note'}
-		<NoteRepresentation
-			representation={activeRepresentation}
+		<SynchronizedNoteRepresentations
+			representations={effectiveRepresentations}
 			notes={payload.choices}
 			interactive={!disabled}
-			showNoteNames={activeRepresentation === 'keyboard'}
+			showNoteNames={effectiveRepresentations.includes('keyboard')}
 			{noteNaming}
 			{globalKeyboardNoteNames}
 			keyboardNoteNamesOverride={effectiveKeyboardOverride}
 			allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
-			playNote={payload.target}
-			playLabel={m.quiz_play_target_note()}
 			onNoteSelect={(note: NoteInfo) => answer(note.id)}
 		/>
 		<p class="text-xs text-muted-foreground">{m.quiz_construct_hint()}</p>
@@ -224,18 +200,28 @@
 			>
 				{m.quiz_play_interval()}
 			</Button>
-			{#if activeRepresentation !== 'audio'}
-				<IntervalRepresentation
-					representation={activeRepresentation}
-					notes={payload.notes}
-					selectedIds={payload.notes.map((note) => note.id)}
-					showNoteNames={true}
-					{noteNaming}
-					{globalKeyboardNoteNames}
-					keyboardNoteNamesOverride={effectiveKeyboardOverride}
-					allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
-				/>
-			{/if}
+			<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+				{#each effectiveRepresentations as representation (representation)}
+					{#if representation !== 'audio'}
+						<section
+							class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+							data-representation={representation}
+							data-testid={`synchronized-representation-${representation}`}
+						>
+							<IntervalRepresentation
+								{representation}
+								notes={payload.notes}
+								selectedIds={payload.notes.map((note) => note.id)}
+								showNoteNames={true}
+								{noteNaming}
+								{globalKeyboardNoteNames}
+								keyboardNoteNamesOverride={effectiveKeyboardOverride}
+								allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
+							/>
+						</section>
+					{/if}
+				{/each}
+			</div>
 		</div>
 		<div class="grid gap-2 sm:grid-cols-2">
 			{#each payload.options as option (option.id)}
@@ -262,22 +248,32 @@
 				{m.quiz_play_start_note()}
 			</Button>
 		</div>
-		<IntervalRepresentation
-			representation={activeRepresentation}
-			notes={constructIntervalNotes}
-			selectedIds={[payload.root.id]}
-			interactive={!disabled}
-			showNoteNames={true}
-			{noteNaming}
-			{globalKeyboardNoteNames}
-			keyboardNoteNamesOverride={effectiveKeyboardOverride}
-			allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
-			onNoteSelect={(note: SpelledNote) => {
-				if (disabled || !constructIntervalChoiceIds.has(note.id)) return;
-				playNoteInfo(note);
-				answer(note.id);
-			}}
-		/>
+		<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+			{#each effectiveRepresentations as representation (representation)}
+				<section
+					class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+					data-representation={representation}
+					data-testid={`synchronized-representation-${representation}`}
+				>
+					<IntervalRepresentation
+						{representation}
+						notes={constructIntervalNotes}
+						selectedIds={[payload.root.id]}
+						interactive={!disabled}
+						showNoteNames={true}
+						{noteNaming}
+						{globalKeyboardNoteNames}
+						keyboardNoteNamesOverride={effectiveKeyboardOverride}
+						allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
+						onNoteSelect={(note: SpelledNote) => {
+							if (disabled || !constructIntervalChoiceIds.has(note.id)) return;
+							playNoteInfo(note);
+							answer(note.id);
+						}}
+					/>
+				</section>
+			{/each}
+		</div>
 	{:else if payload?.kind === 'compare-interval'}
 		<div class="flex flex-col gap-2">
 			<Button
@@ -290,32 +286,40 @@
 				{m.quiz_play_intervals()}
 			</Button>
 			<p class="text-xs text-muted-foreground">{m.quiz_play_intervals_hint()}</p>
-			{#if activeRepresentation !== 'audio'}
-				<div class="flex flex-col gap-2">
-					<span class="text-sm font-medium">{m.quiz_interval_first()}</span>
-					<IntervalRepresentation
-						representation={activeRepresentation}
-						notes={[payload.first.root, payload.first.second]}
-						selectedIds={[payload.first.root.id, payload.first.second.id]}
-						showNoteNames={true}
-						{noteNaming}
-						{globalKeyboardNoteNames}
-						keyboardNoteNamesOverride={effectiveKeyboardOverride}
-						allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
-					/>
-					<span class="text-sm font-medium">{m.quiz_interval_second()}</span>
-					<IntervalRepresentation
-						representation={activeRepresentation}
-						notes={[payload.second.root, payload.second.second]}
-						selectedIds={[payload.second.root.id, payload.second.second.id]}
-						showNoteNames={true}
-						{noteNaming}
-						{globalKeyboardNoteNames}
-						keyboardNoteNamesOverride={effectiveKeyboardOverride}
-						allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
-					/>
-				</div>
-			{/if}
+			<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+				{#each effectiveRepresentations as representation (representation)}
+					{#if representation !== 'audio'}
+						<section
+							class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+							data-representation={representation}
+							data-testid={`synchronized-representation-${representation}`}
+						>
+							<span class="text-sm font-medium">{m.quiz_interval_first()}</span>
+							<IntervalRepresentation
+								{representation}
+								notes={[payload.first.root, payload.first.second]}
+								selectedIds={[payload.first.root.id, payload.first.second.id]}
+								showNoteNames={true}
+								{noteNaming}
+								{globalKeyboardNoteNames}
+								keyboardNoteNamesOverride={effectiveKeyboardOverride}
+								allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
+							/>
+							<span class="text-sm font-medium">{m.quiz_interval_second()}</span>
+							<IntervalRepresentation
+								{representation}
+								notes={[payload.second.root, payload.second.second]}
+								selectedIds={[payload.second.root.id, payload.second.second.id]}
+								showNoteNames={true}
+								{noteNaming}
+								{globalKeyboardNoteNames}
+								keyboardNoteNamesOverride={effectiveKeyboardOverride}
+								allowKeyboardNoteNamesToggle={allowKeyboardNamesToggle}
+							/>
+						</section>
+					{/if}
+				{/each}
+			</div>
 		</div>
 		<div class="grid gap-2 sm:grid-cols-3">
 			{#each payload.options as option (option.id)}
@@ -331,12 +335,22 @@
 			{/each}
 		</div>
 	{:else if payload?.kind === 'identify-chord'}
-		<ChordRepresentation
-			representation={activeRepresentation}
-			chord={payload.chord}
-			playable={!disabled}
-			playLabel={m.quiz_chord_play()}
-		/>
+		<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+			{#each effectiveRepresentations as representation (representation)}
+				<section
+					class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+					data-representation={representation}
+					data-testid={`synchronized-representation-${representation}`}
+				>
+					<ChordRepresentation
+						{representation}
+						chord={payload.chord}
+						playable={!disabled}
+						playLabel={m.quiz_chord_play()}
+					/>
+				</section>
+			{/each}
+		</div>
 		<div class="grid gap-2 sm:grid-cols-2">
 			{#each payload.options as option (option.id)}
 				<Button
@@ -385,12 +399,22 @@
 		{#if selectedConstructNotes.length > 0}
 			<div class="flex flex-col gap-1">
 				<span class="text-xs text-muted-foreground">{m.quiz_chord_selected_notes()}</span>
-				<ChordRepresentation
-					representation={activeRepresentation}
-					notes={selectedConstructNotes}
-					playable={!disabled}
-					playLabel={m.quiz_chord_play()}
-				/>
+				<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+					{#each effectiveRepresentations as representation (representation)}
+						<section
+							class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+							data-representation={representation}
+							data-testid={`synchronized-representation-${representation}`}
+						>
+							<ChordRepresentation
+								{representation}
+								notes={selectedConstructNotes}
+								playable={!disabled}
+								playLabel={m.quiz_chord_play()}
+							/>
+						</section>
+					{/each}
+				</div>
 			</div>
 		{/if}
 		<div>
@@ -403,12 +427,22 @@
 			</Button>
 		</div>
 	{:else if payload?.kind === 'fix-chord'}
-		<ChordRepresentation
-			representation={activeRepresentation}
-			notes={payload.presentedNotes}
-			playable={!disabled}
-			playLabel={m.quiz_chord_play()}
-		/>
+		<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+			{#each effectiveRepresentations as representation (representation)}
+				<section
+					class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+					data-representation={representation}
+					data-testid={`synchronized-representation-${representation}`}
+				>
+					<ChordRepresentation
+						{representation}
+						notes={payload.presentedNotes}
+						playable={!disabled}
+						playLabel={m.quiz_chord_play()}
+					/>
+				</section>
+			{/each}
+		</div>
 		<p class="text-xs text-muted-foreground">{m.quiz_chord_choose_replacement()}</p>
 		<div class="grid gap-2 sm:grid-cols-4">
 			{#each payload.choices as choice (choice.id)}

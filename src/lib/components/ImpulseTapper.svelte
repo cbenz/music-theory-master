@@ -3,10 +3,30 @@
 	import SoundScope from '#lib/components/SoundScope.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
-	import type { Representation } from '#lib/domain/index.ts';
+	import { normalizeRepresentationList, type Representation } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
-	let { representation = 'waveform' }: { representation?: Representation } = $props();
+	let {
+		representation = 'waveform',
+		representations = undefined
+	}: {
+		representation?: Representation;
+		representations?: readonly Representation[];
+	} = $props();
+	const activeViews = $derived(
+		representations && representations.length > 0
+			? normalizeRepresentationList(representations)
+			: [representation]
+	);
+	const scopeView = $derived<'waveform' | 'spectrum' | 'both' | 'none'>(
+		activeViews.includes('waveform') && activeViews.includes('spectrum')
+			? 'both'
+			: activeViews.includes('spectrum')
+				? 'spectrum'
+				: activeViews.includes('waveform')
+					? 'waveform'
+					: 'none'
+	);
 
 	const WINDOW_MS = 1000;
 	const MIN_PLAYABLE_HZ = 20;
@@ -128,12 +148,10 @@
 		</Button>
 	</div>
 
-	{#if representation !== 'audio'}
-		<SoundScope
-			{analyser}
-			active={playing}
-			view={representation === 'spectrum' ? 'spectrum' : 'waveform'}
-		/>
+	{#if scopeView !== 'none'}
+		<div data-testid="impulse-tapper-views" data-views={scopeView}>
+			<SoundScope {analyser} active={playing} view={scopeView} />
+		</div>
 	{/if}
 
 	<p class="text-xs text-muted-foreground">{m.audio_hint()}</p>

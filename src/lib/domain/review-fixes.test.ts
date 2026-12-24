@@ -230,7 +230,7 @@ describe('Sound & acoustics and Notes & notation v1 content scope', () => {
 			requiresNotation: false
 		});
 		expect(tutorial.representations.allowed).toEqual(
-			expect.arrayContaining(['staff', 'keyboard', 'piano-roll', 'fretboard', 'degrees'])
+			expect.arrayContaining(['staff', 'keyboard', 'grid', 'fretboard', 'degrees'])
 		);
 		const messageKeys = tutorial.steps
 			.flatMap((step) => step.blocks)

@@ -3,7 +3,7 @@ import type { V2ContentCatalog, V2Question, V2Topic } from './v2';
 // Minimal pilot content for the v2 Quiz mode (#25). The full v2 curriculum
 // migration (#26) replaces this pilot catalog as the production source.
 
-const NOTE_REPRESENTATIONS = ['staff', 'keyboard', 'solfege'] as const;
+const NOTE_REPRESENTATIONS = ['staff', 'keyboard', 'grid', 'solfege'] as const;
 const INTERVAL_REPRESENTATIONS = ['keyboard', 'staff', 'degrees'] as const;
 const CHORD_REPRESENTATIONS = ['keyboard', 'staff', 'degrees'] as const;
 

@@ -9,7 +9,7 @@
 	import NoteNamesExplorer from '#lib/components/NoteNamesExplorer.svelte';
 	import SoundLab from '#lib/components/SoundLab.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
-	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
+	import RepresentationToggles from '#lib/components/RepresentationToggles.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -17,10 +17,12 @@
 		contentCatalog,
 		defaultNoteNaming,
 		getActivity,
+		getEffectiveAllowedRepresentationsForActivity,
 		getProgress,
 		getTopic,
 		getTopicPath,
 		isNotationNudgeVisible,
+		normalizeRepresentation,
 		resolveActivityRepresentation,
 		type Representation
 	} from '#lib/domain/index.ts';
@@ -46,12 +48,6 @@
 				activity.toolId === 'interference' ||
 				activity.toolId === 'timbre')
 	);
-	const showRepresentationSwitch = $derived(
-		activity?.kind === 'explore' &&
-			(activity.toolId === 'frequency' ||
-				activity.toolId === 'interference' ||
-				activity.toolId === 'timbre')
-	);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	const noteNaming = $derived(
 		userDataStore.data?.settings.noteNaming ?? defaultNoteNaming(getLocale())
@@ -60,23 +56,38 @@
 	const keyboardNoteNamesOverride = $derived(
 		activity?.kind === 'explore' ? (activity.keyboardNoteNames ?? null) : null
 	);
-	let preferredRepresentation = $state<Representation | null>(null);
-	const currentRepresentation = $derived(
+	const effectiveAllowed = $derived(
 		activity?.kind === 'explore'
-			? resolveActivityRepresentation(activity, {
-					preferred: preferredRepresentation ?? undefined,
-					hideStaff
-				})
-			: ('waveform' as Representation)
+			? getEffectiveAllowedRepresentationsForActivity(activity, { hideStaff })
+			: []
 	);
+	const defaultRepresentation = $derived.by((): Representation | null => {
+		if (activity?.kind !== 'explore') return null;
+		return resolveActivityRepresentation(activity, { hideStaff });
+	});
+	let chosenActivityId = $state<string | null>(null);
+	let chosenRepresentations = $state<Representation[]>([]);
+	$effect(() => {
+		if (activity?.kind !== 'explore') return;
+		if (chosenActivityId === activity.id) return;
+		chosenActivityId = activity.id;
+		chosenRepresentations = defaultRepresentation ? [defaultRepresentation] : [];
+	});
+	const activeRepresentations = $derived.by((): Representation[] => {
+		if (chosenActivityId !== (activity?.id ?? null)) {
+			return defaultRepresentation ? [defaultRepresentation] : [];
+		}
+		return chosenRepresentations.filter((representation) =>
+			effectiveAllowed.includes(representation)
+		);
+	});
 	const notationNudgeVisible = $derived(
-		activity?.kind === 'explore' && userDataStore.data
-			? isNotationNudgeVisible(
-					contentCatalog,
-					userDataStore.data,
-					currentRepresentation,
-					activity.id
-				)
+		activity?.kind === 'explore' &&
+			userDataStore.data &&
+			activeRepresentations.some(
+				(representation) => normalizeRepresentation(representation) === 'staff'
+			)
+			? isNotationNudgeVisible(contentCatalog, userDataStore.data, 'staff', activity.id)
 			: false
 	);
 	const visited = $derived(
@@ -170,15 +181,16 @@
 			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
 				{activityDescription(activity)}
 			</p>
-			{#if showRepresentationSwitch}
-				<RepresentationSwitch
-					spec={activity.representations}
-					value={currentRepresentation}
-					requiresNotation={activity.requiresNotation}
-					{hideStaff}
-					onchange={(next: Representation) => (preferredRepresentation = next)}
-				/>
-			{/if}
+			<RepresentationToggles
+				spec={activity.representations}
+				value={activeRepresentations}
+				requiresNotation={activity.requiresNotation}
+				{hideStaff}
+				onchange={(next: Representation[]) => {
+					chosenActivityId = activity.id;
+					chosenRepresentations = next;
+				}}
+			/>
 			<NotationNudge visible={notationNudgeVisible} />
 		</header>
 
@@ -193,12 +205,14 @@
 						{noteNaming}
 						{globalKeyboardNoteNames}
 						{keyboardNoteNamesOverride}
+						{activeRepresentations}
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'chords'}
 					<ChordsExplorer
 						representations={activity.representations}
 						requiresNotation={activity.requiresNotation}
 						{hideStaff}
+						{activeRepresentations}
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'interval-identification'}
 					<IntervalExplorer
@@ -209,6 +223,7 @@
 						{noteNaming}
 						{globalKeyboardNoteNames}
 						{keyboardNoteNamesOverride}
+						{activeRepresentations}
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'interval-construction'}
 					<IntervalExplorer
@@ -219,23 +234,24 @@
 						{noteNaming}
 						{globalKeyboardNoteNames}
 						{keyboardNoteNamesOverride}
+						{activeRepresentations}
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'interference'}
 					<SoundLab
 						mode="interference"
 						frequencyA={440}
 						frequencyB={444}
-						representation={currentRepresentation}
+						representations={activeRepresentations}
 					/>
 				{:else if activity.kind === 'explore' && activity.toolId === 'timbre'}
 					<SoundLab
 						mode="timbre"
 						frequencyA={220}
 						frequencyB={440}
-						representation={currentRepresentation}
+						representations={activeRepresentations}
 					/>
 				{:else}
-					<ImpulseTapper representation={currentRepresentation} />
+					<ImpulseTapper representations={activeRepresentations} />
 				{/if}
 			</Card.Content>
 		</Card.Root>

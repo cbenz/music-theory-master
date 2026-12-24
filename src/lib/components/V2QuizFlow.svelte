@@ -1,20 +1,25 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import V2QuestionCard from './V2QuestionCard.svelte';
+	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		canAdvanceV2Quiz,
+		contentCatalog,
 		contentCatalogV2,
 		createDefaultUserData,
 		createV2MixedQuizSession,
 		createV2TopicQuizSession,
 		getCurrentV2Question,
+		getEffectiveRepresentations,
 		getV2QuestionState,
 		getV2QuizSessionResults,
 		getV2QuizSessionScore,
 		goToNextV2Question,
 		goToPreviousV2Question,
+		isNotationNudgeVisible,
 		isV2MixedQuizAvailable,
+		normalizeRepresentation,
 		submitV2QuizAnswer,
 		useV2Hint,
 		v2PilotCatalog,
@@ -44,6 +49,9 @@
 	let hintOpen = $state(false);
 
 	const data = $derived(userDataStore.data ?? createDefaultUserData('en'));
+	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
+	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
+	const keyboardNoteNamesOverride = $derived(topic?.activity.keyboardNoteNames ?? null);
 	const noteNaming = $derived<NoteNaming>(
 		userDataStore.data?.settings.noteNaming ?? (getLocale() === 'fr' ? 'solfege' : 'letters')
 	);
@@ -58,6 +66,27 @@
 	);
 	const score = $derived(session ? getV2QuizSessionScore(session) : null);
 	const results = $derived(session && session.completed ? getV2QuizSessionResults(session) : []);
+	const notationNudgeVisible = $derived.by(() => {
+		const currentData = userDataStore.data;
+		const question = currentQuestion;
+		if (!currentData || !question) return false;
+		const requiresNotation =
+			question.representations.length > 0 &&
+			question.representations.every(
+				(representation) => normalizeRepresentation(representation) === 'staff'
+			);
+		const showsStaff = getEffectiveRepresentations(question.representations, {
+			hideStaff,
+			requiresNotation
+		}).includes('staff');
+		if (!showsStaff) return false;
+		return isNotationNudgeVisible(
+			contentCatalog,
+			currentData,
+			'staff',
+			topic?.activity.legacyActivityIds?.[0] ?? topic?.activity.id ?? 'v2-mixed-quiz'
+		);
+	});
 
 	onMount(() => {
 		void userDataStore.init();
@@ -247,10 +276,15 @@
 			</div>
 		</header>
 
+		<NotationNudge visible={notationNudgeVisible} />
+
 		<V2QuestionCard
 			question={currentQuestion}
 			state={currentState}
 			{noteNaming}
+			{hideStaff}
+			{globalKeyboardNoteNames}
+			{keyboardNoteNamesOverride}
 			{hintOpen}
 			onHintOpenChange={handleHintOpen}
 			onAnswer={answer}

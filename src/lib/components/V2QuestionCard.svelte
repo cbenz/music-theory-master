@@ -31,6 +31,9 @@
 		question,
 		state,
 		noteNaming,
+		hideStaff = false,
+		globalKeyboardNoteNames = true,
+		keyboardNoteNamesOverride = null,
 		hintOpen = false,
 		disabled = false,
 		testIdPrefix = 'v2-quiz',
@@ -40,6 +43,9 @@
 		question: V2Question;
 		state: V2QuizQuestionState;
 		noteNaming: NoteNaming;
+		hideStaff?: boolean;
+		globalKeyboardNoteNames?: boolean;
+		keyboardNoteNamesOverride?: boolean | null;
 		hintOpen?: boolean;
 		disabled?: boolean;
 		testIdPrefix?: string;
@@ -181,7 +187,13 @@
 		</div>
 	</div>
 	<div class="mt-4">
-		<V2PromptFigure {question} {noteNaming} />
+		<V2PromptFigure
+			{question}
+			{noteNaming}
+			{hideStaff}
+			{globalKeyboardNoteNames}
+			{keyboardNoteNamesOverride}
+		/>
 	</div>
 </div>
 

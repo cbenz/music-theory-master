@@ -563,7 +563,7 @@
 	"quiz_chords_consonance_roughness_option_minor": "A minor triad",
 	"v2_section_notes": "Notes",
 	"v2_pilot_step_1_title": "Listen and name the notes",
-	"v2_pilot_step_1_body": "Touch a key on the keyboard or a cell in the note grid to hear the note. Drag your finger to explore: the keyboard and the grid stay in sync on the same note.",
+	"v2_pilot_step_1_body": "Touch a key on the keyboard or a cell in the note grid to hear the note. Drag your finger to explore: the keyboard and the note grid stay in sync on the same note. The note grid is the modern name for the player-piano roll: a paper roll with punched holes once told a mechanical player piano which notes to play and how long to hold them.",
 	"v2_pilot_step_1_instruction": "Play C, then another note to unlock the rest.",
 	"v2_pilot_step_2_title": "Play and compare the notes",
 	"v2_pilot_step_2_body": "Play the notes around C and listen to how each one sounds. The keyboard and the note grid follow the same selection.",

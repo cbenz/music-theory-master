@@ -194,6 +194,8 @@
 							question={activeV2Question}
 							state={v2State}
 							{noteNaming}
+							{hideStaff}
+							{globalKeyboardNoteNames}
 							hintOpen={v2HintOpen}
 							disabled={submitting || feedback !== null}
 							testIdPrefix="review"

@@ -1,5 +1,6 @@
 import { isLayer } from './catalog';
 import {
+	getEffectiveRepresentations,
 	isNonStaffRepresentation,
 	isRepresentation,
 	normalizeRepresentation
@@ -80,6 +81,25 @@ export type RepresentationLesson = {
 	representation: Representation;
 	mode?: RepresentationLessonMode;
 };
+
+export type V2RepresentationResolutionOptions = {
+	hideStaff?: boolean;
+	requiresNotation?: boolean;
+};
+
+export function getV2StepRepresentations(
+	step: Pick<V2Step, 'representations'>,
+	options: V2RepresentationResolutionOptions = {}
+) {
+	return getEffectiveRepresentations(step.representations, options);
+}
+
+export function getV2QuestionRepresentations(
+	question: Pick<V2Question, 'representations'>,
+	options: V2RepresentationResolutionOptions = {}
+) {
+	return getEffectiveRepresentations(question.representations, options);
+}
 
 export type V2NotePlaygroundBlock = {
 	kind: 'note-playground';
