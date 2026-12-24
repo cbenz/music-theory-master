@@ -562,7 +562,7 @@
 	"quiz_chords_consonance_roughness_option_minor": "Une triade mineure",
 	"v2_section_notes": "Notes",
 	"v2_pilot_step_1_title": "Écoutez et nommez les notes",
-	"v2_pilot_step_1_body": "Touchez une touche du clavier ou une case de la grille de notes pour entendre la note. Faites glisser le doigt pour explorer : le clavier et la grille restent synchronisés sur la même note.",
+	"v2_pilot_step_1_body": "Touchez une touche du clavier ou une case de la grille de notes pour entendre la note. Faites glisser le doigt pour explorer : le clavier et la grille de notes restent synchronisés sur la même note. La grille de notes est le nom actuel du rouleau de piano mécanique : un rouleau de papier perforé indiquait autrefois à un piano mécanique quelles notes jouer et combien de temps les tenir.",
 	"v2_pilot_step_1_instruction": "Jouez Do, puis une autre note pour débloquer la suite.",
 	"v2_pilot_step_2_title": "Jouez et comparez les notes",
 	"v2_pilot_step_2_body": "Jouez les notes autour de Do et écoutez la hauteur de chacune. Le clavier et la grille de notes suivent la même sélection.",

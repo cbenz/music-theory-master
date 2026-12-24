@@ -4,6 +4,7 @@
 		accidentalSuffix,
 		createSpelledNote,
 		formatNoteName,
+		normalizeRepresentation,
 		resolveKeyboardNoteNames,
 		spelledNoteFromId,
 		type NoteNaming,
@@ -41,6 +42,7 @@
 
 	let staffContainer = $state<HTMLDivElement | null>(null);
 	let localKeyboardNoteNames = $state<boolean | null>(null);
+	const canonical = $derived(normalizeRepresentation(representation));
 
 	const keyboardNoteNamesVisible = $derived(
 		resolveKeyboardNoteNames({
@@ -185,16 +187,21 @@
 	}
 
 	function displayLabel(note: SpelledNote): string {
-		if (representation === 'degrees') {
+		if (canonical === 'degrees') {
 			return `${note.degree}${accidentalSuffix(note.accidental).replaceAll('b', '♭').replaceAll('#', '♯')}`;
 		}
 		return `${note.solfege}${accidentalSuffix(note.accidental).replaceAll('b', '♭').replaceAll('#', '♯')}`;
 	}
 
 	$effect(() => {
-		if (representation !== 'staff' || !staffContainer) return;
+		if (canonical !== 'staff' || !staffContainer) return;
 		const handle = renderStaff(staffContainer, {
-			notes: notes.map((note) => ({ id: note.id, name: note.name, octave: note.octave })),
+			notes: notes.map((note) => ({
+				id: note.id,
+				name: note.name,
+				accidental: note.accidental,
+				octave: note.octave
+			})),
 			selectedIds: [...selectedIds],
 			interactive,
 			onNoteClick: (noteId) => {
@@ -207,14 +214,14 @@
 </script>
 
 <div class={['flex flex-col gap-3', className]}>
-	{#if representation === 'staff'}
+	{#if canonical === 'staff'}
 		<div
 			class="overflow-x-auto rounded-lg border bg-white p-2"
 			data-testid="interval-representation-staff"
 		>
 			<div bind:this={staffContainer}></div>
 		</div>
-	{:else if representation === 'keyboard'}
+	{:else if canonical === 'keyboard'}
 		<div class="flex flex-col gap-2">
 			{#if allowKeyboardNoteNamesToggle}
 				<div class="flex justify-end">
@@ -289,12 +296,10 @@
 				{/each}
 			</div>
 		</div>
-	{:else if representation === 'piano-roll' || representation === 'grid'}
+	{:else if canonical === 'grid'}
 		<div
 			class="flex flex-col gap-1 rounded-lg border bg-card p-3"
-			data-testid={representation === 'grid'
-				? 'interval-representation-grid'
-				: 'interval-representation-piano-roll'}
+			data-testid="interval-representation-grid"
 		>
 			{#each [...notes].sort((a, b) => b.midi - a.midi) as note (note.id)}
 				<button
@@ -307,7 +312,7 @@
 						'cursor-default'
 					]}
 					aria-pressed={selectedMidiSet.has(note.midi)}
-					data-testid={`interval-piano-roll-${note.id}`}
+					data-testid={`interval-grid-${note.id}`}
 					disabled={!interactive}
 					onclick={() => selectNote(note)}
 				>
@@ -327,7 +332,7 @@
 				</button>
 			{/each}
 		</div>
-	{:else if representation === 'fretboard'}
+	{:else if canonical === 'fretboard'}
 		<div
 			class="overflow-x-auto rounded-lg border bg-card p-3"
 			data-testid="interval-representation-fretboard"
@@ -368,8 +373,8 @@
 				{/each}
 			</div>
 		</div>
-	{:else if representation === 'degrees' || representation === 'solfege'}
-		<div class="flex flex-wrap gap-2" data-testid={`interval-representation-${representation}`}>
+	{:else if canonical === 'degrees' || canonical === 'solfege'}
+		<div class="flex flex-wrap gap-2" data-testid={`interval-representation-${canonical}`}>
 			{#each notes as note (note.id)}
 				<button
 					type="button"
@@ -381,7 +386,7 @@
 						'cursor-default'
 					]}
 					aria-pressed={selectedMidiSet.has(note.midi)}
-					data-testid={`interval-${representation}-${note.id}`}
+					data-testid={`interval-${canonical}-${note.id}`}
 					disabled={!interactive}
 					onclick={() => selectNote(note)}
 				>
@@ -394,7 +399,7 @@
 				</button>
 			{/each}
 		</div>
-	{:else if representation === 'chromatic-circle'}
+	{:else if canonical === 'chromatic-circle'}
 		<div
 			class="relative mx-auto aspect-square w-full max-w-sm rounded-xl border bg-card p-4"
 			data-testid="interval-representation-chromatic-circle"
@@ -422,7 +427,7 @@
 			{/each}
 		</div>
 	{:else}
-		<div class="flex flex-wrap gap-2" data-testid={`interval-representation-${representation}`}>
+		<div class="flex flex-wrap gap-2" data-testid={`interval-representation-${canonical}`}>
 			{#each notes as note (note.id)}
 				<button
 					type="button"

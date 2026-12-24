@@ -57,11 +57,13 @@ describe('effective representation resolution', () => {
 		expect(getEffectiveAllowedRepresentationsForActivity(optional)).toEqual([
 			'staff',
 			'keyboard',
-			'degrees'
+			'degrees',
+			'grid'
 		]);
 		expect(getEffectiveAllowedRepresentationsForActivity(optional, { hideStaff: true })).toEqual([
 			'keyboard',
-			'degrees'
+			'degrees',
+			'grid'
 		]);
 		expect(resolveActivityRepresentation(optional, { hideStaff: true })).toBe('keyboard');
 		expect(resolveActivityRepresentation(optional, { hideStaff: true, preferred: 'degrees' })).toBe(

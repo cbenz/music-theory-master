@@ -298,7 +298,7 @@ function noteNamesQuestionRepresentations(level: number | undefined, skill: Skil
 			'keyboard' as const,
 			'staff' as const,
 			'degrees' as const,
-			'piano-roll' as const,
+			'grid' as const,
 			'fretboard' as const
 		]
 	};

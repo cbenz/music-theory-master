@@ -2,19 +2,24 @@
 	import AnswerButton from './AnswerButton.svelte';
 	import type { ComponentProps } from 'svelte';
 	import NoteSelector from './NoteSelector.svelte';
+	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import V2NumberInput from './V2NumberInput.svelte';
 	import V2PromptFigure from './V2PromptFigure.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		canAdvanceV2Quiz,
+		contentCatalog,
 		createV2QuizSession,
 		getCurrentV2Question,
+		getEffectiveRepresentations,
 		getV2QuestionState,
 		getV2QuizSessionResults,
 		getV2QuizSessionScore,
 		goToNextV2Question,
 		goToPreviousV2Question,
 		isNoteName,
+		isNotationNudgeVisible,
+		normalizeRepresentation,
 		submitV2QuizAnswer,
 		useV2Hint,
 		v2PilotCatalog,
@@ -52,6 +57,29 @@
 
 	let session = $state<V2QuizSession | null>(null);
 	let hintOpen = $state(false);
+	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
+	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
+	const notationNudgeVisible = $derived.by(() => {
+		const data = userDataStore.data;
+		const question = currentQuestion;
+		if (!data || !question) return false;
+		const requiresNotation =
+			question.representations.length > 0 &&
+			question.representations.every(
+				(representation) => normalizeRepresentation(representation) === 'staff'
+			);
+		const showsStaff = getEffectiveRepresentations(question.representations, {
+			hideStaff,
+			requiresNotation
+		}).includes('staff');
+		if (!showsStaff) return false;
+		return isNotationNudgeVisible(
+			contentCatalog,
+			data,
+			'staff',
+			topic.activity.legacyActivityIds?.[0] ?? topic.activity.id
+		);
+	});
 
 	const noteNaming = $derived<NoteNaming>(
 		userDataStore.data?.settings.noteNaming ?? (getLocale() === 'fr' ? 'solfege' : 'letters')
@@ -292,6 +320,8 @@
 			</div>
 		</header>
 
+		<NotationNudge visible={notationNudgeVisible} />
+
 		<div
 			class="rounded-xl border bg-card p-5 shadow-sm"
 			data-testid="v2-question-card"
@@ -338,7 +368,13 @@
 				</div>
 			</div>
 			<div class="mt-4">
-				<V2PromptFigure question={currentQuestion} {noteNaming} />
+				<V2PromptFigure
+					question={currentQuestion}
+					{noteNaming}
+					{hideStaff}
+					{globalKeyboardNoteNames}
+					keyboardNoteNamesOverride={topic.activity.keyboardNoteNames ?? null}
+				/>
 			</div>
 		</div>
 

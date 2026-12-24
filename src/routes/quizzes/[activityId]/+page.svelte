@@ -4,7 +4,6 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import QuestionView from '#lib/components/QuestionView.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
-	import RepresentationSwitch from '#lib/components/RepresentationSwitch.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
@@ -14,6 +13,7 @@
 		createQuizSession,
 		getActivity,
 		getCurrentQuizQuestion,
+		getEffectiveAllowedRepresentationsForActivity,
 		getMissedQuizQuestions,
 		getProgress,
 		getQuizSessionScore,
@@ -21,10 +21,8 @@
 		getTopicPath,
 		isNotationNudgeVisible,
 		isQuestionPinned,
-		resolveActivityRepresentation,
 		type Question,
-		type QuizSession,
-		type Representation
+		type QuizSession
 	} from '#lib/domain/index.ts';
 	import {
 		activityDescription,
@@ -57,19 +55,15 @@
 
 	let session = $state<QuizSession | null>(null);
 	let showingFeedback = $state(false);
-	let preferredRepresentation = $state<Representation | null>(null);
 
-	const currentRepresentation = $derived(
+	const quizShowsStaff = $derived(
 		quiz
-			? resolveActivityRepresentation(quiz, {
-					preferred: preferredRepresentation ?? undefined,
-					hideStaff
-				})
-			: ('audio' as Representation)
+			? getEffectiveAllowedRepresentationsForActivity(quiz, { hideStaff }).includes('staff')
+			: false
 	);
 	const notationNudgeVisible = $derived(
-		quiz && userDataStore.data
-			? isNotationNudgeVisible(contentCatalog, userDataStore.data, currentRepresentation, quiz.id)
+		quiz && userDataStore.data && quizShowsStaff
+			? isNotationNudgeVisible(contentCatalog, userDataStore.data, 'staff', quiz.id)
 			: false
 	);
 
@@ -236,13 +230,6 @@
 				<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
 					{quiz.recap ? m.quiz_recap_description() : activityDescription(quiz)}
 				</p>
-				<RepresentationSwitch
-					spec={quiz.representations}
-					value={currentRepresentation}
-					requiresNotation={quiz.requiresNotation}
-					{hideStaff}
-					onchange={(next: Representation) => (preferredRepresentation = next)}
-				/>
 				<NotationNudge visible={notationNudgeVisible} />
 			</header>
 
@@ -299,7 +286,6 @@
 					<Card.Content class="flex flex-col gap-4">
 						<QuestionView
 							question={answeredQuestion}
-							representation={currentRepresentation}
 							mode="quiz"
 							disabled
 							{hideStaff}
@@ -375,7 +361,6 @@
 					<Card.Content class="flex flex-col gap-4">
 						<QuestionView
 							question={currentQuestion}
-							representation={currentRepresentation}
 							mode="quiz"
 							{hideStaff}
 							{noteNaming}

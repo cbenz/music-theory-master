@@ -71,7 +71,7 @@ describe('Notes & notation catalog slice', () => {
 		expect(tutorial.requiresNotation).toBe(false);
 		expect(tutorial.representations).toEqual({
 			default: 'staff',
-			allowed: ['staff', 'keyboard', 'degrees']
+			allowed: ['staff', 'keyboard', 'degrees', 'grid']
 		});
 		expect(tutorial.steps.length).toBeGreaterThanOrEqual(3);
 		expect(
@@ -92,7 +92,7 @@ describe('Notes & notation catalog slice', () => {
 			requiresNotation: false,
 			representations: {
 				default: 'keyboard',
-				allowed: ['keyboard', 'staff', 'degrees']
+				allowed: ['keyboard', 'staff', 'degrees', 'grid']
 			}
 		});
 	});
@@ -107,7 +107,7 @@ describe('Notes & notation catalog slice', () => {
 			requiresNotation: false,
 			representations: {
 				default: 'keyboard',
-				allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+				allowed: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard']
 			}
 		});
 		expect(construct).toMatchObject({
@@ -117,7 +117,7 @@ describe('Notes & notation catalog slice', () => {
 			requiresNotation: false,
 			representations: {
 				default: 'keyboard',
-				allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+				allowed: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard']
 			}
 		});
 		expect(getTopicActivities(contentCatalog, 'note-names')).toEqual(
@@ -267,7 +267,7 @@ describe('Notes & notation question generation', () => {
 				statement: { representation: 'keyboard' },
 				representations: {
 					default: 'keyboard',
-					allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+					allowed: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard']
 				}
 			});
 			expect(question.statement.text).toBeTruthy();

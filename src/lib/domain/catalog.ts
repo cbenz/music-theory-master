@@ -112,7 +112,7 @@ const NOTE_NAMES_EXPLORE: ExploreActivity = {
 	toolId: 'note-names',
 	representations: {
 		default: 'keyboard',
-		allowed: ['keyboard', 'staff', 'degrees']
+		allowed: ['keyboard', 'staff', 'degrees', 'grid']
 	},
 	requiresNotation: false
 };
@@ -128,7 +128,7 @@ const NOTE_NAMES_TUTORIAL: TutorialActivity = {
 	level: 1,
 	representations: {
 		default: 'staff',
-		allowed: ['staff', 'keyboard', 'degrees']
+		allowed: ['staff', 'keyboard', 'degrees', 'grid']
 	},
 	requiresNotation: false,
 	steps: [
@@ -603,7 +603,7 @@ const NOTE_NAMES_IDENTIFY_QUIZ: QuizActivity = {
 	generator: getQuestionGenerator(NOTE_NAMES_IDENTIFY_GENERATOR_KEY),
 	representations: {
 		default: 'keyboard',
-		allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+		allowed: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard']
 	},
 	keyboardNoteNames: false,
 	requiresNotation: false
@@ -641,7 +641,7 @@ const NOTE_NAMES_CONSTRUCT_QUIZ: QuizActivity = {
 	generator: getQuestionGenerator(NOTE_NAMES_CONSTRUCT_GENERATOR_KEY),
 	representations: {
 		default: 'keyboard',
-		allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+		allowed: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard']
 	},
 	keyboardNoteNames: false,
 	requiresNotation: false
@@ -658,15 +658,7 @@ const STAFF_READING_TUTORIAL: TutorialActivity = {
 	level: 2,
 	representations: {
 		default: 'staff',
-		allowed: [
-			'staff',
-			'keyboard',
-			'piano-roll',
-			'fretboard',
-			'degrees',
-			'chromatic-circle',
-			'solfege'
-		]
+		allowed: ['staff', 'keyboard', 'grid', 'fretboard', 'degrees', 'chromatic-circle', 'solfege']
 	},
 	requiresNotation: false,
 	steps: [
@@ -2029,7 +2021,7 @@ const NOTES_NOTATION_TOPIC_QUIZ: QuizActivity = {
 	generator: generateNotesNotationRecapQuestions,
 	representations: {
 		default: 'keyboard',
-		allowed: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard']
+		allowed: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard']
 	},
 	requiresNotation: false
 };
