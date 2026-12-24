@@ -11,11 +11,19 @@
 		getNextV2SectionTutorial,
 		getV2ChildSections,
 		getV2ChildTopics,
+		getV2RepresentationCollectionProgress,
+		getV2RepresentationCollections,
 		getV2TopicPath,
 		type Section,
+		type V2RepresentationCollection,
 		type V2Topic
 	} from '#lib/domain/index.ts';
-	import { v2ActivityDescription, v2SectionTitle, v2TopicTitle } from '#lib/i18n/labels.ts';
+	import {
+		v2ActivityDescription,
+		v2RepresentationCollectionTitle,
+		v2SectionTitle,
+		v2TopicTitle
+	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import ExplorerAction from './ExplorerAction.svelte';
@@ -26,11 +34,12 @@
 	let { class: className = '' }: { class?: string } = $props();
 
 	const catalog = contentCatalogV2;
+	const collections = $derived(getV2RepresentationCollections(catalog));
 	const data = $derived(userDataStore.data ?? createDefaultUserData());
 	const highlightedId = $derived(page.url.searchParams.get('highlight'));
 
 	function allSectionIds(): string[] {
-		return catalog.sections.map((section) => section.id);
+		return [...catalog.sections.map((section) => section.id), 'representations'];
 	}
 
 	function initialExpanded(): Record<string, boolean> {
@@ -38,6 +47,7 @@
 		for (const section of catalog.sections) {
 			defaults[section.id] = ['sound-acoustics', 'notes', 'rhythm-meter'].includes(section.id);
 		}
+		defaults.representations = false;
 		const highlight = page.url.searchParams.get('highlight');
 		if (highlight) {
 			const found = getV2TopicPath(catalog, highlight);
@@ -104,6 +114,10 @@
 		return getNextV2SectionTutorial(catalog, data, section.id);
 	}
 
+	function collectionProgress(collection: V2RepresentationCollection) {
+		return getV2RepresentationCollectionProgress(catalog, data, collection.id);
+	}
+
 	onMount(() => {
 		void userDataStore.init();
 	});
@@ -139,6 +153,9 @@
 				{@render sectionNode(section, 0)}
 			{/if}
 		{/each}
+		{#if collections.length > 0}
+			{@render representationsSection()}
+		{/if}
 	</ul>
 </div>
 
@@ -207,6 +224,108 @@
 				<TopicStatusMenu topicId={topic.id} canMarkDone={topicCanMarkDone(topic)} />
 			</div>
 		</div>
+	</li>
+{/snippet}
+
+{#snippet representationsSection()}
+	<li>
+		<Card.Root
+			class="cursor-default"
+			data-testid="section-card-representations"
+			data-expanded={isExpanded('representations') ? 'true' : 'false'}
+			onclick={() => {
+				if (!isExpanded('representations')) toggleSection('representations');
+			}}
+		>
+			<Card.Header class="flex-row flex-wrap items-center gap-2 space-y-0 px-4 py-3">
+				<button
+					type="button"
+					class="flex min-w-0 flex-1 cursor-default items-center gap-2 text-left"
+					aria-expanded={isExpanded('representations')}
+					data-testid="section-toggle-representations"
+					onclick={(event) => {
+						event.stopPropagation();
+						toggleSection('representations');
+					}}
+				>
+					<span
+						class={[
+							'inline-block w-3 shrink-0 text-muted-foreground transition-transform duration-200',
+							isExpanded('representations') ? 'rotate-90' : ''
+						]}
+						aria-hidden="true"
+					>
+						›
+					</span>
+					<span class="text-base font-semibold">{m.v2_section_representations()}</span>
+				</button>
+			</Card.Header>
+			<div
+				class={[
+					'grid transition-[grid-template-rows] duration-200 ease-out',
+					isExpanded('representations') ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+				].join(' ')}
+				aria-hidden={!isExpanded('representations')}
+				inert={!isExpanded('representations')}
+			>
+				<div class="overflow-hidden">
+					<div class="px-4 pb-4">
+						<ul class="space-y-1.5">
+							{#each collections as collection (collection.id)}
+								<li
+									data-testid={`collection-row-${collection.id}`}
+									class="cursor-default rounded-lg border border-transparent px-3 py-2.5 hover:bg-muted/60"
+								>
+									<div class="flex flex-wrap items-center gap-2">
+										<div class="min-w-0 flex-1">
+											<div class="flex flex-wrap items-center gap-2">
+												<a
+													href={resolve('/tutorials/[activityId]', { activityId: collection.id })}
+													class="truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
+													data-testid={`collection-title-${collection.id}`}
+												>
+													{v2RepresentationCollectionTitle(collection)}
+												</a>
+												<StatusDot status={collectionProgress(collection).status} />
+											</div>
+											<p class="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+												{m.v2_collection_description()}
+											</p>
+										</div>
+										<div class="flex flex-wrap items-center gap-1.5">
+											<TreeAction
+												title={m.activity_kind_tutorial()}
+												description={m.v2_collection_tutorial_description({
+													collection: v2RepresentationCollectionTitle(collection)
+												})}
+												ariaLabel={`${m.activity_kind_tutorial()} · ${v2RepresentationCollectionTitle(collection)}`}
+												href={resolve('/tutorials/[activityId]', { activityId: collection.id })}
+												testId={`collection-tutorial-${collection.id}`}
+												onclick={(event: MouseEvent) => event.stopPropagation()}
+											>
+												{m.activity_kind_tutorial()}
+											</TreeAction>
+											<TreeAction
+												title={m.activity_kind_quiz()}
+												description={m.v2_collection_quiz_description({
+													collection: v2RepresentationCollectionTitle(collection)
+												})}
+												ariaLabel={`${m.activity_kind_quiz()} · ${v2RepresentationCollectionTitle(collection)}`}
+												href={resolve('/topics/[topicId]/quiz', { topicId: collection.id })}
+												testId={`collection-quiz-${collection.id}`}
+												onclick={(event: MouseEvent) => event.stopPropagation()}
+											>
+												{m.activity_kind_quiz()}
+											</TreeAction>
+										</div>
+									</div>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				</div>
+			</div>
+		</Card.Root>
 	</li>
 {/snippet}
 

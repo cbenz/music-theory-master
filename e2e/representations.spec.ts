@@ -91,4 +91,37 @@ test.describe('transverse representations', () => {
 		await expect(page.getByTestId('sound-scope-spectrum')).toBeVisible();
 		await expect(page.getByTestId('sound-lab-enable-b')).toBeVisible();
 	});
+
+	test('opens a virtual representation collection tutorial and its collection quiz', async ({
+		page
+	}) => {
+		await page.goto('/');
+		await expect(page.getByTestId('section-card-representations')).toHaveAttribute(
+			'data-expanded',
+			'false'
+		);
+		await page.getByTestId('section-toggle-representations').click();
+		await expect(page.getByTestId('collection-title-virtual-keyboard')).toHaveAttribute(
+			'href',
+			'/tutorials/virtual-keyboard'
+		);
+		await expect(page.getByTestId('collection-title-virtual-note-grid')).toBeVisible();
+		await expect(page.getByTestId('collection-title-virtual-sheet-music')).toBeVisible();
+
+		await page.getByTestId('collection-title-virtual-keyboard').click();
+		await expect(page).toHaveURL(/\/tutorials\/virtual-keyboard$/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Piano keyboard' })).toBeVisible();
+		await expect(page.getByTestId('tutorial-current-step')).toHaveAttribute(
+			'data-step-id',
+			'note-names-explore'
+		);
+
+		await page.goto('/');
+		await page.getByTestId('section-toggle-representations').click();
+		await page.getByTestId('collection-quiz-virtual-keyboard').click();
+		await expect(page).toHaveURL(/\/topics\/virtual-keyboard\/quiz$/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Piano keyboard' })).toBeVisible();
+		await page.getByTestId('v2-quiz-start').click();
+		await expect(page.getByTestId('v2-question-card')).toBeVisible();
+	});
 });

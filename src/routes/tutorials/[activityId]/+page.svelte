@@ -26,6 +26,7 @@
 		getTopic,
 		getTopicPath,
 		getTutorialCurrentStep,
+		getV2RepresentationCollection,
 		getV2TutorialTopic,
 		isNotationNudgeVisible,
 		isStepUnlocked,
@@ -43,12 +44,18 @@
 		questionText,
 		textBlockContent,
 		topicTitle,
-		v2ActivityTitle
+		v2ActivityTitle,
+		v2RepresentationCollectionTitle
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	const v2Topic = $derived(getV2TutorialTopic(contentCatalogV2, page.params.activityId ?? ''));
+	const v2Collection = $derived(
+		v2Topic
+			? undefined
+			: getV2RepresentationCollection(contentCatalogV2, page.params.activityId ?? '')
+	);
 	const activity = $derived(getActivity(contentCatalog, page.params.activityId ?? ''));
 	const tutorial = $derived(activity?.kind === 'tutorial' ? activity : undefined);
 	const topic = $derived(activity ? getTopic(contentCatalog, activity.topicId) : undefined);
@@ -196,14 +203,18 @@
 	<title>
 		{v2Topic
 			? `${v2ActivityTitle(v2Topic.activity)} · ${m.app_title()}`
-			: tutorial
-				? `${activityTitle(tutorial)} · ${m.app_title()}`
-				: m.activity_not_found()}
+			: v2Collection
+				? `${v2RepresentationCollectionTitle(v2Collection)} · ${m.app_title()}`
+				: tutorial
+					? `${activityTitle(tutorial)} · ${m.app_title()}`
+					: m.activity_not_found()}
 	</title>
 </svelte:head>
 
 {#if v2Topic}
 	<V2Tutorial topic={v2Topic} />
+{:else if v2Collection}
+	<V2Tutorial collection={v2Collection} />
 {:else if !tutorial || !topic}
 	<Card.Root class="max-w-xl">
 		<Card.Header>

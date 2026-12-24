@@ -9,6 +9,7 @@
 		contentCatalogV2,
 		createDefaultUserData,
 		createV2MixedQuizSession,
+		createV2RepresentationCollectionQuizSession,
 		createV2TopicQuizSession,
 		getCurrentV2Question,
 		getEffectiveRepresentations,
@@ -28,21 +29,25 @@
 		type V2ContentCatalog,
 		type V2Question,
 		type V2QuizSession,
+		type V2RepresentationCollection,
 		type V2Topic
 	} from '#lib/domain/index.ts';
 	import { messageTextFrom } from '#lib/i18n/v2-labels.ts';
+	import { v2RepresentationCollectionTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	let {
 		topic,
+		collection,
 		catalog = v2PilotCatalog,
 		mode = 'topic'
 	}: {
 		topic?: V2Topic;
+		collection?: V2RepresentationCollection;
 		catalog?: V2ContentCatalog;
-		mode?: 'topic' | 'mixed';
+		mode?: 'topic' | 'mixed' | 'collection';
 	} = $props();
 
 	let session = $state<V2QuizSession | null>(null);
@@ -57,6 +62,21 @@
 	);
 	const mixedAvailable = $derived(
 		mode === 'mixed' ? isV2MixedQuizAvailable(contentCatalogV2, data) : true
+	);
+	const collectionTitle = $derived(collection ? v2RepresentationCollectionTitle(collection) : '');
+	const quizHeading = $derived(
+		mode === 'mixed'
+			? m.v2_quiz_mixed_title()
+			: mode === 'collection'
+				? collectionTitle
+				: (topic?.title ?? '')
+	);
+	const quizIntro = $derived(
+		mode === 'mixed'
+			? m.v2_quiz_mixed_intro()
+			: mode === 'collection'
+				? m.v2_collection_quiz_intro()
+				: m.v2_quiz_intro()
 	);
 	const currentQuestion = $derived(session ? getCurrentV2Question(session) : undefined);
 	const currentState = $derived(session ? getV2QuestionState(session) : undefined);
@@ -112,6 +132,11 @@
 				count: V2_MIXED_QUIZ_DEFAULT_COUNT,
 				now
 			});
+		} else if (mode === 'collection' && collection) {
+			session = createV2RepresentationCollectionQuizSession(catalog, collection.id, currentData, {
+				seed,
+				now
+			});
 		} else if (topic) {
 			session = createV2TopicQuizSession(topic, currentData, { seed, now });
 		}
@@ -139,6 +164,8 @@
 		if (nextSession.completed) {
 			if (mode === 'mixed') {
 				await userDataStore.recordV2MixedQuizSession(contentCatalogV2, nextSession);
+			} else if (mode === 'collection') {
+				await userDataStore.recordV2RepresentationCollectionQuizSession(catalog, nextSession);
 			} else {
 				await userDataStore.recordV2QuizSession(catalog, nextSession);
 			}
@@ -189,10 +216,10 @@
 				{m.activity_kind_quiz()}
 			</p>
 			<h1 class="text-3xl font-semibold tracking-tight">
-				{mode === 'mixed' ? m.v2_quiz_mixed_title() : (topic?.title ?? '')}
+				{quizHeading}
 			</h1>
 			<p class="text-base leading-relaxed text-muted-foreground">
-				{mode === 'mixed' ? m.v2_quiz_mixed_intro() : m.v2_quiz_intro()}
+				{quizIntro}
 			</p>
 		</header>
 		{#if mode === 'mixed' && !mixedAvailable}
