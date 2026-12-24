@@ -37,6 +37,12 @@ export function isLegacyRepresentation(value: unknown): value is LegacyRepresent
 	return typeof value === 'string' && value in LEGACY_REPRESENTATION_ALIASES;
 }
 
+export function isCanonicalRepresentation(value: unknown): value is CanonicalRepresentation {
+	return (
+		typeof value === 'string' && (CANONICAL_REPRESENTATIONS as readonly string[]).includes(value)
+	);
+}
+
 export function isRepresentation(value: unknown): value is Representation {
 	if (typeof value !== 'string') return false;
 	return (

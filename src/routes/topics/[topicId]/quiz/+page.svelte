@@ -10,7 +10,7 @@
 		getV2RepresentationCollection,
 		getV2Topic
 	} from '#lib/domain/index.ts';
-	import { v2RepresentationCollectionTitle } from '#lib/i18n/labels.ts';
+	import { v2RepresentationCollectionTitle, v2TopicTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	const topicId = $derived(page.params.topicId ?? '');
@@ -20,7 +20,7 @@
 		topic ? undefined : getV2RepresentationCollection(contentCatalogV2, topicId)
 	);
 	const heading = $derived(
-		topic ? topic.title : collection ? v2RepresentationCollectionTitle(collection) : ''
+		topic ? v2TopicTitle(topic) : collection ? v2RepresentationCollectionTitle(collection) : ''
 	);
 </script>
 
@@ -58,7 +58,7 @@
 			<span aria-hidden="true">/</span>
 			<span class="px-1 py-0.5 font-medium text-foreground">{m.activity_kind_quiz()}</span>
 		</nav>
-		{#if topic?.id === 'tapping-accuracy'}
+		{#if topic?.quizKind === 'rhythm-tapping'}
 			<RhythmTappingQuiz mode="quiz" topicId={topic.id} />
 		{:else if topic}
 			<V2QuizFlow {topic} {catalog} />

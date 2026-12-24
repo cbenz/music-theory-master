@@ -181,7 +181,7 @@ describe('shared per-question SRS across quiz entry points', () => {
 		session = answerSession(session, new Set([question.id]));
 		expect(session.completed).toBe(true);
 
-		const next = recordV2MixedQuizSession(contentCatalogV2, done, session, t3);
+		const next = recordV2MixedQuizSession(done, session, t3);
 		expect(getQuestionSrs(next, question.id)).toMatchObject({
 			intervalIndex: 0,
 			lastResult: 'fail'
@@ -198,7 +198,7 @@ describe('shared per-question SRS across quiz entry points', () => {
 		const data = asTutorialDone(createDefaultUserData('en'), ['note-names']);
 		let session = createV2MixedQuizSession(contentCatalogV2, data, { seed: 1, now: t0 });
 		session = answerSession(session);
-		const next = recordV2MixedQuizSession(contentCatalogV2, data, session, t1);
+		const next = recordV2MixedQuizSession(data, session, t1);
 		expect(next.topicProgress['note-names']?.quiz.attempts).toBe(0);
 		expect(next.topicProgress['note-names']?.quiz.recentSessions).toEqual([]);
 		for (const question of session.questions) {
@@ -209,9 +209,7 @@ describe('shared per-question SRS across quiz entry points', () => {
 	it('rejects recording an incomplete Mixed quiz session', () => {
 		const data = asTutorialDone(createDefaultUserData('en'), ['note-names']);
 		const session = createV2MixedQuizSession(contentCatalogV2, data, { seed: 1, now: t0 });
-		expect(() => recordV2MixedQuizSession(contentCatalogV2, data, session, t1)).toThrow(
-			/not completed/i
-		);
+		expect(() => recordV2MixedQuizSession(data, session, t1)).toThrow(/not completed/i);
 	});
 });
 

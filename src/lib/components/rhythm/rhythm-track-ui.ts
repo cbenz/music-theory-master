@@ -1,5 +1,10 @@
-import type { RhythmGridId, RhythmTimbreId } from '#lib/domain/index.ts';
-import { m } from '#lib/paraglide/messages.js';
+import {
+	RHYTHM_GRIDS,
+	RHYTHM_TIMBRES,
+	type RhythmGridId,
+	type RhythmTimbreId
+} from '#lib/domain/index.ts';
+import { messageTextWith } from '#lib/i18n/labels.ts';
 
 export const TIMBRE_CLASSES: Record<RhythmTimbreId, { text: string; bg: string }> = {
 	wood: { text: 'text-primary', bg: 'bg-primary' },
@@ -10,31 +15,13 @@ export const TIMBRE_CLASSES: Record<RhythmTimbreId, { text: string; bg: string }
 };
 
 export function timbreLabel(timbre: RhythmTimbreId): string {
-	switch (timbre) {
-		case 'wood':
-			return m.rhythm_timbre_wood();
-		case 'bell':
-			return m.rhythm_timbre_bell();
-		case 'kick':
-			return m.rhythm_timbre_kick();
-		case 'snare':
-			return m.rhythm_timbre_snare();
-		case 'hat':
-			return m.rhythm_timbre_hat();
-	}
+	const definition = RHYTHM_TIMBRES.find((item) => item.id === timbre);
+	return messageTextWith(definition?.labelKey) ?? timbre;
 }
 
 export function gridLabel(grid: RhythmGridId): string {
-	switch (grid) {
-		case 'beat':
-			return m.rhythm_grid_beat();
-		case 'eighth':
-			return m.rhythm_grid_eighth();
-		case 'sixteenth':
-			return m.rhythm_grid_sixteenth();
-		case 'triplet':
-			return m.rhythm_grid_triplet();
-	}
+	const definition = RHYTHM_GRIDS.find((item) => item.id === grid);
+	return messageTextWith(definition?.labelKey) ?? grid;
 }
 
 export function formatBeatNumber(beat: number): string {

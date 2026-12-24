@@ -2,6 +2,10 @@
 	import { onMount, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import SoundScope from '#lib/components/SoundScope.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
+	import { Slider } from '#lib/components/ui/slider/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
 	import {
 		MAX_OSCILLATORS,
@@ -37,7 +41,7 @@
 		views = undefined,
 		oscillators = undefined,
 		allowViewToggles = false,
-		editable = true,
+		editable = false,
 		class: className = ''
 	}: {
 		mode?: LabMode;
@@ -374,28 +378,24 @@
 			<h3 class="text-base font-semibold">{m.sound_lab_title()}</h3>
 			<p class="max-w-2xl text-xs text-muted-foreground">{hint}</p>
 		</div>
-		<button
-			type="button"
-			class="rounded-md border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent"
-			data-testid="sound-lab-toggle"
-			onclick={toggle}
-		>
+		<Button variant="outline" data-testid="sound-lab-toggle" onclick={toggle}>
 			{playing ? m.sound_lab_stop() : m.sound_lab_play()}
-		</button>
+		</Button>
 	</div>
 
 	{#if editable}
 		<div class="flex flex-wrap items-center gap-1.5" data-testid="sound-lab-presets">
 			<span class="text-xs font-medium text-muted-foreground">{m.sound_lab_presets_label()}</span>
 			{#each presetChoices as choice (choice.id)}
-				<button
-					type="button"
-					class="rounded-full border bg-card px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
+				<Button
+					variant="outline"
+					size="sm"
+					class="h-auto rounded-full px-2.5 py-1 text-xs font-medium"
 					data-testid={`sound-lab-preset-${choice.id}`}
 					onclick={() => applyPreset(choice.id)}
 				>
 					{choice.label()}
-				</button>
+				</Button>
 			{/each}
 		</div>
 	{/if}
@@ -412,25 +412,25 @@
 					<div class="flex items-center gap-2">
 						{#if oscillator.id === 'b'}
 							<label class="flex items-center gap-1.5 text-xs font-medium">
-								<input
-									type="checkbox"
+								<Switch
 									checked={bEnabled}
-									onchange={(event) => setBEnabled(event.currentTarget.checked)}
+									onCheckedChange={(checked: boolean) => setBEnabled(checked)}
 									data-testid="sound-lab-enable-b"
+									aria-label={m.sound_lab_play()}
 								/>
 								{m.sound_lab_play()}
 							</label>
 						{/if}
 						{#if editable && labOscillators.length > 1}
-							<button
-								type="button"
-								class="rounded border bg-card px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+							<Button
+								variant="outline"
+								size="icon-sm"
 								data-testid={`sound-lab-remove-${oscillator.id}`}
 								aria-label={m.sound_lab_remove_oscillator()}
 								onclick={() => removeOscillator(oscillator.id)}
 							>
 								×
-							</button>
+							</Button>
 						{/if}
 					</div>
 				</div>
@@ -447,13 +447,12 @@
 						{m.sound_lab_frequency()}
 						<span class="text-foreground tabular-nums">{Math.round(oscillator.frequency)} Hz</span>
 					</span>
-					<input
-						type="range"
+					<Slider
 						min="20"
 						max="20000"
 						step="1"
 						value={oscillator.frequency}
-						oninput={(event) =>
+						oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
 							updateOscillator(oscillator.id, {
 								frequency: Number(event.currentTarget.value)
 							})}
@@ -463,10 +462,9 @@
 				</label>
 				<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
 					{m.sound_lab_waveform()}
-					<select
-						class="h-9 rounded-md border bg-card px-2 text-sm text-foreground"
+					<NativeSelect
 						value={oscillator.waveform}
-						onchange={(event) =>
+						onchange={(event: Event & { currentTarget: HTMLSelectElement }) =>
 							updateOscillator(oscillator.id, {
 								waveform: event.currentTarget.value as AcousticWaveform
 							})}
@@ -475,7 +473,7 @@
 						{#each waveforms as waveform (waveform.value)}
 							<option value={waveform.value}>{waveform.label()}</option>
 						{/each}
-					</select>
+					</NativeSelect>
 				</label>
 				<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
 					<span class="flex items-center justify-between gap-2">
@@ -484,13 +482,12 @@
 							{Math.round(oscillator.amplitude * 100)}%
 						</span>
 					</span>
-					<input
-						type="range"
+					<Slider
 						min="0"
 						max="1"
 						step="0.01"
 						value={oscillator.amplitude}
-						oninput={(event) =>
+						oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
 							updateOscillator(oscillator.id, {
 								amplitude: Number(event.currentTarget.value)
 							})}
@@ -505,13 +502,12 @@
 							{radiansToDegrees(oscillator.phase)}°
 						</span>
 					</span>
-					<input
-						type="range"
+					<Slider
 						min="0"
 						max="360"
 						step="5"
 						value={radiansToDegrees(oscillator.phase)}
-						oninput={(event) =>
+						oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
 							updateOscillator(oscillator.id, {
 								phase: degreesToRadians(Number(event.currentTarget.value))
 							})}
@@ -525,15 +521,15 @@
 
 	{#if editable}
 		<div class="flex flex-wrap items-center justify-between gap-2">
-			<button
-				type="button"
-				class="rounded-md border bg-card px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-50"
+			<Button
+				variant="outline"
+				size="sm"
 				disabled={labOscillators.length >= MAX_OSCILLATORS}
 				data-testid="sound-lab-add-oscillator"
 				onclick={addOscillator}
 			>
 				{m.sound_lab_add_oscillator()}
-			</button>
+			</Button>
 			{#if auditPlan.silenced.length > 0}
 				<span
 					class="text-xs font-medium text-amber-700 dark:text-amber-400"
@@ -555,20 +551,16 @@
 		<div class="flex flex-wrap items-center gap-1.5" data-testid="sound-lab-view-toggles">
 			<span class="text-xs font-medium text-muted-foreground">{m.sound_lab_views_label()}</span>
 			{#each viewChoices as choice (choice.id)}
-				<button
-					type="button"
-					class={[
-						'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-						localViews.includes(choice.id)
-							? 'border-primary bg-primary text-primary-foreground'
-							: 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground'
-					]}
+				<Button
+					size="sm"
+					variant={localViews.includes(choice.id) ? 'default' : 'outline'}
+					class="h-auto rounded-full px-2.5 py-1 text-xs font-medium"
 					aria-pressed={localViews.includes(choice.id)}
 					data-testid={`sound-lab-view-${choice.id}`}
 					onclick={() => toggleView(choice.id)}
 				>
 					{choice.label()}
-				</button>
+				</Button>
 			{/each}
 		</div>
 	{/if}

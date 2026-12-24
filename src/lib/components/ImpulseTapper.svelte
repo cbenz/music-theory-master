@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import SoundScope from '#lib/components/SoundScope.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
+	import { getSharedAudioContext, scheduleOscillatorTone } from '#lib/audio/note-player.ts';
 	import { normalizeRepresentationList, type Representation } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -38,7 +38,6 @@
 	let analyser = $state<AnalyserNode | null>(null);
 	let playing = $state(false);
 
-	let audioContext: AudioContext | null = null;
 	let animationFrame: number | undefined;
 	let stopTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -55,17 +54,12 @@
 			if (stopTimer !== undefined) clearTimeout(stopTimer);
 			analyser?.disconnect();
 			analyser = null;
-			if (audioContext) {
-				void audioContext.close();
-				audioContext = null;
-			}
 		};
 	});
 
 	function ensureAnalyser(): AudioContext | null {
 		const context = getSharedAudioContext();
 		if (!context) return null;
-		audioContext = context;
 		if (!analyser) {
 			const node = context.createAnalyser();
 			node.fftSize = 2048;
@@ -82,25 +76,15 @@
 			if (!context || !analyser) return;
 			if (context.state === 'suspended') void context.resume();
 
-			const oscillator = context.createOscillator();
-			const gain = context.createGain();
-			oscillator.type = 'sine';
-			oscillator.frequency.value = Math.min(MAX_PLAYABLE_HZ, Math.max(MIN_PLAYABLE_HZ, hz));
-
 			const start = context.currentTime;
 			const duration = 0.25;
-			gain.gain.setValueAtTime(0.0001, start);
-			gain.gain.exponentialRampToValueAtTime(0.16, start + 0.01);
-			gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-			oscillator.connect(gain);
-			gain.connect(analyser);
-			oscillator.start(start);
-			oscillator.stop(start + duration + 0.02);
-			oscillator.onended = () => {
-				oscillator.disconnect();
-				gain.disconnect();
-			};
+			scheduleOscillatorTone(context, {
+				frequencyHz: Math.min(MAX_PLAYABLE_HZ, Math.max(MIN_PLAYABLE_HZ, hz)),
+				start,
+				duration,
+				volume: 0.16,
+				waveform: 'sine'
+			});
 			playing = true;
 			if (stopTimer !== undefined) clearTimeout(stopTimer);
 			stopTimer = setTimeout(

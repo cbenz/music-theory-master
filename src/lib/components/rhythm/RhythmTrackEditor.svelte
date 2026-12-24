@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
 		RHYTHM_GRIDS,
@@ -127,33 +128,33 @@
 				<div class="grid grid-cols-2 gap-1.5">
 					<label class="flex flex-col gap-1 text-[11px] text-muted-foreground">
 						<span>{m.rhythm_tracks_timbre()}</span>
-						<select
-							class="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+						<NativeSelect
+							class="h-8 text-xs"
 							value={row.track.timbre}
 							aria-label={m.rhythm_tracks_timbre_of({ label: row.label })}
 							data-testid={`rhythm-track-${row.index}-timbre`}
-							onchange={(event) =>
+							onchange={(event: Event & { currentTarget: HTMLSelectElement }) =>
 								onSetTimbre(row.track.id, event.currentTarget.value as RhythmTimbreId)}
 						>
 							{#each RHYTHM_TIMBRES as timbre (timbre.id)}
 								<option value={timbre.id}>{timbreLabel(timbre.id)}</option>
 							{/each}
-						</select>
+						</NativeSelect>
 					</label>
 					<label class="flex flex-col gap-1 text-[11px] text-muted-foreground">
 						<span>{m.rhythm_tracks_grid()}</span>
-						<select
-							class="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+						<NativeSelect
+							class="h-8 text-xs"
 							value={row.track.grid}
 							aria-label={m.rhythm_tracks_grid_of({ label: row.label })}
 							data-testid={`rhythm-track-${row.index}-grid`}
-							onchange={(event) =>
+							onchange={(event: Event & { currentTarget: HTMLSelectElement }) =>
 								onSetGrid(row.track.id, event.currentTarget.value as RhythmGridId)}
 						>
 							{#each RHYTHM_GRIDS as grid (grid.id)}
 								<option value={grid.id}>{gridLabel(grid.id)}</option>
 							{/each}
-						</select>
+						</NativeSelect>
 					</label>
 				</div>
 

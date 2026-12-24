@@ -115,7 +115,7 @@ test.describe('transverse representations', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Piano keyboard' })).toBeVisible();
 		await expect(page.getByTestId('tutorial-current-step')).toHaveAttribute(
 			'data-step-id',
-			'note-names-explore'
+			'note-representations-explore'
 		);
 
 		await page.goto('/');

@@ -141,3 +141,19 @@ test.describe('v2 pilot tutorial', () => {
 		).toBeVisible();
 	});
 });
+
+test.describe('tutorial keyboard settings', () => {
+	test('honours the activity note-name override and the local toggle', async ({ page }) => {
+		await page.goto('/tutorials/note-names');
+		const key = page.getByTestId('piano-key-C4');
+		await expect(key).toBeVisible();
+		await expect(key).not.toContainText('C');
+		await expect(key).toHaveAttribute('aria-label', /Key 1/);
+
+		await page.getByTestId('tutorial-keyboard-note-names-toggle').click();
+		await expect(key).toContainText('C');
+
+		await page.getByTestId('tutorial-keyboard-note-names-toggle').click();
+		await expect(key).not.toContainText('C');
+	});
+});

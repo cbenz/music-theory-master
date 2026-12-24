@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { RHYTHM_EXPLORER_BEATS, type RhythmTrack } from '#lib/domain/index.ts';
+	import {
+		RHYTHM_EXPLORER_BEATS,
+		getRhythmGridStepBeats,
+		type RhythmTrack
+	} from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { TIMBRE_CLASSES, formatBeatNumber } from './rhythm-track-ui.ts';
 
@@ -341,6 +345,38 @@
 	function hitAria(labelText: string, hit: number): string {
 		return m.rhythm_tracks_hit_at_aria({ label: labelText, beat: formatBeatNumber(hit) });
 	}
+
+	function handleHitKeydown(event: KeyboardEvent, trackId: string, hit: number): void {
+		const track = tracks.find((item) => item.id === trackId);
+		if (event.key === 'Delete' || event.key === 'Backspace') {
+			event.preventDefault();
+			event.stopPropagation();
+			onRemoveHit(trackId, hit);
+			return;
+		}
+		if (event.key === 'Enter' || event.key === ' ') {
+			event.preventDefault();
+			event.stopPropagation();
+			onPreviewHit(trackId);
+			return;
+		}
+		if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && track) {
+			event.preventDefault();
+			event.stopPropagation();
+			const step = getRhythmGridStepBeats(track.grid);
+			const target = hit + (event.key === 'ArrowRight' ? step : -step);
+			if (target >= 0 && target < RHYTHM_EXPLORER_BEATS) {
+				onMoveHit(trackId, hit, target);
+			}
+		}
+	}
+
+	function handleBackgroundKeydown(event: KeyboardEvent): void {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		const track = tracks[0];
+		if (track) onAddHit(track.id, 0);
+	}
 </script>
 
 <svelte:window
@@ -353,13 +389,12 @@
 	bind:this={svgElement}
 	viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
 	class="mx-auto h-auto w-full touch-none"
-	role="img"
+	role="group"
 	aria-label={label}
 	data-testid="rhythm-tracks-surface"
 	data-progress={progress.toFixed(2)}
 >
 	{#if canEditHere}
-		<!-- svelte-ignore a11y_click_events_have_key_events -->
 		<rect
 			x="0"
 			y="0"
@@ -367,11 +402,12 @@
 			height={HEIGHT}
 			fill="transparent"
 			pointer-events="all"
-			class="cursor-crosshair"
+			class="cursor-crosshair focus-visible:outline-none"
 			role="button"
-			tabindex="-1"
+			tabindex="0"
 			aria-label={m.rhythm_tracks_add_hit_aria()}
 			onclick={handleBackgroundClick}
+			onkeydown={handleBackgroundKeydown}
 		/>
 	{/if}
 
@@ -458,11 +494,12 @@
 							r="15"
 							fill="transparent"
 							pointer-events="all"
-							class="cursor-grab touch-none"
+							class="cursor-grab touch-none focus-visible:outline-none"
 							role="button"
-							tabindex="-1"
+							tabindex="0"
 							aria-label={hitAria(trackScene.label, point.hit)}
 							onpointerdown={(event) => startDrag(event, trackScene.id, point.hit)}
+							onkeydown={(event) => handleHitKeydown(event, trackScene.id, point.hit)}
 						/>
 					{/if}
 				</g>

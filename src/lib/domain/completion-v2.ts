@@ -1,4 +1,10 @@
-import { getV2Section, getV2SectionDescendantTopics, type V2ContentCatalog } from './v2';
+import {
+	getV2Section,
+	getV2SectionDescendantTopics,
+	getV2Topic,
+	type V2ContentCatalog,
+	type V2Topic
+} from './v2';
 import type { ProgressStatus, UserData } from './types';
 
 export type V2TopicCompletion = {
@@ -178,4 +184,30 @@ export function getNextV2SectionTutorial(
 	return getV2SectionTutorialTopics(catalog, sectionId).find(
 		(topic) => !tutorialCompleted(data, topic.id)
 	);
+}
+
+/**
+ * Next Section tutorial after finishing a Topic tutorial: climbs to the root
+ * Section and returns the first unfinished Tutorial in that branch.
+ */
+export function getNextV2SectionTutorialAfterTopic(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	topicId: string
+): V2Topic | undefined {
+	const topic = getV2Topic(catalog, topicId);
+	if (!topic) return undefined;
+	let sectionId = topic.parentId;
+	const visited = new Set<string>();
+	while (sectionId && !visited.has(sectionId)) {
+		visited.add(sectionId);
+		const section = getV2Section(catalog, sectionId);
+		if (!section) return undefined;
+		if (!section.parentId) {
+			const next = getNextV2SectionTutorial(catalog, data, section.id);
+			return next && next.id !== topic.id ? next : undefined;
+		}
+		sectionId = section.parentId;
+	}
+	return undefined;
 }

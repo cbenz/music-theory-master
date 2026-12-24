@@ -16,6 +16,14 @@ export function defaultNoteNaming(locale: Locale): NoteNaming {
 	return locale === 'fr' ? 'solfege' : 'letters';
 }
 
+/** Resolves the effective naming setting, falling back to the locale default. */
+export function resolveNoteNaming(
+	data: { settings?: { noteNaming?: NoteNaming } } | null | undefined,
+	locale: Locale
+): NoteNaming {
+	return data?.settings?.noteNaming ?? defaultNoteNaming(locale);
+}
+
 /**
  * Formats a note name or note id for display. The internal ids always stay in
  * international letters; this is purely a presentation helper. Chord symbols,

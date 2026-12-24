@@ -3,6 +3,7 @@
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import {
+		EXPLORE_NOTE_NAMES_ID,
 		formatNoteName,
 		isNotationNudgeVisible,
 		normalizeRepresentation,
@@ -25,7 +26,8 @@
 		noteNaming = 'letters',
 		globalKeyboardNoteNames = true,
 		keyboardNoteNamesOverride = null,
-		activeRepresentations = undefined
+		activeRepresentations = undefined,
+		exploreId = EXPLORE_NOTE_NAMES_ID
 	}: {
 		representations: RepresentationSpec;
 		requiresNotation?: boolean;
@@ -35,6 +37,7 @@
 		globalKeyboardNoteNames?: boolean;
 		keyboardNoteNamesOverride?: boolean | null;
 		activeRepresentations?: Representation[];
+		exploreId?: string;
 	} = $props();
 
 	let selectedNote = $state<NoteInfo>(notesInOctave(4)[0]);
@@ -51,7 +54,7 @@
 	);
 	const notationNudgeVisible = $derived(
 		data && visibleRepresentations.some((rep) => normalizeRepresentation(rep) === 'staff')
-			? isNotationNudgeVisible(data, 'staff', 'explore-note-names')
+			? isNotationNudgeVisible(data, 'staff', exploreId)
 			: false
 	);
 

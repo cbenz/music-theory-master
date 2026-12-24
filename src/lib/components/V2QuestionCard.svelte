@@ -14,9 +14,8 @@
 		type V2Question,
 		type V2QuizQuestionState
 	} from '#lib/domain/index.ts';
-	import { chordTypeLabel, v2OptionText, v2QuestionText } from '#lib/i18n/labels.ts';
+	import { chordTypeLabel, v2HintText, v2OptionText, v2QuestionText } from '#lib/i18n/labels.ts';
 	import {
-		messageTextFrom,
 		v2ChoiceOptions,
 		v2Qualities,
 		v2QuestionKind,
@@ -118,11 +117,7 @@
 	}
 
 	function choiceLabel(option: { id: string; text: string; messageKey?: string }): string {
-		return (
-			v2OptionText(option, { question, noteNaming }) ||
-			messageTextFrom(m, option.messageKey) ||
-			option.text
-		);
+		return v2OptionText(option, { question, noteNaming }) || option.text;
 	}
 
 	function choiceTone(optionId: string): AnswerButtonToneValue {
@@ -182,9 +177,7 @@
 	}
 
 	function hintText(question: V2Question): string {
-		const hint = question.hint;
-		if (!hint) return '';
-		return messageTextFrom(m, hint.messageKey) ?? hint.text ?? '';
+		return v2HintText(question.hint);
 	}
 
 	function questionPrompt(question: V2Question): string {

@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
+	import {
+		getSharedAudioContext,
+		playSeparateClicks as playClickPlan,
+		startContinuousTone,
+		type ContinuousTone
+	} from '#lib/audio/note-player.ts';
 	import {
 		HEARING_MAX_HZ,
 		HEARING_MIN_HZ,
@@ -8,6 +13,8 @@
 		createSeparateClickPlan,
 		getPlayableFrequency
 	} from '#lib/domain/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Slider } from '#lib/components/ui/slider/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -24,9 +31,7 @@
 	const DISPLAY_MAX = 30000;
 	let currentFrequency = $state(untrack(() => frequency));
 	let playing = $state(false);
-	let audioContext: AudioContext | null = null;
-	let oscillator: OscillatorNode | null = null;
-	let gainNode: GainNode | null = null;
+	let tone: ContinuousTone | null = null;
 
 	const region = $derived(classifyFrequency(currentFrequency));
 	const audible = $derived(region === 'audible');
@@ -53,23 +58,8 @@
 	}
 
 	function stopTone() {
-		if (oscillator) {
-			try {
-				oscillator.stop();
-				oscillator.disconnect();
-			} catch {
-				// already stopped
-			}
-			oscillator = null;
-		}
-		if (gainNode) {
-			try {
-				gainNode.disconnect();
-			} catch {
-				// already disconnected
-			}
-			gainNode = null;
-		}
+		tone?.stop();
+		tone = null;
 		playing = false;
 	}
 
@@ -79,29 +69,11 @@
 			stopTone();
 			return;
 		}
-		const context = getSharedAudioContext();
-		if (!context) {
-			playing = false;
-			return;
-		}
-		audioContext = context;
-		if (context.state === 'suspended') void context.resume();
 		stopTone();
-		try {
-			const nextOscillator = context.createOscillator();
-			const nextGain = context.createGain();
-			nextOscillator.type = 'sine';
-			nextOscillator.frequency.value = playable;
-			nextGain.gain.value = 0.12;
-			nextOscillator.connect(nextGain);
-			nextGain.connect(context.destination);
-			nextOscillator.start();
-			oscillator = nextOscillator;
-			gainNode = nextGain;
-			playing = true;
-		} catch {
-			playing = false;
-		}
+		const context = getSharedAudioContext();
+		if (!context) return;
+		tone = startContinuousTone(context, { frequencyHz: playable, volume: 0.12 });
+		playing = true;
 	}
 
 	function updateTone() {
@@ -110,9 +82,7 @@
 			if (playing) stopTone();
 			return;
 		}
-		if (oscillator && audioContext) {
-			oscillator.frequency.setTargetAtTime(playable, audioContext.currentTime, 0.02);
-		}
+		tone?.setFrequency(playable);
 	}
 
 	function togglePlay() {
@@ -121,33 +91,8 @@
 	}
 
 	function playClicks() {
-		const context = getSharedAudioContext();
-		if (!context) return;
-		if (context.state === 'suspended') void context.resume();
 		const plan = createSeparateClickPlan(4, 120);
-		try {
-			const start = context.currentTime + 0.03;
-			for (const click of plan) {
-				const clickOscillator = context.createOscillator();
-				const clickGain = context.createGain();
-				clickOscillator.type = 'square';
-				clickOscillator.frequency.value = click.frequencyHz;
-				const at = start + click.atMs / 1000;
-				clickGain.gain.setValueAtTime(0.0001, at);
-				clickGain.gain.linearRampToValueAtTime(0.12, at + 0.002);
-				clickGain.gain.linearRampToValueAtTime(0.0001, at + click.durationMs / 1000);
-				clickOscillator.connect(clickGain);
-				clickGain.connect(context.destination);
-				clickOscillator.start(at);
-				clickOscillator.stop(at + click.durationMs / 1000 + 0.02);
-				clickOscillator.onended = () => {
-					clickOscillator.disconnect();
-					clickGain.disconnect();
-				};
-			}
-		} catch {
-			// Audio is best effort.
-		}
+		playClickPlan(plan);
 	}
 
 	$effect(() => {
@@ -224,8 +169,7 @@
 	{#if showControls}
 		<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
 			{m.sound_hearing_slider_label()}
-			<input
-				type="range"
+			<Slider
 				min={DISPLAY_MIN}
 				max={DISPLAY_MAX}
 				step="1"
@@ -239,24 +183,18 @@
 	{/if}
 
 	<div class="flex flex-wrap items-center gap-2">
-		<button
-			type="button"
-			class="rounded-md border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-50"
+		<Button
+			variant="outline"
 			disabled={!audible}
 			data-testid="hearing-range-play"
 			onclick={togglePlay}
 		>
 			{playing ? m.sound_lab_stop() : m.sound_hearing_play()}
-		</button>
+		</Button>
 		{#if region === 'infrasound'}
-			<button
-				type="button"
-				class="rounded-md border bg-card px-3 py-2 text-xs font-medium transition-colors hover:bg-accent"
-				data-testid="hearing-range-clicks"
-				onclick={playClicks}
-			>
+			<Button variant="outline" size="sm" data-testid="hearing-range-clicks" onclick={playClicks}>
 				{m.sound_properties_separate_clicks()}
-			</button>
+			</Button>
 		{/if}
 	</div>
 

@@ -62,9 +62,9 @@ test.describe('v2 pilot quiz', () => {
 			} else if (id === 'v2-note-fsharp4') {
 				// Learning accidentals shows full labels.
 				sawFullAccidentalLabels = true;
-				await expect(page.getByTestId('accidental-note-flat')).toHaveText('Bémol');
-				await expect(page.getByTestId('accidental-note-natural')).toHaveText('Bécarre');
-				await expect(page.getByTestId('accidental-note-sharp')).toHaveText('Dièse');
+				await expect(page.getByTestId('accidental-note-flat')).toHaveText('Flat');
+				await expect(page.getByTestId('accidental-note-natural')).toHaveText('Natural');
+				await expect(page.getByTestId('accidental-note-sharp')).toHaveText('Sharp');
 
 				// Use the hint next to the prompt; it reduces the question score by 10.
 				await page.getByTestId('v2-quiz-hint').click();

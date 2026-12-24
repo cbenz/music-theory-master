@@ -1,5 +1,6 @@
 import { normalizeRepresentation } from './representations';
 import {
+	type V2CompleteStepOptions,
 	completeV2TutorialStepWithPrerequisites,
 	getV2TutorialProgress,
 	isV2TutorialStepComplete,
@@ -8,14 +9,16 @@ import {
 } from './tutorial-v2';
 import {
 	applyV2QuestionResults,
+	createEmptyV2QuizStates,
 	orderV2QuestionsBySrs,
 	toV2QuizResultInput,
 	type V2QuizQuestionState,
 	type V2QuizSession
 } from './v2-quiz';
+import { clone } from './shared';
 import type { CanonicalRepresentation, UserData } from './types';
 import type { RepresentationLessonMode, V2ContentCatalog, V2Question, V2Step, V2Topic } from './v2';
-import { getV2Topic } from './v2';
+import { getV2Topic, isVirtualRepresentationTopic } from './v2';
 
 export type V2RepresentationCollectionLesson = {
 	topicId: string;
@@ -71,18 +74,6 @@ const COLLECTION_DEFINITIONS: readonly CollectionDefinition[] = [
 	}
 ];
 
-function isVirtualTopic(catalog: V2ContentCatalog, topic: V2Topic): boolean {
-	if (topic.id.startsWith('virtual-')) return true;
-	let parentId = topic.parentId;
-	const seen = new Set<string>();
-	while (parentId && !seen.has(parentId)) {
-		seen.add(parentId);
-		if (parentId === 'representations') return true;
-		parentId = catalog.sections.find((section) => section.id === parentId)?.parentId;
-	}
-	return false;
-}
-
 function alternateLessons(
 	entries: V2RepresentationCollectionLesson[]
 ): V2RepresentationCollectionLesson[] {
@@ -109,7 +100,7 @@ function lessonsForRepresentation(
 	const seen = new Set<string>();
 	const gathered: V2RepresentationCollectionLesson[] = [];
 	for (const topic of catalog.topics) {
-		if (isVirtualTopic(catalog, topic)) continue;
+		if (isVirtualRepresentationTopic(catalog, topic)) continue;
 		for (const step of topic.activity.tutorial.steps) {
 			for (const lesson of step.representationLessons ?? []) {
 				if (normalizeRepresentation(lesson.representation) !== representation) continue;
@@ -137,7 +128,7 @@ function questionsForRepresentation(
 	const seen = new Set<string>();
 	const questions: V2Question[] = [];
 	for (const topic of catalog.topics) {
-		if (isVirtualTopic(catalog, topic)) continue;
+		if (isVirtualRepresentationTopic(catalog, topic)) continue;
 		for (const question of topic.activity.pool.questions) {
 			if (seen.has(question.id)) continue;
 			const tagged = question.representations.some(
@@ -163,7 +154,7 @@ export function getV2RepresentationCollections(
 			if (!topicIds.includes(lesson.topicId)) topicIds.push(lesson.topicId);
 		}
 		for (const topic of catalog.topics) {
-			if (isVirtualTopic(catalog, topic)) continue;
+			if (isVirtualRepresentationTopic(catalog, topic)) continue;
 			const tagged = topic.activity.pool.questions.some((question) =>
 				question.representations.some(
 					(item) => normalizeRepresentation(item) === definition.representation
@@ -278,10 +269,15 @@ export function completeV2RepresentationCollectionStep(
 	data: UserData,
 	collectionId: string,
 	stepId: string,
-	options: { playedNotes?: readonly string[]; answers?: Record<string, string>; at?: string } = {}
+	options: V2CompleteStepOptions = {}
 ): UserData {
 	const { collection, lesson, index } = requireCollectionLesson(catalog, collectionId, stepId);
-	const prerequisites = collection.lessons.slice(0, index).map((item) => item.stepId);
+	// Collection lessons can come from different source Topics, so each prerequisite
+	// must be checked against the Topic that owns that step.
+	const prerequisites = collection.lessons.slice(0, index).map((item) => ({
+		topicId: item.topicId,
+		stepId: item.stepId
+	}));
 	return completeV2TutorialStepWithPrerequisites(
 		catalog,
 		data,
@@ -300,7 +296,10 @@ export function skipV2RepresentationCollectionStep(
 	at?: string
 ): UserData {
 	const { collection, lesson, index } = requireCollectionLesson(catalog, collectionId, stepId);
-	const prerequisites = collection.lessons.slice(0, index).map((item) => item.stepId);
+	const prerequisites = collection.lessons.slice(0, index).map((item) => ({
+		topicId: item.topicId,
+		stepId: item.stepId
+	}));
 	return skipV2TutorialStepWithPrerequisites(
 		catalog,
 		data,
@@ -322,17 +321,6 @@ export function getV2RepresentationCollectionQuizQuestions(
 	return questionsForRepresentation(catalog, collection.representation, data, now);
 }
 
-function emptyQuestionState(questionId: string): V2QuizQuestionState {
-	return {
-		questionId,
-		answer: undefined,
-		evaluation: { status: 'unanswered', correct: null, parts: [] },
-		hintUsed: false,
-		attempts: 0,
-		incorrectAttempts: 0
-	};
-}
-
 export function createV2RepresentationCollectionQuizSession(
 	catalog: V2ContentCatalog,
 	collectionId: string,
@@ -345,10 +333,7 @@ export function createV2RepresentationCollectionQuizSession(
 	const ordered = getV2RepresentationCollectionQuizQuestions(catalog, collectionId, data, now);
 	const questions =
 		options.count === undefined ? ordered : ordered.slice(0, Math.max(0, options.count));
-	const states: Record<string, V2QuizQuestionState> = {};
-	for (const question of questions) {
-		states[question.id] = emptyQuestionState(question.id);
-	}
+	const states: Record<string, V2QuizQuestionState> = createEmptyV2QuizStates(questions);
 	return {
 		scope: 'collection',
 		topicId: collection.topicId,
@@ -364,12 +349,10 @@ export function createV2RepresentationCollectionQuizSession(
 
 /** Records a collection quiz in the shared per-Question SRS only, with no per-Topic score or completion. */
 export function recordV2RepresentationCollectionQuizSession(
-	catalog: V2ContentCatalog,
 	data: UserData,
 	session: V2QuizSession,
 	now?: string
 ): UserData {
-	void catalog;
 	if (session.scope !== 'collection') {
 		throw new Error('Cannot record a non-collection session as a collection quiz');
 	}
@@ -378,7 +361,7 @@ export function recordV2RepresentationCollectionQuizSession(
 	}
 	const at = now ?? new Date().toISOString();
 	const result = toV2QuizResultInput(session);
-	return applyV2QuestionResults(data, result.questionResults, at);
+	return applyV2QuestionResults(clone(data), result.questionResults, at);
 }
 
 export function getV2RepresentationCollectionForTopic(

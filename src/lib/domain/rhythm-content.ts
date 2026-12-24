@@ -889,15 +889,5 @@ export const RHYTHM_SECTION_QUIZ: SectionQuiz = {
 	sectionId: 'rhythm-meter',
 	titleKey: 'rhythm_section_quiz_title',
 	descriptionKey: 'rhythm_section_quiz_description',
-	requiresNotation: false,
-	questions: [
-		NOTE_DURATION_POOL[0],
-		NOTE_DURATION_POOL[1],
-		TEMPO_POOL[0],
-		TEMPO_POOL[1],
-		MEASURES_POOL[2],
-		RHYTHMIC_VALUES_POOL[3],
-		RHYTHMIC_NOTATION_POOL[1],
-		DOTTED_TRIPLETS_POOL[3]
-	]
+	requiresNotation: false
 };

@@ -159,6 +159,13 @@
 		new Set(selectedMidis.map((midi) => ((midi % 12) + 12) % 12))
 	);
 
+	function blackKeyAvailable(key: KeyboardKey): boolean {
+		return (
+			notes.some((candidate) => candidate.id === key.id) ||
+			notes.some((candidate) => candidate.midi === key.midi)
+		);
+	}
+
 	function keyLabel(key: KeyboardKey): string {
 		const name = notes.find((note) => note.midi === key.midi)?.name ?? key.name;
 		return formatNoteName(name, noteNaming);
@@ -247,7 +254,7 @@
 						class={[
 							'relative flex flex-1 flex-col items-end justify-end border-r p-2 text-xs font-medium transition-colors last:border-r-0',
 							isKeySelected(key)
-								? 'bg-primary text-primary-foreground'
+								? 'bg-sky-100 text-sky-950 ring-2 ring-primary ring-inset dark:bg-sky-900/60 dark:text-sky-50'
 								: 'bg-background text-muted-foreground hover:bg-accent',
 							'cursor-default'
 						]}
@@ -273,17 +280,19 @@
 					<button
 						type="button"
 						class={[
-							'absolute top-0 z-10 h-28 w-[6%] -translate-x-1/2 rounded-b-md border border-zinc-800 transition-colors',
+							'absolute top-0 z-20 h-28 w-[6%] -translate-x-1/2 rounded-b-md border border-zinc-800 transition-colors focus-visible:ring-2 focus-visible:ring-ring',
 							isKeySelected(key)
 								? 'bg-primary text-primary-foreground'
-								: 'bg-zinc-900 text-zinc-200 hover:bg-zinc-700',
+								: blackKeyAvailable(key)
+									? 'bg-zinc-900 text-zinc-200 hover:bg-zinc-700'
+									: 'key-disabled-hatched cursor-not-allowed bg-zinc-900 text-zinc-200 opacity-60',
 							'cursor-default'
 						]}
 						style={`left: ${key.leftPercent}%`}
 						aria-pressed={isKeySelected(key)}
 						aria-label={keyLabel(key)}
 						data-testid={`interval-key-${key.id}`}
-						disabled={!interactive}
+						disabled={!interactive || !blackKeyAvailable(key)}
 						onclick={() => selectKey(key)}
 					>
 						{#if selectedOrder(key)}
@@ -301,7 +310,7 @@
 			class="flex flex-col gap-1 rounded-lg border bg-card p-3"
 			data-testid="interval-representation-grid"
 		>
-			{#each [...notes].sort((a, b) => b.midi - a.midi) as note (note.id)}
+			{#each [...notes].sort((a, b) => b.midi - a.midi) as note, index (`${note.id}-${index}`)}
 				<button
 					type="button"
 					class={[
@@ -375,7 +384,7 @@
 		</div>
 	{:else if canonical === 'degrees' || canonical === 'solfege'}
 		<div class="flex flex-wrap gap-2" data-testid={`interval-representation-${canonical}`}>
-			{#each notes as note (note.id)}
+			{#each notes as note, index (`${note.id}-${index}`)}
 				<button
 					type="button"
 					class={[
@@ -428,7 +437,7 @@
 		</div>
 	{:else}
 		<div class="flex flex-wrap gap-2" data-testid={`interval-representation-${canonical}`}>
-			{#each notes as note (note.id)}
+			{#each notes as note, index (`${note.id}-${index}`)}
 				<button
 					type="button"
 					class={[
@@ -447,3 +456,13 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	.key-disabled-hatched {
+		background-image: repeating-linear-gradient(
+			135deg,
+			color-mix(in oklab, var(--color-muted-foreground) 55%, transparent) 0 2px,
+			transparent 2px 7px
+		);
+	}
+</style>

@@ -24,3 +24,4 @@ export * from './v2-quiz';
 export * from './representation-collections';
 
 export * from './rhythm-explorer';
+export * from './explore-tools';

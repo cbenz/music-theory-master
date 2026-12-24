@@ -2,29 +2,21 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import ChordsExplorer from '#lib/components/ChordsExplorer.svelte';
-	import EnvelopeExplorer from '#lib/components/EnvelopeExplorer.svelte';
-	import HearingRange from '#lib/components/HearingRange.svelte';
-	import ImpulseTapper from '#lib/components/ImpulseTapper.svelte';
-	import IntervalExplorer from '#lib/components/IntervalExplorer.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
-	import NoteNamesExplorer from '#lib/components/NoteNamesExplorer.svelte';
-	import RhythmExplorer from '#lib/components/rhythm/RhythmExplorer.svelte';
+	import ExploreTool from '#lib/components/ExploreTool.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationToggles from '#lib/components/RepresentationToggles.svelte';
-	import SoundLab from '#lib/components/SoundLab.svelte';
-	import SoundProperties from '#lib/components/SoundProperties.svelte';
-	import StringExperiment from '#lib/components/StringExperiment.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalogV2,
-		defaultNoteNaming,
 		findV2Explore,
+		resolveNoteNaming,
 		getEffectiveAllowedRepresentationsForActivity,
 		getV2TopicPath,
 		isNotationNudgeVisible,
+		isSupportedExploreTool,
 		normalizeRepresentation,
 		resolveActivityRepresentation,
 		type Explore,
@@ -54,34 +46,9 @@
 	const backTopicId = $derived(v2Topic?.id);
 	const backLabel = $derived(v2Topic ? v2TopicTitle(v2Topic) : m.nav_topics());
 
-	const supported = $derived(
-		explore
-			? [
-					'frequency',
-					'note-names',
-					'chords',
-					'interval-identification',
-					'interval-construction',
-					'interference',
-					'timbre',
-					'sound-lab',
-					'sound-properties',
-					'hearing-range',
-					'string-experiment',
-					'rhythm-duration',
-					'rhythm-tempo',
-					'rhythm-measure',
-					'rhythm-values',
-					'rhythm-lab',
-					'rhythm-tracks',
-					'envelope'
-				].includes(explore.toolId)
-			: false
-	);
+	const supported = $derived(explore ? isSupportedExploreTool(explore.toolId) : false);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
-	const noteNaming = $derived(
-		userDataStore.data?.settings.noteNaming ?? defaultNoteNaming(getLocale())
-	);
+	const noteNaming = $derived(resolveNoteNaming(userDataStore.data, getLocale()));
 	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
 	const keyboardNoteNamesOverride = $derived(explore?.keyboardNoteNames ?? null);
 	const effectiveAllowed = $derived(
@@ -204,77 +171,14 @@
 
 		<Card.Root>
 			<Card.Content class="pt-6">
-				{#if explore.toolId === 'note-names'}
-					<NoteNamesExplorer
-						representations={explore.representations}
-						requiresNotation={explore.requiresNotation}
-						{hideStaff}
-						data={userDataStore.data}
-						{noteNaming}
-						{globalKeyboardNoteNames}
-						{keyboardNoteNamesOverride}
-						{activeRepresentations}
-					/>
-				{:else if explore.toolId === 'chords'}
-					<ChordsExplorer
-						representations={explore.representations}
-						requiresNotation={explore.requiresNotation}
-						{hideStaff}
-						{activeRepresentations}
-					/>
-				{:else if explore.toolId === 'interval-identification'}
-					<IntervalExplorer
-						mode="identify"
-						representations={explore.representations}
-						requiresNotation={explore.requiresNotation}
-						{hideStaff}
-						{noteNaming}
-						{globalKeyboardNoteNames}
-						{keyboardNoteNamesOverride}
-						{activeRepresentations}
-					/>
-				{:else if explore.toolId === 'interval-construction'}
-					<IntervalExplorer
-						mode="construct"
-						representations={explore.representations}
-						requiresNotation={explore.requiresNotation}
-						{hideStaff}
-						{noteNaming}
-						{globalKeyboardNoteNames}
-						{keyboardNoteNamesOverride}
-						{activeRepresentations}
-					/>
-				{:else if explore.toolId === 'interference'}
-					<SoundLab
-						mode="interference"
-						frequencyA={440}
-						frequencyB={444}
-						representations={activeRepresentations}
-						allowViewToggles
-					/>
-				{:else if explore.toolId === 'timbre'}
-					<SoundLab
-						mode="timbre"
-						frequencyA={220}
-						frequencyB={440}
-						representations={activeRepresentations}
-						allowViewToggles
-					/>
-				{:else if explore.toolId === 'sound-lab'}
-					<SoundLab mode="lab" representations={activeRepresentations} allowViewToggles editable />
-				{:else if explore.toolId === 'sound-properties'}
-					<SoundProperties />
-				{:else if explore.toolId === 'hearing-range'}
-					<HearingRange />
-				{:else if explore.toolId === 'string-experiment'}
-					<StringExperiment />
-				{:else if explore.toolId === 'envelope'}
-					<EnvelopeExplorer />
-				{:else if explore.toolId.startsWith('rhythm-')}
-					<RhythmExplorer toolId={explore.toolId} />
-				{:else}
-					<ImpulseTapper representations={activeRepresentations} />
-				{/if}
+				<ExploreTool
+					{explore}
+					{activeRepresentations}
+					data={userDataStore.data}
+					{noteNaming}
+					{globalKeyboardNoteNames}
+					{keyboardNoteNamesOverride}
+				/>
 			</Card.Content>
 		</Card.Root>
 

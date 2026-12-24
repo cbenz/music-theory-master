@@ -10,6 +10,7 @@ import {
 	importUserData as parseImportedUserData,
 	passReviewItem as passReviewItemInData,
 	pinQuestion as pinQuestionInData,
+	getV2MiniQuizAnswers,
 	recordV2ExploreVisit as recordV2ExploreVisitInData,
 	recordRhythmTappingSession as recordRhythmTappingSessionInData,
 	recordV2RepresentationCollectionQuizSession as recordV2RepresentationCollectionQuizSessionInData,
@@ -20,6 +21,7 @@ import {
 	setKeyboardNoteNames as setKeyboardNoteNamesInData,
 	setNoteNaming as setNoteNamingInData,
 	setTopicStatus as setTopicStatusInData,
+	setV2MiniQuizAnswer as setV2MiniQuizAnswerInData,
 	setUserDataLocale,
 	skipV2RepresentationCollectionStep as skipV2RepresentationCollectionStepInData,
 	skipV2TutorialStep as skipV2TutorialStepInData,
@@ -147,13 +149,10 @@ class UserDataStore {
 		await this.#persist();
 	}
 
-	async recordV2RepresentationCollectionQuizSession(
-		catalog: V2ContentCatalog,
-		session: V2QuizSession
-	): Promise<void> {
+	async recordV2RepresentationCollectionQuizSession(session: V2QuizSession): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = recordV2RepresentationCollectionQuizSessionInData(catalog, this.data, session);
+		this.data = recordV2RepresentationCollectionQuizSessionInData(this.data, session);
 		await this.#persist();
 	}
 
@@ -164,10 +163,26 @@ class UserDataStore {
 		await this.#persist();
 	}
 
-	async recordV2MixedQuizSession(catalog: V2ContentCatalog, session: V2QuizSession): Promise<void> {
+	async recordV2MixedQuizSession(session: V2QuizSession): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = recordV2MixedQuizSessionInData(catalog, this.data, session);
+		this.data = recordV2MixedQuizSessionInData(this.data, session);
+		await this.#persist();
+	}
+
+	getV2MiniQuizAnswers(scopeId: string, stepId: string): Record<string, unknown> {
+		return this.data ? getV2MiniQuizAnswers(this.data, scopeId, stepId) : {};
+	}
+
+	async setV2MiniQuizAnswer(
+		scopeId: string,
+		stepId: string,
+		questionId: string,
+		answer: unknown
+	): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = setV2MiniQuizAnswerInData(this.data, scopeId, stepId, questionId, answer);
 		await this.#persist();
 	}
 

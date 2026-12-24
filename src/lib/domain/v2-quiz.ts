@@ -3,11 +3,13 @@ import { isNoteName, type NoteName } from './notes';
 import { createSeededRandom } from './random';
 import { deriveV2TopicCompletion } from './completion-v2';
 import { recordQuestionSrsResult, upsertMissedQuestionReview } from './review';
-import type { UserData, TopicProgressState } from './types';
+import { clone, emptyQuizState, emptyTutorialState } from './shared';
+import type { UserData } from './types';
 import {
 	getV2Section,
 	getV2SectionDescendantTopics,
 	getV2Topic,
+	isVirtualRepresentationTopic,
 	HINT_SCORE_PENALTY,
 	type MixedActivity,
 	type V2ContentCatalog,
@@ -90,10 +92,6 @@ export type V2QuizResultInput = {
 	questionResults: V2QuizQuestionResult[];
 	at?: string;
 };
-
-function clone<T>(value: T): T {
-	return JSON.parse(JSON.stringify(value)) as T;
-}
 
 function unansweredEvaluation(): V2AnswerEvaluation {
 	return { status: 'unanswered', correct: null, parts: [] };
@@ -282,6 +280,16 @@ function emptyState(questionId: string): V2QuizQuestionState {
 	};
 }
 
+export function createEmptyV2QuizStates(
+	questions: V2Question[]
+): Record<string, V2QuizQuestionState> {
+	const states: Record<string, V2QuizQuestionState> = {};
+	for (const question of questions) {
+		states[question.id] = emptyState(question.id);
+	}
+	return states;
+}
+
 export function createV2QuizSession(
 	activity: MixedActivity,
 	options: { seed?: number; count?: number; questions?: V2Question[] } = {}
@@ -293,10 +301,7 @@ export function createV2QuizSession(
 		: shuffleQuestions(source, seed);
 	const questions =
 		options.count === undefined ? shuffled : shuffled.slice(0, Math.max(0, options.count));
-	const states: Record<string, V2QuizQuestionState> = {};
-	for (const question of questions) {
-		states[question.id] = emptyState(question.id);
-	}
+	const states = createEmptyV2QuizStates(questions);
 	return {
 		scope: 'topic',
 		topicId: activity.topicId,
@@ -505,18 +510,6 @@ export function orderV2QuestionsBySrs(
 	return ranked.map((entry) => entry.question);
 }
 
-function isVirtualRepresentationTopic(catalog: V2ContentCatalog, topic: V2Topic): boolean {
-	if (topic.id.startsWith('virtual-')) return true;
-	let parentId = topic.parentId;
-	const seen = new Set<string>();
-	while (parentId && !seen.has(parentId)) {
-		seen.add(parentId);
-		if (parentId === 'representations') return true;
-		parentId = getV2Section(catalog, parentId)?.parentId;
-	}
-	return false;
-}
-
 /** Topics whose Tutorial is done and which contribute Questions to the Mixed quiz. */
 export function getV2MixedQuizTopics(catalog: V2ContentCatalog, data: UserData): V2Topic[] {
 	return catalog.topics.filter(
@@ -565,10 +558,7 @@ export function createV2MixedQuizSession(
 	const ordered = getV2MixedQuizQuestions(catalog, data, now);
 	const questions =
 		options.count === undefined ? ordered : ordered.slice(0, Math.max(0, options.count));
-	const states: Record<string, V2QuizQuestionState> = {};
-	for (const question of questions) {
-		states[question.id] = emptyState(question.id);
-	}
+	const states = createEmptyV2QuizStates(questions);
 	return {
 		scope: 'mixed',
 		topicId: '',
@@ -628,10 +618,7 @@ export function createV2SectionQuizSession(
 	const ordered = orderV2QuestionsBySrs(getV2SectionQuizQuestions(catalog, sectionId), data, now);
 	const count = options.count ?? V2_SECTION_QUIZ_DEFAULT_COUNT;
 	const questions = ordered.slice(0, Math.max(0, count));
-	const states: Record<string, V2QuizQuestionState> = {};
-	for (const question of questions) {
-		states[question.id] = emptyState(question.id);
-	}
+	const states = createEmptyV2QuizStates(questions);
 	return {
 		scope: 'section',
 		topicId: '',
@@ -677,20 +664,6 @@ export function applyV2QuestionResults(
 		}
 	}
 	return next;
-}
-
-function emptyTutorialState(): TopicProgressState['tutorial'] {
-	return { status: 'not-started', steps: {}, completedAtLeastOnce: false };
-}
-
-function emptyQuizState(): TopicProgressState['quiz'] {
-	return {
-		status: 'not-started',
-		attempts: 0,
-		successes: 0,
-		recentSessions: [],
-		completedAtLeastOnce: false
-	};
 }
 
 export function recordV2QuizResult(
@@ -749,7 +722,7 @@ export function recordV2QuizSession(
 	now?: string
 ): UserData {
 	if (session.scope === 'mixed') {
-		return recordV2MixedQuizSession(catalog, data, session, now);
+		return recordV2MixedQuizSession(data, session, now);
 	}
 	if (session.scope === 'section') {
 		return recordV2SectionQuizSession(catalog, data, session, now);
@@ -822,12 +795,10 @@ export function recordV2SectionQuizSession(
  * untouched because the Mixed quiz is distinct from per-Topic and Section quizzes.
  */
 export function recordV2MixedQuizSession(
-	catalog: V2ContentCatalog,
 	data: UserData,
 	session: V2QuizSession,
 	now?: string
 ): UserData {
-	void catalog;
 	if (!session.completed) {
 		throw new Error('Cannot record a quiz session that is not completed');
 	}

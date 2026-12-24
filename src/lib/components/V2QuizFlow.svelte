@@ -12,7 +12,7 @@
 		createV2SectionQuizSession,
 		createV2TopicQuizSession,
 		getCurrentV2Question,
-		getEffectiveRepresentations,
+		getV2QuestionRepresentations,
 		getV2QuestionState,
 		getV2QuizSessionResults,
 		getV2QuizSessionScore,
@@ -22,7 +22,7 @@
 		isNotationNudgeVisible,
 		isV2MixedQuizAvailable,
 		isV2SectionQuizAvailable,
-		normalizeRepresentation,
+		resolveNoteNaming,
 		submitV2QuizAnswer,
 		useV2Hint,
 		V2_MIXED_QUIZ_DEFAULT_COUNT,
@@ -38,7 +38,8 @@
 	import {
 		v2QuestionText,
 		v2RepresentationCollectionTitle,
-		v2SectionTitle
+		v2SectionTitle,
+		v2TopicTitle
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
@@ -65,9 +66,7 @@
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
 	const keyboardNoteNamesOverride = $derived(topic?.activity.keyboardNoteNames ?? null);
-	const noteNaming = $derived<NoteNaming>(
-		userDataStore.data?.settings.noteNaming ?? (getLocale() === 'fr' ? 'solfege' : 'letters')
-	);
+	const noteNaming = $derived<NoteNaming>(resolveNoteNaming(userDataStore.data, getLocale()));
 	const mixedAvailable = $derived(
 		mode === 'mixed' ? isV2MixedQuizAvailable(contentCatalogV2, data) : true
 	);
@@ -81,7 +80,9 @@
 					: ''
 				: mode === 'collection'
 					? collectionTitle
-					: (topic?.title ?? '')
+					: topic
+						? v2TopicTitle(topic)
+						: ''
 	);
 	const quizIntro = $derived(
 		mode === 'mixed'
@@ -112,23 +113,17 @@
 		const currentData = userDataStore.data;
 		const question = currentQuestion;
 		if (!currentData || !question) return false;
-		const requiresNotation =
-			question.representations.length > 0 &&
-			question.representations.every(
-				(representation) => normalizeRepresentation(representation) === 'staff'
-			);
-		const showsStaff = getEffectiveRepresentations(question.representations, {
-			hideStaff,
-			requiresNotation
-		}).includes('staff');
+		const showsStaff = getV2QuestionRepresentations(question, { hideStaff }).includes('staff');
 		if (!showsStaff) return false;
-		return isNotationNudgeVisible(
-			currentData,
-			'staff',
-			mode === 'section'
-				? (section?.quiz?.id ?? 'v2-section-quiz')
-				: (topic?.activity.id ?? 'v2-mixed-quiz')
-		);
+		const activityId =
+			mode === 'mixed'
+				? 'v2-mixed-quiz'
+				: mode === 'section'
+					? (section?.quiz?.id ?? 'v2-section-quiz')
+					: mode === 'collection'
+						? (collection?.activityId ?? collection?.id ?? 'v2-collection-quiz')
+						: (topic?.activity.id ?? 'v2-topic-quiz');
+		return isNotationNudgeVisible(currentData, 'staff', activityId);
 	});
 
 	onMount(() => {
@@ -192,11 +187,11 @@
 		hintOpen = false;
 		if (nextSession.completed) {
 			if (mode === 'mixed') {
-				await userDataStore.recordV2MixedQuizSession(contentCatalogV2, nextSession);
+				await userDataStore.recordV2MixedQuizSession(nextSession);
 			} else if (mode === 'section') {
 				await userDataStore.recordV2QuizSession(contentCatalogV2, nextSession);
 			} else if (mode === 'collection') {
-				await userDataStore.recordV2RepresentationCollectionQuizSession(catalog, nextSession);
+				await userDataStore.recordV2RepresentationCollectionQuizSession(nextSession);
 			} else {
 				await userDataStore.recordV2QuizSession(catalog, nextSession);
 			}

@@ -192,4 +192,6 @@ export type UserData = {
 	exploreVisits: Record<string, ExploreVisit>;
 	reviewItems: ReviewItem[];
 	pinnedQuestions: PinnedQuestion[];
+	/** Tutorial mini-quiz answers kept for review, keyed by tutorial scope and step. */
+	miniQuizAnswers: Record<string, Record<string, Record<string, unknown>>>;
 };

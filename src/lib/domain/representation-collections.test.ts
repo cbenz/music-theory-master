@@ -182,13 +182,13 @@ describe('virtual representation collection derivation', () => {
 		// Entries reference source content instead of duplicating steps.
 		const keyboard = getV2RepresentationCollection(contentCatalogV2, 'virtual-keyboard');
 		expect(keyboard?.lessons.map((lesson) => [lesson.topicId, lesson.stepId])).toEqual([
-			['note-names', 'note-names-explore'],
 			['note-representations', 'note-representations-explore'],
 			['note-representations', 'note-representations-practice'],
+			['note-names', 'note-names-explore'],
 			['note-names', 'note-names-play']
 		]);
 		const sourceTopic = contentCatalogV2.topics.find((topic) => topic.id === 'note-names');
-		expect(keyboard?.lessons[0]?.step).toBe(sourceTopic?.activity.tutorial.steps[0]);
+		expect(keyboard?.lessons[2]?.step).toBe(sourceTopic?.activity.tutorial.steps[0]);
 	});
 
 	it('gathers only tagged lessons in source order without duplicates', () => {
@@ -229,6 +229,9 @@ describe('virtual representation collection derivation', () => {
 				expect(modes).toContain('read');
 				expect(modes).toContain('manipulate');
 				expect(modes).not.toContain('write');
+			}
+			for (let index = 1; index < modes.length; index += 1) {
+				expect(modes[index], `${collection.id} lesson ${index}`).not.toBe(modes[index - 1]);
 			}
 		}
 	});
@@ -320,6 +323,41 @@ describe('virtual collection tutorial and shared step completion', () => {
 		).toBe(true);
 	});
 
+	it('progresses a real virtual collection across lessons from different source Topics', () => {
+		const collection = getV2RepresentationCollection(contentCatalogV2, 'virtual-keyboard');
+		if (!collection) throw new Error('expected keyboard collection');
+		const transitionIndex = collection.lessons.findIndex(
+			(lesson, index) => index > 0 && lesson.topicId !== collection.lessons[index - 1]?.topicId
+		);
+		expect(transitionIndex).toBeGreaterThan(0);
+		const current = collection.lessons[transitionIndex];
+		if (!current) throw new Error('expected cross-topic lesson');
+
+		let data = createDefaultUserData('en');
+		for (const lesson of collection.lessons.slice(0, transitionIndex)) {
+			data = skipV2RepresentationCollectionStep(
+				contentCatalogV2,
+				data,
+				collection.id,
+				lesson.stepId,
+				T0
+			);
+		}
+		expect(() =>
+			skipV2RepresentationCollectionStep(contentCatalogV2, data, collection.id, current.stepId, T1)
+		).not.toThrow(/locked/i);
+		const progressed = skipV2RepresentationCollectionStep(
+			contentCatalogV2,
+			data,
+			collection.id,
+			current.stepId,
+			T1
+		);
+		expect(getV2TutorialProgress(progressed, current.topicId)?.steps[current.stepId]?.skipped).toBe(
+			true
+		);
+	});
+
 	it('enforces the collection step order independently from the source topic order', () => {
 		const catalog = syntheticCatalog();
 		const collection = getV2RepresentationCollection(catalog, 'virtual-keyboard');
@@ -378,7 +416,7 @@ describe('virtual representation collection quiz', () => {
 
 		session = answerAll(session, new Set(['q-keyboard']));
 		expect(session.completed).toBe(true);
-		const next = recordV2RepresentationCollectionQuizSession(catalog, initial, session, T1);
+		const next = recordV2RepresentationCollectionQuizSession(initial, session, T1);
 
 		expect(getQuestionSrs(next, 'q-keyboard')).toMatchObject({
 			intervalIndex: 0,

@@ -6,6 +6,7 @@ import {
 	createInMemoryAdapter,
 	exportUserData,
 	getQuestionSrs,
+	getV2MiniQuizAnswers,
 	getV2Topic,
 	importUserData,
 	loadUserData,
@@ -16,6 +17,7 @@ import {
 	saveUserData,
 	setKeyboardNoteNames,
 	setNoteNaming,
+	setV2MiniQuizAnswer,
 	setTopicStatus,
 	UserDataImportError,
 	type UserData,
@@ -346,6 +348,21 @@ describe('v2 export, import and persistence', () => {
 		expect(imported.questionSrs).toEqual(data.questionSrs);
 	});
 
+	it('persists tutorial mini-quiz answers in the user data document', () => {
+		const data = setV2MiniQuizAnswer(
+			createDefaultUserData('en'),
+			'note-names',
+			'note-names-explore',
+			'note-names-mini-q1',
+			{ id: 'D' }
+		);
+		expect(getV2MiniQuizAnswers(data, 'note-names', 'note-names-explore')).toEqual({
+			'note-names-mini-q1': { id: 'D' }
+		});
+		const imported = importUserData(exportUserData(data));
+		expect(imported.miniQuizAnswers).toEqual(data.miniQuizAnswers);
+	});
+
 	it('round-trips the v2 document through the persistence port', async () => {
 		const adapter = createInMemoryAdapter();
 		const data = richData();
@@ -376,7 +393,8 @@ describe('v2 export, import and persistence', () => {
 					'note-names': { ...base.topicProgress['frequency'], topicId: 'other' }
 				}
 			},
-			{ ...base, exploreVisits: { 'explore-frequency': { visited: false } } }
+			{ ...base, exploreVisits: { 'explore-frequency': { visited: false } } },
+			{ ...base, miniQuizAnswers: { 'note-names': [] } }
 		];
 		for (const candidate of candidates) {
 			try {

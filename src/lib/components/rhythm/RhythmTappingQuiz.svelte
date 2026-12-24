@@ -2,6 +2,8 @@
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
+	import { Slider } from '#lib/components/ui/slider/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
 		RHYTHM_TAPPING_ATTEMPT_OPTIONS,
@@ -15,6 +17,7 @@
 		summarizeTappingSession,
 		type RhythmTappingToleranceId
 	} from '#lib/domain/index.ts';
+	import { messageTextWith } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import RhythmTappingCurve from './RhythmTappingCurve.svelte';
@@ -214,9 +217,8 @@
 	}
 
 	function toleranceLabel(id: RhythmTappingToleranceId): string {
-		if (id === 'large') return m.rhythm_tapping_tolerance_large();
-		if (id === 'tight') return m.rhythm_tapping_tolerance_tight();
-		return m.rhythm_tapping_tolerance_normal();
+		const definition = RHYTHM_TAPPING_TOLERANCES.find((item) => item.id === id);
+		return messageTextWith(definition?.labelKey) ?? id;
 	}
 
 	function padHint(): string {
@@ -258,15 +260,14 @@
 			<label for={`${testId}-tempo`} class="text-sm font-medium whitespace-nowrap">
 				{m.rhythm_tapping_tempo()}
 			</label>
-			<input
+			<Slider
 				id={`${testId}-tempo`}
-				type="range"
 				min={RHYTHM_TAPPING_MIN_TEMPO}
 				max={RHYTHM_TAPPING_MAX_TEMPO}
 				step="1"
 				value={engine.tempo}
 				oninput={handleTempoInput}
-				class="h-2 w-full min-w-32 flex-1 cursor-default accent-primary"
+				class="min-w-32 flex-1"
 				aria-label={m.rhythm_tapping_tempo()}
 				data-testid={`${testId}-tempo`}
 			/>
@@ -294,8 +295,8 @@
 			<div class="ml-auto flex flex-wrap items-center gap-3">
 				<label class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
 					{m.rhythm_tapping_attempts()}
-					<select
-						class="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					<NativeSelect
+						class="h-8 w-auto text-xs"
 						value={engine.attemptsLimit}
 						disabled={engine.playing}
 						onchange={handleAttemptsChange}
@@ -305,7 +306,7 @@
 						{#each RHYTHM_TAPPING_ATTEMPT_OPTIONS as option (option)}
 							<option value={option}>{option}</option>
 						{/each}
-					</select>
+					</NativeSelect>
 				</label>
 				<div class="flex flex-wrap items-center gap-1.5">
 					<span class="text-xs text-muted-foreground">{m.rhythm_tapping_precision()}</span>

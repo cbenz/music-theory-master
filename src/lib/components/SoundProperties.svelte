@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
+	import {
+		getSharedAudioContext,
+		playSeparateClicks as playClickPlan,
+		startContinuousTone,
+		type ContinuousTone
+	} from '#lib/audio/note-player.ts';
 	import {
 		HEARING_MAX_HZ,
 		HEARING_MIN_HZ,
@@ -10,6 +15,10 @@
 		waveformSample,
 		type AcousticWaveform
 	} from '#lib/domain/index.ts';
+	import { messageTextWith } from '#lib/i18n/labels.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
+	import { Slider } from '#lib/components/ui/slider/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -32,9 +41,7 @@
 	let playing = $state(false);
 	let canvas = $state<HTMLCanvasElement | null>(null);
 
-	let audioContext: AudioContext | null = null;
-	let oscillator: OscillatorNode | null = null;
-	let gainNode: GainNode | null = null;
+	let tone: ContinuousTone | null = null;
 	let frame = 0;
 	let animationId = 0;
 
@@ -50,29 +57,9 @@
 		{ value: 21000, key: 'sound_properties_preset_ultrasound' }
 	] as const;
 
-	function messageFor(key: string): string {
-		const messages = m as unknown as Record<string, () => string>;
-		return messages[key]?.() ?? key;
-	}
-
 	function stopTone() {
-		if (oscillator) {
-			try {
-				oscillator.stop();
-				oscillator.disconnect();
-			} catch {
-				// already stopped
-			}
-			oscillator = null;
-		}
-		if (gainNode) {
-			try {
-				gainNode.disconnect();
-			} catch {
-				// already disconnected
-			}
-			gainNode = null;
-		}
+		tone?.stop();
+		tone = null;
 		playing = false;
 	}
 
@@ -87,43 +74,24 @@
 			playing = false;
 			return;
 		}
-		audioContext = context;
-		if (context.state === 'suspended') void context.resume();
 		stopTone();
-		try {
-			const nextOscillator = context.createOscillator();
-			const nextGain = context.createGain();
-			nextOscillator.type = currentWaveform === 'noise' ? 'sawtooth' : currentWaveform;
-			nextOscillator.frequency.value = playable;
-			nextGain.gain.value = Math.max(0.0001, currentAmplitude * 0.25);
-			nextOscillator.connect(nextGain);
-			nextGain.connect(context.destination);
-			nextOscillator.start();
-			oscillator = nextOscillator;
-			gainNode = nextGain;
-			playing = true;
-		} catch {
-			playing = false;
-		}
+		tone = startContinuousTone(context, {
+			frequencyHz: playable,
+			volume: currentAmplitude * 0.25,
+			waveform: currentWaveform === 'noise' ? 'sawtooth' : currentWaveform
+		});
+		playing = true;
 	}
 
 	function updateTone() {
-		if (!playing || !audioContext) return;
+		if (!playing) return;
 		const playable = getPlayableFrequency(currentFrequency);
 		if (playable === null) {
 			stopTone();
 			return;
 		}
-		if (oscillator) {
-			oscillator.frequency.setTargetAtTime(playable, audioContext.currentTime, 0.02);
-		}
-		if (gainNode) {
-			gainNode.gain.setTargetAtTime(
-				Math.max(0.0001, currentAmplitude * 0.25),
-				audioContext.currentTime,
-				0.02
-			);
-		}
+		tone?.setFrequency(playable);
+		tone?.setVolume(currentAmplitude * 0.25);
 	}
 
 	function togglePlay() {
@@ -132,33 +100,7 @@
 	}
 
 	function playSeparateClicks() {
-		const context = getSharedAudioContext();
-		if (!context) return;
-		if (context.state === 'suspended') void context.resume();
-		const plan = createSeparateClickPlan(4, 120);
-		try {
-			const start = context.currentTime + 0.03;
-			for (const click of plan) {
-				const clickOscillator = context.createOscillator();
-				const clickGain = context.createGain();
-				clickOscillator.type = 'square';
-				clickOscillator.frequency.value = click.frequencyHz;
-				const at = start + click.atMs / 1000;
-				clickGain.gain.setValueAtTime(0.0001, at);
-				clickGain.gain.linearRampToValueAtTime(0.12, at + 0.002);
-				clickGain.gain.linearRampToValueAtTime(0.0001, at + click.durationMs / 1000);
-				clickOscillator.connect(clickGain);
-				clickGain.connect(context.destination);
-				clickOscillator.start(at);
-				clickOscillator.stop(at + click.durationMs / 1000 + 0.02);
-				clickOscillator.onended = () => {
-					clickOscillator.disconnect();
-					clickGain.disconnect();
-				};
-			}
-		} catch {
-			// Audio is best effort.
-		}
+		playClickPlan(createSeparateClickPlan(4, 120));
 	}
 
 	function draw(context: CanvasRenderingContext2D, phase: number) {
@@ -175,9 +117,13 @@
 		context.font = '600 12px ui-sans-serif, system-ui, sans-serif';
 		context.fillStyle = '#64748b';
 		context.textAlign = 'left';
-		context.fillText(messageFor('sound_properties_speaker_label').toUpperCase(), 24, 26);
-		context.fillText(messageFor('sound_properties_air_label').toUpperCase(), 170, 26);
-		context.fillText(messageFor('sound_properties_waveform_label').toUpperCase(), 24, 224);
+		context.fillText(messageTextWith('sound_properties_speaker_label') ?? ''.toUpperCase(), 24, 26);
+		context.fillText(messageTextWith('sound_properties_air_label') ?? ''.toUpperCase(), 170, 26);
+		context.fillText(
+			messageTextWith('sound_properties_waveform_label') ?? ''.toUpperCase(),
+			24,
+			224
+		);
 		if (playing) {
 			context.fillStyle = '#059669';
 			context.textAlign = 'right';
@@ -326,8 +272,7 @@
 							{Math.round(currentFrequency)} Hz
 						</span>
 					</span>
-					<input
-						type="range"
+					<Slider
 						min="10"
 						max="30000"
 						step="1"
@@ -340,16 +285,17 @@
 				</label>
 				<div class="flex flex-wrap gap-1.5">
 					{#each presets as preset (preset.value)}
-						<button
-							type="button"
-							class="rounded-full border bg-card px-2 py-1 text-[11px] font-medium transition-colors hover:bg-accent"
+						<Button
+							variant="outline"
+							size="sm"
+							class="h-auto rounded-full px-2 py-1 text-[11px] font-medium"
 							onclick={() => {
 								currentFrequency = preset.value;
 								updateTone();
 							}}
 						>
-							{messageFor(preset.key)}
-						</button>
+							{messageTextWith(preset.key) ?? String(preset.value)}
+						</Button>
 					{/each}
 				</div>
 			</div>
@@ -365,8 +311,7 @@
 							{Math.round(currentAmplitude * 100)} %
 						</span>
 					</span>
-					<input
-						type="range"
+					<Slider
 						min="0"
 						max="1"
 						step="0.01"
@@ -379,40 +324,35 @@
 				</label>
 				<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
 					{m.sound_properties_waveform_label()}
-					<select
-						class="h-9 rounded-md border bg-card px-2 text-sm text-foreground"
-						bind:value={currentWaveform}
-						data-testid="sound-properties-waveform"
-					>
+					<NativeSelect bind:value={currentWaveform} data-testid="sound-properties-waveform">
 						<option value="sine">{m.sound_lab_waveform_sine()}</option>
 						<option value="square">{m.sound_lab_waveform_square()}</option>
 						<option value="sawtooth">{m.sound_lab_waveform_sawtooth()}</option>
 						<option value="triangle">{m.sound_lab_waveform_triangle()}</option>
-					</select>
+					</NativeSelect>
 				</label>
 			</div>
 		</div>
 	{/if}
 
 	<div class="flex flex-wrap items-center gap-2">
-		<button
-			type="button"
-			class="rounded-md border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-50"
+		<Button
+			variant="outline"
 			disabled={!audible}
 			data-testid="sound-properties-play"
 			onclick={togglePlay}
 		>
 			{playing ? m.sound_lab_stop() : m.sound_properties_play()}
-		</button>
+		</Button>
 		{#if region === 'infrasound'}
-			<button
-				type="button"
-				class="rounded-md border bg-card px-3 py-2 text-xs font-medium transition-colors hover:bg-accent"
+			<Button
+				variant="outline"
+				size="sm"
 				data-testid="sound-properties-clicks"
 				onclick={playSeparateClicks}
 			>
 				{m.sound_properties_separate_clicks()}
-			</button>
+			</Button>
 		{/if}
 	</div>
 

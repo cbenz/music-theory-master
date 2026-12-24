@@ -45,7 +45,7 @@
 	function initialExpanded(): Record<string, boolean> {
 		const defaults: Record<string, boolean> = {};
 		for (const section of catalog.sections) {
-			defaults[section.id] = ['sound-acoustics', 'notes', 'rhythm-meter'].includes(section.id);
+			defaults[section.id] = section.defaultExpanded === true;
 		}
 		defaults.representations = false;
 		const highlight = page.url.searchParams.get('highlight');
