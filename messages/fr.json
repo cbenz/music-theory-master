@@ -829,5 +829,11 @@
 	"notes_note_length_choice_prompt": "Une note dure {beats} temps à {bpm} battements par minute. Combien de secondes cela fait-il ?",
 	"notes_note_length_option_seconds_1": "1 seconde",
 	"notes_note_length_option_seconds_2": "2 secondes",
-	"notes_note_length_option_seconds_4": "4 secondes"
+	"notes_note_length_option_seconds_4": "4 secondes",
+	"nav_quizzes": "Quiz",
+	"quizzes_title": "Quiz",
+	"quizzes_description": "Entraînez-vous sur ce que vous avez débloqué avec le quiz mixte et rejouez les questions à revoir.",
+	"v2_quiz_mixed_title": "Quiz mixte",
+	"v2_quiz_mixed_intro": "Une session inter-sujets sur les questions des sujets dont le tutoriel est terminé, ordonnée par répétition espacée.",
+	"v2_quiz_mixed_empty": "Terminez un tutoriel de sujet pour débloquer le quiz mixte."
 }

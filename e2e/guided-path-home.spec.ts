@@ -68,9 +68,8 @@ test.describe('guided path home', () => {
 		await expect(nextTutorial).toContainText('Start');
 		await expect(nextTutorial).toHaveAttribute('data-slot', 'button');
 		await expect(nextTutorial).toHaveAttribute('href', '/tutorials/frequency');
-		const nextQuiz = page.getByTestId('next-quiz');
-		await expect(nextQuiz).toBeVisible();
-		await expect(nextQuiz).toContainText('Next quiz');
+		// Prochain quiz appears only once at least one Topic Tutorial is done.
+		await expect(page.getByTestId('next-quiz')).toHaveCount(0);
 
 		// Removed home chrome is absent.
 		await expect(page.getByText('See path')).toHaveCount(0);
@@ -108,6 +107,11 @@ test.describe('guided path home', () => {
 		await expect(nextTutorial).toHaveAttribute('href', '/tutorials/intervals');
 		await expect(page.getByTestId('path-row-intervals')).toHaveAttribute('data-next', 'true');
 		await expect(page.getByTestId('path-row-note-names')).not.toHaveAttribute('data-next', 'true');
+
+		const nextQuiz = page.getByTestId('next-quiz');
+		await expect(nextQuiz).toBeVisible();
+		await expect(nextQuiz).toContainText('Next quiz');
+		await expect(nextQuiz).toHaveAttribute('href', '/quizzes/mixed');
 
 		await nextTutorial.click();
 		await expect(page).toHaveURL(/\/tutorials\/intervals$/);

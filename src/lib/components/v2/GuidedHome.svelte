@@ -8,7 +8,8 @@
 		contentCatalogV2,
 		createDefaultUserData,
 		deriveV2GuidedPath,
-		getV2GuidedPathTopics
+		getV2GuidedPathTopics,
+		isV2MixedQuizAvailable
 	} from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
@@ -19,6 +20,9 @@
 	const data = $derived(userDataStore.data ?? createDefaultUserData());
 	const path = $derived(deriveV2GuidedPath(contentCatalogV2, data));
 	const pathTopics = $derived(getV2GuidedPathTopics(contentCatalogV2));
+	const mixedQuizAvailable = $derived(
+		isV2MixedQuizAvailable(contentCatalogV2, data, new Date().toISOString())
+	);
 
 	onMount(() => {
 		void userDataStore.init();
@@ -60,16 +64,17 @@
 						{m.home_path_complete()}
 					</Button>
 				{/if}
-				<Button
-					variant="outline"
-					size="lg"
-					class="h-11 px-5"
-					disabled
-					title={m.home_next_quiz_placeholder()}
-					data-testid="next-quiz"
-				>
-					{m.home_next_quiz()}
-				</Button>
+				{#if mixedQuizAvailable}
+					<Button
+						variant="outline"
+						size="lg"
+						class="h-11 px-5"
+						href={resolve('/quizzes/mixed')}
+						data-testid="next-quiz"
+					>
+						{m.home_next_quiz()}
+					</Button>
+				{/if}
 			</div>
 		</div>
 	</Card.Root>

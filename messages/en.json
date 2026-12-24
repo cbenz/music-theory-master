@@ -829,5 +829,11 @@
 	"notes_note_length_choice_prompt": "A note lasts {beats} beats at {bpm} beats per minute. How many seconds is that?",
 	"notes_note_length_option_seconds_1": "1 second",
 	"notes_note_length_option_seconds_2": "2 seconds",
-	"notes_note_length_option_seconds_4": "4 seconds"
+	"notes_note_length_option_seconds_4": "4 seconds",
+	"nav_quizzes": "Quizzes",
+	"quizzes_title": "Quizzes",
+	"quizzes_description": "Practice what you have unlocked with the Mixed quiz, and replay due questions.",
+	"v2_quiz_mixed_title": "Mixed quiz",
+	"v2_quiz_mixed_intro": "A cross-topic session over questions from topics whose Tutorial is done, ordered by spaced repetition.",
+	"v2_quiz_mixed_empty": "Finish a Topic Tutorial to unlock the Mixed quiz."
 }

@@ -27,7 +27,7 @@
 		</DropdownMenu.Item>
 		<DropdownMenu.Item textValue={m.nav_review()}>
 			{#snippet child({ props })}
-				<a href={resolve('/review')} {...props} data-testid="user-menu-review">
+				<a href={resolve('/quizzes')} {...props} data-testid="user-menu-review">
 					<span aria-hidden="true">↻</span>
 					<span>{m.nav_review()}</span>
 					{#if dueCount > 0}
