@@ -24,8 +24,11 @@ describe('user data', () => {
 		expect(data).toEqual({
 			version: CURRENT_USER_DATA_VERSION,
 			locale: 'fr',
-			settings: { hideStaff: false },
+			settings: { hideStaff: false, noteNaming: 'solfege', keyboardNoteNames: true },
 			progress: {},
+			topicProgress: {},
+			questionSrs: {},
+			exploreVisits: {},
 			reviewItems: [],
 			pinnedQuestions: []
 		});

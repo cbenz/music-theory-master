@@ -232,15 +232,66 @@ export type PinnedQuestion = {
 	pinnedAt: string;
 };
 
+export type NoteNaming = 'letters' | 'solfege';
+
 export type UserSettings = {
 	hideStaff: boolean;
+	noteNaming: NoteNaming;
+	keyboardNoteNames: boolean;
+};
+
+export type TutorialProgressState = {
+	status: ProgressStatus;
+	currentStepId?: string;
+	steps: Record<string, TutorialStepProgress>;
+	completedAtLeastOnce: boolean;
+	completedAt?: string;
+	lastPracticedAt?: string;
+};
+
+export type QuizStatsState = {
+	status: ProgressStatus;
+	attempts: number;
+	successes: number;
+	lastPracticedAt?: string;
+	recentSessions: PracticeSession[];
+	/** Best percentage score (0-100) across recorded sessions. */
+	bestScore?: number;
+	completedAtLeastOnce: boolean;
+};
+
+export type TopicProgressState = {
+	topicId: string;
+	/** Current status, possibly set manually; completion history stays separate. */
+	status?: ProgressStatus;
+	tutorial: TutorialProgressState;
+	quiz: QuizStatsState;
+};
+
+export type QuestionSrsState = {
+	questionId: string;
+	intervalIndex: number;
+	dueAt: string;
+	lastResult?: 'pass' | 'fail';
+	lastReviewedAt?: string;
+};
+
+export type ExploreVisit = {
+	visited: true;
 };
 
 export type UserData = {
 	version: number;
 	locale: Locale;
 	settings: UserSettings;
+	/** Legacy v1 activity-keyed progress, retained through v2 migration. */
 	progress: Record<string, ProgressRecord>;
+	/** Per-Topic v2 progress: separate Tutorial state and Quiz stats. */
+	topicProgress: Record<string, TopicProgressState>;
+	/** One shared spaced-repetition state per Question id. */
+	questionSrs: Record<string, QuestionSrsState>;
+	/** Recorded visits of Explore activities. */
+	exploreVisits: Record<string, ExploreVisit>;
 	reviewItems: ReviewItem[];
 	pinnedQuestions: PinnedQuestion[];
 };
