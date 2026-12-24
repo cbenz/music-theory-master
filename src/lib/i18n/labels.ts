@@ -21,7 +21,14 @@ import type {
 	ProgressStatus,
 	Question,
 	Representation,
-	Topic
+	Topic,
+	Hint,
+	MixedActivity,
+	NoteNaming,
+	Section,
+	V2Question,
+	V2Statement,
+	V2Topic
 } from '#lib/domain/index.ts';
 
 function messageText(key: string | undefined): string | undefined {
@@ -222,4 +229,54 @@ export function chordAnswerLabel(key: string): string {
 export function intervalNatureLabel(nature: IntervalNature): string {
 	const id = intervalNatureId(nature);
 	return messageText(`interval_label_${keySuffix(id)}`) ?? fallbackIntervalNatureLabel(nature);
+}
+
+export function noteDisplayName(note: NoteInfo, naming: NoteNaming): string {
+	if (naming === 'solfege') {
+		return note.solfege.charAt(0).toUpperCase() + note.solfege.slice(1);
+	}
+	return note.name;
+}
+
+function v2StatementValue(statement: V2Statement | undefined): string | undefined {
+	if (!statement) return undefined;
+	return messageText(statement.messageKey) ?? statement.text;
+}
+
+export function v2SectionTitle(section: Section): string {
+	return messageText(section.titleKey) ?? section.title;
+}
+
+export function v2TopicTitle(topic: V2Topic): string {
+	return messageText(topic.titleKey) ?? topic.title;
+}
+
+export function v2ActivityTitle(activity: MixedActivity): string {
+	return messageText(activity.titleKey) ?? activity.id;
+}
+
+export function v2ActivityDescription(activity: MixedActivity): string {
+	return messageText(activity.descriptionKey) ?? '';
+}
+
+export function v2StatementText(statement: V2Statement | undefined): string {
+	return v2StatementValue(statement) ?? '';
+}
+
+export function v2QuestionText(question: V2Question): string {
+	return messageText(question.statement.messageKey) ?? question.statement.text ?? question.id;
+}
+
+export function v2QuestionOptions(question: V2Question): ChoiceOption[] {
+	const payload = question.statement.payload as { options?: ChoiceOption[] } | undefined;
+	return Array.isArray(payload?.options) ? payload.options : [];
+}
+
+export function v2OptionText(option: ChoiceOption): string {
+	return messageText(option.messageKey) ?? option.text;
+}
+
+export function v2HintText(hint: Hint | undefined): string {
+	if (!hint) return '';
+	return messageText(hint.messageKey) ?? hint.text ?? '';
 }

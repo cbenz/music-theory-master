@@ -11,10 +11,12 @@
 	import SoundLab from '#lib/components/SoundLab.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
+	import V2Tutorial from '#lib/components/tutorial/V2Tutorial.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalog,
+		contentCatalogV2,
 		createDefaultUserData,
 		getActivity,
 		getAdjacentTutorialStep,
@@ -22,6 +24,7 @@
 		getTopic,
 		getTopicPath,
 		getTutorialCurrentStep,
+		getV2TutorialTopic,
 		isNotationNudgeVisible,
 		isStepUnlocked,
 		isTutorialStepComplete,
@@ -39,11 +42,13 @@
 		questionOptions,
 		questionText,
 		textBlockContent,
-		topicTitle
+		topicTitle,
+		v2ActivityTitle
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
+	const v2Topic = $derived(getV2TutorialTopic(contentCatalogV2, page.params.activityId ?? ''));
 	const activity = $derived(getActivity(contentCatalog, page.params.activityId ?? ''));
 	const tutorial = $derived(activity?.kind === 'tutorial' ? activity : undefined);
 	const topic = $derived(activity ? getTopic(contentCatalog, activity.topicId) : undefined);
@@ -190,11 +195,17 @@
 
 <svelte:head>
 	<title>
-		{tutorial ? `${activityTitle(tutorial)} · ${m.app_title()}` : m.activity_not_found()}
+		{v2Topic
+			? `${v2ActivityTitle(v2Topic.activity)} · ${m.app_title()}`
+			: tutorial
+				? `${activityTitle(tutorial)} · ${m.app_title()}`
+				: m.activity_not_found()}
 	</title>
 </svelte:head>
 
-{#if !tutorial || !topic}
+{#if v2Topic}
+	<V2Tutorial topic={v2Topic} />
+{:else if !tutorial || !topic}
 	<Card.Root class="max-w-xl">
 		<Card.Header>
 			<Card.Title>{m.activity_not_found()}</Card.Title>

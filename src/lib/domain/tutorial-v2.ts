@@ -1,0 +1,290 @@
+import {
+	getV2Topic,
+	selectMiniQuizQuestions,
+	type MixedActivity,
+	type V2ContentCatalog,
+	type V2Question,
+	type V2Step,
+	type V2Topic
+} from './v2';
+import type { TutorialProgressState, TutorialStepProgress, UserData } from './types';
+
+export type V2ManipulationObservation = {
+	playedNotes?: readonly string[];
+};
+
+export type V2MiniQuizEvaluation = {
+	passed: boolean;
+	results: Record<string, boolean>;
+};
+
+export type V2CompleteStepOptions = V2ManipulationObservation & {
+	answers?: Record<string, string>;
+	at?: string;
+};
+
+function emptyTutorialProgress(): TutorialProgressState {
+	return { status: 'not-started', steps: {}, completedAtLeastOnce: false };
+}
+
+function defaultTimestamp(at?: string): string {
+	return at ?? new Date().toISOString();
+}
+
+export function getV2TutorialTopic(
+	catalog: V2ContentCatalog,
+	topicOrActivityId: string
+): V2Topic | undefined {
+	return (
+		catalog.topics.find((topic) => topic.activity.id === topicOrActivityId) ??
+		getV2Topic(catalog, topicOrActivityId)
+	);
+}
+
+function requireTopic(catalog: V2ContentCatalog, topicOrActivityId: string): V2Topic {
+	const topic = getV2TutorialTopic(catalog, topicOrActivityId);
+	if (!topic) {
+		throw new Error(`Unknown v2 tutorial: ${topicOrActivityId}`);
+	}
+	return topic;
+}
+
+function getStep(activity: MixedActivity, stepId: string): V2Step {
+	const step = activity.tutorial.steps.find((candidate) => candidate.id === stepId);
+	if (!step) {
+		throw new Error(`Unknown tutorial step: ${stepId}`);
+	}
+	return step;
+}
+
+export function getV2TutorialProgress(
+	data: UserData,
+	topicId: string
+): TutorialProgressState | undefined {
+	return data.topicProgress[topicId]?.tutorial;
+}
+
+export function isV2TutorialStepComplete(state: TutorialStepProgress | undefined): boolean {
+	return state?.passed === true || state?.skipped === true;
+}
+
+export function isV2TutorialComplete(topic: V2Topic, data: UserData): boolean {
+	const progress = getV2TutorialProgress(data, topic.id);
+	if (progress?.status === 'done') return true;
+	const steps = progress?.steps ?? {};
+	return topic.activity.tutorial.steps.every((step) => isV2TutorialStepComplete(steps[step.id]));
+}
+
+export function isV2TutorialStepUnlocked(topic: V2Topic, data: UserData, stepId: string): boolean {
+	const steps = topic.activity.tutorial.steps;
+	const index = steps.findIndex((step) => step.id === stepId);
+	if (index === -1) return false;
+	const progress = getV2TutorialProgress(data, topic.id);
+	const stepStates = progress?.steps ?? {};
+	return steps.slice(0, index).every((step) => isV2TutorialStepComplete(stepStates[step.id]));
+}
+
+export function getV2TutorialResumeStep(topic: V2Topic, data: UserData): V2Step | undefined {
+	const progress = getV2TutorialProgress(data, topic.id);
+	const steps = progress?.steps ?? {};
+	return topic.activity.tutorial.steps.find((step) => !isV2TutorialStepComplete(steps[step.id]));
+}
+
+export function isV2ManipulationGateMet(
+	step: V2Step,
+	playedNotes: readonly string[] = []
+): boolean {
+	const gate = step.manipulationGate;
+	if (!gate) return true;
+	const distinct = new Set(playedNotes);
+	const requiredNotes = gate.requiredNotes ?? [];
+	if (!requiredNotes.every((noteId) => distinct.has(noteId))) return false;
+	const minDistinctNotes = gate.minDistinctNotes ?? 1;
+	return distinct.size >= minDistinctNotes;
+}
+
+export function isV2MiniQuizRevealed(
+	step: V2Step,
+	playedNotes: readonly string[] = [],
+	state?: TutorialStepProgress
+): boolean {
+	if (!step.miniQuiz) return false;
+	if (isV2TutorialStepComplete(state)) return true;
+	if (!step.manipulationGate) return true;
+	return isV2ManipulationGateMet(step, playedNotes);
+}
+
+function answerKey(value: unknown): string {
+	if (typeof value === 'string') return `s:${value}`;
+	if (typeof value === 'number' || typeof value === 'boolean') return `p:${String(value)}`;
+	return `j:${JSON.stringify(value)}`;
+}
+
+export function isV2AnswerCorrect(question: V2Question, answer: unknown): boolean {
+	if (answer === undefined || answer === null) return false;
+	const expected = question.expectedAnswer.value;
+	if (Array.isArray(expected)) {
+		return (
+			Array.isArray(answer) &&
+			expected.length === answer.length &&
+			expected.every((value, index) => answerKey(value) === answerKey(answer[index]))
+		);
+	}
+	return answerKey(expected) === answerKey(answer);
+}
+
+export function getV2MiniQuizQuestions(activity: MixedActivity, step: V2Step): V2Question[] {
+	if (!step.miniQuiz) {
+		throw new Error(`Tutorial step ${step.id} has no mini-quiz`);
+	}
+	return selectMiniQuizQuestions(activity.pool, step.miniQuiz);
+}
+
+export function evaluateV2MiniQuiz(
+	activity: MixedActivity,
+	step: V2Step,
+	answers: Record<string, string>
+): V2MiniQuizEvaluation {
+	const questions = getV2MiniQuizQuestions(activity, step);
+	const results: Record<string, boolean> = {};
+	let passed = true;
+	for (const question of questions) {
+		const correct = isV2AnswerCorrect(question, answers[question.id]);
+		results[question.id] = correct;
+		if (!correct) passed = false;
+	}
+	return { passed, results };
+}
+
+function withTutorialProgress(
+	data: UserData,
+	topicId: string,
+	tutorial: TutorialProgressState
+): UserData {
+	const next = JSON.parse(JSON.stringify(data)) as UserData;
+	const existing = next.topicProgress[topicId];
+	next.topicProgress[topicId] = {
+		topicId,
+		...(existing?.status !== undefined ? { status: existing.status } : {}),
+		tutorial,
+		quiz: existing?.quiz ?? {
+			status: 'not-started',
+			attempts: 0,
+			successes: 0,
+			recentSessions: [],
+			completedAtLeastOnce: false
+		}
+	};
+	return next;
+}
+
+function advanceTutorial(
+	topic: V2Topic,
+	existing: TutorialProgressState | undefined,
+	steps: Record<string, TutorialStepProgress>,
+	stepId: string,
+	at: string
+): TutorialProgressState {
+	const tutorialSteps = topic.activity.tutorial.steps;
+	const allComplete = tutorialSteps.every((step) => isV2TutorialStepComplete(steps[step.id]));
+	const status = existing?.status === 'done' || allComplete ? 'done' : 'in-progress';
+	const index = tutorialSteps.findIndex((step) => step.id === stepId);
+	const nextStep = tutorialSteps[index + 1] ?? tutorialSteps[index];
+	return {
+		...existing,
+		status,
+		currentStepId: nextStep?.id ?? stepId,
+		steps,
+		completedAtLeastOnce: existing?.completedAtLeastOnce === true || allComplete,
+		...(allComplete
+			? { completedAt: at }
+			: existing?.completedAt
+				? { completedAt: existing.completedAt }
+				: {}),
+		lastPracticedAt: at
+	};
+}
+
+function cloneSteps(
+	existing: TutorialProgressState | undefined
+): Record<string, TutorialStepProgress> {
+	const steps: Record<string, TutorialStepProgress> = {};
+	for (const [stepId, state] of Object.entries(existing?.steps ?? {})) {
+		steps[stepId] = { ...state };
+	}
+	return steps;
+}
+
+export function visitV2TutorialStep(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	topicOrActivityId: string,
+	stepId: string,
+	at?: string
+): UserData {
+	const topic = requireTopic(catalog, topicOrActivityId);
+	const step = getStep(topic.activity, stepId);
+	void step;
+	const timestamp = defaultTimestamp(at);
+	const existing = getV2TutorialProgress(data, topic.id) ?? emptyTutorialProgress();
+	const steps = cloneSteps(existing);
+	steps[stepId] = { ...steps[stepId], reached: true };
+	const tutorial: TutorialProgressState = {
+		...existing,
+		status: existing.status === 'done' ? 'done' : 'in-progress',
+		currentStepId: stepId,
+		steps,
+		lastPracticedAt: timestamp
+	};
+	return withTutorialProgress(data, topic.id, tutorial);
+}
+
+export function completeV2TutorialStep(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	topicOrActivityId: string,
+	stepId: string,
+	options: V2CompleteStepOptions = {}
+): UserData {
+	const topic = requireTopic(catalog, topicOrActivityId);
+	const step = getStep(topic.activity, stepId);
+	if (!isV2TutorialStepUnlocked(topic, data, stepId)) {
+		throw new Error(`Tutorial step ${stepId} is locked until the previous step is complete`);
+	}
+	if (!isV2ManipulationGateMet(step, options.playedNotes)) {
+		throw new Error(`Tutorial step ${stepId} is locked until its manipulation is complete`);
+	}
+	if (step.miniQuiz) {
+		const evaluation = evaluateV2MiniQuiz(topic.activity, step, options.answers ?? {});
+		if (!evaluation.passed) {
+			throw new Error(`Tutorial step ${stepId} is locked until its mini-quiz is passed`);
+		}
+	}
+	const timestamp = defaultTimestamp(options.at);
+	const existing = getV2TutorialProgress(data, topic.id) ?? emptyTutorialProgress();
+	const steps = cloneSteps(existing);
+	steps[stepId] = { ...steps[stepId], reached: true, passed: true, skipped: false };
+	const tutorial = advanceTutorial(topic, existing, steps, stepId, timestamp);
+	return withTutorialProgress(data, topic.id, tutorial);
+}
+
+export function skipV2TutorialStep(
+	catalog: V2ContentCatalog,
+	data: UserData,
+	topicOrActivityId: string,
+	stepId: string,
+	at?: string
+): UserData {
+	const topic = requireTopic(catalog, topicOrActivityId);
+	const step = getStep(topic.activity, stepId);
+	void step;
+	if (!isV2TutorialStepUnlocked(topic, data, stepId)) {
+		throw new Error(`Tutorial step ${stepId} is locked until the previous step is complete`);
+	}
+	const timestamp = defaultTimestamp(at);
+	const existing = getV2TutorialProgress(data, topic.id) ?? emptyTutorialProgress();
+	const steps = cloneSteps(existing);
+	steps[stepId] = { ...steps[stepId], reached: true, passed: false, skipped: true };
+	const tutorial = advanceTutorial(topic, existing, steps, stepId, timestamp);
+	return withTutorialProgress(data, topic.id, tutorial);
+}
