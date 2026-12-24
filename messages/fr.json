@@ -5,6 +5,7 @@
 	"nav_topics": "Sujets",
 	"nav_pinned": "Épinglées",
 	"nav_review": "À revoir",
+	"nav_quizzes": "Quiz",
 	"home_title": "Explorer la musique, du son à l’harmonie",
 	"home_intro": "Commencez par la physique du son, puis suivez les branches à votre rythme. La notation sur portée reste optionnelle partout, sauf là où lire les notes est justement le sujet.",
 	"home_label": "Accueil",
@@ -687,5 +688,10 @@
 	"help_label": "Aide",
 	"user_menu_label": "Menu utilisateur",
 	"keyboard_note_names_toggle": "Noms des notes",
-	"settings_language_description": "Change la langue de l’interface et recharge l’application."
+	"settings_language_description": "Change la langue de l’interface et recharge l’application.",
+	"quizzes_title": "Quiz",
+	"quizzes_description": "Entraînez-vous sur ce que vous avez débloqué avec le quiz mixte et rejouez les questions à revoir.",
+	"v2_quiz_mixed_title": "Quiz mixte",
+	"v2_quiz_mixed_intro": "Une session inter-sujets sur les questions des sujets dont le tutoriel est terminé, ordonnée par répétition espacée.",
+	"v2_quiz_mixed_empty": "Terminez un tutoriel de sujet pour débloquer le quiz mixte."
 }
