@@ -6,6 +6,7 @@
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Progress } from '#lib/components/ui/progress/index.ts';
 	import {
 		contentCatalog,
 		createDefaultUserData,
@@ -206,15 +207,14 @@
 							</span>
 						</div>
 						{#if topicProgress.total > 0}
-							<div class="h-2 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
-								<div
-									class={[
-										'h-full rounded-full transition-[width]',
-										topicProgress.status === 'done' ? 'bg-emerald-500' : 'bg-primary'
-									]}
-									style={`width: ${(topicProgress.completed / topicProgress.total) * 100}%`}
-								></div>
-							</div>
+							<Progress
+								value={topicProgress.completed}
+								max={topicProgress.total}
+								class={topicProgress.status === 'done'
+									? '[&>[data-slot=progress-indicator]]:bg-emerald-500'
+									: ''}
+								data-testid="topic-progress-bar"
+							/>
 						{/if}
 						<p class="text-xs text-muted-foreground">
 							{#if topicProgress.total === 0}

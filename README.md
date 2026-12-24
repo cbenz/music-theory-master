@@ -5,7 +5,8 @@ Learn music in practice, from the physics of sound through ear, voice, notation,
 ## Stack
 
 - SvelteKit 5 + Svelte 5 runes + TypeScript strict, built as a static SPA with `adapter-static` and the Vercel SPA rewrite in `vercel.json`.
-- Tailwind CSS 4 and shadcn-svelte-style components (bits-ui). See `components.json`.
+- Tailwind CSS 4 and shadcn-svelte components (bits-ui). See `components.json`.
+- UI component sourcing: use `shadcn-svelte` first, then `shadcn-svelte-extras`, then a shadcn-svelte community registry before writing a component by hand. See `AGENTS.md`.
 - Paraglide JS (Inlang) with FR/EN messages in `messages/`, locale stored in `localStorage`, and English URLs without a locale prefix.
 - `@vite-pwa/sveltekit` for the installable manifest, precache and offline service worker.
 - Pure, framework-independent domain core in `src/lib/domain/`, with a persistence port and IndexedDB adapter in `src/lib/persistence/`.

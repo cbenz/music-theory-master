@@ -2,7 +2,7 @@
 	import TopicTree from '#lib/components/TopicTree.svelte';
 	import { contentCatalog, getActivity } from '#lib/domain/index.ts';
 	import { activityTitle } from '#lib/i18n/labels.ts';
-	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
@@ -22,26 +22,23 @@
 		<h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{m.home_title()}</h1>
 		<p class="text-base leading-relaxed text-muted-foreground sm:text-lg">{m.home_intro()}</p>
 		<div class="flex flex-wrap gap-3 pt-1">
-			<a
-				href={resolve('/topics/[topicId]', { topicId: 'sound-acoustics' })}
-				class={buttonVariants({ variant: 'default' }) + ' no-underline'}
-			>
+			<Button href={resolve('/topics/[topicId]', { topicId: 'sound-acoustics' })}>
 				{m.topic_sound_acoustics()}
-			</a>
+			</Button>
 			{#if tutorial}
-				<a
+				<Button
 					href={resolve('/tutorials/[activityId]', { activityId: tutorial.id })}
-					class={buttonVariants({ variant: 'outline' }) + ' no-underline'}
+					variant="outline"
 				>
 					{activityTitle(tutorial)}
-				</a>
+				</Button>
 			{/if}
-			<a
+			<Button
 				href={resolve('/explore/[activityId]', { activityId: 'explore-frequency' })}
-				class={buttonVariants({ variant: 'outline' }) + ' no-underline'}
+				variant="outline"
 			>
 				{m.activity_explore_frequency()}
-			</a>
+			</Button>
 		</div>
 	</section>
 

@@ -116,7 +116,7 @@
 						highlightId === note.id
 							? 'bg-primary text-primary-foreground'
 							: 'bg-background text-muted-foreground hover:bg-accent',
-						interactive && availableIds.has(note.id) ? 'cursor-pointer' : '',
+						'',
 						!interactive && !availableIds.has(note.id) ? 'opacity-60' : ''
 					]}
 					aria-pressed={highlightId === note.id}
@@ -152,7 +152,7 @@
 							: availableIds.has(note.id)
 								? 'bg-secondary/50 text-foreground hover:bg-accent'
 								: 'bg-secondary/20 text-muted-foreground opacity-60',
-						interactive && availableIds.has(note.id) ? 'cursor-pointer' : ''
+						''
 					]}
 					aria-pressed={highlightId === note.id}
 					data-testid={`note-representation-piano-roll-${note.id}`}
@@ -192,7 +192,7 @@
 											: availableIds.has(cell.note.id)
 												? 'bg-secondary/50 text-foreground hover:bg-accent'
 												: 'bg-secondary/20 text-muted-foreground opacity-60',
-										interactive && availableIds.has(cell.note.id) ? 'cursor-pointer' : ''
+										''
 									]}
 									aria-pressed={highlightId === cell.note.id}
 									data-testid={`note-representation-fretboard-${cell.note.id}-${cell.fret}`}
@@ -222,7 +222,7 @@
 						highlightId === note.id
 							? 'border-primary bg-primary text-primary-foreground'
 							: 'bg-card text-foreground hover:bg-accent',
-						interactive && availableIds.has(note.id) ? 'cursor-pointer' : '',
+						'',
 						!interactive && !availableIds.has(note.id) ? 'opacity-60' : ''
 					]}
 					aria-pressed={highlightId === note.id}

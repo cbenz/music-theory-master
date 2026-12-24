@@ -119,7 +119,7 @@ export function renderStaff(
 				element.setAttribute('role', 'button');
 				element.setAttribute('tabindex', '0');
 				element.setAttribute('aria-label', note.id);
-				element.classList.add('cursor-pointer');
+				element.classList.add('cursor-default');
 				element.addEventListener('click', () => options.onNoteClick?.(note.id));
 				element.addEventListener('keydown', (event) => {
 					if (event.key === 'Enter' || event.key === ' ') {

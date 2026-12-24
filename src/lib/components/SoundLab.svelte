@@ -202,7 +202,7 @@
 					step="1"
 					bind:value={freqA}
 					oninput={updateVoices}
-					class="h-2 w-full cursor-pointer accent-primary"
+					class="h-2 w-full cursor-default accent-primary"
 					data-testid="sound-lab-freq-a"
 				/>
 			</label>
@@ -229,7 +229,7 @@
 					step="0.05"
 					bind:value={amplitudeA}
 					oninput={updateVoices}
-					class="h-2 w-full cursor-pointer accent-primary"
+					class="h-2 w-full cursor-default accent-primary"
 					data-testid="sound-lab-amplitude-a"
 				/>
 			</label>
@@ -258,7 +258,7 @@
 					bind:value={freqB}
 					disabled={!bEnabled}
 					oninput={updateVoices}
-					class="h-2 w-full cursor-pointer accent-primary disabled:opacity-40"
+					class="h-2 w-full cursor-default accent-primary disabled:opacity-40"
 					data-testid="sound-lab-freq-b"
 				/>
 			</label>
@@ -287,7 +287,7 @@
 					bind:value={amplitudeB}
 					disabled={!bEnabled}
 					oninput={updateVoices}
-					class="h-2 w-full cursor-pointer accent-primary disabled:opacity-40"
+					class="h-2 w-full cursor-default accent-primary disabled:opacity-40"
 					data-testid="sound-lab-amplitude-b"
 				/>
 			</label>
