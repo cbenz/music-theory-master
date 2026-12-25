@@ -24,6 +24,10 @@ A component or content piece is never finished without its localization keys. Ev
 
 `pnpm verify` is the full gate (check, lint, unit and component tests, build, e2e). Pre-commit runs `check + lint + test`; CI runs `verify` on `main` and on every pull request. Timings and tooling trade-offs are documented in `docs/verification.md`.
 
+## Definition of done
+
+See `docs/definition-of-done.md`. It includes the responsive mobile-and-desktop requirement, which is recorded there and in `DESIGN.md`, not as an ADR.
+
 ## Testing layers
 
 Put each test in the most targeted layer that can express it:

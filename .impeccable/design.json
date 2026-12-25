@@ -1,0 +1,276 @@
+{
+	"schemaVersion": 2,
+	"generatedAt": "2026-12-26T00:00:00.000Z",
+	"title": "Design System: Music Theory Master",
+	"extensions": {
+		"colorMeta": {
+			"ink-navy": {
+				"role": "primary",
+				"displayName": "Ink Navy",
+				"canonical": "oklch(0.24 0.04 265)",
+				"tonalRamp": [
+					"oklch(0.18 0.03 265)",
+					"oklch(0.24 0.04 265)",
+					"oklch(0.32 0.045 265)",
+					"oklch(0.44 0.05 265)",
+					"oklch(0.58 0.045 262)",
+					"oklch(0.72 0.035 258)",
+					"oklch(0.84 0.025 254)",
+					"oklch(0.94 0.015 250)"
+				]
+			},
+			"mist-background": {
+				"role": "neutral",
+				"displayName": "Mist",
+				"canonical": "oklch(0.985 0.005 240)",
+				"tonalRamp": [
+					"oklch(0.2 0.015 250)",
+					"oklch(0.34 0.014 248)",
+					"oklch(0.48 0.012 246)",
+					"oklch(0.62 0.01 244)",
+					"oklch(0.76 0.008 242)",
+					"oklch(0.88 0.006 241)",
+					"oklch(0.94 0.005 240)",
+					"oklch(0.985 0.005 240)"
+				]
+			},
+			"white-surface": {
+				"role": "neutral",
+				"displayName": "White Surface",
+				"canonical": "oklch(1 0 0)",
+				"tonalRamp": [
+					"oklch(0.2 0 0)",
+					"oklch(0.34 0 0)",
+					"oklch(0.48 0 0)",
+					"oklch(0.62 0 0)",
+					"oklch(0.76 0 0)",
+					"oklch(0.88 0 0)",
+					"oklch(0.95 0 0)",
+					"oklch(1 0 0)"
+				]
+			},
+			"alert-red": {
+				"role": "tertiary",
+				"displayName": "Alert Red",
+				"canonical": "oklch(0.58 0.22 27)",
+				"tonalRamp": [
+					"oklch(0.25 0.12 27)",
+					"oklch(0.38 0.16 27)",
+					"oklch(0.48 0.2 27)",
+					"oklch(0.58 0.22 27)",
+					"oklch(0.68 0.18 27)",
+					"oklch(0.78 0.12 27)",
+					"oklch(0.88 0.06 27)",
+					"oklch(0.95 0.025 27)"
+				]
+			},
+			"focus-blue": {
+				"role": "secondary",
+				"displayName": "Focus Blue",
+				"canonical": "oklch(0.65 0.08 255)",
+				"tonalRamp": [
+					"oklch(0.22 0.05 255)",
+					"oklch(0.36 0.07 255)",
+					"oklch(0.5 0.08 255)",
+					"oklch(0.65 0.08 255)",
+					"oklch(0.76 0.07 255)",
+					"oklch(0.85 0.05 255)",
+					"oklch(0.92 0.03 255)",
+					"oklch(0.97 0.015 255)"
+				]
+			}
+		},
+		"typographyMeta": {
+			"display": {
+				"displayName": "Display",
+				"purpose": "Landing or home hero title where a page has one."
+			},
+			"headline": {
+				"displayName": "Headline",
+				"purpose": "Page titles such as a Section or Topic name."
+			},
+			"title": {
+				"displayName": "Title",
+				"purpose": "Card titles and quiz or tutorial headings."
+			},
+			"body": {
+				"displayName": "Body",
+				"purpose": "Instructions, questions and prose blocks."
+			},
+			"label": {
+				"displayName": "Label",
+				"purpose": "Buttons, tabs, navigation items and compact metadata."
+			},
+			"caption": {
+				"displayName": "Caption",
+				"purpose": "Descriptions, step counts, breadcrumbs and footers."
+			}
+		},
+		"shadows": [
+			{
+				"name": "control",
+				"value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+				"purpose": "Outline, secondary and input controls at rest."
+			},
+			{
+				"name": "card",
+				"value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+				"purpose": "Cards and primary buttons."
+			},
+			{
+				"name": "overlay",
+				"value": "0 4px 12px -2px rgb(0 0 0 / 0.12)",
+				"purpose": "Dropdown menus and popovers."
+			},
+			{
+				"name": "dialog",
+				"value": "0 10px 30px -8px rgb(0 0 0 / 0.25)",
+				"purpose": "Modal alert dialogs."
+			}
+		],
+		"motion": [
+			{
+				"name": "state-fast",
+				"value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+				"purpose": "Hover, focus and answer-tone changes."
+			},
+			{
+				"name": "overlay-enter",
+				"value": "200ms cubic-bezier(0.4, 0, 0.2, 1)",
+				"purpose": "Dropdown, popover and dialog enter transitions."
+			}
+		],
+		"breakpoints": [
+			{
+				"name": "sm",
+				"value": "640px"
+			},
+			{
+				"name": "md",
+				"value": "768px"
+			},
+			{
+				"name": "lg",
+				"value": "1024px"
+			}
+		]
+	},
+	"components": [
+		{
+			"name": "Primary Button",
+			"kind": "button",
+			"refersTo": "button-primary",
+			"description": "Default ink-navy action button for the main action on a screen.",
+			"html": "<button class=\"ds-btn-primary\">Commencer</button>",
+			"css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 8px 16px; border: 0; border-radius: 10px; background: oklch(0.24 0.04 265); color: oklch(0.985 0.003 248); font: 500 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background 150ms ease; } .ds-btn-primary:hover { background: oklch(0.24 0.04 265 / 0.9); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px oklch(0.65 0.08 255 / 0.5); } .ds-btn-primary:active { background: oklch(0.2 0.035 265); } .ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; }"
+		},
+		{
+			"name": "Outline Button",
+			"kind": "button",
+			"refersTo": "button-outline",
+			"description": "Secondary bordered action on light surfaces.",
+			"html": "<button class=\"ds-btn-outline\">Réviser</button>",
+			"css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 8px 16px; border: 1px solid oklch(0.9 0.012 255); border-radius: 10px; background: oklch(1 0 0); color: oklch(0.2 0.03 260); font: 500 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background 150ms ease, color 150ms ease; } .ds-btn-outline:hover { background: oklch(0.93 0.03 250); color: oklch(0.24 0.04 265); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 3px oklch(0.65 0.08 255 / 0.5); } .ds-btn-outline:active { background: oklch(0.9 0.025 250); }"
+		},
+		{
+			"name": "Answer Button",
+			"kind": "button",
+			"refersTo": "answer-button",
+			"description": "Tactile answer choice for note names, accidentals and chord qualities.",
+			"html": "<button class=\"ds-answer\" aria-pressed=\"true\">C♯</button>",
+			"css": ".ds-answer { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 40px; padding: 0 12px; border: 1px solid oklch(0.24 0.04 265); border-radius: 12px; background: oklch(0.93 0.03 250); color: oklch(0.24 0.04 265); font: 600 1rem/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: border-color 150ms ease, background 150ms ease; } .ds-answer:hover { border-color: oklch(0.24 0.04 265 / 0.5); background: oklch(0.96 0.02 250); } .ds-answer:focus-visible { outline: none; box-shadow: 0 0 0 3px oklch(0.65 0.08 255 / 0.5); } .ds-answer:disabled { opacity: 0.5; pointer-events: none; }"
+		},
+		{
+			"name": "Card",
+			"kind": "card",
+			"refersTo": "card",
+			"description": "Quiet grouping surface for Section blocks, tutorial steps and questions.",
+			"html": "<article class=\"ds-card\"><h3 class=\"ds-card-title\">Notes</h3><p class=\"ds-card-copy\">Nommer les notes sur la portée et au clavier.</p></article>",
+			"css": ".ds-card { padding: 24px; border: 1px solid oklch(0.9 0.012 255); border-radius: 16px; background: oklch(1 0 0); color: oklch(0.2 0.03 260); box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1); } .ds-card-title { margin: 0 0 6px; font: 600 1.25rem/1.2 ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.025em; } .ds-card-copy { margin: 0; color: oklch(0.5 0.03 258); font: 400 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; }"
+		},
+		{
+			"name": "Text Input",
+			"kind": "input",
+			"refersTo": "input",
+			"description": "Compact input for quiz settings and custom quiz title.",
+			"html": "<label class=\"ds-field\"><span class=\"ds-label\">Titre</span><input class=\"ds-input\" placeholder=\"Quiz personnalisé\" /></label>",
+			"css": ".ds-field { display: grid; gap: 6px; } .ds-label { color: oklch(0.2 0.03 260); font: 500 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; } .ds-input { height: 36px; width: 100%; box-sizing: border-box; padding: 4px 12px; border: 1px solid oklch(0.9 0.012 255); border-radius: 10px; background: oklch(1 0 0); color: oklch(0.2 0.03 260); font: 400 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; outline: none; } .ds-input::placeholder { color: oklch(0.5 0.03 258); } .ds-input:focus-visible { border-color: oklch(0.65 0.08 255); box-shadow: 0 0 0 3px oklch(0.65 0.08 255 / 0.5); } .ds-input:disabled { opacity: 0.5; cursor: not-allowed; }"
+		},
+		{
+			"name": "Navigation Header",
+			"kind": "nav",
+			"refersTo": "nav-header",
+			"description": "Sticky top bar with brand mark, language dropdown and user menu.",
+			"html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"/\">Music Theory Master</a><nav class=\"ds-nav\"><button class=\"ds-nav-btn\" aria-label=\"Langue\">FR</button><button class=\"ds-nav-btn\" aria-label=\"Compte\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 20c0-4 4-6 8-6s8 2 8 6\"/></svg></button></nav></header>",
+			"css": ".ds-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid oklch(0.9 0.012 255); background: oklch(1 0 0 / 0.85); backdrop-filter: blur(8px); } .ds-brand { color: oklch(0.2 0.03 260); font: 600 1rem/1.4 ui-sans-serif, system-ui, sans-serif; text-decoration: none; } .ds-nav { display: flex; align-items: center; gap: 8px; } .ds-nav-btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; min-width: 36px; padding: 0 10px; border: 1px solid oklch(0.9 0.012 255); border-radius: 10px; background: oklch(1 0 0); color: oklch(0.2 0.03 260); font: 500 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; cursor: pointer; } .ds-nav-btn:hover { background: oklch(0.93 0.03 250); color: oklch(0.24 0.04 265); } .ds-nav-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px oklch(0.65 0.08 255 / 0.5); }"
+		},
+		{
+			"name": "Status Dot",
+			"kind": "custom",
+			"description": "Small status indicator on Topic rows: done, in-progress, not-started.",
+			"html": "<span class=\"ds-status\" role=\"img\" aria-label=\"Terminé\"></span>",
+			"css": ".ds-status { display: inline-block; width: 8px; height: 8px; flex-shrink: 0; border-radius: 9999px; background: oklch(0.6 0.15 155); } .ds-status[data-status=\"in-progress\"] { background: oklch(0.77 0.16 70); } .ds-status[data-status=\"not-started\"] { background: oklch(0.5 0.03 258 / 0.35); }"
+		},
+		{
+			"name": "Star Control",
+			"kind": "button",
+			"description": "Single star pattern for Favorites on custom quiz builder, session and Topic rows.",
+			"html": "<button class=\"ds-star\" aria-label=\"Ajouter aux favoris\" aria-pressed=\"true\">★</button>",
+			"css": ".ds-star { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid oklch(0.9 0.012 255); border-radius: 12px; background: oklch(1 0 0); color: oklch(0.24 0.04 265); font-size: 1rem; cursor: pointer; transition: background 150ms ease, border-color 150ms ease; } .ds-star:hover { border-color: oklch(0.24 0.04 265 / 0.5); background: oklch(0.93 0.03 250); } .ds-star:focus-visible { outline: none; box-shadow: 0 0 0 3px oklch(0.65 0.08 255 / 0.5); } .ds-star[aria-pressed=\"true\"] { border-color: oklch(0.77 0.16 70); background: oklch(0.97 0.04 85); color: oklch(0.45 0.12 70); }"
+		}
+	],
+	"narrative": {
+		"northStar": "The Practice Notebook",
+		"overview": "The interface is a calm study surface built around the object being practised. Cards and rows carry the curriculum; the background stays quiet with a soft radial wash; controls are close to the keyboard, staff or note picker they act on. The visual language borrows from shadcn-svelte: neutral surfaces, one dark ink accent, fine borders, small radii shifts and restrained shadows.\n\nThis is a v3 record. It keeps the incumbent tokens in `src/routes/layout.css` and translates the v3 product into visual rules: one stable navigation shell, a readable Section and Topic tree, passive Representation views, orchestrated Answer controls, a single star pattern for Favorites and a responsive mobile-and-desktop layout. It is the shared source for Impeccable `shape`, `audit` and `adapt` passes during the v3 build.",
+		"keyCharacteristics": [
+			"Quiet warm-cool neutral canvas with one ink-navy action color.",
+			"Content-first cards and rows separated by fine borders and soft shadows.",
+			"Compact controls with clear selected, correct, incorrect and disabled states.",
+			"One icon family (Lucide), one brand mark and one generic user avatar.",
+			"Mobile and desktop share the same information hierarchy."
+		],
+		"rules": [
+			{
+				"name": "The Status Color Rule",
+				"body": "Emerald, amber and red mean status or answer feedback; never use them as decoration or for navigation accents.",
+				"section": "colors"
+			},
+			{
+				"name": "The Quiet Canvas Rule",
+				"body": "The page background carries only the fixed radial wash; content sits on bordered cards, rows or the open canvas, not on stacked colored panels.",
+				"section": "colors"
+			},
+			{
+				"name": "The One Weight Rule",
+				"body": "Headings use weight 600 and tracking-tight; body stays 400; labels use 500. Do not add extra weights for emphasis.",
+				"section": "typography"
+			},
+			{
+				"name": "The Border First Rule",
+				"body": "Reach for a hairline border and tonal surface before adding a shadow. Shadows mark overlays and cards, not every container.",
+				"section": "elevation"
+			}
+		],
+		"dos": [
+			"Do use the tokens in `src/routes/layout.css` and shadcn-svelte primitives; keep the OKLCH values as the canonical color source.",
+			"Do use Lucide icons and the Music Theory Assistant brand mark; keep labels and aria-labels localized through Paraglide.",
+			"Do check every screen at mobile and desktop widths and keep names and descriptions readable.",
+			"Do use one shared PianoKeyboard, PianoRoll, NoteSelector and ChordSelector; keep Representation components passive and put answer logic in Answer controls.",
+			"Do use the status colors only for status and answer feedback, and keep `Suivant` enabled after an incorrect first attempt.",
+			"Do follow the definition of done in `docs/definition-of-done.md`, including the responsive requirement recorded here."
+		],
+		"donts": [
+			"Don't hardcode visible English or French strings, or add a second localization system.",
+			"Don't duplicate business components or fork a piano keyboard, piano roll or selector for one screen.",
+			"Don't use emoji or Unicode symbols as interface icons, and don't use a note glyph as the user avatar.",
+			"Don't introduce a new accent color, webfont or heavy shadow without updating this file and `PRODUCT.md`.",
+			"Don't record the responsive requirement as an ADR; it stays a design rule in this file and the definition of done.",
+			"Don't show a representation set the question cannot express or use the piano roll as a single-note picker."
+		]
+	},
+	"designMdFingerprint": {
+		"algorithm": "sha256",
+		"normalization": "lf-v1",
+		"digest": "d59438368e8dce359c1b5b312d49d924dcdc76d8f42830192279d853fddd0bba"
+	}
+}
