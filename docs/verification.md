@@ -32,8 +32,11 @@ because the old pre-commit hook ran the whole `verify` on every commit.
 - CI (`verify.yml`) runs on every pull request and on pushes to `main` (no
   longer on `v1-integration`). Local hooks do not wait for CI.
 
-Warm timings after the changes: `check` 22.7 s, `lint` 2.7 s, `test` 11.5 s,
-`build` 18.6 s, `test:e2e` 124.9 s, and full `pnpm verify` 166 s. The e2e suite remains the long pole.
+Warm timings after the cache and hook changes: `check` 22.7 s, `lint` 2.7 s,
+`build` 18.6 s. The test suite is now split across layers: 263 domain
+assertions plus 22 Svelte component tests (Vitest + jsdom + Testing Library)
+run in ~39 s, and 15 Playwright e2e tests run in ~36–41 s (61 s including the
+build), down from 55 tests in 105 s. Full `pnpm verify` now takes 117 s.
 
 ## Rust tooling (OXC/Biome) and alternative browsers
 
@@ -43,10 +46,14 @@ Warm timings after the changes: `check` 22.7 s, `lint` 2.7 s, `test` 11.5 s,
   the typed TypeScript rules or the Svelte/Tailwind Prettier plugins, so
   switching would trade a rare ~70 s cold lint for lost rule coverage and a
   risky rewrite of `eslint.config.js`. Not changed.
-- **Playwright Chromium**: 55 tests take ~101–105 s wall time. The slowest
-  tests (15.4, 15.1, 13.4, 10.7, 8.7 s) wait on app behaviour (Web Audio,
-  timers, IndexedDB and UI state), not browser startup. `agent-browser` is an
-  automation CLI layered on Chromium/Playwright, so it does not make this suite
-  faster. Lightpanda cannot run the suite unchanged: it lacks full Web Audio,
-  IndexedDB and service-worker support, which the app and its regression tests
-  rely on. Keep Playwright Chromium.
+- **Playwright Chromium**: e2e was reduced from 55 tests (~101–105 s) to 15
+  tests (~41 s). The remaining tests cover what the domain and component layers
+  cannot express: PWA offline and service worker, deep URL refresh, real
+  IndexedDB persistence and file download, responsive layout and pointer
+  geometry, canvas/Web Audio timing, rendered icons, and a few full-route smoke
+  flows. The slowest kept flows (tutorial 18.9 s, tapping 9.1 s) wait on app
+  behaviour (Web Audio, timers, IndexedDB and UI state), not browser startup.
+  `agent-browser` is an automation CLI layered on Chromium/Playwright, so it
+  does not make this suite faster. Lightpanda cannot run the suite unchanged:
+  it lacks full Web Audio, IndexedDB and service-worker support, which the app
+  and its regression tests rely on. Keep Playwright Chromium.

@@ -50,38 +50,4 @@ test.describe('Multi-track rhythm explorer', () => {
 		await expect(page.getByTestId('rhythm-tracks-explorer')).toHaveAttribute('data-view', 'line');
 		await expect(surface).toHaveAttribute('data-progress', '0.00');
 	});
-
-	test('loads the 3:2 polyrhythm layers, plays them together and keeps them editable', async ({
-		page
-	}) => {
-		const errors: string[] = [];
-		page.on('pageerror', (error) => errors.push(error.message));
-		await page.goto('/explore/explore-rhythm-tracks');
-		await page.getByTestId('rhythm-tracks-polyrhythm').click();
-		await expect(page.getByTestId('rhythm-tracks-count')).toHaveText('2/6');
-		await expect(page.getByTestId('rhythm-tracks-polyrhythm-badge')).toBeVisible();
-		await expect(page.getByTestId('rhythm-track-row-0')).toHaveAttribute('data-hits', '2');
-		await expect(page.getByTestId('rhythm-track-row-1')).toHaveAttribute('data-hits', '3');
-
-		await page.getByTestId('rhythm-tracks-play').click();
-		await expect(page.getByTestId('rhythm-tracks-play')).toHaveAttribute('data-playing', 'true');
-		await page.waitForTimeout(250);
-		await page.getByTestId('rhythm-tracks-play').click();
-		await expect(page.getByTestId('rhythm-tracks-play')).toHaveAttribute('data-playing', 'false');
-
-		// The 3:2 layer stays editable: change grid and add a hit on the second lane.
-		await page.getByTestId('rhythm-track-1-grid').selectOption('eighth');
-		await expect(page.getByTestId('rhythm-track-1-grid')).toHaveValue('eighth');
-		await page.getByTestId('rhythm-track-1-tap').dispatchEvent('pointerdown');
-		expect(errors).toEqual([]);
-	});
-
-	test('taps each lane from the keyboard while armed', async ({ page }) => {
-		await page.goto('/explore/explore-rhythm-tracks');
-		await page.getByTestId('rhythm-tracks-play').click();
-		await expect(page.getByTestId('rhythm-tracks-play')).toHaveAttribute('data-playing', 'true');
-		await page.keyboard.press('j');
-		await page.getByTestId('rhythm-tracks-play').click();
-		await expect(page.getByTestId('rhythm-tracks-play')).toHaveAttribute('data-playing', 'false');
-	});
 });

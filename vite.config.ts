@@ -1,4 +1,5 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
+import { svelteTesting } from '@testing-library/svelte/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { withPwa } from '@vite-pwa/sveltekit';
 import adapter from '@sveltejs/adapter-static';
@@ -75,7 +76,8 @@ export default defineConfig({
 			// Match paraglide-js CLI and production build so dev, check and build
 			// never overwrite each other's layout in the same outdir.
 			outputStructure: 'message-modules'
-		})
+		}),
+		svelteTesting()
 	],
 	test: {
 		expect: { requireAssertions: true },
@@ -87,6 +89,15 @@ export default defineConfig({
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+				}
+			},
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'components',
+					environment: 'jsdom',
+					setupFiles: ['@testing-library/svelte/vitest'],
+					include: ['src/**/*.svelte.test.{js,ts}']
 				}
 			}
 		]
