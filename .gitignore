@@ -9,6 +9,9 @@ node_modules
 /.svelte-kit
 /build
 
+# Tool caches
+.eslintcache
+
 # OS
 .DS_Store
 Thumbs.db
@@ -29,3 +32,4 @@ playwright-report/
 # Paraglide
 src/lib/paraglide
 project.inlang/cache/
+.env*

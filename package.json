@@ -15,7 +15,7 @@
 		"prepare": "svelte-kit sync || true; git config core.hooksPath .githooks || true",
 		"check": "pnpm run i18n:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch --fail-on-warnings",
-		"lint": "prettier --check . && eslint .",
+		"lint": "prettier --check . --cache && eslint . --cache --concurrency=auto",
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "pnpm run test:unit --run",
