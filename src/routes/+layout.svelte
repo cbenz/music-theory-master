@@ -7,6 +7,7 @@
 	import LanguageDropdown from '#lib/components/LanguageDropdown.svelte';
 	import UserMenu from '#lib/components/UserMenu.svelte';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
+	import { registerServiceWorker } from '#lib/pwa.ts';
 	import type { LayoutProps } from './$types';
 	import '../routes/layout.css';
 
@@ -15,6 +16,7 @@
 	onMount(() => {
 		document.documentElement.lang = getLocale();
 		void userDataStore.init();
+		registerServiceWorker();
 	});
 
 	const dueReviewCount = $derived(
