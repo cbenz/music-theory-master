@@ -23,11 +23,12 @@ because the old pre-commit hook ran the whole `verify` on every commit.
   `eslint --concurrency=auto`. Warm lint drops to 2.7 s (Prettier 1.3 s, ESLint
   1.6 s). The first run after a config change is still ~76 s because typed
   ESLint has to rebuild its cache.
-- Pre-commit runs `check + lint + test` (~37 s warm); pre-push runs the full
-  `pnpm verify`. Both hooks live in `.githooks/` via `core.hooksPath`.
-- Playwright derives its preview port from `process.cwd()` (or
-  `PLAYWRIGHT_PORT`), and uses the same port for `baseURL` and `vite preview`,
-  so parallel worktrees cannot reuse each other's server.
+- Pre-commit runs `check + lint + test` (~37 s warm). There is no pre-push
+  hook: `pnpm verify` stays an explicit pre-merge command and runs in CI, so
+  pushing commits one by one does not pay the full e2e suite each time.
+- Playwright derives its preview port from `process.cwd()` and uses the same
+  port for `baseURL` and `vite preview`, so parallel worktrees cannot reuse
+  each other's server.
 - CI (`verify.yml`) runs on every pull request and on pushes to `main` (no
   longer on `v1-integration`). Local hooks do not wait for CI.
 
