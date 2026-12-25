@@ -11,70 +11,85 @@ A grouping node in the tree of musical knowledge, such as `Sound & acoustics`, `
 _Avoid_: Chapter, category.
 
 **Topic**:
-A leaf learning concept in the tree, such as `Note names` or `Note length`. A **Topic** carries one mixed **Activity** (Tutorial and Quiz modes sharing one **Question pool**) and zero or more **Explore** activities.
+A leaf learning concept in the tree, such as `Note names` or `Note length`. A **Topic** carries one mixed **Activity** (Tutorial and Quiz modes sharing one **Question pool**); **Explore** activities belong to **Sections**, not Topics.
 _Avoid_: Subject, lesson.
 
 **Activity**:
-The learning offer of a **Topic**, combining a **Tutorial** mode and a **Quiz** mode over the same **Question pool**. The Tutorial's **Mini-quizzes** reuse a subset of the Quiz's **Questions**. Tutorial progress and quiz stats are recorded separately.
+The learning offer of a **Topic**, combining a **Tutorial** mode and a **Quiz** mode. The Quiz draws its **Questions** from the Topic's **Question pool**; the Tutorial's **Mini-quizzes** use a Question tied to their **Step**, not drawn from the pool. Tutorial progress and quiz stats are recorded separately.
 _Avoid_: Exercise.
 
 **Explore**:
-An unscored activity attached to a **Topic** or **Section** for free manipulation of a concept, for example an interval explorer, an envelope builder or a multi-oscillator sound lab. It has no scoring, is always accessible without prerequisites, and is tracked only as visited. Only an **Explore** lets the learner compose the set of **Representations** freely; an **Explore** never blocks completion.
+An unscored activity attached to a **Section** (zero or more per Section; **Topics** carry none) for free manipulation of a concept, for example an interval explorer, an envelope builder or a multi-oscillator sound lab. It has no scoring, is always accessible without prerequisites, and is tracked only as visited. Only an **Explore** lets the learner compose the set of **Representations** freely; an **Explore** never blocks completion.
 
 **Tutorial**:
-The guided mode of an **Activity**: an ordered sequence of **Steps** that explains a notion with manipulable blocks and can contain **Mini-quizzes** between steps. A **Step** can gate `Next` on a required manipulation or Mini-quiz; a `Skip` action always exists. The **Representations** shown together in a Step are authored by the content and synchronized; the learner does not compose them.
+The guided mode of an **Activity**: an ordered sequence of **Steps** that explains a notion with information blocks and can contain a **Mini-quiz** in a Step. A **Step** can gate `Next` on a required manipulation or Mini-quiz; a `Skip` action always exists. A **Tutorial** is completed once every **Step** has been reached, skipped Steps included; the learner has received the information, and the **Quiz** is what measures knowledge. The **Representations** shown together in a Step are authored by the content and synchronized; the learner does not compose them.
 
 **Step**:
-One screen of a **Tutorial**, with previous/next navigation and one or more manipulable blocks.
+One screen of a **Tutorial**: an ordered flow of blocks (text, non-interactive illustrations with their own rendering parameters, interactive blocks) with previous/next navigation and at most one optional checkpoint to unlock the next **Step**. Revisiting a passed Step shows its selected answer; a skipped Step stays skipped with no answer selected and `Next` disabled.
 
 **Mini-quiz**:
-A checkpoint between two **Steps** of a **Tutorial**, drawn from a subset of the **Question pool** of the Topic's **Activity**. Passing it unlocks the next **Step**, without advancing on its own; its answers are not counted in **Progress** or in spaced review.
+The optional checkpoint of a **Step**, made of at most one **Question** tied to the information shown at that **Step** rather than drawn from the Topic's **Question pool**. Passing it unlocks the next **Step**, without advancing on its own and keeps the selected answer visible on revisit; a skipped checkpoint is remembered as skipped, awards no points and shows no answer; its answers are not counted in **Progress** or in spaced review.
 
 **Quiz**:
-The scored mode of an **Activity**, drawing **Questions** from the Topic's **Question pool** and recording attempts and successes in **Progress**.
+The scored mode of an **Activity**, drawing **Questions** from the Topic's **Question pool** and recording attempts and successes in **Progress**. A session draws its Questions at start, without duplicate Questions even non-consecutive; the pool is validated before the session starts. A Topic's fixed Quiz has the length and difficulty authored by its content; changing them starts a **Custom quiz**, which no longer validates the Topic.
+
+**Quiz session**:
+One run of a **Quiz** (Topic, Section, Mixed, Review or Custom), drawn at start with a seed, with its Question order and answer state persisted for reload.
+
+**Custom quiz**:
+A learner-defined quiz configured from **Generators**, question classification, length, difficulty and allowed **Representations**. It is ephemeral until starred as a **Favorite**, is not attached to a **Topic**, and never validates a Topic or counts toward its best score or **Awards**. Its Questions share the per-question spaced-repetition state and Review items with every other Quiz entry point.
 
 **Section quiz**:
 An optional scored **Quiz** attached to a **Section**, covering the **Question pools** of all descendant **Topics** of that Section and never another Section quiz. It has no **Tutorial**.
 _Former name_: Topic quiz.
 
 **Skill**:
-What the learner practises, described on two axes: **Perception** (read or hear the prompt) and **Production** (name, play, sing, or write the answer). Shown on **Activities** and **Questions** in place of **Layer** and **Tradition**.
+What the learner practises, described on two axes: **Perception** (read or hear the prompt) and **Production** (name, designate, play, sing, or write the answer). Shown on **Activities** and **Questions** in place of **Layer** and **Tradition**.
 
 **Perception**:
 The input side of a **Skill**: reading a **Representation** (`read`) or hearing the prompt (`hear`).
 
 **Production**:
-The response side of a **Skill**: naming, playing (keyboard, note grid, tapping), singing, or writing. Writing applies to **Sheet music**; for other **Representations** the response is called manipulation.
+The response side of a **Skill**: naming a value, designating one of the presented candidates, playing (keyboard, piano roll, tapping), singing, or writing. Writing applies to **Sheet music**; for other **Representations** the response is called manipulation.
 
 **Question format**:
-The task template of a **Question** (identify, compare, construct, fix), combining a **Perception** and a **Production** rather than forming a third skill axis. Comparing is a judgement on what is perceived, answered by naming or playing; fixing is a perceived error corrected by naming, playing or writing.
+The task template of a **Question** (identify, discriminate, construct, fix), combining a **Perception** and a **Production** rather than forming a third skill axis. Identify produces a value for one object; discriminate designates the object satisfying a predicate among N presented candidates, with uniqueness guaranteed by the generator, and absorbs ordering comparisons such as choosing the highest note; construct produces an object matching constraints; fix corrects a perceived error.
 
 ### Questions and representations
 
+**Generator**:
+A constrained producer of musical objects (notes, intervals, chords, durations, frequencies) used to build **Questions**. Its parameters narrow the generated subset, for example only augmented and diminished chords or only major and seventh chords.
+
+**Question template**:
+The authored composition of a **Generator**, a **Question format**, **Perception**, **Production**, difficulty, allowed **Representations** and **Answer controls**. A **Question** is an instance of a template with concrete parameter values and a chosen Representation.
+
 **Question**:
-An atomic generated item inside a **Quiz** or **Mini-quiz**, made of a statement, an expected answer, its **Skill** facets, its **Layer**, its **Tradition** when relevant, and the **Representations** it uses.
+An atomic generated item inside a **Quiz** or **Mini-quiz**, made of a statement, an expected answer, its **Skill** facets, its **Layer**, its **Tradition** when relevant, the **Representations** it uses and its **Answer control**.
 
 **Question pool**:
-The set of **Questions** an **Activity** can ask, shared by its **Quiz** and the **Mini-quizzes** of its **Tutorial**.
+The set of **Question templates** an **Activity** draws from to generate the **Questions** of its **Quiz**.
 
 **Hint**:
 Optional help attached to a **Question** (shown next to the prompt) that explains or nudges without giving the answer. Using a Hint reduces that Question's score by 10 points.
 
+**Answer control**:
+The UI control that collects a **Production** response, built around a **Representation** component chosen through a capability matrix, for example NoteSelector with NoteButtons or PianoKeyboard and ChordSelector. Each Question carries its own Answer control.
+
 **Representation**:
-A surface used to present or manipulate musical notions, such as **Sheet music**, piano keyboard, note grid, fretboard, waveform, spectrum, chromatic circle, scale degrees, solfège, or audio only. A **Tutorial Step** or **Question** may declare one or several **Representations** shown together and synchronized on the same note or selection.
+A surface used to present or manipulate musical notions, such as **Sheet music**, piano keyboard, piano roll, fretboard, waveform, spectrum, chromatic circle, scale degrees, solfège, or audio only. A **Tutorial Step** or **Question** may declare one or several **Representations** shown together and synchronized on the same note or selection.
 
 **Sheet music**:
 Staff notation as a **Representation**, with reading and writing.
 
-**Note grid**:
-A pitch-by-time grid where pitch is a row and duration a horizontal length, used to read and manipulate notes and rhythmic values. The historical player-piano roll is mentioned in its tutorial; the modern name is note grid.
-_Former name_: Piano roll.
+**Piano roll**:
+A pitch-by-time grid where pitch is a row and duration a horizontal length, used to read and manipulate notes and rhythmic values. It is reserved for pitch-and-time displays; selecting a single note uses the note picker.
+_Former name_: Note grid.
 
 **Representation lesson**:
 A **Step** or block of a **Tutorial** that teaches how to read or manipulate one **Representation** for a given notion. It is tagged by that Representation and appears both in its Topic's Tutorial and in the virtual tutorial of that Representation.
 
-**Virtual representation collection**:
-A view in the `Representations` branch that gathers **Representation lessons** and notation activities by surface (`Sheet music`, `Piano keyboard`, `Note grid`, later chromatic circle, fretboard). It holds no duplicated content; its entries point to the source content and its progress is derived. Within `Sheet music`, topics alternate reading and writing; within the other collections, topics alternate reading and manipulation. Virtual collections are outside the **Guided path** and the **Mixed quiz** queue. Each virtual collection offers its own **Quiz** over the Questions of all source **Topics** tagged with that **Representation**; it shares the per-question spaced-repetition schedule with source quizzes and has no separate completion obligation or stored score.
+**Representation collection**:
+A virtual **Topic** in the `Representations` **Section** that gathers **Representation lessons** and notation activities by surface (`Sheet music`, `Piano keyboard`, `Piano roll`, later chromatic circle, fretboard). It holds no duplicated content; its entries point to the source content and its progress is derived. Within `Sheet music`, topics alternate reading and writing; within the other collections, topics alternate reading and manipulation. Representation collections are outside the **Mixed quiz** queue. Each collection offers its own **Quiz** over the Questions of all source **Topics** tagged with that **Representation**; it shares the per-question spaced-repetition schedule with source quizzes and has no separate completion obligation or stored score.
 
 **Notation-dependent activity**:
 An **Activity** whose purpose is reading or writing **Sheet music**. Every other **Activity** must offer at least one non-sheet **Representation**.
@@ -96,15 +111,15 @@ _Avoid_: Genre, style.
 **Progress**:
 The record kept per **Topic** with two separate parts: tutorial state (steps reached, passed or skipped, current tutorial completion, and whether the Tutorial has been completed at least once) and quiz stats (attempts, successes, last practice date, recent sessions). The fact that a Tutorial was completed at least once is kept even if its current status is later set back to in progress or to do again. A **Topic** is `done` once its Tutorial and its Quiz have both been done at least once. A **Section** is `done` once all its descendant Topics are done and, when it has one, its Section quiz is done. **Explore** activities only record a visit and never block completion.
 
-**Guided path**:
-A curated ordered sequence of **Tutorials** interleaving **Sections** by difficulty. It excludes **Explore** activities and virtual representation collections. `Prochain tutoriel` targets the first Tutorial in path order whose status is not done, skipping done Tutorials in between; it shows `Commencer` when none is done and `Parcours terminé` when all are done.
-
 **Mixed quiz**:
-A cross-Topic **Quiz** over the **Questions** of all **Topics** whose **Tutorial** is done, ordered by spaced repetition. It is distinct from a per-Topic **Quiz** and from a **Section quiz**, and excluded from virtual representation collections. Its entry point is `Prochain quiz`.
-
-**Pinned question**:
-A snapshot of a **Question** kept in the learner's space for later practice.
+A cross-Topic **Quiz** over the **Questions** of all **Topics** whose **Tutorial** is done, ordered by spaced repetition. It is distinct from a per-Topic **Quiz** and from a **Section quiz**, and excluded from virtual representation collections. Its entry point is the Review page.
 
 **Review item**:
-A snapshot of a missed **Question** kept with a spaced-repetition schedule (fixed intervals at first), replayed when due. Each **Question** has one shared spaced-repetition state: every **Quiz** entry point (per-Topic **Quiz**, **Section quiz**, **Mixed quiz**, virtual collection **Quiz**) reads and updates the same schedule.
+A snapshot of a missed **Question** kept with a spaced-repetition schedule (fixed intervals at first), replayed when due. Each **Question** has one shared spaced-repetition state: every **Quiz** entry point (per-Topic **Quiz**, **Section quiz**, **Mixed quiz**, **Custom quiz**, virtual collection **Quiz**) reads and updates the same schedule.
 _Avoid_: Anki card, flashcard.
+
+**Favorite**:
+A **Topic** or a **Custom quiz** the learner has starred. Starred Topics filter the list of **Sections**; a starred Custom quiz is the only way it persists, keeping its title, constraints and lightweight stats. Unstarring deletes its configuration.
+
+**Award**:
+A tier earned on a **Topic** from the streak of its first-try correct answers in the Topic's fixed **Quiz**: Bronze at 10, Silver at 20, Gold at 30, Platinum at 50. A wrong first attempt resets the Topic's streak; **Custom quizzes** never contribute to the streak.
