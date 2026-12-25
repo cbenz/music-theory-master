@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Music Theory Master">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="wave" gradientUnits="userSpaceOnUse" x1="112" y1="256" x2="408" y2="256">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g fill="none" stroke="url(#wave)" stroke-linecap="round" stroke-width="28">
+    <path d="M112 256h28"/>
+    <path d="M176 192v128"/>
+    <path d="M240 128v256"/>
+    <path d="M304 176v160"/>
+    <path d="M368 208v96"/>
+    <path d="M408 240v32"/>
+  </g>
+</svg>

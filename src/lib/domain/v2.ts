@@ -1,0 +1,1697 @@
+import {
+	ACOUSTIC_WAVEFORMS,
+	MAX_OSCILLATORS,
+	isAudibleFrequency,
+	isEnvelopePresetId,
+	validateEnvelope,
+	validateOscillatorConfig
+} from './acoustics';
+import { spelledNoteFromId } from './intervals';
+import {
+	validateMeasure,
+	validateRhythmPattern,
+	validateTempo,
+	validateTimeSignature,
+	validateRhythmValue,
+	type RhythmValueSpec,
+	type TimeSignature
+} from './rhythm';
+import {
+	getEffectiveRepresentations,
+	isCanonicalRepresentation,
+	isNonStaffRepresentation,
+	normalizeRepresentation
+} from './representations';
+import {
+	isRhythmTappingToleranceId,
+	RHYTHM_TAPPING_ATTEMPT_OPTIONS,
+	RHYTHM_TAPPING_BEATS,
+	RHYTHM_TAPPING_MIN_TEMPO,
+	RHYTHM_TAPPING_MAX_TEMPO,
+	RHYTHM_TAPPING_TARGET_BEATS,
+	type RhythmTappingToleranceId
+} from './rhythm-tapping';
+import type {
+	Answer,
+	Block,
+	Layer,
+	Representation,
+	RepresentationSpec,
+	ValidationIssue
+} from './types';
+
+export const LAYERS: readonly Layer[] = ['physical', 'psychoacoustic', 'cultural'];
+
+export function isLayer(value: unknown): value is Layer {
+	return typeof value === 'string' && (LAYERS as readonly string[]).includes(value);
+}
+
+export const PERCEPTIONS = ['read', 'hear'] as const;
+export type Perception = (typeof PERCEPTIONS)[number];
+
+export const PRODUCTIONS = ['name', 'play', 'sing', 'write'] as const;
+export type Production = (typeof PRODUCTIONS)[number];
+
+export const QUESTION_FORMATS = ['identify', 'compare', 'construct', 'fix'] as const;
+export type QuestionFormat = (typeof QUESTION_FORMATS)[number];
+
+export function isPerception(value: unknown): value is Perception {
+	return typeof value === 'string' && (PERCEPTIONS as readonly string[]).includes(value);
+}
+
+export function isProduction(value: unknown): value is Production {
+	return typeof value === 'string' && (PRODUCTIONS as readonly string[]).includes(value);
+}
+
+export function isQuestionFormat(value: unknown): value is QuestionFormat {
+	return typeof value === 'string' && (QUESTION_FORMATS as readonly string[]).includes(value);
+}
+
+/** Score penalty applied when a Question hint is used. */
+export const HINT_SCORE_PENALTY = 10;
+
+export type Hint = {
+	text?: string;
+	messageKey?: string;
+};
+
+export type V2Statement = {
+	text?: string;
+	messageKey?: string;
+	payload?: unknown;
+};
+
+export type V2Question = {
+	id: string;
+	topicId: string;
+	layer: Layer;
+	tradition?: string;
+	perception: Perception;
+	production: Production;
+	format: QuestionFormat;
+	statement: V2Statement;
+	expectedAnswer: Answer;
+	representations: Representation[];
+	hint?: Hint;
+	parameters?: Record<string, unknown>;
+};
+
+export type QuestionPool = {
+	questions: V2Question[];
+};
+
+export type V2MiniQuiz = {
+	questionIds: string[];
+	allowSkip: true;
+};
+
+export const REPRESENTATION_LESSON_MODES = ['read', 'write', 'manipulate'] as const;
+export type RepresentationLessonMode = (typeof REPRESENTATION_LESSON_MODES)[number];
+
+export type RepresentationLesson = {
+	representation: Representation;
+	mode?: RepresentationLessonMode;
+};
+
+export type V2RepresentationResolutionOptions = {
+	hideStaff?: boolean;
+	requiresNotation?: boolean;
+};
+
+export function getV2StepRepresentations(
+	step: Pick<V2Step, 'representations'>,
+	options: V2RepresentationResolutionOptions = {}
+) {
+	return getEffectiveRepresentations(step.representations, options);
+}
+
+/** A Question requires notation when all its declared Representations are staff. */
+export function questionRequiresNotation(question: Pick<V2Question, 'representations'>): boolean {
+	return (
+		question.representations.length > 0 &&
+		question.representations.every(
+			(representation) => normalizeRepresentation(representation) === 'staff'
+		)
+	);
+}
+
+export function getV2QuestionRepresentations(
+	question: Pick<V2Question, 'representations'>,
+	options: V2RepresentationResolutionOptions = {}
+) {
+	return getEffectiveRepresentations(question.representations, {
+		...options,
+		requiresNotation: options.requiresNotation ?? questionRequiresNotation(question)
+	});
+}
+
+/** True when a Topic belongs to the virtual Representations branch. */
+export function isVirtualRepresentationTopic(catalog: V2ContentCatalog, topic: V2Topic): boolean {
+	if (topic.id.startsWith('virtual-')) return true;
+	let parentId = topic.parentId;
+	const seen = new Set<string>();
+	while (parentId && !seen.has(parentId)) {
+		seen.add(parentId);
+		if (parentId === 'representations') return true;
+		parentId = catalog.sections.find((section) => section.id === parentId)?.parentId;
+	}
+	return false;
+}
+
+export type V2NotePlaygroundBlock = {
+	kind: 'note-playground';
+	octave?: number;
+	notes?: string[];
+};
+
+export type V2RhythmDurationBlock = {
+	kind: 'rhythm-duration';
+	values?: RhythmValueSpec[];
+	tempo?: number;
+};
+
+export type V2RhythmMetronomeBlock = {
+	kind: 'rhythm-metronome';
+	tempo?: number;
+	minTempo?: number;
+	maxTempo?: number;
+	beats?: number;
+};
+
+export type V2RhythmPatternBlock = {
+	kind: 'rhythm-pattern';
+	values: RhythmValueSpec[];
+	tempo?: number;
+	notation?: boolean;
+	editable?: boolean;
+	palette?: RhythmValueSpec[];
+	showTempo?: boolean;
+	maxBeats?: number;
+};
+
+export type V2RhythmMeasureBlock = {
+	kind: 'rhythm-measure';
+	timeSignature?: TimeSignature;
+	tempo?: number;
+	values?: RhythmValueSpec[];
+	allowedValues?: RhythmValueSpec[];
+};
+
+export type V2RhythmTappingBlock = {
+	kind: 'rhythm-tapping';
+	tempo?: number;
+	tolerance?: RhythmTappingToleranceId;
+	attempts?: number;
+	metronome?: boolean;
+	targetBeats?: number[];
+};
+
+export type V2FrequencyNoteSliderBlock = {
+	kind: 'frequency-note-slider';
+	minFrequency?: number;
+	maxFrequency?: number;
+	initialFrequency?: number;
+	snapped?: boolean;
+};
+
+export type V2NoteFrequencyButtonsBlock = {
+	kind: 'note-frequency-buttons';
+	notes?: string[];
+	initialNoteId?: string;
+	showHz?: boolean;
+};
+
+export type V2NoteLengthSliderBlock = {
+	kind: 'note-length-slider';
+	minSeconds?: number;
+	maxSeconds?: number;
+	initialSeconds?: number;
+};
+
+export type V2VolumeNuancesBlock = {
+	kind: 'volume-nuances';
+	initialAmplitude?: number;
+	noteId?: string;
+};
+
+export type V2Block =
+	| Block
+	| V2NotePlaygroundBlock
+	| V2FrequencyNoteSliderBlock
+	| V2NoteFrequencyButtonsBlock
+	| V2NoteLengthSliderBlock
+	| V2VolumeNuancesBlock
+	| V2RhythmDurationBlock
+	| V2RhythmMetronomeBlock
+	| V2RhythmPatternBlock
+	| V2RhythmMeasureBlock
+	| V2RhythmTappingBlock;
+
+export type V2ManipulationGate = {
+	requiredNotes?: string[];
+	minDistinctNotes?: number;
+	minInteractions?: number;
+};
+
+export type V2Step = {
+	id: string;
+	title?: V2Statement;
+	body?: V2Statement;
+	instruction?: V2Statement;
+	blocks: V2Block[];
+	representations: Representation[];
+	representationLessons?: RepresentationLesson[];
+	manipulationGate?: V2ManipulationGate;
+	miniQuiz?: V2MiniQuiz;
+};
+
+export type V2Tutorial = {
+	steps: V2Step[];
+};
+
+export type MixedActivity = {
+	id: string;
+	topicId: string;
+	titleKey?: string;
+	descriptionKey?: string;
+	layer: Layer;
+	tradition?: string;
+	requiresNotation: boolean;
+	keyboardNoteNames?: boolean;
+	tutorial: V2Tutorial;
+	pool: QuestionPool;
+};
+
+export type Explore = {
+	id: string;
+	titleKey?: string;
+	descriptionKey?: string;
+	layer: Layer;
+	tradition?: string;
+	toolId: string;
+	requiresNotation: false;
+	keyboardNoteNames?: boolean;
+	representations: RepresentationSpec;
+};
+
+export type SectionQuiz = {
+	id: string;
+	sectionId: string;
+	titleKey?: string;
+	descriptionKey?: string;
+	layer?: Layer;
+	tradition?: string;
+	requiresNotation: boolean;
+	questions?: V2Question[];
+};
+
+export type V2Topic = {
+	id: string;
+	parentId?: string;
+	title: string;
+	titleKey?: string;
+	quizKind?: 'standard' | 'rhythm-tapping';
+	activity: MixedActivity;
+	explore?: Explore[];
+};
+
+export type Section = {
+	id: string;
+	parentId?: string;
+	title: string;
+	titleKey?: string;
+	defaultExpanded?: boolean;
+	explore?: Explore[];
+	quiz?: SectionQuiz;
+};
+
+export type V2ContentCatalog = {
+	sections: Section[];
+	topics: V2Topic[];
+};
+
+export type ContentCatalogV2 = V2ContentCatalog;
+
+function issue(code: string, message: string, path?: string): ValidationIssue {
+	return { code, message, path };
+}
+
+export function getV2Section(catalog: V2ContentCatalog, sectionId: string): Section | undefined {
+	return catalog.sections.find((section) => section.id === sectionId);
+}
+
+export function getV2SectionByQuizId(
+	catalog: V2ContentCatalog,
+	quizId: string
+): Section | undefined {
+	return catalog.sections.find((section) => section.quiz?.id === quizId);
+}
+
+export function getV2Topic(catalog: V2ContentCatalog, topicId: string): V2Topic | undefined {
+	return catalog.topics.find((topic) => topic.id === topicId);
+}
+
+/** Finds a Question by id across all Topic pools of a catalogue. */
+export function getV2Question(
+	catalog: V2ContentCatalog,
+	questionId: string
+): V2Question | undefined {
+	for (const topic of catalog.topics) {
+		const found = topic.activity.pool.questions.find((question) => question.id === questionId);
+		if (found) return found;
+	}
+	return undefined;
+}
+
+export function getV2ChildSections(catalog: V2ContentCatalog, parentId?: string): Section[] {
+	return catalog.sections.filter((section) => section.parentId === parentId);
+}
+
+export function getV2ChildTopics(catalog: V2ContentCatalog, sectionId: string): V2Topic[] {
+	return catalog.topics.filter((topic) => topic.parentId === sectionId);
+}
+
+export function getV2TopicPath(
+	catalog: V2ContentCatalog,
+	topicId: string
+): Array<Section | V2Topic> {
+	const path: Array<Section | V2Topic> = [];
+	const seen = new Set<string>();
+	const topic = getV2Topic(catalog, topicId);
+	if (!topic) return path;
+	path.unshift(topic);
+
+	let parentId = topic.parentId;
+	while (parentId && !seen.has(parentId)) {
+		seen.add(parentId);
+		const section = getV2Section(catalog, parentId);
+		if (!section) break;
+		path.unshift(section);
+		parentId = section.parentId;
+	}
+	return path;
+}
+
+export function getV2SectionDescendantTopics(
+	catalog: V2ContentCatalog,
+	sectionId: string
+): V2Topic[] {
+	const descendantSectionIds = new Set<string>([sectionId]);
+	let changed = true;
+	while (changed) {
+		changed = false;
+		for (const section of catalog.sections) {
+			if (
+				section.parentId &&
+				descendantSectionIds.has(section.parentId) &&
+				!descendantSectionIds.has(section.id)
+			) {
+				descendantSectionIds.add(section.id);
+				changed = true;
+			}
+		}
+	}
+	return catalog.topics.filter(
+		(topic) => topic.parentId !== undefined && descendantSectionIds.has(topic.parentId)
+	);
+}
+
+export type V2ExploreLocation = {
+	explore: Explore;
+	section: Section;
+	topic?: V2Topic;
+};
+
+/** Resolves an Explore activity id from either a Section or a Topic. */
+export function findV2Explore(
+	catalog: V2ContentCatalog,
+	exploreId: string
+): V2ExploreLocation | undefined {
+	for (const section of catalog.sections) {
+		const explore = (section.explore ?? []).find((item) => item.id === exploreId);
+		if (explore) return { explore, section };
+	}
+	for (const topic of catalog.topics) {
+		const explore = (topic.explore ?? []).find((item) => item.id === exploreId);
+		if (!explore) continue;
+		const section = getV2Section(catalog, topic.parentId ?? '');
+		if (section) return { explore, section, topic };
+	}
+	return undefined;
+}
+
+export function selectMiniQuizQuestions(
+	pool: QuestionPool,
+	miniQuiz: Pick<V2MiniQuiz, 'questionIds'> & Partial<Pick<V2MiniQuiz, 'allowSkip'>>
+): V2Question[] {
+	const byId = new Map(pool.questions.map((question) => [question.id, question]));
+	return miniQuiz.questionIds.map((questionId) => {
+		const question = byId.get(questionId);
+		if (!question) {
+			throw new Error(`Unknown mini-quiz question: ${questionId}`);
+		}
+		return question;
+	});
+}
+
+function isNonEmptyString(value: unknown): value is string {
+	return typeof value === 'string' && value.trim().length > 0;
+}
+
+function validateTradition(
+	item: { id: string; layer: Layer; tradition?: string },
+	path: string,
+	issues: ValidationIssue[]
+): void {
+	if (item.tradition === undefined) return;
+	if (item.tradition.trim().length === 0) {
+		issues.push(
+			issue('invalid-tradition', `${item.id} has an empty tradition label`, `${path}.tradition`)
+		);
+	} else if (item.layer !== 'cultural') {
+		issues.push(
+			issue(
+				'tradition-requires-cultural-layer',
+				`${item.id} carries a tradition but is not on the cultural layer`,
+				`${path}.tradition`
+			)
+		);
+	}
+}
+
+function validateRepresentationSpec(
+	spec: RepresentationSpec | undefined,
+	owner: string,
+	path: string,
+	issues: ValidationIssue[]
+): void {
+	if (!spec || !Array.isArray(spec.allowed)) {
+		issues.push(
+			issue(
+				'invalid-representation-spec',
+				`${owner} must declare default and allowed representations`,
+				`${path}.representations`
+			)
+		);
+		return;
+	}
+	if (spec.allowed.length === 0) {
+		issues.push(
+			issue(
+				'invalid-representation-list',
+				`${owner} must allow at least one representation`,
+				`${path}.representations.allowed`
+			)
+		);
+	}
+	if (!Array.isArray(spec.allowed) || !spec.allowed.includes(spec.default)) {
+		issues.push(
+			issue(
+				'invalid-representation-default',
+				`${owner} default representation must be in allowed representations`,
+				`${path}.representations`
+			)
+		);
+	}
+	if (!isCanonicalRepresentation(spec.default)) {
+		issues.push(
+			issue(
+				'invalid-representation',
+				`${owner} uses unknown representation ${String(spec.default)}`,
+				`${path}.representations`
+			)
+		);
+	}
+	const seen = new Set<string>();
+	for (const representation of spec.allowed) {
+		if (!isCanonicalRepresentation(representation)) {
+			issues.push(
+				issue(
+					'invalid-representation',
+					`${owner} uses unknown representation ${String(representation)}`,
+					`${path}.representations`
+				)
+			);
+			continue;
+		}
+		const normalized = normalizeRepresentation(representation);
+		if (seen.has(normalized)) {
+			issues.push(
+				issue(
+					'duplicate-representation',
+					`${owner} lists representation ${String(representation)} more than once`,
+					`${path}.representations`
+				)
+			);
+		}
+		seen.add(normalized);
+	}
+	if (!spec.allowed.some(isNonStaffRepresentation)) {
+		issues.push(
+			issue(
+				'missing-non-staff-representation',
+				`${owner} offers no non-staff representation`,
+				`${path}.representations.allowed`
+			)
+		);
+	}
+}
+
+function validateRepresentationList(
+	list: Representation[] | undefined,
+	owner: string,
+	path: string,
+	issues: ValidationIssue[]
+): void {
+	if (!Array.isArray(list) || list.length === 0) {
+		issues.push(
+			issue(
+				'invalid-representation-list',
+				`${owner} must declare at least one representation`,
+				`${path}.representations`
+			)
+		);
+		return;
+	}
+	const seen = new Set<string>();
+	for (const representation of list) {
+		if (!isCanonicalRepresentation(representation)) {
+			issues.push(
+				issue(
+					'invalid-representation',
+					`${owner} uses unknown representation ${String(representation)}`,
+					`${path}.representations`
+				)
+			);
+			continue;
+		}
+		const normalized = normalizeRepresentation(representation);
+		if (seen.has(normalized)) {
+			issues.push(
+				issue(
+					'duplicate-representation',
+					`${owner} lists representation ${String(representation)} more than once`,
+					`${path}.representations`
+				)
+			);
+		}
+		seen.add(normalized);
+	}
+}
+
+function validateQuestion(
+	question: V2Question,
+	owner: string,
+	path: string,
+	topicIds: Set<string>,
+	requiresNotation: boolean | undefined,
+	issues: ValidationIssue[]
+): void {
+	if (!isNonEmptyString(question.id)) {
+		issues.push(
+			issue('invalid-question-id', `${owner} has a question without an id`, `${path}.id`)
+		);
+	}
+	if (!isNonEmptyString(question.topicId) || !topicIds.has(question.topicId)) {
+		issues.push(
+			issue(
+				'unknown-question-topic',
+				`Question ${question.id} references missing topic ${String(question.topicId)}`,
+				`${path}.topicId`
+			)
+		);
+	}
+	if (!isLayer(question.layer)) {
+		issues.push(
+			issue(
+				'invalid-layer',
+				`Question ${question.id} has an invalid layer ${String(question.layer)}`,
+				`${path}.layer`
+			)
+		);
+	} else {
+		validateTradition(
+			{ id: question.id, layer: question.layer, tradition: question.tradition },
+			path,
+			issues
+		);
+	}
+	if (!isPerception(question.perception)) {
+		issues.push(
+			issue(
+				'invalid-perception',
+				`Question ${question.id} has an invalid perception ${String(question.perception)}`,
+				`${path}.perception`
+			)
+		);
+	}
+	if (!isProduction(question.production)) {
+		issues.push(
+			issue(
+				'invalid-production',
+				`Question ${question.id} has an invalid production ${String(question.production)}`,
+				`${path}.production`
+			)
+		);
+	}
+	if (!isQuestionFormat(question.format)) {
+		issues.push(
+			issue(
+				'invalid-question-format',
+				`Question ${question.id} has an invalid format ${String(question.format)}`,
+				`${path}.format`
+			)
+		);
+	}
+	if (
+		!question.statement ||
+		(!isNonEmptyString(question.statement.text) &&
+			!isNonEmptyString(question.statement.messageKey) &&
+			question.statement.payload === undefined)
+	) {
+		issues.push(
+			issue(
+				'empty-question-statement',
+				`Question ${question.id} must have statement text, a message key or a payload`,
+				`${path}.statement`
+			)
+		);
+	}
+	if (!question.expectedAnswer || typeof question.expectedAnswer.type !== 'string') {
+		issues.push(
+			issue(
+				'invalid-expected-answer',
+				`Question ${question.id} must have an expected answer`,
+				`${path}.expectedAnswer`
+			)
+		);
+	}
+	if (question.hint !== undefined) {
+		const hint = question.hint;
+		if (
+			!hint ||
+			typeof hint !== 'object' ||
+			(!isNonEmptyString(hint.text) && !isNonEmptyString(hint.messageKey))
+		) {
+			issues.push(
+				issue(
+					'invalid-hint',
+					`Question ${question.id} hint must have text or a message key`,
+					`${path}.hint`
+				)
+			);
+		}
+	}
+
+	validateRepresentationList(question.representations, `Question ${question.id}`, path, issues);
+	if (Array.isArray(question.representations)) {
+		const normalized = question.representations
+			.filter(isCanonicalRepresentation)
+			.map(normalizeRepresentation);
+		if (normalized.length > 0) {
+			if (question.production === 'write' && !normalized.includes('staff')) {
+				issues.push(
+					issue(
+						'invalid-representation-combination',
+						`Question ${question.id} writes on a representation other than staff`,
+						`${path}.representations`
+					)
+				);
+			}
+			if (question.perception === 'read' && normalized.every((item) => item === 'audio')) {
+				issues.push(
+					issue(
+						'invalid-representation-combination',
+						`Question ${question.id} cannot read an audio-only prompt`,
+						`${path}.representations`
+					)
+				);
+			}
+			if (requiresNotation === false && !normalized.some((item) => item !== 'staff')) {
+				issues.push(
+					issue(
+						'missing-non-staff-representation',
+						`Question ${question.id} offers no non-staff representation`,
+						`${path}.representations`
+					)
+				);
+			}
+		}
+	}
+}
+
+function validateTutorialSteps(
+	activity: MixedActivity,
+	poolQuestionIds: Set<string>,
+	issues: ValidationIssue[]
+): void {
+	const steps = activity.tutorial?.steps;
+	if (!Array.isArray(steps) || steps.length === 0) {
+		issues.push(
+			issue(
+				'tutorial-without-steps',
+				`Tutorial of activity ${activity.id} must have at least one step`,
+				`activities.${activity.id}.tutorial.steps`
+			)
+		);
+		return;
+	}
+	const stepIds = new Set<string>();
+	for (const step of steps) {
+		const path = `activities.${activity.id}.tutorial.steps.${step.id}`;
+		if (!isNonEmptyString(step.id)) {
+			issues.push(
+				issue('invalid-step-id', `Activity ${activity.id} has a step without an id`, path)
+			);
+		}
+		if (stepIds.has(step.id)) {
+			issues.push(
+				issue('duplicate-step-id', `Duplicate step id ${step.id} in activity ${activity.id}`, path)
+			);
+		}
+		stepIds.add(step.id);
+
+		for (const field of ['title', 'body', 'instruction'] as const) {
+			const statement = step[field];
+			if (statement === undefined) continue;
+			if (
+				!isNonEmptyString(statement.text) &&
+				!isNonEmptyString(statement.messageKey) &&
+				statement.payload === undefined
+			) {
+				issues.push(
+					issue(
+						'empty-step-statement',
+						`Step ${step.id} ${field} must have text, a message key or a payload`,
+						`${path}.${field}`
+					)
+				);
+			}
+		}
+
+		if (step.manipulationGate !== undefined) {
+			const gate = step.manipulationGate;
+			const requiredNotes = gate.requiredNotes;
+			const validRequired =
+				requiredNotes === undefined ||
+				(Array.isArray(requiredNotes) &&
+					requiredNotes.length > 0 &&
+					requiredNotes.every((noteId) => isNonEmptyString(noteId)));
+			const validMin =
+				gate.minDistinctNotes === undefined ||
+				(Number.isInteger(gate.minDistinctNotes) && gate.minDistinctNotes > 0);
+			const validInteractions =
+				gate.minInteractions === undefined ||
+				(Number.isInteger(gate.minInteractions) && gate.minInteractions > 0);
+			if (
+				!gate ||
+				!validRequired ||
+				!validMin ||
+				!validInteractions ||
+				(gate.requiredNotes === undefined &&
+					gate.minDistinctNotes === undefined &&
+					gate.minInteractions === undefined)
+			) {
+				issues.push(
+					issue(
+						'invalid-manipulation-gate',
+						`Step ${step.id} has an invalid manipulation gate`,
+						`${path}.manipulationGate`
+					)
+				);
+			}
+		}
+
+		validateRepresentationList(step.representations, `Step ${step.id}`, path, issues);
+		const normalizedStepRepresentations = Array.isArray(step.representations)
+			? step.representations.filter(isCanonicalRepresentation).map(normalizeRepresentation)
+			: [];
+		if (
+			activity.requiresNotation === false &&
+			normalizedStepRepresentations.length > 0 &&
+			normalizedStepRepresentations.every((item) => item === 'staff')
+		) {
+			issues.push(
+				issue(
+					'missing-non-staff-representation',
+					`Step ${step.id} of activity ${activity.id} offers no non-staff representation`,
+					`${path}.representations`
+				)
+			);
+		}
+
+		for (const lesson of step.representationLessons ?? []) {
+			if (!isCanonicalRepresentation(lesson.representation)) {
+				issues.push(
+					issue(
+						'invalid-representation',
+						`Representation lesson in step ${step.id} uses unknown representation ${String(lesson.representation)}`,
+						`${path}.representationLessons`
+					)
+				);
+				continue;
+			}
+			const normalizedLessonRepresentation = normalizeRepresentation(lesson.representation);
+			if (!normalizedStepRepresentations.includes(normalizedLessonRepresentation)) {
+				issues.push(
+					issue(
+						'representation-lesson-not-in-step',
+						`Representation lesson ${normalizedLessonRepresentation} is not declared in step ${step.id}`,
+						`${path}.representationLessons`
+					)
+				);
+			}
+			if (
+				lesson.mode !== undefined &&
+				(lesson.mode as string) !== 'read' &&
+				(lesson.mode as string) !== 'write' &&
+				(lesson.mode as string) !== 'manipulate'
+			) {
+				issues.push(
+					issue(
+						'invalid-representation-lesson',
+						`Representation lesson in step ${step.id} has an invalid mode`,
+						`${path}.representationLessons`
+					)
+				);
+			}
+			if (lesson.mode === 'write' && normalizedLessonRepresentation !== 'staff') {
+				issues.push(
+					issue(
+						'invalid-representation-combination',
+						`Representation lesson in step ${step.id} writes on ${normalizedLessonRepresentation}`,
+						`${path}.representationLessons`
+					)
+				);
+			}
+		}
+
+		if (step.miniQuiz) {
+			const miniQuiz = step.miniQuiz;
+			if ((miniQuiz.allowSkip as boolean) !== true) {
+				issues.push(
+					issue(
+						'mini-quiz-must-allow-skip',
+						`Mini-quiz in activity ${activity.id} step ${step.id} must allow skipping`,
+						`${path}.miniQuiz.allowSkip`
+					)
+				);
+			}
+			if (!Array.isArray(miniQuiz.questionIds) || miniQuiz.questionIds.length === 0) {
+				issues.push(
+					issue(
+						'empty-mini-quiz',
+						`Mini-quiz in activity ${activity.id} step ${step.id} must select questions`,
+						`${path}.miniQuiz.questionIds`
+					)
+				);
+			} else {
+				const seenQuestionIds = new Set<string>();
+				for (const questionId of miniQuiz.questionIds) {
+					if (seenQuestionIds.has(questionId)) {
+						issues.push(
+							issue(
+								'duplicate-mini-quiz-question',
+								`Mini-quiz in activity ${activity.id} step ${step.id} repeats question ${questionId}`,
+								`${path}.miniQuiz.questionIds`
+							)
+						);
+					}
+					seenQuestionIds.add(questionId);
+					if (!poolQuestionIds.has(questionId)) {
+						issues.push(
+							issue(
+								'invalid-mini-quiz-subset',
+								`Mini-quiz in activity ${activity.id} step ${step.id} references question ${questionId} outside the Question pool`,
+								`${path}.miniQuiz.questionIds`
+							)
+						);
+					}
+				}
+			}
+		}
+
+		for (const block of step.blocks ?? []) {
+			if (block.kind === 'rhythm-duration') {
+				if (block.values !== undefined) {
+					for (const issue of validateRhythmPattern(block.values, {
+						path: `${path}.blocks`
+					})) {
+						issues.push(issue);
+					}
+				}
+				if (block.tempo !== undefined) {
+					for (const issue of validateTempo(block.tempo, `${path}.blocks.tempo`)) {
+						issues.push(issue);
+					}
+				}
+				continue;
+			}
+			if (block.kind === 'rhythm-metronome') {
+				const minTempo = block.minTempo ?? 40;
+				const maxTempo = block.maxTempo ?? 200;
+				const tempo = block.tempo ?? 60;
+				if (minTempo > maxTempo) {
+					issues.push(
+						issue(
+							'invalid-rhythm-metronome',
+							`Metronome block in activity ${activity.id} step ${step.id} has an inverted tempo range`,
+							`${path}.blocks`
+						)
+					);
+				}
+				for (const issue of validateTempo(minTempo, `${path}.blocks.minTempo`)) {
+					issues.push(issue);
+				}
+				for (const issue of validateTempo(maxTempo, `${path}.blocks.maxTempo`)) {
+					issues.push(issue);
+				}
+				for (const issue of validateTempo(tempo, `${path}.blocks.tempo`)) {
+					issues.push(issue);
+				}
+				if (tempo < minTempo || tempo > maxTempo) {
+					issues.push(
+						issue(
+							'invalid-rhythm-metronome',
+							`Metronome block in activity ${activity.id} step ${step.id} has a tempo outside its range`,
+							`${path}.blocks.tempo`
+						)
+					);
+				}
+				const beats = block.beats ?? 4;
+				if (!Number.isInteger(beats) || beats < 1 || beats > 16) {
+					issues.push(
+						issue(
+							'invalid-rhythm-metronome',
+							`Metronome block in activity ${activity.id} step ${step.id} has an invalid beat count`,
+							`${path}.blocks.beats`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'rhythm-pattern') {
+				const patternIssues = validateRhythmPattern(block.values, {
+					path: `${path}.blocks.values`
+				});
+				issues.push(...patternIssues);
+				if (block.tempo !== undefined) {
+					issues.push(...validateTempo(block.tempo, `${path}.blocks.tempo`));
+				}
+				if (block.palette !== undefined) {
+					block.palette.forEach((spec, index) => {
+						issues.push(...validateRhythmValue(spec, `${path}.blocks.palette[${index}]`));
+					});
+				}
+				if (
+					block.maxBeats !== undefined &&
+					(!Number.isFinite(block.maxBeats) || block.maxBeats <= 0)
+				) {
+					issues.push(
+						issue(
+							'invalid-rhythm-pattern',
+							`Rhythm pattern block in activity ${activity.id} step ${step.id} has an invalid maxBeats`,
+							`${path}.blocks.maxBeats`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'rhythm-measure') {
+				const timeSignature = block.timeSignature ?? { beats: 4, beatUnit: 4 };
+				const measureIssues = validateMeasure({
+					timeSignature,
+					values: block.values ?? [],
+					path: `${path}.blocks`
+				});
+				if (block.values !== undefined && block.values.length > 0) {
+					issues.push(...measureIssues.filter((issue) => issue.code !== 'empty-measure'));
+				} else {
+					issues.push(...validateTimeSignature(timeSignature, `${path}.blocks.timeSignature`));
+				}
+				if (block.tempo !== undefined) {
+					issues.push(...validateTempo(block.tempo, `${path}.blocks.tempo`));
+				}
+				if (block.allowedValues !== undefined) {
+					block.allowedValues.forEach((spec, index) => {
+						issues.push(...validateRhythmValue(spec, `${path}.blocks.allowedValues[${index}]`));
+					});
+				}
+				continue;
+			}
+			if (block.kind === 'rhythm-tapping') {
+				const localIssues: string[] = [];
+				const tempo = block.tempo ?? 96;
+				if (validateTempo(tempo).length > 0) localIssues.push('tempo');
+				if (tempo < RHYTHM_TAPPING_MIN_TEMPO || tempo > RHYTHM_TAPPING_MAX_TEMPO) {
+					localIssues.push('tempo-range');
+				}
+				if (block.tolerance !== undefined && !isRhythmTappingToleranceId(block.tolerance)) {
+					localIssues.push('tolerance');
+				}
+				if (
+					block.attempts !== undefined &&
+					(!Number.isInteger(block.attempts) ||
+						!(RHYTHM_TAPPING_ATTEMPT_OPTIONS as readonly number[]).includes(block.attempts))
+				) {
+					localIssues.push('attempts');
+				}
+				if (block.metronome !== undefined && typeof block.metronome !== 'boolean') {
+					localIssues.push('metronome');
+				}
+				const targets = block.targetBeats ?? [...RHYTHM_TAPPING_TARGET_BEATS];
+				if (
+					!Array.isArray(targets) ||
+					targets.length === 0 ||
+					targets.some((target) => !Number.isFinite(target) || target < 0) ||
+					targets.some(
+						(target, index) =>
+							index > 0 && target <= (targets[index - 1] ?? Number.NEGATIVE_INFINITY)
+					) ||
+					targets.some((target) => target >= RHYTHM_TAPPING_BEATS)
+				) {
+					localIssues.push('targets');
+				}
+				if (localIssues.length > 0) {
+					issues.push(
+						issue(
+							'invalid-rhythm-tapping',
+							`Rhythm tapping block in activity ${activity.id} step ${step.id} has invalid parameters (${localIssues.join(', ')})`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'note-playground') {
+				const validOctave =
+					block.octave === undefined || (Number.isInteger(block.octave) && block.octave >= 0);
+				const validNotes =
+					block.notes === undefined ||
+					(Array.isArray(block.notes) &&
+						block.notes.length > 0 &&
+						block.notes.every((noteId) => isNonEmptyString(noteId)));
+				if (!validOctave || !validNotes) {
+					issues.push(
+						issue(
+							'invalid-note-playground',
+							`Note playground block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'frequency-note-slider') {
+				const min = block.minFrequency ?? 110;
+				const max = block.maxFrequency ?? 880;
+				const validRange = Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > min;
+				const validInitial =
+					block.initialFrequency === undefined ||
+					(Number.isFinite(block.initialFrequency) &&
+						block.initialFrequency >= min &&
+						block.initialFrequency <= max);
+				if (!validRange || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-frequency-note-slider',
+							`Frequency-to-note slider block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'note-frequency-buttons') {
+				const validNotes =
+					block.notes === undefined ||
+					(Array.isArray(block.notes) &&
+						block.notes.length > 0 &&
+						block.notes.every(
+							(noteId) => isNonEmptyString(noteId) && spelledNoteFromId(noteId) !== undefined
+						));
+				const validInitial =
+					block.initialNoteId === undefined ||
+					(isNonEmptyString(block.initialNoteId) &&
+						spelledNoteFromId(block.initialNoteId) !== undefined &&
+						(block.notes === undefined || block.notes.includes(block.initialNoteId)));
+				if (!validNotes || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-note-frequency-buttons',
+							`Note-to-frequency buttons block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'note-length-slider') {
+				const min = block.minSeconds ?? 0.1;
+				const max = block.maxSeconds ?? 4;
+				const validRange = Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > min;
+				const validInitial =
+					block.initialSeconds === undefined ||
+					(Number.isFinite(block.initialSeconds) &&
+						block.initialSeconds >= min &&
+						block.initialSeconds <= max);
+				if (!validRange || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-note-length-slider',
+							`Note length slider block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'volume-nuances') {
+				const validAmplitude =
+					block.initialAmplitude === undefined ||
+					(Number.isFinite(block.initialAmplitude) &&
+						block.initialAmplitude >= 0 &&
+						block.initialAmplitude <= 1);
+				const validNote =
+					block.noteId === undefined ||
+					(isNonEmptyString(block.noteId) && spelledNoteFromId(block.noteId) !== undefined);
+				if (!validAmplitude || !validNote) {
+					issues.push(
+						issue(
+							'invalid-volume-nuances',
+							`Volume/nuances block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'oscillator') {
+				const { frequency, minFrequency, maxFrequency } = block;
+				const min = minFrequency ?? 20;
+				const max = maxFrequency ?? 20000;
+				const invalidRange = min > max || min <= 0;
+				const invalidFrequency =
+					frequency !== undefined && (frequency < min || frequency > max || frequency <= 0);
+				if (invalidRange || invalidFrequency) {
+					issues.push(
+						issue(
+							'invalid-oscillator-range',
+							`Oscillator block in activity ${activity.id} step ${step.id} has an invalid frequency range`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'sound-properties') {
+				const invalidFrequency =
+					block.frequency !== undefined &&
+					(!Number.isFinite(block.frequency) || block.frequency <= 0 || block.frequency > 40000);
+				const invalidAmplitude =
+					block.amplitude !== undefined &&
+					(!Number.isFinite(block.amplitude) || block.amplitude < 0 || block.amplitude > 1);
+				const invalidWaveform =
+					block.waveform !== undefined &&
+					!(ACOUSTIC_WAVEFORMS as readonly string[]).includes(block.waveform);
+				if (invalidFrequency || invalidAmplitude || invalidWaveform) {
+					issues.push(
+						issue(
+							'invalid-sound-properties',
+							`Sound properties block in activity ${activity.id} step ${step.id} has invalid parameters`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'hearing-range') {
+				const invalidFrequency =
+					block.frequency !== undefined &&
+					(!Number.isFinite(block.frequency) || block.frequency <= 0 || block.frequency > 40000);
+				if (invalidFrequency) {
+					issues.push(
+						issue(
+							'invalid-hearing-range',
+							`Hearing range block in activity ${activity.id} step ${step.id} has an invalid frequency`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'string-experiment') {
+				const invalidFundamental =
+					block.fundamental !== undefined &&
+					(!Number.isFinite(block.fundamental) ||
+						block.fundamental <= 0 ||
+						block.fundamental > 20000);
+				const invalidFraction =
+					block.stoppedFraction !== undefined &&
+					(!Number.isFinite(block.stoppedFraction) ||
+						block.stoppedFraction <= 0 ||
+						block.stoppedFraction > 1);
+				if (invalidFundamental || invalidFraction) {
+					issues.push(
+						issue(
+							'invalid-string-experiment',
+							`String experiment block in activity ${activity.id} step ${step.id} has invalid parameters`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'envelope') {
+				const localIssues = validateEnvelope({
+					attack: block.attack,
+					decay: block.decay,
+					sustain: block.sustain,
+					release: block.release
+				});
+				if (block.preset !== undefined && !isEnvelopePresetId(block.preset)) {
+					localIssues.push('preset');
+				}
+				if (block.frequency !== undefined && !isAudibleFrequency(block.frequency)) {
+					localIssues.push('frequency');
+				}
+				if (block.showControls !== undefined && typeof block.showControls !== 'boolean') {
+					localIssues.push('showControls');
+				}
+				if (block.loop !== undefined && typeof block.loop !== 'boolean') {
+					localIssues.push('loop');
+				}
+				if (localIssues.length > 0) {
+					issues.push(
+						issue(
+							'invalid-envelope',
+							`Envelope block in activity ${activity.id} step ${step.id} has invalid parameters (${localIssues.join(', ')})`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'sound-lab') {
+				const localIssues: string[] = [];
+				const allowedModes = ['timbre', 'harmonics', 'interference', 'lab', 'waveform', 'noise'];
+				if (block.mode !== undefined && !allowedModes.includes(block.mode)) {
+					localIssues.push('mode');
+				}
+				if (block.views !== undefined) {
+					const allowedViews = ['waveform', 'spectrum', 'spectrogram'];
+					if (
+						!Array.isArray(block.views) ||
+						block.views.length === 0 ||
+						block.views.some((view) => !allowedViews.includes(view))
+					) {
+						localIssues.push('views');
+					}
+				}
+				if (block.oscillators !== undefined) {
+					if (
+						!Array.isArray(block.oscillators) ||
+						block.oscillators.length === 0 ||
+						block.oscillators.length > MAX_OSCILLATORS
+					) {
+						localIssues.push('oscillator-count');
+					} else {
+						const ids = new Set<string>();
+						for (const oscillator of block.oscillators) {
+							if (ids.has(oscillator.id)) localIssues.push('duplicate-oscillator-id');
+							ids.add(oscillator.id);
+							for (const configIssue of validateOscillatorConfig(oscillator)) {
+								localIssues.push(configIssue);
+							}
+						}
+					}
+				}
+				if (localIssues.length > 0) {
+					issues.push(
+						issue(
+							'invalid-sound-lab',
+							`Sound lab block in activity ${activity.id} step ${step.id} has invalid parameters (${localIssues.join(', ')})`,
+							`${path}.blocks`
+						)
+					);
+				}
+			}
+		}
+	}
+}
+
+function validateExplore(explore: Explore, path: string, issues: ValidationIssue[]): void {
+	if (!isLayer(explore.layer)) {
+		issues.push(
+			issue(
+				'invalid-layer',
+				`Explore ${explore.id} has an invalid layer ${String(explore.layer)}`,
+				`${path}.layer`
+			)
+		);
+	} else {
+		validateTradition(explore, `${path}`, issues);
+	}
+	if (!isNonEmptyString(explore.toolId)) {
+		issues.push(
+			issue('invalid-tool-id', `Explore ${explore.id} must have a tool id`, `${path}.toolId`)
+		);
+	}
+	if ((explore.requiresNotation as boolean) !== false) {
+		issues.push(
+			issue(
+				'explore-must-not-require-notation',
+				`Explore activity ${explore.id} must not require notation`,
+				`${path}.requiresNotation`
+			)
+		);
+	}
+	validateRepresentationSpec(explore.representations, `Explore ${explore.id}`, path, issues);
+}
+
+function validateSectionQuiz(
+	quiz: SectionQuiz | undefined,
+	section: Section,
+	path: string,
+	topicIds: Set<string>,
+	descendantTopicIds: Set<string>,
+	issues: ValidationIssue[]
+): void {
+	if (!quiz) return;
+	if (!isNonEmptyString(quiz.id)) {
+		issues.push(
+			issue(
+				'invalid-section-quiz-id',
+				`Section ${section.id} has a quiz without an id`,
+				`${path}.id`
+			)
+		);
+	}
+	if (quiz.sectionId !== section.id) {
+		issues.push(
+			issue(
+				'section-quiz-section-mismatch',
+				`Section quiz ${quiz.id} declares section ${String(quiz.sectionId)} but belongs to ${section.id}`,
+				`${path}.sectionId`
+			)
+		);
+	}
+	if (typeof quiz.requiresNotation !== 'boolean') {
+		issues.push(
+			issue(
+				'invalid-requires-notation',
+				`Section quiz ${quiz.id} must declare whether it requires notation`,
+				`${path}.requiresNotation`
+			)
+		);
+	}
+	if (quiz.layer !== undefined) {
+		if (!isLayer(quiz.layer)) {
+			issues.push(
+				issue(
+					'invalid-layer',
+					`Section quiz ${quiz.id} has an invalid layer ${String(quiz.layer)}`,
+					`${path}.layer`
+				)
+			);
+		} else {
+			validateTradition(
+				{ id: quiz.id, layer: quiz.layer, tradition: quiz.tradition },
+				path,
+				issues
+			);
+		}
+	} else if (quiz.tradition !== undefined) {
+		validateTradition({ id: quiz.id, layer: 'cultural', tradition: quiz.tradition }, path, issues);
+	}
+
+	if (quiz.questions !== undefined) {
+		if (!Array.isArray(quiz.questions)) {
+			issues.push(
+				issue(
+					'invalid-section-quiz-questions',
+					`Section quiz ${quiz.id} questions must be an array`,
+					`${path}.questions`
+				)
+			);
+		} else if (quiz.questions.length === 0) {
+			issues.push(
+				issue(
+					'empty-section-quiz',
+					`Section quiz ${quiz.id} must contain questions`,
+					`${path}.questions`
+				)
+			);
+		} else {
+			const seenQuestionIds = new Set<string>();
+			quiz.questions.forEach((question, index) => {
+				const questionPath = `${path}.questions.${index}`;
+				if (seenQuestionIds.has(question.id)) {
+					issues.push(
+						issue(
+							'duplicate-section-quiz-question',
+							`Section quiz ${quiz.id} repeats question ${question.id}`,
+							questionPath
+						)
+					);
+				}
+				seenQuestionIds.add(question.id);
+				if (topicIds.has(question.topicId) && !descendantTopicIds.has(question.topicId)) {
+					issues.push(
+						issue(
+							'section-quiz-question-out-of-scope',
+							`Section quiz ${quiz.id} includes question ${question.id} from topic ${question.topicId} outside section ${section.id}`,
+							questionPath
+						)
+					);
+				}
+				validateQuestion(
+					question,
+					`Section quiz ${quiz.id}`,
+					questionPath,
+					topicIds,
+					quiz.requiresNotation,
+					issues
+				);
+			});
+		}
+	}
+}
+
+function collectSectionDescendantTopicIds(
+	catalog: V2ContentCatalog,
+	sectionId: string
+): Set<string> {
+	return new Set(getV2SectionDescendantTopics(catalog, sectionId).map((topic) => topic.id));
+}
+
+export function validateCatalogV2(catalog: V2ContentCatalog): ValidationIssue[] {
+	const issues: ValidationIssue[] = [];
+	const sectionIds = new Set<string>();
+	const topicIds = new Set<string>();
+	const activityIds = new Set<string>();
+
+	for (const section of catalog.sections) {
+		if (!isNonEmptyString(section.id)) {
+			issues.push(issue('invalid-section-id', 'Section is missing an id', 'sections'));
+		}
+		if (sectionIds.has(section.id) || topicIds.has(section.id)) {
+			issues.push(
+				issue(
+					'duplicate-section-id',
+					`Duplicate section id: ${section.id}`,
+					`sections.${section.id}`
+				)
+			);
+		}
+		sectionIds.add(section.id);
+	}
+	for (const topic of catalog.topics) {
+		if (!isNonEmptyString(topic.id)) {
+			issues.push(issue('invalid-topic-id', 'Topic is missing an id', 'topics'));
+		}
+		if (topicIds.has(topic.id) || sectionIds.has(topic.id)) {
+			issues.push(
+				issue('duplicate-topic-id', `Duplicate topic id: ${topic.id}`, `topics.${topic.id}`)
+			);
+		}
+		topicIds.add(topic.id);
+	}
+
+	for (const section of catalog.sections) {
+		if (section.parentId !== undefined) {
+			if (!sectionIds.has(section.parentId) || section.parentId === section.id) {
+				issues.push(
+					issue(
+						'missing-parent-section',
+						`Section ${section.id} references missing parent ${section.parentId}`,
+						`sections.${section.id}.parentId`
+					)
+				);
+			} else {
+				const seen = new Set<string>([section.id]);
+				let parentId: string | undefined = section.parentId;
+				while (parentId) {
+					if (seen.has(parentId)) {
+						issues.push(
+							issue(
+								'section-cycle',
+								`Section ${section.id} is part of a parent cycle`,
+								`sections.${section.id}.parentId`
+							)
+						);
+						break;
+					}
+					seen.add(parentId);
+					parentId = getV2Section(catalog, parentId)?.parentId;
+				}
+			}
+		}
+	}
+
+	for (const topic of catalog.topics) {
+		if (topic.parentId === undefined || !sectionIds.has(topic.parentId)) {
+			issues.push(
+				issue(
+					'missing-parent-topic',
+					`Topic ${topic.id} references missing parent section ${String(topic.parentId)}`,
+					`topics.${topic.id}.parentId`
+				)
+			);
+		}
+	}
+
+	function registerActivityId(id: string, path: string, kind: string): void {
+		if (!isNonEmptyString(id)) return;
+		if (activityIds.has(id)) {
+			issues.push(issue('duplicate-activity-id', `Duplicate ${kind} id: ${id}`, path));
+		}
+		activityIds.add(id);
+	}
+
+	for (const section of catalog.sections) {
+		const path = `sections.${section.id}`;
+		for (const [index, explore] of (section.explore ?? []).entries()) {
+			registerActivityId(explore.id, `${path}.explore.${index}`, 'explore');
+			validateExplore(explore, `${path}.explore.${index}`, issues);
+		}
+		if (section.quiz) {
+			registerActivityId(section.quiz.id, `${path}.quiz`, 'section quiz');
+			validateSectionQuiz(
+				section.quiz,
+				section,
+				`${path}.quiz`,
+				topicIds,
+				collectSectionDescendantTopicIds(catalog, section.id),
+				issues
+			);
+		}
+	}
+
+	for (const topic of catalog.topics) {
+		const path = `topics.${topic.id}`;
+		const activity = topic.activity;
+		for (const [index, explore] of (topic.explore ?? []).entries()) {
+			registerActivityId(explore.id, `${path}.explore.${index}`, 'explore');
+			validateExplore(explore, `${path}.explore.${index}`, issues);
+		}
+		if (!activity) {
+			issues.push(
+				issue(
+					'missing-activity',
+					`Topic ${topic.id} must carry a mixed activity`,
+					`${path}.activity`
+				)
+			);
+			continue;
+		}
+		const activityPath = `${path}.activity`;
+		registerActivityId(activity.id, activityPath, 'activity');
+		if (!isLayer(activity.layer)) {
+			issues.push(
+				issue(
+					'invalid-layer',
+					`Activity ${activity.id} has an invalid layer ${String(activity.layer)}`,
+					`${activityPath}.layer`
+				)
+			);
+		} else {
+			validateTradition(activity, activityPath, issues);
+		}
+		if (typeof activity.requiresNotation !== 'boolean') {
+			issues.push(
+				issue(
+					'invalid-requires-notation',
+					`Activity ${activity.id} must declare whether it requires notation`,
+					`${activityPath}.requiresNotation`
+				)
+			);
+		}
+		if (activity.topicId !== topic.id || !topicIds.has(activity.topicId)) {
+			issues.push(
+				issue(
+					'activity-topic-mismatch',
+					`Activity ${activity.id} declares topic ${String(activity.topicId)} but belongs to ${topic.id}`,
+					`${activityPath}.topicId`
+				)
+			);
+		}
+		if (!activity.topicId || !topicIds.has(activity.topicId)) {
+			issues.push(
+				issue(
+					'unknown-activity-topic',
+					`Activity ${activity.id} references missing topic ${String(activity.topicId)}`,
+					`${activityPath}.topicId`
+				)
+			);
+		}
+
+		const poolQuestions = activity.pool?.questions;
+		if (!Array.isArray(poolQuestions)) {
+			issues.push(
+				issue(
+					'invalid-question-pool',
+					`Activity ${activity.id} must declare a Question pool`,
+					`${activityPath}.pool`
+				)
+			);
+		} else {
+			const poolQuestionIds = new Set<string>();
+			poolQuestions.forEach((question, index) => {
+				const questionPath = `${activityPath}.pool.questions.${index}`;
+				if (poolQuestionIds.has(question.id)) {
+					issues.push(
+						issue(
+							'duplicate-question-id',
+							`Duplicate question id ${question.id} in activity ${activity.id}`,
+							questionPath
+						)
+					);
+				}
+				poolQuestionIds.add(question.id);
+				if (topicIds.has(question.topicId) && question.topicId !== topic.id) {
+					issues.push(
+						issue(
+							'activity-topic-mismatch',
+							`Question ${question.id} belongs to topic ${question.topicId}, not ${topic.id}`,
+							`${questionPath}.topicId`
+						)
+					);
+				}
+				validateQuestion(
+					question,
+					`Activity ${activity.id}`,
+					questionPath,
+					topicIds,
+					activity.requiresNotation,
+					issues
+				);
+			});
+			validateTutorialSteps(activity, poolQuestionIds, issues);
+		}
+	}
+
+	return issues;
+}
+
+export const validateV2Catalog = validateCatalogV2;

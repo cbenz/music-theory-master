@@ -1,0 +1,251 @@
+import { tryPlaySampledPiano } from './sampled-piano.ts';
+
+let sharedContext: AudioContext | null = null;
+
+export function getSharedAudioContext(): AudioContext | null {
+	if (typeof window === 'undefined') return null;
+	if (!sharedContext) {
+		const AudioContextConstructor =
+			window.AudioContext ??
+			(window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+		if (!AudioContextConstructor) return null;
+		sharedContext = new AudioContextConstructor();
+	}
+	if (sharedContext.state === 'suspended') void sharedContext.resume();
+	return sharedContext;
+}
+
+export type OscillatorWaveform = OscillatorType;
+
+export function scheduleOscillatorTone(
+	context: AudioContext,
+	options: {
+		frequencyHz: number;
+		start: number;
+		duration: number;
+		volume?: number;
+		waveform?: OscillatorWaveform;
+	}
+): void {
+	const { frequencyHz, start, duration } = options;
+	const volume = options.volume ?? 0.16;
+	const oscillator = context.createOscillator();
+	const gain = context.createGain();
+	oscillator.type = options.waveform ?? 'sine';
+	oscillator.frequency.value = frequencyHz;
+	gain.gain.setValueAtTime(0.0001, start);
+	gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+	gain.gain.setValueAtTime(volume, start + Math.max(0.03, duration - 0.05));
+	gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+	oscillator.connect(gain);
+	gain.connect(context.destination);
+	oscillator.start(start);
+	oscillator.stop(start + duration + 0.02);
+	oscillator.onended = () => {
+		oscillator.disconnect();
+		gain.disconnect();
+	};
+}
+
+export function playFrequencyHz(
+	frequencyHz: number,
+	options: {
+		duration?: number;
+		startDelay?: number;
+		volume?: number;
+		waveform?: OscillatorWaveform;
+	} = {}
+): boolean {
+	const context = getSharedAudioContext();
+	if (!context) return false;
+	try {
+		scheduleOscillatorTone(context, {
+			frequencyHz,
+			start: context.currentTime + (options.startDelay ?? 0.04),
+			duration: options.duration ?? 0.55,
+			volume: options.volume,
+			waveform: options.waveform
+		});
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+function frequencyToMidi(frequencyHz: number): number {
+	return Math.round(69 + 12 * Math.log2(frequencyHz / 440));
+}
+
+function midiToFrequency(midi: number): number {
+	return 440 * 2 ** ((midi - 69) / 12);
+}
+
+function playPitch(
+	pitch: { frequencyHz: number; midi?: number },
+	options: { duration?: number; startDelay?: number; volume?: number } = {}
+): boolean {
+	const context = getSharedAudioContext();
+	if (!context) return false;
+	const midi = pitch.midi ?? frequencyToMidi(pitch.frequencyHz);
+	const duration = options.duration ?? 0.55;
+	const startDelay = options.startDelay ?? 0.04;
+	if (
+		tryPlaySampledPiano(context, midi, {
+			duration,
+			time: context.currentTime + startDelay
+		})
+	) {
+		return true;
+	}
+	return playFrequencyHz(pitch.frequencyHz, { duration, startDelay, volume: options.volume });
+}
+
+export function playNoteInfo(note: { frequencyHz: number; midi?: number }): boolean {
+	return playPitch(note);
+}
+
+export function playFrequencySequence(frequencies: number[]): boolean {
+	let played = false;
+	frequencies.forEach((frequency, index) => {
+		played =
+			playFrequencyHz(frequency, {
+				duration: 0.55,
+				startDelay: 0.05 + index * 0.7
+			}) || played;
+	});
+	return played;
+}
+
+export function playPitchSequence(pitches: Array<{ frequencyHz: number; midi?: number }>): boolean {
+	let played = false;
+	pitches.forEach((pitch, index) => {
+		played =
+			playPitch(pitch, {
+				duration: 0.55,
+				startDelay: 0.05 + index * 0.7
+			}) || played;
+	});
+	return played;
+}
+
+export function playChordNotes(notes: Array<{ frequencyHz: number; midi?: number }>): boolean {
+	if (notes.length === 0) return false;
+	const volume = Math.min(0.16, 0.4 / notes.length);
+	let played = false;
+	for (const note of notes) {
+		played =
+			playPitch(note, {
+				duration: 0.9,
+				startDelay: 0.04,
+				volume
+			}) || played;
+	}
+	return played;
+}
+
+export function playComparePitch(payload: {
+	firstFrequencyHz: number;
+	secondFrequencyHz: number;
+}): boolean {
+	const context = getSharedAudioContext();
+	if (!context) return false;
+	try {
+		const start = context.currentTime + 0.05;
+		scheduleOscillatorTone(context, {
+			frequencyHz: payload.firstFrequencyHz,
+			start,
+			duration: 0.55
+		});
+		scheduleOscillatorTone(context, {
+			frequencyHz: payload.secondFrequencyHz,
+			start: start + 0.7,
+			duration: 0.55
+		});
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+export type ContinuousTone = {
+	stop: () => void;
+	setFrequency: (frequencyHz: number) => void;
+	setVolume: (volume: number) => void;
+};
+
+/**
+ * Starts a sustained oscillator tone on the shared context. Callers own the
+ * returned handle and stop it; they never close the shared AudioContext.
+ */
+export function startContinuousTone(
+	context: AudioContext,
+	options: {
+		frequencyHz: number;
+		volume?: number;
+		waveform?: OscillatorWaveform;
+	}
+): ContinuousTone {
+	if (context.state === 'suspended') void context.resume();
+	const oscillator = context.createOscillator();
+	const gain = context.createGain();
+	oscillator.type = options.waveform ?? 'sine';
+	oscillator.frequency.value = options.frequencyHz;
+	gain.gain.value = Math.max(0.0001, options.volume ?? 0.12);
+	oscillator.connect(gain);
+	gain.connect(context.destination);
+	oscillator.start();
+	return {
+		stop() {
+			try {
+				oscillator.stop();
+				oscillator.disconnect();
+			} catch {
+				// already stopped
+			}
+			try {
+				gain.disconnect();
+			} catch {
+				// already disconnected
+			}
+		},
+		setFrequency(frequencyHz: number) {
+			oscillator.frequency.setTargetAtTime(frequencyHz, context.currentTime, 0.02);
+		},
+		setVolume(volume: number) {
+			gain.gain.setTargetAtTime(Math.max(0.0001, volume), context.currentTime, 0.02);
+		}
+	};
+}
+
+export function playSeparateClicks(
+	plan: ReadonlyArray<{ atMs: number; frequencyHz: number; durationMs: number }>
+): boolean {
+	const context = getSharedAudioContext();
+	if (!context) return false;
+	try {
+		const start = context.currentTime + 0.03;
+		for (const click of plan) {
+			const clickOscillator = context.createOscillator();
+			const clickGain = context.createGain();
+			clickOscillator.type = 'square';
+			clickOscillator.frequency.value = click.frequencyHz;
+			const at = start + click.atMs / 1000;
+			clickGain.gain.setValueAtTime(0.0001, at);
+			clickGain.gain.linearRampToValueAtTime(0.12, at + 0.002);
+			clickGain.gain.linearRampToValueAtTime(0.0001, at + click.durationMs / 1000);
+			clickOscillator.connect(clickGain);
+			clickGain.connect(context.destination);
+			clickOscillator.start(at);
+			clickOscillator.stop(at + click.durationMs / 1000 + 0.02);
+			clickOscillator.onended = () => {
+				clickOscillator.disconnect();
+				clickGain.disconnect();
+			};
+		}
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+export { frequencyToMidi, midiToFrequency };

@@ -1,0 +1,94 @@
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
+import tailwindcss from '@tailwindcss/vite';
+import { withPwa } from '@vite-pwa/sveltekit';
+import adapter from '@sveltejs/adapter-static';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+	plugins: [
+		tailwindcss(),
+		withPwa(
+			{
+				compilerOptions: {
+					// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
+					runes: ({ filename }) =>
+						filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+				},
+				paths: { relative: false },
+				adapter: adapter({ fallback: 'index.html' })
+			},
+			{
+				strategies: 'generateSW',
+				kit: {
+					spa: { fallbackMapping: '/' },
+					adapterFallback: 'index.html'
+				},
+				registerType: 'autoUpdate',
+				injectRegister: false,
+				manifest: {
+					name: 'Music Theory Master',
+					short_name: 'Music Theory',
+					description:
+						'Learn music in practice, from the physics of sound to harmony, offline and without an account.',
+					lang: 'en',
+					start_url: '/',
+					scope: '/',
+					display: 'standalone',
+					background_color: '#f8fafc',
+					theme_color: '#0f172a',
+					icons: [
+						{
+							src: '/icons/icon-192.png',
+							sizes: '192x192',
+							type: 'image/png',
+							purpose: 'any'
+						},
+						{
+							src: '/icons/icon-512.png',
+							sizes: '512x512',
+							type: 'image/png',
+							purpose: 'any'
+						},
+						{
+							src: '/icons/icon-maskable-512.png',
+							sizes: '512x512',
+							type: 'image/png',
+							purpose: 'maskable'
+						}
+					]
+				},
+				generateSW: {
+					globPatterns: ['client/**/*.{js,css,html,ico,png,svg,webp,webmanifest,txt}'],
+					globStrict: false,
+					navigateFallback: '/',
+					cleanupOutdatedCaches: true,
+					clientsClaim: true,
+					skipWaiting: true
+				}
+			}
+		),
+		paraglideVitePlugin({
+			project: './project.inlang',
+			outdir: './src/lib/paraglide',
+			strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
+			emitTsDeclarations: true,
+			// Match paraglide-js CLI and production build so dev, check and build
+			// never overwrite each other's layout in the same outdir.
+			outputStructure: 'message-modules'
+		})
+	],
+	test: {
+		expect: { requireAssertions: true },
+		projects: [
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'unit',
+					environment: 'node',
+					include: ['src/**/*.{test,spec}.{js,ts}'],
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+				}
+			}
+		]
+	}
+});

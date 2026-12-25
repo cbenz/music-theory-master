@@ -1,5 +1,7 @@
 # Activity as a tagged union with series for levels
 
+_Status: superseded by ADR 0008 (Sections, Topics and mixed Activities)._
+
 Each **Topic** holds **Activities** tagged `tutorial`, `quiz`, or `explore`. A **Quiz** carries a **Skill** (what the learner knows how to do) and a **Level**; a **Tutorial** has ordered **Steps** with gating **Mini-quizzes**; an **Explore** has no **Level** and no scoring.
 
 **Level** only makes sense inside a **Series**: the ordered activities sharing a **Topic** and tag — the tutorials of a topic, or the quizzes of a `(topic, skill)` pair. This allows one tutorial per level, and several quiz activities at the same level for different skills (identify level 1, construct level 1).
