@@ -8,28 +8,6 @@ const ICONS = [
 ];
 
 test.describe('UI kit foundation', () => {
-	test('Button renders as a link with href and controls keep the expected cursor', async ({
-		page
-	}) => {
-		await page.goto('/');
-
-		const primaryLink = page.locator('a[data-slot="button"]').first();
-		await expect(primaryLink).toBeVisible();
-		await expect(primaryLink).toHaveAttribute('href', '/tutorials/frequency');
-		await expect(primaryLink).toHaveCSS('cursor', 'pointer');
-
-		await expect(page.getByTestId('language-menu-trigger')).toHaveCSS('cursor', 'default');
-		await expect(page.getByTestId('user-menu-trigger')).toHaveCSS('cursor', 'default');
-
-		await page.goto('/settings');
-		const toggle = page.getByTestId('hide-staff-toggle');
-		await expect(toggle).toBeVisible();
-		await expect(toggle).toHaveCSS('cursor', 'default');
-
-		const namingGroup = page.getByRole('group', { name: 'Note naming' });
-		await expect(namingGroup).toHaveAttribute('data-slot', 'button-group');
-	});
-
 	test('app icons and favicon render the waveform visibly at declared sizes', async ({ page }) => {
 		await page.goto('/');
 

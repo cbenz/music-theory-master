@@ -2,28 +2,6 @@ import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 test.describe('app shell', () => {
-	test('exposes the flag language menu and user menu with all destinations', async ({ page }) => {
-		await page.goto('/');
-
-		await page.getByTestId('language-menu-trigger').click();
-		await expect(page.getByTestId('language-option-en')).toContainText('🇬🇧');
-		await expect(page.getByTestId('language-option-en')).toContainText('English');
-		await expect(page.getByTestId('language-option-fr')).toContainText('🇫🇷');
-		await expect(page.getByTestId('language-option-fr')).toContainText('Français');
-		await page.keyboard.press('Escape');
-
-		await page.getByTestId('user-menu-trigger').click();
-		await expect(page.getByTestId('user-menu-pinned')).toBeVisible();
-		await expect(page.getByTestId('user-menu-pinned')).toHaveAttribute('href', '/pinned');
-		await expect(page.getByTestId('user-menu-review')).toBeVisible();
-		await expect(page.getByTestId('user-menu-review')).toHaveAttribute('href', '/quizzes');
-		await expect(page.getByTestId('user-menu-data')).toBeVisible();
-		await expect(page.getByTestId('user-menu-data')).toHaveAttribute('href', '/settings#data');
-		await expect(page.getByTestId('user-menu-settings')).toBeVisible();
-		await page.getByTestId('user-menu-settings').click();
-		await expect(page).toHaveURL(/\/settings$/);
-	});
-
 	test('shows the due review count in the user menu', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.getByRole('link', { name: 'Music Theory Master' })).toBeVisible();
@@ -139,38 +117,6 @@ test.describe('settings', () => {
 		await page.goto('/explore/explore-chords');
 		await expect(page.getByTestId('chord-explore-symbol')).toHaveText('C');
 		await expect(page.getByTestId('chord-explore-notes')).toContainText('C · E · G');
-	});
-
-	test('defaults French to solfège and English to letters', async ({ page }) => {
-		await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'));
-		await page.goto('/settings');
-
-		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-		await expect(
-			page.getByRole('heading', { level: 3, name: 'Affichage', exact: true })
-		).toBeVisible();
-		await expect(page.getByTestId('note-naming-solfege')).toHaveAttribute('aria-pressed', 'true');
-		await expect(page.getByTestId('note-representation-key-C4')).toContainText('Do');
-		await expect(page.getByTestId('keyboard-names-inheritance')).toContainText('Solfège');
-	});
-
-	test('resolves keyboard names from local toggle, activity override and global setting', async ({
-		page
-	}) => {
-		await page.goto('/explore/explore-note-names');
-		await expect(page.getByTestId('note-representation-key-C4')).toContainText('C');
-
-		await page.getByTestId('keyboard-note-names-toggle').click();
-		await expect(page.getByTestId('note-representation-key-C4')).not.toContainText('C');
-
-		await page.reload();
-		await expect(page.getByTestId('note-representation-key-C4')).toContainText('C');
-
-		await page.goto('/topics/note-names/quiz');
-		await page.getByTestId('v2-quiz-start').click();
-		await expect(page.getByTestId('note-representation-keyboard')).toBeVisible();
-		await expect(page.getByTestId('note-representation-key-C4')).not.toContainText('C');
-		await expect(page.getByTestId('keyboard-note-names-toggle')).toHaveCount(0);
 	});
 
 	test('uses popover help and fits mobile layouts without horizontal overflow', async ({

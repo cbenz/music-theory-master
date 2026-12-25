@@ -21,7 +21,10 @@ pnpm check         # Paraglide compile + SvelteKit sync + svelte-check
 pnpm lint          # Prettier check + ESLint
 pnpm build         # static SPA build in build/
 pnpm preview       # preview the production build
+pnpm verify        # check + lint + unit tests + build + e2e
 ```
+
+See [`docs/verification.md`](./docs/verification.md) for the verification timings and [`docs/deployment.md`](./docs/deployment.md) for Vercel previews.
 
 Deep English URLs such as `/topics/sound-acoustics` and `/explore/explore-frequency` resolve to the SPA fallback page in production and after a refresh.
 

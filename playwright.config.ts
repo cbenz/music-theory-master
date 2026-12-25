@@ -1,4 +1,11 @@
+import { createHash } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
+
+// Give each worktree its own preview port so parallel e2e runs never reuse
+// another worktree's server.
+const hash = createHash('sha256').update(process.cwd()).digest('hex').slice(0, 4);
+const port = 41000 + (Number.parseInt(hash, 16) % 1000);
+const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
 	testDir: './e2e',
@@ -7,7 +14,7 @@ export default defineConfig({
 	retries: process.env.CI ? 2 : 0,
 	reporter: 'list',
 	use: {
-		baseURL: 'http://127.0.0.1:4173',
+		baseURL,
 		trace: 'on-first-retry'
 	},
 	projects: [
@@ -17,8 +24,8 @@ export default defineConfig({
 		}
 	],
 	webServer: {
-		command: 'pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort',
-		url: 'http://127.0.0.1:4173/',
+		command: `pnpm exec vite preview --host 127.0.0.1 --port ${port} --strictPort`,
+		url: `${baseURL}/`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000
 	}

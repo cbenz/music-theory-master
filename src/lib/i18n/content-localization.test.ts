@@ -23,6 +23,20 @@ function messagesFor(key: string): { en: string; fr: string } {
 	return { en: enValue, fr: frValue };
 }
 
+describe('FR/EN message catalogs', () => {
+	it('have the same keys with non-empty values', () => {
+		const enEntries = en as Record<string, string>;
+		const frEntries = fr as Record<string, string>;
+		const enKeys = Object.keys(enEntries).filter((key) => key !== '$schema');
+		const frKeys = Object.keys(frEntries).filter((key) => key !== '$schema');
+		expect([...frKeys].sort()).toEqual([...enKeys].sort());
+		for (const key of enKeys) {
+			expect(enEntries[key], `empty en key ${key}`).toBeTruthy();
+			expect(frEntries[key], `empty fr key ${key}`).toBeTruthy();
+		}
+	});
+});
+
 describe('shipped v2 content localization', () => {
 	it('routes every statement, hint and text option through FR/EN message keys', () => {
 		const missing: string[] = [];
