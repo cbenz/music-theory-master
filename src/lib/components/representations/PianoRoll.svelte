@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formatNoteName, spelledNoteFromId, type NoteNaming } from '#lib/domain/index.ts';
-	import type { RepresentationNote } from './piano-layout.ts';
+	import type { RepresentationNote, TimeScale } from './piano-layout.ts';
+	import TimelineRuler from './TimelineRuler.svelte';
 
 	export type PianoRollBar = {
 		note: RepresentationNote;
@@ -14,11 +15,14 @@
 		notes,
 		bars = undefined,
 		selectedIds = [],
+		highlightedIds = [],
 		readonly = false,
 		disabled = false,
 		interactive = true,
 		showNoteNames = false,
 		noteNaming = 'letters',
+		timeScale = 'beats',
+		beatsPerBar = 4,
 		testIdPrefix = 'piano-roll-cell',
 		containerTestId = 'piano-roll',
 		onNoteSelect,
@@ -28,11 +32,14 @@
 		/** Pitch-by-time bars. When provided, bars span their start and duration on a time axis. */
 		bars?: readonly PianoRollBar[];
 		selectedIds?: readonly string[];
+		highlightedIds?: readonly string[];
 		readonly?: boolean;
 		disabled?: boolean;
 		interactive?: boolean;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
+		timeScale?: TimeScale;
+		beatsPerBar?: number;
 		testIdPrefix?: string;
 		containerTestId?: string;
 		onNoteSelect?: (note: RepresentationNote) => void;
@@ -40,7 +47,7 @@
 	} = $props();
 
 	const orderedNotes = $derived(
-		(bars && bars.length > 0 ? bars.map((event) => event.note) : [...notes]).sort(
+		[...notes, ...(bars?.map((event) => event.note) ?? [])].sort(
 			(left, right) => right.midi - left.midi
 		)
 	);
@@ -58,9 +65,6 @@
 	const timelineTotal = $derived(
 		bars && bars.length > 0 ? Math.max(1, ...bars.map((event) => event.start + event.duration)) : 1
 	);
-	const timelineTicks = $derived(
-		Array.from({ length: 5 }, (_, index) => Math.round((timelineTotal * index) / 4))
-	);
 	const selectedIdSet = $derived(new Set(selectedIds));
 	const selectedMidiSet = $derived(
 		new Set(
@@ -69,10 +73,28 @@
 				.filter((midi): midi is number => midi !== undefined)
 		)
 	);
+	const highlightedIdSet = $derived(new Set(highlightedIds));
+	const highlightedMidiSet = $derived(
+		new Set(
+			highlightedIds
+				.map((id) => spelledNoteFromId(id)?.midi)
+				.filter((midi): midi is number => midi !== undefined)
+		)
+	);
 	const canSelect = $derived(interactive && !readonly && !disabled && onNoteSelect !== undefined);
 
 	function isSelected(note: RepresentationNote): boolean {
 		return selectedIdSet.has(note.id) || selectedMidiSet.has(note.midi);
+	}
+
+	function isHighlighted(note: RepresentationNote): boolean {
+		return highlightedIdSet.has(note.id) || highlightedMidiSet.has(note.midi);
+	}
+
+	function isAccidentalNote(note: RepresentationNote): boolean {
+		const spelled = spelledNoteFromId(note.id);
+		if (spelled) return spelled.accidental !== 0;
+		return ![0, 2, 4, 5, 7, 9, 11].includes(note.pitchClass);
 	}
 
 	function select(note: RepresentationNote) {
@@ -94,31 +116,45 @@
 	role="group"
 >
 	{#if bars && bars.length > 0}
-		<div
-			class="flex items-center gap-2 pl-10 text-[0.65rem] text-muted-foreground"
-			aria-hidden="true"
-		>
-			{#each timelineTicks as tick, index (index)}
-				<span class="flex-1 text-right tabular-nums">{tick}</span>
-			{/each}
+		<div class="flex items-center gap-2 px-2" aria-hidden="true">
+			<span class="w-10 shrink-0"></span>
+			<TimelineRuler
+				class="flex-1"
+				scale={timeScale}
+				start={0}
+				end={timelineTotal}
+				{beatsPerBar}
+				testId={`${containerTestId}-ruler`}
+			/>
 		</div>
 		{#each uniqueOrderedNotes as note (note.id)}
-			<div class="flex h-7 items-center gap-2 rounded bg-secondary/30 px-2">
-				<span class="w-10 shrink-0 text-xs font-medium">
+			<div
+				class={[
+					'flex h-7 items-center gap-2 rounded px-2',
+					isAccidentalNote(note) ? 'bg-foreground/[0.06]' : 'bg-secondary/30'
+				]}
+			>
+				<span
+					class={[
+						'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-[0.65rem] font-semibold',
+						isAccidentalNote(note)
+							? 'border-foreground bg-foreground text-background'
+							: 'border-border bg-background text-muted-foreground'
+					]}
+				>
 					{showNoteNames || isSelected(note)
 						? formatNoteName(note.name, noteNaming)
 						: formatNoteName(note.id, noteNaming)}
 				</span>
-				<div class="relative h-5 flex-1 rounded-sm border border-border bg-card">
+				<div class="relative h-5 flex-1 overflow-hidden rounded-sm border border-border bg-card">
 					{#each bars.filter((event) => event.note.id === note.id || event.note.midi === note.midi) as event (event.note.id + ':' + event.start + ':' + event.duration)}
 						<button
 							type="button"
 							class={[
-								'absolute top-0 bottom-0 min-w-2 rounded-sm border px-1 text-[0.6rem] leading-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-								isSelected(event.note)
-									? 'border-primary bg-primary text-primary-foreground'
-									: 'border-primary/60 bg-primary/20 text-foreground',
-								canSelect && !isSelected(event.note) ? 'hover:bg-accent' : '',
+								'absolute top-0 bottom-0 min-w-2 rounded-sm border border-primary/60 bg-primary/15 px-1 text-[0.6rem] leading-none text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+								isSelected(event.note) ? 'roll-bar-selected' : '',
+								isHighlighted(event.note) ? 'roll-bar-highlighted' : '',
+								canSelect && !isSelected(event.note) ? 'hover:bg-accent/60' : '',
 								disabled ? 'cursor-not-allowed' : canSelect ? 'cursor-pointer' : 'cursor-default'
 							]}
 							style={`left: ${(event.start / timelineTotal) * 100}%; width: ${(event.duration / timelineTotal) * 100}%`}
@@ -127,6 +163,8 @@
 							data-testid={`${testIdPrefix}-${event.note.id}`}
 							data-start={event.start}
 							data-duration={event.duration}
+							data-selected={isSelected(event.note) ? 'true' : undefined}
+							data-highlighted={isHighlighted(event.note) ? 'true' : undefined}
 							{disabled}
 							onclick={() => select(event.note)}
 						></button>
@@ -139,31 +177,69 @@
 			<button
 				type="button"
 				class={[
-					'flex h-7 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-					isSelected(note)
-						? 'bg-primary text-primary-foreground'
-						: 'bg-secondary/50 text-foreground',
-					canSelect && !isSelected(note) ? 'hover:bg-accent' : '',
+					'flex h-7 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+					isSelected(note) ? 'roll-cell-selected' : 'bg-secondary/50 text-foreground',
+					isHighlighted(note) ? 'roll-cell-highlighted' : '',
+					canSelect && !isSelected(note) ? 'hover:bg-accent/60' : '',
 					disabled ? 'cursor-not-allowed' : canSelect ? 'cursor-pointer' : 'cursor-default'
 				]}
 				aria-pressed={isSelected(note)}
 				aria-label={formatNoteName(note.id, noteNaming)}
 				data-testid={`${testIdPrefix}-${note.id}`}
+				data-selected={isSelected(note) ? 'true' : undefined}
+				data-highlighted={isHighlighted(note) ? 'true' : undefined}
 				{disabled}
 				onclick={() => select(note)}
 			>
-				<span class="w-10 shrink-0 font-medium">
+				<span
+					class={[
+						'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-[0.65rem] font-semibold',
+						isAccidentalNote(note)
+							? 'border-foreground bg-foreground text-background'
+							: 'border-border bg-background text-muted-foreground'
+					]}
+				>
 					{showNoteNames || isSelected(note) ? formatNoteName(note.name, noteNaming) : ''}
 				</span>
 				<span
 					class={[
 						'h-5 flex-1 rounded-sm border',
-						isSelected(note)
-							? 'border-primary-foreground/60 bg-primary-foreground/20'
-							: 'border-border bg-card'
+						isSelected(note) ? 'border-primary bg-primary/10' : 'border-border bg-card'
 					]}
 				></span>
 			</button>
 		{/each}
 	{/if}
 </div>
+
+<style>
+	.roll-bar-selected {
+		box-shadow: inset 0 0 0 2px var(--color-blue-500);
+	}
+
+	.roll-bar-highlighted {
+		box-shadow: inset 0 0 0 2px var(--color-amber-500);
+	}
+
+	.roll-bar-selected.roll-bar-highlighted {
+		box-shadow:
+			inset 0 0 0 2px var(--color-blue-500),
+			inset 0 0 0 4px var(--color-amber-500);
+	}
+
+	.roll-cell-selected {
+		background-color: color-mix(in oklab, var(--color-primary) 10%, transparent);
+		color: var(--color-foreground);
+		box-shadow: inset 0 0 0 2px var(--color-blue-500);
+	}
+
+	.roll-cell-highlighted {
+		box-shadow: inset 0 0 0 2px var(--color-amber-500);
+	}
+
+	.roll-cell-selected.roll-cell-highlighted {
+		box-shadow:
+			inset 0 0 0 2px var(--color-blue-500),
+			inset 0 0 0 4px var(--color-amber-500);
+	}
+</style>

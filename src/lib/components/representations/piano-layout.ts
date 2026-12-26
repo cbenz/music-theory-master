@@ -2,6 +2,8 @@ import { createSpelledNote, type NoteInfo, type SpelledNote } from '#lib/domain/
 
 export type RepresentationNote = NoteInfo | SpelledNote;
 
+export type TimeScale = 'seconds' | 'beats' | 'bars';
+
 export type PianoKey = {
 	id: string;
 	name: string;

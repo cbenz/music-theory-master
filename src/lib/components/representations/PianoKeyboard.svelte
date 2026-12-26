@@ -7,6 +7,8 @@
 	let {
 		notes,
 		selectedIds = [],
+		highlightedIds = [],
+		disabledIds = [],
 		readonly = false,
 		disabled = false,
 		interactive = true,
@@ -24,6 +26,10 @@
 	}: {
 		notes: readonly RepresentationNote[];
 		selectedIds?: readonly string[];
+		/** Notes drawn with the highlight ring, distinct from the selection ring. */
+		highlightedIds?: readonly string[];
+		/** Individual keys disabled while the rest of the keyboard stays active. */
+		disabledIds?: readonly string[];
 		readonly?: boolean;
 		disabled?: boolean;
 		interactive?: boolean;
@@ -50,12 +56,36 @@
 			.filter((midi): midi is number => midi !== undefined)
 	);
 	const selectedMidiSet = $derived(new Set(selectedMidiList));
+	const highlightedIdSet = $derived(new Set(highlightedIds));
+	const highlightedMidiSet = $derived(
+		new Set(
+			highlightedIds
+				.map((id) => spelledNoteFromId(id)?.midi)
+				.filter((midi): midi is number => midi !== undefined)
+		)
+	);
+	const disabledIdSet = $derived(new Set(disabledIds));
+	const disabledMidiSet = $derived(
+		new Set(
+			disabledIds
+				.map((id) => spelledNoteFromId(id)?.midi)
+				.filter((midi): midi is number => midi !== undefined)
+		)
+	);
 
 	const canSelect = $derived(interactive && !readonly && !disabled && onNoteSelect !== undefined);
 	let dragging = $state(false);
 
 	function isSelected(key: { id: string; midi: number }): boolean {
 		return selectedIdSet.has(key.id) || selectedMidiSet.has(key.midi);
+	}
+
+	function isHighlighted(key: { id: string; midi: number }): boolean {
+		return highlightedIdSet.has(key.id) || highlightedMidiSet.has(key.midi);
+	}
+
+	function isKeyDisabled(key: { id: string; midi: number }): boolean {
+		return disabled || disabledIdSet.has(key.id) || disabledMidiSet.has(key.midi);
 	}
 
 	function selectedOrder(key: { midi: number }): number | undefined {
@@ -78,14 +108,14 @@
 	}
 
 	function select(key: PianoKeyState) {
-		if (!canSelect || !key.available) return;
+		if (!canSelect || isKeyDisabled(key)) return;
 		onNoteSelect?.(key.note);
 	}
 
 	function handlePointerDown(event: PointerEvent, key: PianoKeyState) {
 		if (!dragSelect) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
-		if (!canSelect || !key.available) return;
+		if (!canSelect || isKeyDisabled(key)) return;
 		dragging = true;
 		select(key);
 	}
@@ -119,7 +149,7 @@
 	{/if}
 	<div
 		class={[
-			'relative flex h-44 w-full touch-none overflow-hidden rounded-lg border bg-card select-none sm:h-48',
+			'relative isolate flex h-44 w-full touch-none overflow-hidden rounded-lg border bg-card select-none sm:h-48',
 			disabled ? 'opacity-60' : '',
 			readonly ? 'cursor-default' : ''
 		]}
@@ -133,18 +163,28 @@
 			<button
 				type="button"
 				class={[
-					'relative flex flex-1 flex-col items-end justify-end border-r p-2 text-xs font-medium transition-colors last:border-r-0 focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+					'relative z-0 flex flex-1 items-center justify-center rounded-b-md border-r p-2 text-center text-xs font-medium transition-colors first:rounded-bl-lg last:rounded-br-lg last:border-r-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 					isSelected(key)
-						? 'bg-accent text-accent-foreground ring-2 ring-primary ring-inset'
+						? 'key-selected bg-background text-foreground'
 						: 'bg-background text-muted-foreground',
-					canSelect && key.available && !isSelected(key) ? 'hover:bg-accent' : '',
-					!key.available ? 'opacity-60' : '',
-					disabled ? 'cursor-not-allowed' : canSelect ? 'cursor-pointer' : 'cursor-default'
+					isHighlighted(key) ? 'key-highlighted' : '',
+					canSelect && !isKeyDisabled(key) && !isSelected(key) && !isHighlighted(key)
+						? 'hover:bg-accent/60'
+						: '',
+					isKeyDisabled(key)
+						? 'cursor-not-allowed'
+						: canSelect
+							? 'cursor-pointer'
+							: 'cursor-default',
+					isKeyDisabled(key) && !disabled ? 'opacity-60' : ''
 				]}
 				aria-pressed={isSelected(key)}
 				aria-label={showNoteNames ? keyLabel(key) : hiddenKeyLabel(index + 1)}
 				data-testid={`${testIdPrefix}-${key.id}`}
-				{disabled}
+				data-selected={isSelected(key) ? 'true' : undefined}
+				data-highlighted={isHighlighted(key) ? 'true' : undefined}
+				data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
+				disabled={isKeyDisabled(key)}
 				onpointerdown={(event) => handlePointerDown(event, key)}
 				onpointerenter={() => handlePointerEnter(key)}
 				onclick={(event) => {
@@ -160,7 +200,7 @@
 					</span>
 				{/if}
 				{#if showNoteNames}
-					<span>{visibleKeyLabel(key)}</span>
+					<span class="text-center leading-none">{visibleKeyLabel(key)}</span>
 				{/if}
 			</button>
 		{/each}
@@ -168,20 +208,30 @@
 			<button
 				type="button"
 				class={[
-					'absolute top-0 z-20 h-24 w-[8%] -translate-x-1/2 rounded-b-md border border-background text-[9px] text-background transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-					isSelected(key)
-						? 'bg-primary text-primary-foreground'
-						: key.available
-							? 'bg-foreground text-background'
-							: 'key-disabled-hatched cursor-not-allowed bg-foreground opacity-60',
-					canSelect && key.available && !isSelected(key) ? 'hover:bg-foreground/80' : '',
-					disabled ? 'cursor-not-allowed' : canSelect ? 'cursor-pointer' : 'cursor-default'
+					'absolute top-0 z-20 flex h-24 w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border border-background text-center text-[10px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+					isKeyDisabled(key)
+						? 'key-disabled-hatched cursor-not-allowed bg-foreground text-background'
+						: 'bg-foreground text-background',
+					canSelect && !isKeyDisabled(key) && !isSelected(key) && !isHighlighted(key)
+						? 'hover:bg-foreground/80'
+						: '',
+					isSelected(key) ? 'key-selected' : '',
+					isHighlighted(key) ? 'key-highlighted' : '',
+					isKeyDisabled(key)
+						? 'cursor-not-allowed'
+						: canSelect
+							? 'cursor-pointer'
+							: 'cursor-default',
+					isKeyDisabled(key) && !disabled ? 'opacity-60' : ''
 				]}
 				style={`left: ${key.leftPercent}%; width: ${(100 / whiteKeys.length) * 0.56}%`}
 				aria-pressed={isSelected(key)}
 				aria-label={showNoteNames ? keyLabel(key) : hiddenKeyLabel(whiteKeys.length + index + 1)}
 				data-testid={`${testIdPrefix}-${key.id}`}
-				disabled={disabled || (interactive && !readonly && !allowAllKeys && !key.available)}
+				data-selected={isSelected(key) ? 'true' : undefined}
+				data-highlighted={isHighlighted(key) ? 'true' : undefined}
+				data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
+				disabled={isKeyDisabled(key)}
 				onpointerdown={(event) => handlePointerDown(event, key)}
 				onpointerenter={() => handlePointerEnter(key)}
 				onclick={(event) => {
@@ -190,9 +240,9 @@
 				}}
 			>
 				{#if showSelectionOrder && selectedOrder(key)}
-					<span class="mt-1 block text-[0.65rem] font-semibold">{selectedOrder(key)}</span>
+					<span class="mb-0.5 text-[0.65rem] leading-none font-semibold">{selectedOrder(key)}</span>
 				{/if}
-				{#if showNoteNames && key.available}
+				{#if showNoteNames}
 					<span class="leading-none font-semibold">{visibleKeyLabel(key)}</span>
 				{/if}
 			</button>
@@ -207,5 +257,19 @@
 			color-mix(in oklab, var(--color-muted-foreground) 55%, transparent) 0 2px,
 			transparent 2px 7px
 		);
+	}
+
+	.key-selected {
+		box-shadow: inset 0 0 0 2px var(--color-blue-500);
+	}
+
+	.key-highlighted {
+		box-shadow: inset 0 0 0 2px var(--color-amber-500);
+	}
+
+	.key-selected.key-highlighted {
+		box-shadow:
+			inset 0 0 0 2px var(--color-blue-500),
+			inset 0 0 0 4px var(--color-amber-500);
 	}
 </style>

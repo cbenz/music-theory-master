@@ -135,6 +135,30 @@ describe('PianoKeyboard', () => {
 		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
 	});
 
+	it('keeps black keys enabled by default and supports per-key disabled and highlighted states', async () => {
+		const onNoteSelect = vi.fn();
+		const { rerender } = render(PianoKeyboard, {
+			notes: notesInOctave(4),
+			onNoteSelect
+		});
+		const sharpKey = screen.getByTestId('piano-key-C#4');
+		expect(sharpKey.hasAttribute('disabled')).toBe(false);
+		expect(sharpKey.textContent).toContain('C♯');
+		await fireEvent.click(sharpKey);
+		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C#4' }));
+
+		await rerender({
+			notes: notesInOctave(4),
+			disabledIds: ['C#4'],
+			highlightedIds: ['C4', 'E4'],
+			onNoteSelect
+		});
+		expect(screen.getByTestId('piano-key-C#4').hasAttribute('disabled')).toBe(true);
+		expect(screen.getByTestId('piano-key-C4').hasAttribute('disabled')).toBe(false);
+		expect(screen.getByTestId('piano-key-C4').getAttribute('data-highlighted')).toBe('true');
+		expect(screen.getByTestId('piano-key-E4').getAttribute('data-highlighted')).toBe('true');
+	});
+
 	it('shows the selected key and refuses interaction when readonly or disabled', async () => {
 		const onNoteSelect = vi.fn();
 		const { rerender } = render(PianoKeyboard, {
@@ -207,6 +231,33 @@ describe('PianoRoll', () => {
 
 		await rerender({ notes: notesInOctave(4), disabled: true, onNoteSelect });
 		expect(screen.getByTestId('piano-roll-cell-E4').hasAttribute('disabled')).toBe(true);
+	});
+
+	it('labels the time ruler from 1 for beats and bars, and from 0 for seconds', async () => {
+		const octave = notesInOctave(4);
+		const c4 = octave.find((note) => note.id === 'C4')!;
+		const { rerender } = render(PianoRoll, {
+			notes: octave,
+			bars: [{ note: c4, start: 0, duration: 8 }],
+			timeScale: 'beats'
+		});
+		const labels = () =>
+			screen.getAllByTestId('piano-roll-ruler-label').map((node) => node.textContent?.trim());
+		expect(labels()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+
+		await rerender({
+			notes: octave,
+			bars: [{ note: c4, start: 0, duration: 8 }],
+			timeScale: 'bars'
+		});
+		expect(labels()).toEqual(['1', '2']);
+
+		await rerender({
+			notes: octave,
+			bars: [{ note: c4, start: 0, duration: 3 }],
+			timeScale: 'seconds'
+		});
+		expect(labels()).toEqual(['0', '1', '2', '3']);
 	});
 });
 
@@ -343,5 +394,24 @@ describe('VisualBench', () => {
 		}
 		expect(screen.getByTestId('bench-answer-button-correct')).toBeTruthy();
 		expect(screen.getByTestId('bench-answer-button-incorrect')).toBeTruthy();
+	});
+
+	it('collapses every card with open all and close all, and composes keyboard states from the toolbar', async () => {
+		render(VisualBench);
+		await fireEvent.click(screen.getByTestId('bench-close-all'));
+		expect(screen.getByTestId('bench-keyboard').getAttribute('data-expanded')).toBe('false');
+		expect(screen.getByTestId('bench-generated-questions').getAttribute('data-expanded')).toBe(
+			'false'
+		);
+		await fireEvent.click(screen.getByTestId('bench-open-all'));
+		expect(screen.getByTestId('bench-keyboard').getAttribute('data-expanded')).toBe('true');
+		expect(screen.getByTestId('bench-generated-questions').getAttribute('data-expanded')).toBe(
+			'true'
+		);
+
+		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(false);
+		await fireEvent.click(screen.getByTestId('bench-key-disable-black-switch'));
+		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(true);
+		expect(screen.getByTestId('bench-key-C4').hasAttribute('disabled')).toBe(false);
 	});
 });

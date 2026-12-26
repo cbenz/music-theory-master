@@ -105,8 +105,8 @@
 	}
 </script>
 
-<ButtonGroup.Root
-	class="flex flex-wrap items-center gap-10"
+<div
+	class="flex flex-wrap items-center gap-2"
 	data-testid={`note-selector-${testIdPrefix}`}
 	data-readonly={readonly ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
@@ -116,7 +116,7 @@
 			{m.answer_control_incompatible()}
 		</p>
 	{:else}
-		<ButtonGroup.Root class="flex flex-wrap gap-1.5" aria-label={m.note_selector_note_name()}>
+		<ButtonGroup.Root class="flex flex-wrap" aria-label={m.note_selector_note_name()}>
 			{#each noteNames as note (note.name)}
 				<AnswerButton
 					tone={toneForNote(note.name)}
@@ -131,7 +131,7 @@
 			{/each}
 		</ButtonGroup.Root>
 		{#if allowAccidentals}
-			<ButtonGroup.Root class="flex flex-wrap gap-1.5" aria-label={m.note_selector_accidental()}>
+			<ButtonGroup.Root class="flex flex-wrap" aria-label={m.note_selector_accidental()}>
 				{#each accidentals as item (item.id)}
 					<AnswerButton
 						tone={toneForAccidental(item.value)}
@@ -147,4 +147,4 @@
 			</ButtonGroup.Root>
 		{/if}
 	{/if}
-</ButtonGroup.Root>
+</div>
