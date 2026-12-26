@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { ArrowLeft, ChevronRight, Trophy } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -306,18 +306,28 @@
 
 	onDestroy(() => reportingContextStore.clear(reportOwner));
 
-	onMount(() => {
+	$effect(() => {
+		const targetTopic = topic;
+		const targetCollection = collection;
 		let cancelled = false;
-		void (async () => {
+		finished = false;
+		initialized = false;
+		currentStepId = null;
+		playedNotes = [];
+		interactions = [];
+		selectedNoteId = null;
+		nextHelpOpen = false;
+		helpOpen = false;
+		void untrack(async () => {
 			await userDataStore.init();
 			if (cancelled) return;
 			const loaded = userDataStore.data;
-			const resume = collection
+			const resume = targetCollection
 				? loaded
-					? getRepresentationCollectionResumeStep(contentCatalog, loaded, collection.id)?.step
+					? getRepresentationCollectionResumeStep(contentCatalog, loaded, targetCollection.id)?.step
 					: steps[0]
-				: loaded && topic
-					? getTutorialResumeStep(topic, loaded)
+				: loaded && targetTopic
+					? getTutorialResumeStep(targetTopic, loaded)
 					: steps[0];
 			if (!resume) {
 				finished = true;
@@ -326,8 +336,9 @@
 			}
 			selectStep(resume.id);
 			await visitStep(resume.id);
+			if (cancelled) return;
 			initialized = true;
-		})();
+		});
 		return () => {
 			cancelled = true;
 		};

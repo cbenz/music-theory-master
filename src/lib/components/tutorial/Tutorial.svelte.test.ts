@@ -257,6 +257,45 @@ describe('Tutorial checkpoint, skip and revisit flow', () => {
 		);
 	});
 
+	it('starts the next Tutorial at its first Step when the Topic changes after completion', async () => {
+		vi.spyOn(userDataStore, 'visitTutorialStep').mockResolvedValue();
+		vi.spyOn(userDataStore, 'completeTutorialStep').mockResolvedValue();
+		const first = syntheticTopic([
+			{
+				id: 'first-step',
+				blocks: [{ kind: 'text', content: 'First step' }],
+				representations: ['keyboard']
+			}
+		]);
+		const second = {
+			...syntheticTopic([
+				{
+					id: 'second-step',
+					blocks: [{ kind: 'text', content: 'Second step' }],
+					representations: ['keyboard']
+				}
+			]),
+			id: 'next-tutorial-topic'
+		};
+		const { rerender } = render(Tutorial, { topic: first });
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'first-step'
+			)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() => expect(screen.getByTestId('success-screen')).toBeTruthy());
+
+		await rerender({ topic: second });
+
+		await waitFor(() => expect(screen.queryByTestId('success-screen')).toBeNull());
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'second-step'
+			)
+		);
+	});
+
 	it('completes a Tutorial once every Step is reached, skipped Steps included, without touching SRS or quiz stats', async () => {
 		render(Tutorial, { topic: noteNamesTopic });
 		await waitFor(() =>
