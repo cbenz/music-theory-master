@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { installBrowserAudioPort } from '#lib/audio/browser-audio.ts';
-	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { getDueReviewItems } from '#lib/domain/index.ts';
-	import LanguageDropdown from '#lib/components/LanguageDropdown.svelte';
-	import UserMenu from '#lib/components/UserMenu.svelte';
+	import TopBar from '#lib/components/navigation/TopBar.svelte';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import { registerServiceWorker } from '#lib/pwa.ts';
 	import type { LayoutProps } from './$types';
@@ -28,31 +26,7 @@
 </script>
 
 <div class="flex min-h-screen flex-col">
-	<header class="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
-		<div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
-			<a
-				href={resolve('/')}
-				class="flex min-w-0 items-center gap-2.5 text-foreground no-underline"
-				aria-label={m.app_title()}
-			>
-				<img
-					src="/icons/icon.svg"
-					alt=""
-					width="32"
-					height="32"
-					class="h-8 w-8 shrink-0 rounded-lg"
-				/>
-				<span class="truncate text-base font-semibold tracking-tight sm:text-lg">
-					{m.app_title()}
-				</span>
-			</a>
-
-			<div class="flex shrink-0 items-center gap-2">
-				<LanguageDropdown />
-				<UserMenu dueCount={dueReviewCount} />
-			</div>
-		</div>
-	</header>
+	<TopBar dueCount={dueReviewCount} />
 
 	{#if userDataStore.storageUnavailable}
 		<div

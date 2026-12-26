@@ -1820,5 +1820,19 @@
 	"nav_favorites": "Favoris",
 	"favorites_empty": "Vous n’avez pas encore de favori.",
 	"section_not_found": "Cette section n’existe pas.",
-	"back_to_section": "Retour à la section"
+	"back_to_section": "Retour à la section",
+	"nav_about": "À propos",
+	"about_title": "À propos de Music Theory Master",
+	"about_intro": "Music Theory Master est une application libre et locale pour apprendre la théorie musicale par la pratique, de la physique du son à l’harmonie en passant par l’oreille, la voix, la notation et les accords. Elle fonctionne dans votre navigateur en français et en anglais, sans compte ni serveur.",
+	"about_goal_title": "Une approche pratique de la théorie musicale",
+	"about_goal_body": "Le projet vise à rendre la théorie musicale tangible avant de l’abstraire. On part du son et de la manipulation directe, puis on nomme ce que l’on entend, joue ou voit, et enfin on révise ce qui a été manqué.",
+	"about_maintainer_title": "Maintenance et origine",
+	"about_maintainer_body": "Music Theory Master est maintenu par Christophe Benz et des contributeurs. C’est un logiciel libre sous GPL-3.0-or-later, dont le code source est public.",
+	"about_origin_body": "Le projet a été créé pour apprendre la théorie musicale par la pratique, à son rythme, sans exercices de notation imposés ni compte. L’application garde cette priorité : écouter, manipuler, nommer, puis réviser ce qui a été manqué.",
+	"about_cultures_title": "Traditions musicales et périmètre",
+	"about_cultures_diversity": "Les traditions musicales du monde ont des systèmes et des difficultés différents. Les gammes, les rythmes, les instruments, les façons d’écrire la musique et de l’apprendre varient d’une tradition à l’autre : ce qui paraît évident dans l’une peut représenter un vrai défi dans une autre.",
+	"about_cultures_scope": "Cette application ne couvre actuellement que la musique occidentale. Ses notes, intervalles, gammes, accords et son harmonie suivent la pratique commune occidentale.",
+	"about_cultures_wikipedia": "La musique occidentale sur Wikipédia",
+	"about_cultures_uncovered_title": "Traditions pas encore couvertes",
+	"about_cultures_uncovered_body": "D’autres traditions restent hors du périmètre actuel de l’application, notamment la musique arabe, la musique du Moyen-Orient, la musique chinoise traditionnelle et la musique japonaise traditionnelle. Chacune a ses propres systèmes et difficultés ; les traiter comme de simples traductions de la théorie occidentale serait trompeur."
 }
