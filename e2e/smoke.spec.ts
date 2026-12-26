@@ -54,4 +54,36 @@ test.describe('browser smoke', () => {
 		await expect(page.getByRole('link', { name: 'Topics' }).first()).toBeVisible();
 		await context.setOffline(false);
 	});
+
+	test('opens the About page from the top bar and keeps the home free of a musical scope card', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/');
+		await expect(page.getByTestId('home')).not.toContainText('Musical scope');
+		await expect(page.getByTestId('home')).not.toContainText('Périmètre musical');
+
+		await page.getByTestId('topbar-about-link').click();
+		await expect(page).toHaveURL(/\/about$/);
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'About Music Theory Master' })
+		).toBeVisible();
+		const about = page.getByTestId('about-page');
+		await expect(about).toContainText('Christophe Benz and contributors');
+		await expect(about).toContainText('created to learn music theory in practice');
+		await expect(about).toContainText('different systems and difficulties');
+		await expect(about).toContainText('currently covers Western music only');
+		await expect(about).toContainText(
+			'Arabic music, Middle Eastern music, traditional Chinese music and traditional Japanese music'
+		);
+		await expect(page.getByTestId('about-wikipedia-link')).toHaveAttribute(
+			'href',
+			'https://en.wikipedia.org/wiki/Western_music'
+		);
+
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - window.innerWidth
+		);
+		expect(overflow).toBeLessThanOrEqual(1);
+	});
 });

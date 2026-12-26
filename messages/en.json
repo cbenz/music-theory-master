@@ -1861,5 +1861,19 @@
 	"preview_representation": "Representation",
 	"preview_answer_control": "Answer control",
 	"preview_expected_answer": "Expected answer",
-	"preview_candidates": "Candidates"
+	"preview_candidates": "Candidates",
+	"nav_about": "About",
+	"about_title": "About Music Theory Master",
+	"about_intro": "Music Theory Master is a free, local-first app for learning music theory in practice, from the physics of sound through ear, voice, notation, chords and harmony. It runs in your browser in English and French, with no account and no server.",
+	"about_goal_title": "A practical approach to music theory",
+	"about_goal_body": "The project aims to make music theory tangible before it becomes abstract. You start from sound and direct manipulation, then name what you hear, play or see, and finally review what you missed.",
+	"about_maintainer_title": "Maintainer and origins",
+	"about_maintainer_body": "Music Theory Master is maintained by Christophe Benz and contributors. It is free software under GPL-3.0-or-later, and its source code is public.",
+	"about_origin_body": "The project was created to learn music theory in practice, at a personal pace, without notation drills or an account. The app keeps that priority: listen, manipulate, name, then review what you missed.",
+	"about_cultures_title": "Musical traditions and scope",
+	"about_cultures_diversity": "Musical traditions around the world have different systems and difficulties. Scales, rhythms, instruments, ways of writing music and ways of learning vary from one tradition to another, so what feels obvious in one can be a real challenge in another.",
+	"about_cultures_scope": "This app currently covers Western music only. Its notes, intervals, scales, chords and harmony follow Western common practice.",
+	"about_cultures_wikipedia": "Western music on Wikipedia",
+	"about_cultures_uncovered_title": "Traditions not covered yet",
+	"about_cultures_uncovered_body": "Other traditions are outside the app's current scope, including Arabic music, Middle Eastern music, traditional Chinese music and traditional Japanese music. Each has its own systems and difficulties; treating them as translations of Western theory would be misleading."
 }
