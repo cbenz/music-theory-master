@@ -401,6 +401,7 @@ describe('VisualBench', () => {
 	it('renders every Representation, Answer control and AnswerButton variant', () => {
 		render(VisualBench);
 		for (const testId of [
+			'bench-note-name',
 			'bench-keyboard',
 			'bench-keyboard-readonly',
 			'bench-keyboard-disabled',

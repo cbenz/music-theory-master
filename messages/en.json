@@ -1808,6 +1808,7 @@
 	"answer_control_incompatible": "This answer control cannot use the selected representation.",
 	"bench_title": "Visual bench",
 	"bench_description": "Working surface for Representation and Answer control variants.",
+	"bench_note_name_title": "Note name",
 	"bench_keyboard_title": "Piano keyboard",
 	"bench_piano_roll_title": "Piano roll",
 	"bench_staff_title": "Staff notation",

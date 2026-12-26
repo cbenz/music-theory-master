@@ -4,6 +4,7 @@
 	import BenchSection from './BenchSection.svelte';
 	import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
 	import ChordSelector from './ChordSelector.svelte';
+	import NoteName from './NoteName.svelte';
 	import NoteSelector from './NoteSelector.svelte';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
@@ -27,6 +28,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	const sectionIds = [
+		'bench-note-name',
 		'bench-keyboard',
 		'bench-piano-roll',
 		'bench-staff',
@@ -39,6 +41,7 @@
 	type SectionId = (typeof sectionIds)[number];
 
 	let expanded = $state<Record<SectionId, boolean>>({
+		'bench-note-name': true,
 		'bench-keyboard': true,
 		'bench-piano-roll': true,
 		'bench-staff': true,
@@ -171,6 +174,34 @@
 			</Button>
 		</div>
 	</header>
+
+	<BenchSection
+		id="bench-note-name"
+		title={m.bench_note_name_title()}
+		expanded={expanded['bench-note-name']}
+		onToggle={() => toggleSection('bench-note-name')}
+	>
+		<div class="flex flex-col gap-2" data-testid="bench-note-name-letters">
+			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_letters()}</h3>
+			<div class="flex flex-wrap items-center gap-2 text-sm">
+				{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
+					<span class="rounded-md border bg-card px-2 py-1">
+						<NoteName {note} naming="letters" />
+					</span>
+				{/each}
+			</div>
+		</div>
+		<div class="flex flex-col gap-2" data-testid="bench-note-name-solfege">
+			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_solfege()}</h3>
+			<div class="flex flex-wrap items-center gap-2 text-sm">
+				{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
+					<span class="rounded-md border bg-card px-2 py-1">
+						<NoteName {note} naming="solfege" />
+					</span>
+				{/each}
+			</div>
+		</div>
+	</BenchSection>
 
 	<BenchSection
 		id="bench-keyboard"

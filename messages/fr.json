@@ -1808,6 +1808,7 @@
 	"answer_control_incompatible": "Ce contrôle de réponse ne peut pas utiliser la représentation choisie.",
 	"bench_title": "Banc visuel",
 	"bench_description": "Surface de travail pour les variantes des représentations et des contrôles de réponse.",
+	"bench_note_name_title": "Nom de note",
 	"bench_keyboard_title": "Clavier de piano",
 	"bench_piano_roll_title": "Rouleau de piano",
 	"bench_staff_title": "Notation sur portée",

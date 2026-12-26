@@ -146,7 +146,7 @@
 	{/if}
 	<div
 		class={[
-			'relative isolate flex h-44 w-full touch-none overflow-hidden rounded-lg border bg-card select-none sm:h-48',
+			'relative isolate flex h-44 w-full touch-none overflow-hidden rounded-lg bg-card select-none sm:h-48',
 			readonly ? 'cursor-default' : ''
 		]}
 		data-testid={containerTestId}
@@ -165,15 +165,19 @@
 						: index === whiteKeys.length - 1
 							? 'rounded-r-lg rounded-bl-md'
 							: 'rounded-b-md',
-					index < whiteKeys.length - 1 ? 'white-key-separator' : '',
+					index < whiteKeys.length - 1 &&
+					!isSelected(key) &&
+					!isHighlighted(key) &&
+					!isSelected(whiteKeys[index + 1]) &&
+					!isHighlighted(whiteKeys[index + 1])
+						? 'border-r border-border'
+						: '',
 					isKeyDisabled(key) ? 'key-disabled-hatched' : '',
 					isSelected(key)
 						? 'key-selected bg-background text-foreground'
 						: 'bg-background text-muted-foreground',
 					isHighlighted(key) ? 'key-highlighted' : '',
-					canSelect && !isKeyDisabled(key) && !isSelected(key) && !isHighlighted(key)
-						? 'hover:bg-accent/60'
-						: '',
+					canSelect && !isKeyDisabled(key) ? 'hover:bg-muted' : '',
 					isKeyDisabled(key)
 						? 'cursor-not-allowed'
 						: canSelect
@@ -210,13 +214,11 @@
 			<button
 				type="button"
 				class={[
-					'absolute top-0 z-20 flex h-24 w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border border-background text-center text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+					'absolute top-0 z-20 flex h-24 w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border-x border-b border-background text-center text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 					isKeyDisabled(key)
 						? 'key-disabled-hatched bg-foreground text-background'
 						: 'bg-foreground text-background',
-					canSelect && !isKeyDisabled(key) && !isSelected(key) && !isHighlighted(key)
-						? 'hover:bg-muted-foreground'
-						: '',
+					canSelect && !isKeyDisabled(key) ? 'hover:bg-muted-foreground' : '',
 					isSelected(key) ? 'key-selected' : '',
 					isHighlighted(key) ? 'key-highlighted' : '',
 					isKeyDisabled(key)
@@ -248,14 +250,14 @@
 				{/if}
 			</button>
 		{/each}
+		<div
+			class="pointer-events-none absolute inset-0 z-30 rounded-lg border border-border"
+			aria-hidden="true"
+		></div>
 	</div>
 </div>
 
 <style>
-	.white-key-separator {
-		background-image: linear-gradient(to left, var(--color-border) 0 1px, transparent 1px);
-	}
-
 	.key-disabled-hatched {
 		background-image: repeating-linear-gradient(
 			135deg,
