@@ -5,6 +5,7 @@ import { isRepresentation, normalizeRepresentation } from './representations';
 import type {
 	Answer,
 	ExploreVisit,
+	Favorites,
 	Locale,
 	NoteNaming,
 	ProgressStatus,
@@ -16,7 +17,7 @@ import type {
 	UserSettings
 } from './types';
 
-export const CURRENT_USER_DATA_VERSION = 6;
+export const CURRENT_USER_DATA_VERSION = 7;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -139,6 +140,12 @@ const MIGRATIONS: Record<number, Migration> = {
 		...document,
 		version: 6,
 		miniQuizAnswers: isRecord(document.miniQuizAnswers) ? document.miniQuizAnswers : {}
+	}),
+	// Version 6 -> 7: add Favorites (starred Topics).
+	6: (document) => ({
+		...document,
+		version: 7,
+		favorites: normalizeFavorites(document.favorites)
 	})
 };
 
@@ -555,6 +562,30 @@ function normalizePinnedQuestion(value: unknown): unknown {
 	};
 }
 
+function normalizeFavorites(value: unknown): Favorites {
+	if (!isRecord(value) || !Array.isArray(value.topicIds)) return { topicIds: [] };
+	const topicIds: string[] = [];
+	for (const topicId of value.topicIds) {
+		if (typeof topicId !== 'string' || topicId.trim().length === 0) continue;
+		if (!topicIds.includes(topicId)) topicIds.push(topicId);
+	}
+	return { topicIds };
+}
+
+function validateFavorites(value: unknown): void {
+	if (!isRecord(value)) invalid('favorites', 'must be an object');
+	if (!Array.isArray(value.topicIds)) invalid('favorites.topicIds', 'must be an array');
+	const seen = new Set<string>();
+	value.topicIds.forEach((topicId, index) => {
+		const path = `favorites.topicIds[${index}]`;
+		if (typeof topicId !== 'string' || topicId.trim().length === 0) {
+			invalid(path, 'must be a non-empty string');
+		}
+		if (seen.has(topicId)) invalid(path, 'must not repeat a Topic id');
+		seen.add(topicId);
+	});
+}
+
 function invalid(path: string, message: string): never {
 	throw new Error(`Invalid user data: ${message} (${path})`);
 }
@@ -814,6 +845,7 @@ function normalizeUserData(document: JsonRecord): UserData {
 	if (document.reviewItems !== undefined) validateReviewItems(document.reviewItems);
 	if (document.pinnedQuestions !== undefined) validatePinnedQuestions(document.pinnedQuestions);
 	if (document.miniQuizAnswers !== undefined) validateMiniQuizAnswers(document.miniQuizAnswers);
+	if (document.favorites !== undefined) validateFavorites(document.favorites);
 	const rawSettings = isRecord(document.settings) ? document.settings : {};
 	const settings: UserSettings = {
 		hideStaff: rawSettings.hideStaff === true,
@@ -837,7 +869,8 @@ function normalizeUserData(document: JsonRecord): UserData {
 		exploreVisits: isRecord(document.exploreVisits) ? document.exploreVisits : {},
 		reviewItems: Array.isArray(document.reviewItems) ? document.reviewItems : [],
 		pinnedQuestions: Array.isArray(document.pinnedQuestions) ? document.pinnedQuestions : [],
-		miniQuizAnswers: isRecord(document.miniQuizAnswers) ? document.miniQuizAnswers : {}
+		miniQuizAnswers: isRecord(document.miniQuizAnswers) ? document.miniQuizAnswers : {},
+		favorites: normalizeFavorites(document.favorites)
 	}) as UserData;
 }
 
@@ -856,7 +889,8 @@ export function createDefaultUserData(locale: Locale = 'en'): UserData {
 		exploreVisits: {},
 		reviewItems: [],
 		pinnedQuestions: [],
-		miniQuizAnswers: {}
+		miniQuizAnswers: {},
+		favorites: { topicIds: [] }
 	};
 }
 

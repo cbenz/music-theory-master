@@ -1820,5 +1820,15 @@
 	"nav_favorites": "Favoris",
 	"favorites_empty": "Vous n’avez pas encore de favori.",
 	"section_not_found": "Cette section n’existe pas.",
-	"back_to_section": "Retour à la section"
+	"back_to_section": "Retour à la section",
+	"favorite_add": "Ajouter {topic} aux favoris",
+	"favorite_remove": "Retirer {topic} des favoris",
+	"tree_filter_label": "Filtrer les sujets",
+	"tree_filter_favorites": "Favoris uniquement",
+	"tree_filter_status": "Statut",
+	"tree_filter_status_all": "Tous les statuts",
+	"tree_filter_empty": "Aucun sujet ne correspond à ces filtres.",
+	"favorites_topics_section": "Sujets favoris",
+	"favorites_custom_quizzes_section": "Quiz personnalisés",
+	"favorites_custom_quizzes_placeholder": "Les quiz personnalisés étoilés apparaîtront ici."
 }

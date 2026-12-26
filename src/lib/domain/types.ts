@@ -178,6 +178,11 @@ export type ExploreVisit = {
 	visited: true;
 };
 
+export type Favorites = {
+	/** Starred Topic ids in the order they were starred. */
+	topicIds: string[];
+};
+
 export type UserData = {
 	version: number;
 	locale: Locale;
@@ -194,4 +199,6 @@ export type UserData = {
 	pinnedQuestions: PinnedQuestion[];
 	/** Tutorial mini-quiz answers kept for review, keyed by tutorial scope and step. */
 	miniQuizAnswers: Record<string, Record<string, Record<string, unknown>>>;
+	/** Starred Topics and future Custom quiz favorites. */
+	favorites: Favorites;
 };

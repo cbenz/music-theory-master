@@ -1820,5 +1820,15 @@
 	"nav_favorites": "Favorites",
 	"favorites_empty": "You have no favorites yet.",
 	"section_not_found": "This section does not exist.",
-	"back_to_section": "Back to section"
+	"back_to_section": "Back to section",
+	"favorite_add": "Add {topic} to favorites",
+	"favorite_remove": "Remove {topic} from favorites",
+	"tree_filter_label": "Filter Topics",
+	"tree_filter_favorites": "Favorites only",
+	"tree_filter_status": "Status",
+	"tree_filter_status_all": "All statuses",
+	"tree_filter_empty": "No Topic matches these filters.",
+	"favorites_topics_section": "Starred Topics",
+	"favorites_custom_quizzes_section": "Custom quizzes",
+	"favorites_custom_quizzes_placeholder": "Starred Custom quizzes will appear here."
 }

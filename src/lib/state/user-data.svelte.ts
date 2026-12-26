@@ -23,6 +23,7 @@ import {
 	setTopicStatus as setTopicStatusInData,
 	setMiniQuizAnswer as setMiniQuizAnswerInData,
 	setUserDataLocale,
+	toggleFavoriteTopic as toggleFavoriteTopicInData,
 	skipRepresentationCollectionStep as skipRepresentationCollectionStepInData,
 	skipTutorialStep as skipTutorialStepInData,
 	visitRepresentationCollectionStep as visitRepresentationCollectionStepInData,
@@ -252,6 +253,13 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = setTopicStatusInData(this.data, topicId, status);
+		await this.#persist();
+	}
+
+	async toggleFavoriteTopic(topicId: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = toggleFavoriteTopicInData(this.data, topicId);
 		await this.#persist();
 	}
 

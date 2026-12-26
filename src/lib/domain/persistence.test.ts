@@ -58,7 +58,8 @@ describe('user data persistence', () => {
 			exploreVisits: {},
 			reviewItems: [],
 			pinnedQuestions: [],
-			miniQuizAnswers: {}
+			miniQuizAnswers: {},
+			favorites: { topicIds: [] }
 		});
 	});
 

@@ -12,6 +12,7 @@ export * from './chords';
 export * from './intervals';
 export * from './review';
 export * from './user-data';
+export * from './favorites';
 export * from './notation';
 export * from './persistence';
 export * from './questions';
