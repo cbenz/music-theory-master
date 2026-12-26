@@ -12,7 +12,8 @@ export default {
 		descriptionKey: 'pilot_activity_description',
 		layer: 'cultural',
 		tradition: 'western-common-practice',
-		requiresNotation: false
+		requiresNotation: false,
+		keyboardNoteNames: false
 	},
 	steps: [
 		{
@@ -447,6 +448,7 @@ export default {
 				},
 				representations: ['degrees', 'keyboard', 'staff'],
 				parameters: {
+					noteNameOptions: true,
 					kind: 'choice',
 					options: [
 						{
@@ -1522,6 +1524,7 @@ export default {
 					messageKey: 'content_hint_on_the_treble_staff_the_bottom_line_is_e_c613d0fc'
 				},
 				parameters: {
+					noteNameOptions: true,
 					kind: 'note',
 					allowAccidentals: false,
 					promptNotes: ['E4']
@@ -1550,6 +1553,7 @@ export default {
 					messageKey: 'content_hint_the_sharp_sign_raises_f_by_one_semitone_3c12a833'
 				},
 				parameters: {
+					noteNameOptions: true,
 					kind: 'note',
 					allowAccidentals: true,
 					allowNatural: true,
@@ -1580,6 +1584,7 @@ export default {
 					messageKey: 'content_hint_the_flat_sign_lowers_b_by_one_semitone_8cecb496'
 				},
 				parameters: {
+					noteNameOptions: true,
 					kind: 'note',
 					allowAccidentals: true,
 					allowNatural: true,
