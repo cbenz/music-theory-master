@@ -1,13 +1,15 @@
 import 'fake-indexeddb/auto';
 import { render, screen, waitFor } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+const mockPage = vi.hoisted(() => ({
+	params: { topicId: 'note-names' },
+	url: new URL('http://localhost/topics/note-names')
+}));
 vi.mock('$app/paths', () => ({
 	resolve: (path: string, params: Record<string, string> = {}) =>
 		path.replace(/\[(\w+)\]/g, (_, key: string) => params[key] ?? '')
 }));
-vi.mock('$app/state', () => ({
-	page: { params: { topicId: 'note-names' }, url: new URL('http://localhost/topics/note-names') }
-}));
+vi.mock('$app/state', () => ({ page: mockPage }));
 import {
 	contentCatalog,
 	createDefaultUserData,
@@ -67,6 +69,8 @@ beforeEach(() => {
 	userDataStore.data = createDefaultUserData('en');
 	userDataStore.ready = true;
 	userDataStore.storageUnavailable = false;
+	mockPage.params.topicId = 'note-names';
+	mockPage.url = new URL('http://localhost/topics/note-names');
 });
 
 describe('Topic page progress and Award indicators', () => {
@@ -103,5 +107,47 @@ describe('Topic page progress and Award indicators', () => {
 		expect(award.getAttribute('data-award')).toBe('bronze');
 		expect(screen.getByTestId('topic-award-tier').textContent).toContain('Bronze');
 		expect(screen.getByTestId('topic-award-streak').textContent).toContain('10 / 20');
+	});
+});
+
+describe('Topic page navigation and actions', () => {
+	it('shows breadcrumb, actions, past sessions and a back link to its highlighted row without Explore or sidebar', async () => {
+		mockPage.params.topicId = 'intervals';
+		mockPage.url = new URL('http://localhost/topics/intervals');
+		render(TopicPage);
+		await waitFor(() => expect(screen.getByTestId('topic-page')).toBeTruthy());
+
+		expect(screen.getByRole('heading', { level: 1, name: 'Intervals' })).toBeTruthy();
+		const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
+		expect(breadcrumb.textContent).toContain('Topics');
+		expect(breadcrumb.textContent).toContain('Intervals');
+		expect(screen.getByTestId('topic-page-tutorial').getAttribute('href')).toBe(
+			'/topics/intervals/tutorial'
+		);
+		expect(screen.getByTestId('topic-page-quiz').getAttribute('href')).toBe(
+			'/topics/intervals/quiz'
+		);
+		expect(screen.getByTestId('topic-sessions').textContent).toContain('Past sessions');
+		expect(screen.getByTestId('topic-back').getAttribute('href')).toBe('/?highlight=intervals');
+		expect(screen.queryByTestId('topic-page-explorer')).toBeNull();
+		expect(document.querySelectorAll('aside')).toHaveLength(0);
+	});
+
+	it('opens a virtual representation collection as a Topic with its Tutorial and Quiz links', async () => {
+		mockPage.params.topicId = 'virtual-keyboard';
+		mockPage.url = new URL('http://localhost/topics/virtual-keyboard');
+		render(TopicPage);
+		await waitFor(() => expect(screen.getByTestId('topic-page')).toBeTruthy());
+
+		expect(screen.getByRole('heading', { level: 1, name: 'Piano keyboard' })).toBeTruthy();
+		expect(screen.getByTestId('topic-page-tutorial').getAttribute('href')).toBe(
+			'/topics/virtual-keyboard/tutorial'
+		);
+		expect(screen.getByTestId('topic-page-quiz').getAttribute('href')).toBe(
+			'/topics/virtual-keyboard/quiz'
+		);
+		expect(screen.getByTestId('topic-back').getAttribute('href')).toBe(
+			'/?highlight=virtual-keyboard'
+		);
 	});
 });

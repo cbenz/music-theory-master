@@ -93,6 +93,7 @@ test.describe('mobile layout geometry', () => {
 
 	test('keeps Section page Topic rows readable without horizontal overflow', async ({ page }) => {
 		await page.goto('/sections/notes');
+		await expect(page.getByTestId('section-page')).toBeVisible();
 
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - window.innerWidth
