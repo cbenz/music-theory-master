@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.ts';
 
 	let {
@@ -12,7 +13,7 @@
 
 <nav
 	data-slot="breadcrumb"
-	aria-label="Fil d’Ariane"
+	aria-label={m.nav_breadcrumb()}
 	class={cn('text-sm text-muted-foreground', className)}
 	{...restProps}
 >

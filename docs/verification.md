@@ -1,59 +1,44 @@
-# Verification loop timings
+# Verification
 
-Measured on the development machine (4 vCPUs, Node 26.15, pnpm 12.29) in the
-`follow-ups` worktree with `node_modules` already installed.
+`pnpm verify` is the full gate: `check` (Paraglide compile, SvelteKit sync,
+`svelte-check`), `lint` (Prettier + ESLint), unit and component tests, the static
+build and Playwright E2E. CI runs it on `main` and on every pull request.
 
-## Before
+## Local loop
 
-| Command | Wall time | Notes |
-| --- | ---: | --- |
-| `pnpm check` | 25.0 s | Paraglide compile + SvelteKit sync + svelte-check |
-| `pnpm lint` | 91.4 s | Prettier 9.7 s + ESLint 78.3 s (no cache) |
-| `pnpm test` | 23.9 s | 262 tests, first Vite run |
-| `pnpm build` | 18.6 s | static SPA build |
-| `pnpm test:e2e` | 124.0 s | includes `pnpm build` (18.6 s) + Playwright 105 s, 55 tests |
-| `pnpm verify` | ~264 s | check + lint + test + e2e, run by the pre-commit hook on every commit |
-
-`verify` runs `build` once (inside `test:e2e`); the build was only repeated
-because the old pre-commit hook ran the whole `verify` on every commit.
-
-## Changes
-
+- Pre-commit runs `check`, `lint` and the unit/component tests. It is the fast
+  guardrail for everyday commits.
+- Pre-push has no hook: `pnpm verify` stays an explicit pre-merge command so
+  pushing commits one by one does not pay the E2E suite each time.
 - `pnpm lint` uses Prettier and ESLint caches (`--cache`), plus
-  `eslint --concurrency=auto`. Warm lint drops to 2.7 s (Prettier 1.3 s, ESLint
-  1.6 s). The first run after a config change is still ~76 s because typed
-  ESLint has to rebuild its cache.
-- Pre-commit runs `check + lint + test` (~37 s warm). There is no pre-push
-  hook: `pnpm verify` stays an explicit pre-merge command and runs in CI, so
-  pushing commits one by one does not pay the full e2e suite each time.
-- Playwright derives its preview port from `process.cwd()` and uses the same
-  port for `baseURL` and `vite preview`, so parallel worktrees cannot reuse
-  each other's server.
-- CI (`verify.yml`) runs on every pull request and on pushes to `main` (no
-  longer on `v1-integration`). Local hooks do not wait for CI.
+  `eslint --concurrency=auto`. The first run in a fresh worktree or after a
+  config change is cold; later runs reuse the cache.
+- Preview ports derive from `process.cwd()`, so separate worktrees do not share
+  a Playwright preview server.
+- Commands are meant to run one at a time on this development machine. Several
+  worktrees running `pnpm verify` or the pre-commit tests concurrently contend
+  for the same few CPUs and inflate wall time and test timeouts.
 
-Warm timings after the cache and hook changes: `check` 22.7 s, `lint` 2.7 s,
-`build` 18.6 s. The test suite is now split across layers: 263 domain
-assertions plus 22 Svelte component tests (Vitest + jsdom + Testing Library)
-run in ~39 s, and 15 Playwright e2e tests run in ~36–41 s (61 s including the
-build), down from 55 tests in 105 s. Full `pnpm verify` now takes 117 s.
+## Multiticket implementation runs
 
-## Rust tooling (OXC/Biome) and alternative browsers
+- Run `pnpm check && pnpm lint && pnpm test` at each ticket merge into the
+  integration branch; keep the full `pnpm verify` for the integration branch
+  before review and final merge.
+- Mechanical rules (localization source guards, catalog parity, formatting,
+  types, tests) run through automated checks. Keep code review for judgement
+  calls: cross-file consistency, duplication, spec behaviour.
+- Code-review findings are merged back to the integration branch before any
+  ticket is closed.
 
-- **Prettier/ESLint**: cached lint is already 2.7 s per loop. Prettier cold is
-  9.3 s; ESLint cold is 67–78 s, and the cold path is dominated by typed
-  `typescript-eslint` rules plus Svelte rules. Biome has no full equivalent of
-  the typed TypeScript rules or the Svelte/Tailwind Prettier plugins, so
-  switching would trade a rare ~70 s cold lint for lost rule coverage and a
-  risky rewrite of `eslint.config.js`. Not changed.
-- **Playwright Chromium**: e2e was reduced from 55 tests (~101–105 s) to 15
-  tests (~41 s). The remaining tests cover what the domain and component layers
-  cannot express: PWA offline and service worker, deep URL refresh, real
-  IndexedDB persistence and file download, responsive layout and pointer
-  geometry, canvas/Web Audio timing, rendered icons, and a few full-route smoke
-  flows. The slowest kept flows (tutorial 18.9 s, tapping 9.1 s) wait on app
-  behaviour (Web Audio, timers, IndexedDB and UI state), not browser startup.
-  `agent-browser` is an automation CLI layered on Chromium/Playwright, so it
-  does not make this suite faster. Lightpanda cannot run the suite unchanged:
-  it lacks full Web Audio, IndexedDB and service-worker support, which the app
-  and its regression tests rely on. Keep Playwright Chromium.
+## Tooling decisions
+
+- Prettier/ESLint stay: cached lint is fast, and Biome has no full equivalent of
+  the typed TypeScript rules or the Svelte/Tailwind Prettier plugins.
+- Playwright Chromium stays: the remaining E2E suite covers only browser
+  capabilities the domain and component layers cannot express (PWA/offline,
+  deep URL refresh, real IndexedDB and download, responsive geometry,
+  canvas/Web Audio timing, rendered icons, minimal full-route smoke flows).
+  Lightpanda lacks Web Audio, IndexedDB and service-worker support. Keep
+  `agent-browser`/Playwright as the browser path.
+- Test counts and timings belong to the run, not to this document; read them
+  from `pnpm verify` output or CI.
