@@ -12,6 +12,7 @@ import {
 	recordMixedQuizSession as recordMixedQuizSessionInData,
 	recordQuizSession as recordQuizSessionInData,
 	setActiveQuizSession,
+	modifyStarredCustomQuiz as modifyStarredCustomQuizInData,
 	starCustomQuiz as starCustomQuizInData,
 	unstarCustomQuiz as unstarCustomQuizInData,
 	type CustomQuizConfig,
@@ -60,6 +61,11 @@ const store = vi.hoisted(() => ({
 	}),
 	unstarCustomQuiz: vi.fn((id: string) => {
 		void id;
+		return Promise.resolve();
+	}),
+	modifyStarredCustomQuiz: vi.fn((id: string, config: CustomQuizConfig) => {
+		void id;
+		void config;
 		return Promise.resolve();
 	})
 }));
@@ -149,6 +155,10 @@ beforeEach(() => {
 	});
 	store.unstarCustomQuiz.mockImplementation((id) => {
 		store.data = unstarCustomQuizInData(store.data!, id);
+		return Promise.resolve();
+	});
+	store.modifyStarredCustomQuiz.mockImplementation((id, config) => {
+		store.data = modifyStarredCustomQuizInData(store.data!, id, config);
 		return Promise.resolve();
 	});
 });
@@ -303,6 +313,23 @@ describe('QuizFlow Topic Quiz custom conversion', () => {
 
 		await fireEvent.click(screen.getByTestId('quiz-custom-star'));
 		await waitFor(() => expect(store.data?.favorites.customQuizzes).toHaveLength(0));
+	});
+
+	it('clears the star when length changes after starring a Topic-derived Custom quiz', async () => {
+		const topic = topicWith(
+			[choiceQuestion('q-1', 'Prompt 1'), choiceQuestion('q-2', 'Prompt 2')],
+			{ length: 2, difficulty: 'easy' }
+		);
+		renderFlow(topic, createDefaultUserData('en'));
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		await fireEvent.input(screen.getByTestId('quiz-length'), { target: { value: '1' } });
+		await waitFor(() => expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('quiz-custom-star'));
+		await waitFor(() => expect(store.data?.favorites.customQuizzes).toHaveLength(1));
+
+		await fireEvent.input(screen.getByTestId('quiz-length'), { target: { value: '2' } });
+		await waitFor(() => expect(store.data?.favorites.customQuizzes).toHaveLength(0));
+		expect(screen.getByTestId('quiz-custom-star').getAttribute('aria-pressed')).toBe('false');
 	});
 
 	it('enters Custom quiz mode when only difficulty is edited', async () => {

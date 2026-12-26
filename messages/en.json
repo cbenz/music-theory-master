@@ -2003,5 +2003,17 @@
 	"notes_representations_piano_roll_columns_hint": "Time runs from left to right; longer bars last longer.",
 	"tutorial_help_title_piano_roll": "Learn the piano roll",
 	"tutorial_help_body_piano_roll": "The piano roll places pitch on the vertical axis and time on the horizontal axis. A longer bar lasts longer; higher rows sound higher. Click a cell to play and select that note.",
-	"tutorial_playground_piano_roll_label": "Notes"
+	"tutorial_playground_piano_roll_label": "Notes",
+	"custom_quiz_constraint_note_letters": "Note letters",
+	"custom_quiz_constraint_note_octaves": "Octaves",
+	"custom_quiz_constraint_interval_roots": "Interval roots",
+	"custom_quiz_constraint_interval_natures": "Interval natures",
+	"custom_quiz_constraint_interval_numbers": "Interval numbers",
+	"custom_quiz_constraint_chord_roots": "Chord roots",
+	"custom_quiz_constraint_chord_octaves": "Octaves",
+	"custom_quiz_constraint_duration_tempos": "Tempos (BPM)",
+	"custom_quiz_constraint_frequency_step": "Step (Hz)",
+	"custom_quiz_constraint_frequency_notes": "Note ids",
+	"custom_quiz_constraint_list_placeholder": "Comma-separated values",
+	"custom_quiz_constraint_duration_modifiers": "Modifiers"
 }

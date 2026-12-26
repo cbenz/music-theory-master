@@ -2003,5 +2003,17 @@
 	"notes_representations_piano_roll_columns_hint": "Le temps va de gauche à droite ; une barre plus longue dure plus longtemps.",
 	"tutorial_help_title_piano_roll": "Apprendre le rouleau de piano",
 	"tutorial_help_body_piano_roll": "Le rouleau de piano place la hauteur sur l’axe vertical et le temps sur l’axe horizontal. Une barre plus longue dure plus longtemps ; les lignes plus hautes sonnent plus aiguës. Clique une case pour jouer et sélectionner cette note.",
-	"tutorial_playground_piano_roll_label": "Notes"
+	"tutorial_playground_piano_roll_label": "Notes",
+	"custom_quiz_constraint_note_letters": "Lettres de notes",
+	"custom_quiz_constraint_note_octaves": "Octaves",
+	"custom_quiz_constraint_interval_roots": "Fondamentales d’intervalles",
+	"custom_quiz_constraint_interval_natures": "Natures d’intervalles",
+	"custom_quiz_constraint_interval_numbers": "Numéros d’intervalles",
+	"custom_quiz_constraint_chord_roots": "Fondamentales d’accords",
+	"custom_quiz_constraint_chord_octaves": "Octaves",
+	"custom_quiz_constraint_duration_tempos": "Tempos (BPM)",
+	"custom_quiz_constraint_frequency_step": "Pas (Hz)",
+	"custom_quiz_constraint_frequency_notes": "Identifiants de notes",
+	"custom_quiz_constraint_list_placeholder": "Valeurs séparées par des virgules",
+	"custom_quiz_constraint_duration_modifiers": "Modificateurs"
 }

@@ -12,7 +12,11 @@
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import {
 		CANONICAL_REPRESENTATIONS,
+		CHORD_ROOTS,
 		CHORD_TYPE_IDS,
+		DURATION_MODIFIERS,
+		INTERVAL_NATURES,
+		NOTE_NAMES,
 		CustomQuizValidationError,
 		PERCEPTIONS,
 		PRODUCTIONS,
@@ -32,6 +36,7 @@
 		getQuizSessionScore,
 		getStarredCustomQuiz,
 		goToNextQuestion,
+		intervalNatureId,
 		goToPreviousQuestion,
 		isCustomQuizStarred,
 		randomSeed,
@@ -49,8 +54,10 @@
 		type UserData
 	} from '#lib/domain/index.ts';
 	import {
+		chordInversionLabel,
 		chordTypeLabel,
 		formatScoreOn10,
+		intervalNatureLabel,
 		messageTextWith,
 		perceptionLabel,
 		productionLabel,
@@ -65,6 +72,7 @@
 		customQuizClassificationSummary,
 		customQuizDifficultyLabel,
 		customQuizGeneratorSummary,
+		customQuizModifierLabel,
 		customQuizQualityLabel,
 		customQuizRepresentationsSummary,
 		customQuizTitle
@@ -93,7 +101,15 @@
 
 	const generatorKinds: GeneratorKind[] = ['note', 'interval', 'chord', 'duration', 'frequency'];
 	const qualityOptions = ['perfect', 'major', 'minor', 'augmented', 'diminished'] as const;
-	const accidentalOptions = [0, 1, -1] as const;
+	const accidentalOptions = [0, 1, -1, 2, -2] as const;
+	const octaveOptions = [2, 3, 4, 5, 6] as const;
+	const intervalNumberOptions = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+	const inversionOptions = [0, 1, 2, 3] as const;
+	const intervalRootOptions = NOTE_NAMES.map((name) => `${name}4`);
+	const intervalNatureOptions = INTERVAL_NATURES.map((nature) => ({
+		nature,
+		id: intervalNatureId(nature)
+	}));
 	const displayedConfig = $derived(
 		view === 'session' && session?.customConfig ? session.customConfig : config
 	);
@@ -192,13 +208,17 @@
 	}
 
 	async function setConfig(next: CustomQuizConfig) {
+		const previous = config;
 		config = next;
 		validationIssues = [];
-		if (editingStarredId && editingOriginal && !customQuizConfigEquals(next, editingOriginal)) {
-			const id = editingStarredId;
-			editingStarredId = null;
-			editingOriginal = null;
-			await userDataStore.unstarCustomQuiz(id);
+		if (customQuizConfigEquals(next, previous)) return;
+		const previousId = customQuizIdFor(previous);
+		if (isCustomQuizStarred(resolvedData, previous)) {
+			await userDataStore.modifyStarredCustomQuiz(previousId, next);
+			if (editingStarredId === previousId) {
+				editingStarredId = null;
+				editingOriginal = null;
+			}
 		}
 	}
 
@@ -297,6 +317,49 @@
 			}
 			return constraints;
 		});
+	}
+
+	function constraintText(kind: GeneratorKind, field: string): string {
+		return constraintValues(kind, field).join(', ');
+	}
+
+	function setStringListConstraint(kind: GeneratorKind, field: string, raw: string) {
+		const values = raw
+			.split(',')
+			.map((value) => value.trim())
+			.filter((value) => value.length > 0);
+		updateGeneratorConstraints(kind, (constraints) => {
+			if (values.length === 0) delete constraints[field];
+			else constraints[field] = values;
+			return constraints;
+		});
+	}
+
+	function setNumberListConstraint(kind: GeneratorKind, field: string, raw: string) {
+		const values = raw
+			.split(',')
+			.map((value) => Number(value.trim()))
+			.filter((value) => Number.isFinite(value));
+		updateGeneratorConstraints(kind, (constraints) => {
+			if (values.length === 0) delete constraints[field];
+			else constraints[field] = values;
+			return constraints;
+		});
+	}
+
+	function setFrequencyNumber(bound: 'stepHz', raw: string) {
+		updateGeneratorConstraints('frequency', (constraints) => {
+			if (raw.trim() === '') delete constraints[bound];
+			else constraints[bound] = Number(raw);
+			return constraints;
+		});
+	}
+
+	function frequencyNumber(field: 'stepHz'): string {
+		const constraints = generatorOf('frequency')?.constraints as
+			Record<string, unknown> | undefined;
+		const value = constraints?.[field];
+		return typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
 	}
 
 	function isAxisSelected(axis: 'perception' | 'production' | 'format', value: string): boolean {
@@ -642,6 +705,58 @@
 										</Button>
 									{/each}
 								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_note_letters()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each NOTE_NAMES as letter (letter)}
+										<Button
+											variant={isConstraintSelected('note', 'letters', letter)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('note', 'letters', letter)}
+											onclick={() =>
+												toggleListConstraint(
+													'note',
+													'letters',
+													letter,
+													constraintValues('note', 'letters'),
+													true
+												)}
+											data-testid={`custom-quiz-note-letter-${letter}`}
+										>
+											{letter}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_note_octaves()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each octaveOptions as octave (octave)}
+										<Button
+											variant={isConstraintSelected('note', 'octaves', octave)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('note', 'octaves', octave)}
+											onclick={() =>
+												toggleListConstraint(
+													'note',
+													'octaves',
+													octave,
+													constraintValues('note', 'octaves'),
+													true
+												)}
+											data-testid={`custom-quiz-note-octave-${octave}`}
+										>
+											{octave}
+										</Button>
+									{/each}
+								</div>
 							</div>
 						{/if}
 
@@ -673,11 +788,113 @@
 										</Button>
 									{/each}
 								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_interval_roots()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each intervalRootOptions as root (root)}
+										<Button
+											variant={isConstraintSelected('interval', 'roots', root)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('interval', 'roots', root)}
+											onclick={() =>
+												toggleListConstraint(
+													'interval',
+													'roots',
+													root,
+													constraintValues('interval', 'roots'),
+													true
+												)}
+											data-testid={`custom-quiz-interval-root-${root}`}
+										>
+											{root}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_interval_natures()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each intervalNatureOptions as option (option.id)}
+										<Button
+											variant={isConstraintSelected('interval', 'natures', option.id)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('interval', 'natures', option.id)}
+											onclick={() =>
+												toggleListConstraint(
+													'interval',
+													'natures',
+													option.id,
+													constraintValues('interval', 'natures'),
+													true
+												)}
+											data-testid={`custom-quiz-interval-nature-${option.id}`}
+										>
+											{intervalNatureLabel(option.nature)}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_interval_numbers()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each intervalNumberOptions as number (number)}
+										<Button
+											variant={isConstraintSelected('interval', 'numbers', number)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('interval', 'numbers', number)}
+											onclick={() =>
+												toggleListConstraint(
+													'interval',
+													'numbers',
+													number,
+													constraintValues('interval', 'numbers'),
+													true
+												)}
+											data-testid={`custom-quiz-interval-number-${number}`}
+										>
+											{number}
+										</Button>
+									{/each}
+								</div>
 							</div>
 						{/if}
 
 						{#if generatorOf('chord')}
 							<div class="flex flex-col gap-1.5 rounded-lg border p-3 text-sm">
+								<span class="font-medium">{m.custom_quiz_constraint_chord_roots()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each CHORD_ROOTS as root (root)}
+										<Button
+											variant={isConstraintSelected('chord', 'roots', root) ? 'default' : 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('chord', 'roots', root)}
+											onclick={() =>
+												toggleListConstraint(
+													'chord',
+													'roots',
+													root,
+													constraintValues('chord', 'roots'),
+													true
+												)}
+											data-testid={`custom-quiz-chord-root-${root}`}
+										>
+											{root}
+										</Button>
+									{/each}
+								</div>
 								<span class="font-medium">{m.custom_quiz_constraint_chord_types()}</span>
 								<span class="text-xs text-muted-foreground">
 									{m.custom_quiz_all_unless_selected()}
@@ -699,6 +916,58 @@
 											data-testid={`custom-quiz-chord-type-${type}`}
 										>
 											{chordTypeLabel(type)}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_chord_inversions()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each inversionOptions as inversion (inversion)}
+										<Button
+											variant={isConstraintSelected('chord', 'inversions', inversion)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('chord', 'inversions', inversion)}
+											onclick={() =>
+												toggleListConstraint(
+													'chord',
+													'inversions',
+													inversion,
+													constraintValues('chord', 'inversions'),
+													true
+												)}
+											data-testid={`custom-quiz-chord-inversion-${inversion}`}
+										>
+											{chordInversionLabel(inversion)}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_chord_octaves()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each octaveOptions as octave (octave)}
+										<Button
+											variant={isConstraintSelected('chord', 'octaves', octave)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('chord', 'octaves', octave)}
+											onclick={() =>
+												toggleListConstraint(
+													'chord',
+													'octaves',
+													octave,
+													constraintValues('chord', 'octaves'),
+													true
+												)}
+											data-testid={`custom-quiz-chord-octave-${octave}`}
+										>
+											{octave}
 										</Button>
 									{/each}
 								</div>
@@ -733,6 +1002,45 @@
 										</Button>
 									{/each}
 								</div>
+								<span class="font-medium">
+									<span class="font-medium">{m.custom_quiz_constraint_duration_modifiers()}</span>
+									<span class="text-xs text-muted-foreground">
+										{m.custom_quiz_all_unless_selected()}
+									</span>
+									<div class="flex flex-wrap gap-2">
+										{#each DURATION_MODIFIERS as modifier (modifier)}
+											<Button
+												variant={isConstraintSelected('duration', 'modifiers', modifier)
+													? 'default'
+													: 'outline'}
+												size="sm"
+												aria-pressed={isConstraintSelected('duration', 'modifiers', modifier)}
+												onclick={() =>
+													toggleListConstraint(
+														'duration',
+														'modifiers',
+														modifier,
+														constraintValues('duration', 'modifiers'),
+														true
+													)}
+												data-testid={`custom-quiz-duration-modifier-${modifier}`}
+											>
+												{customQuizModifierLabel(modifier)}
+											</Button>
+										{/each}
+									</div>
+									<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+										{m.custom_quiz_constraint_duration_tempos()}
+										<Input
+											type="text"
+											value={constraintText('duration', 'tempos')}
+											placeholder={m.custom_quiz_constraint_list_placeholder()}
+											oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+												setNumberListConstraint('duration', 'tempos', event.currentTarget.value)}
+											data-testid="custom-quiz-duration-tempos"
+										/>
+									</label>
+								</span>
 							</div>
 						{/if}
 
@@ -759,6 +1067,28 @@
 										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
 											setFrequencyBound('maxHz', event.currentTarget.value)}
 										data-testid="custom-quiz-frequency-max"
+									/>
+								</label>
+								<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+									{m.custom_quiz_constraint_frequency_step()}
+									<Input
+										type="number"
+										min="1"
+										value={frequencyNumber('stepHz')}
+										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+											setFrequencyNumber('stepHz', event.currentTarget.value)}
+										data-testid="custom-quiz-frequency-step"
+									/>
+								</label>
+								<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+									{m.custom_quiz_constraint_frequency_notes()}
+									<Input
+										type="text"
+										value={constraintText('frequency', 'noteIds')}
+										placeholder={m.custom_quiz_constraint_list_placeholder()}
+										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+											setStringListConstraint('frequency', 'noteIds', event.currentTarget.value)}
+										data-testid="custom-quiz-frequency-notes"
 									/>
 								</label>
 							</div>

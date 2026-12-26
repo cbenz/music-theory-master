@@ -22,6 +22,7 @@
 		createTopicCustomQuizSession,
 		createTopicQuizSession,
 		CustomQuizValidationError,
+		customQuizConfigEquals,
 		customQuizIdFor,
 		isCustomQuizStarred,
 		getActiveQuizSession,
@@ -95,6 +96,7 @@
 	let settingsDifficulty = $state<QuizDifficultyOption>('all');
 	let customStarError = $state<string | null>(null);
 	let dataRevision = $state(0);
+	let lastTopicCustomConfig: ReturnType<typeof topicCustomQuizConfig> | null = null;
 
 	const data = $derived.by(() => {
 		void dataRevision;
@@ -176,6 +178,22 @@
 		void dataRevision;
 		const config = currentTopicCustomConfig;
 		return config ? isCustomQuizStarred(data, config) : false;
+	});
+
+	$effect(() => {
+		const current = currentTopicCustomConfig;
+		if (
+			current &&
+			lastTopicCustomConfig &&
+			!customQuizConfigEquals(current, lastTopicCustomConfig) &&
+			isCustomQuizStarred(data, lastTopicCustomConfig)
+		) {
+			const previousId = customQuizIdFor(lastTopicCustomConfig);
+			void userDataStore.modifyStarredCustomQuiz(previousId, current).then(() => {
+				dataRevision += 1;
+			});
+		}
+		lastTopicCustomConfig = current;
 	});
 
 	const currentQuestion = $derived(session ? getCurrentQuestion(session) : undefined);

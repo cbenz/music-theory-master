@@ -56,6 +56,7 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 				details.push(constraints.qualities.map(customQuizQualityLabel).join(', '));
 			}
 			if (constraints.natures) details.push(constraints.natures.join(', '));
+			if (constraints.numbers) details.push(constraints.numbers.join(', '));
 			if (constraints.roots) details.push(constraints.roots.join(', '));
 			return details;
 		}
@@ -74,6 +75,7 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 					constraints.inversions.map((inversion) => chordInversionLabel(inversion)).join(', ')
 				);
 			}
+			if (constraints.octaves) details.push(constraints.octaves.join(', '));
 			return details;
 		}
 		case 'duration': {
@@ -96,6 +98,7 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 			if (constraints.minHz !== undefined || constraints.maxHz !== undefined) {
 				details.push(`${constraints.minHz ?? 220}–${constraints.maxHz ?? 880} Hz`);
 			}
+			if (constraints.stepHz !== undefined) details.push(`Step ${constraints.stepHz} Hz`);
 			if (constraints.noteIds) details.push(constraints.noteIds.join(', '));
 			return details;
 		}

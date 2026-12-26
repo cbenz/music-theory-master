@@ -126,6 +126,36 @@ describe('CustomQuiz star lifecycle and preparation screen', () => {
 		expect(screen.getByTestId('custom-quiz-star').getAttribute('aria-pressed')).toBe('false');
 	}, 20_000);
 
+	it('clears the star when editing a starred builder configuration directly', async () => {
+		render(CustomQuiz);
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
+		await fireEvent.input(screen.getByTestId('custom-quiz-length'), { target: { value: '2' } });
+		await fireEvent.click(screen.getByTestId('custom-quiz-star'));
+		await waitFor(() => expect(userDataStore.data?.favorites.customQuizzes).toHaveLength(1));
+
+		await fireEvent.input(screen.getByTestId('custom-quiz-length'), { target: { value: '3' } });
+		await waitFor(() => expect(userDataStore.data?.favorites.customQuizzes).toHaveLength(0));
+		expect(screen.getByTestId('custom-quiz-star').getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('exposes additional Generator constraints in the builder configuration', async () => {
+		render(CustomQuiz);
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('custom-quiz-note-letter-C'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-note-octave-4'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-generator-chord'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-chord-inversion-1'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-star'));
+		await waitFor(() => expect(userDataStore.data?.favorites.customQuizzes).toHaveLength(1));
+		const config = userDataStore.data?.favorites.customQuizzes[0]?.config;
+		expect(config?.generators).toEqual(
+			expect.arrayContaining([
+				{ kind: 'note', constraints: { letters: ['C'], octaves: [4] } },
+				{ kind: 'chord', constraints: { inversions: [1] } }
+			])
+		);
+	});
+
 	it('launches a session without a star, stars during execution and unstars to delete it', async () => {
 		render(CustomQuiz);
 		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
