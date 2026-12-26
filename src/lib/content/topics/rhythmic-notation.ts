@@ -54,8 +54,10 @@ export default {
 					mode: 'read'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				}
 			}
 		},
 		{
@@ -97,12 +99,46 @@ export default {
 					mode: 'manipulate'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
-			},
-			miniQuiz: {
-				questionIds: ['rhythm-notation-q1', 'rhythm-notation-q2'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				},
+				question: {
+					id: 'notation-match-checkpoint',
+					topicId: 'rhythmic-notation',
+					layer: 'cultural',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'rhythm_q_notation_quarter_symbol'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'quarter'
+					},
+					representations: ['grid'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'quarter',
+								text: '♩ Quarter note',
+								messageKey: 'rhythm_option_symbol_quarter'
+							},
+							{
+								id: 'eighth',
+								text: '♪ Eighth note',
+								messageKey: 'rhythm_option_symbol_eighth'
+							},
+							{
+								id: 'half',
+								text: '𝅗𝅥 Half note',
+								messageKey: 'rhythm_option_symbol_half'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

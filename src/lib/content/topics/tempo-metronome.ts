@@ -41,8 +41,10 @@ export default {
 					mode: 'read'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				}
 			}
 		},
 		{
@@ -72,12 +74,33 @@ export default {
 					mode: 'manipulate'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
-			},
-			miniQuiz: {
-				questionIds: ['rhythm-tempo-q1', 'rhythm-tempo-q2'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				},
+				question: {
+					id: 'tempo-seconds-checkpoint',
+					topicId: 'tempo-metronome',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'rhythm_q_tempo_60_seconds'
+					},
+					expectedAnswer: {
+						type: 'number',
+						value: 1
+					},
+					representations: ['grid'],
+					parameters: {
+						kind: 'number',
+						min: 0,
+						max: 20,
+						step: 0.1,
+						unit: 's'
+					}
+				}
 			}
 		}
 	],

@@ -120,11 +120,6 @@ export type QuestionPool = {
 	questions: Question[];
 };
 
-export type MiniQuiz = {
-	questionIds: string[];
-	allowSkip: true;
-};
-
 export const REPRESENTATION_LESSON_MODES = ['read', 'write', 'manipulate'] as const;
 export type RepresentationLessonMode = (typeof REPRESENTATION_LESSON_MODES)[number];
 
@@ -283,6 +278,20 @@ export type ManipulationGate = {
 	minInteractions?: number;
 };
 
+export type StepCheckpoint = {
+	/** Action gesture on the Step's interactive block that unlocks Next. */
+	action?: ManipulationGate;
+	/** Single Question authored for this Step, never drawn from the Topic Question pool. */
+	question?: Question;
+};
+
+export type TutorialLink = {
+	/** Topic whose Tutorial the learner can open instead of a mismatched interaction. */
+	topicId: string;
+	text?: string;
+	messageKey?: string;
+};
+
 export type Step = {
 	id: string;
 	title?: Statement;
@@ -291,8 +300,8 @@ export type Step = {
 	blocks: ContentBlock[];
 	representations: Representation[];
 	representationLessons?: RepresentationLesson[];
-	manipulationGate?: ManipulationGate;
-	miniQuiz?: MiniQuiz;
+	checkpoint?: StepCheckpoint;
+	tutorialLink?: TutorialLink;
 };
 
 export type Tutorial = {
@@ -458,20 +467,6 @@ export function findExplore(
 		if (explore) return { explore, section };
 	}
 	return undefined;
-}
-
-export function selectMiniQuizQuestions(
-	pool: QuestionPool,
-	miniQuiz: Pick<MiniQuiz, 'questionIds'> & Partial<Pick<MiniQuiz, 'allowSkip'>>
-): Question[] {
-	const byId = new Map(pool.questions.map((question) => [question.id, question]));
-	return miniQuiz.questionIds.map((questionId) => {
-		const question = byId.get(questionId);
-		if (!question) {
-			throw new Error(`Unknown mini-quiz question: ${questionId}`);
-		}
-		return question;
-	});
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -805,6 +800,7 @@ function validateQuestion(
 function validateTutorialSteps(
 	activity: MixedActivity,
 	poolQuestionIds: Set<string>,
+	topicIds: Set<string>,
 	issues: ValidationIssue[]
 ): void {
 	const steps = activity.tutorial?.steps;
@@ -851,36 +847,144 @@ function validateTutorialSteps(
 			}
 		}
 
-		if (step.manipulationGate !== undefined) {
-			const gate = step.manipulationGate;
-			const requiredNotes = gate.requiredNotes;
-			const validRequired =
-				requiredNotes === undefined ||
-				(Array.isArray(requiredNotes) &&
-					requiredNotes.length > 0 &&
-					requiredNotes.every((noteId) => isNonEmptyString(noteId)));
-			const validMin =
-				gate.minDistinctNotes === undefined ||
-				(Number.isInteger(gate.minDistinctNotes) && gate.minDistinctNotes > 0);
-			const validInteractions =
-				gate.minInteractions === undefined ||
-				(Number.isInteger(gate.minInteractions) && gate.minInteractions > 0);
+		if ((step as { miniQuiz?: unknown }).miniQuiz !== undefined) {
+			issues.push(
+				issue(
+					'legacy-mini-quiz-not-allowed',
+					`Step ${step.id} must declare an authored checkpoint instead of a mini-quiz pool reference`,
+					`${path}.miniQuiz`
+				)
+			);
+		}
+		const checkpoint = step.checkpoint;
+		if (checkpoint !== undefined) {
+			const checkpointPath = `${path}.checkpoint`;
 			if (
-				!gate ||
-				!validRequired ||
-				!validMin ||
-				!validInteractions ||
-				(gate.requiredNotes === undefined &&
-					gate.minDistinctNotes === undefined &&
-					gate.minInteractions === undefined)
+				!checkpoint ||
+				typeof checkpoint !== 'object' ||
+				(checkpoint.action === undefined && checkpoint.question === undefined)
 			) {
 				issues.push(
 					issue(
-						'invalid-manipulation-gate',
-						`Step ${step.id} has an invalid manipulation gate`,
-						`${path}.manipulationGate`
+						'empty-step-checkpoint',
+						`Step ${step.id} checkpoint must declare an action or a Question`,
+						checkpointPath
 					)
 				);
+			} else {
+				if (checkpoint.action !== undefined) {
+					const gate = checkpoint.action;
+					const requiredNotes = gate.requiredNotes;
+					const validRequired =
+						requiredNotes === undefined ||
+						(Array.isArray(requiredNotes) &&
+							requiredNotes.length > 0 &&
+							requiredNotes.every((noteId) => isNonEmptyString(noteId)));
+					const validMin =
+						gate.minDistinctNotes === undefined ||
+						(Number.isInteger(gate.minDistinctNotes) && gate.minDistinctNotes > 0);
+					const validInteractions =
+						gate.minInteractions === undefined ||
+						(Number.isInteger(gate.minInteractions) && gate.minInteractions > 0);
+					if (
+						!gate ||
+						!validRequired ||
+						!validMin ||
+						!validInteractions ||
+						(gate.requiredNotes === undefined &&
+							gate.minDistinctNotes === undefined &&
+							gate.minInteractions === undefined)
+					) {
+						issues.push(
+							issue(
+								'invalid-manipulation-gate',
+								`Step ${step.id} has an invalid manipulation gate`,
+								`${checkpointPath}.action`
+							)
+						);
+					}
+				}
+				if (checkpoint.question !== undefined) {
+					const checkpointQuestion = checkpoint.question;
+					if (!checkpointQuestion || typeof checkpointQuestion !== 'object') {
+						issues.push(
+							issue(
+								'invalid-checkpoint-question',
+								`Step ${step.id} checkpoint question must be an authored Question`,
+								`${checkpointPath}.question`
+							)
+						);
+					} else {
+						if (poolQuestionIds.has(checkpointQuestion.id)) {
+							issues.push(
+								issue(
+									'checkpoint-question-in-pool',
+									`Step ${step.id} checkpoint question ${checkpointQuestion.id} must not be drawn from the Topic Question pool`,
+									`${checkpointPath}.question.id`
+								)
+							);
+						}
+						if (
+							checkpointQuestion.topicId !== undefined &&
+							checkpointQuestion.topicId !== activity.topicId
+						) {
+							issues.push(
+								issue(
+									'activity-topic-mismatch',
+									`Step ${step.id} checkpoint question belongs to topic ${String(checkpointQuestion.topicId)}, not ${activity.topicId}`,
+									`${checkpointPath}.question.topicId`
+								)
+							);
+						}
+						validateQuestion(
+							checkpointQuestion,
+							`Checkpoint of activity ${activity.id} step ${step.id}`,
+							`${checkpointPath}.question`,
+							topicIds,
+							activity.requiresNotation,
+							issues
+						);
+					}
+				}
+			}
+		}
+		if (step.tutorialLink !== undefined) {
+			const link = step.tutorialLink;
+			if (!link || typeof link !== 'object' || !isNonEmptyString(link.topicId)) {
+				issues.push(
+					issue(
+						'invalid-tutorial-link',
+						`Step ${step.id} tutorial link must reference a Topic`,
+						`${path}.tutorialLink`
+					)
+				);
+			} else {
+				if (link.topicId === activity.topicId) {
+					issues.push(
+						issue(
+							'tutorial-link-to-self',
+							`Step ${step.id} tutorial link must point to another Tutorial`,
+							`${path}.tutorialLink.topicId`
+						)
+					);
+				} else if (!topicIds.has(link.topicId)) {
+					issues.push(
+						issue(
+							'unknown-tutorial-link-topic',
+							`Step ${step.id} tutorial link references missing topic ${link.topicId}`,
+							`${path}.tutorialLink.topicId`
+						)
+					);
+				}
+				if (!isNonEmptyString(link.text) && !isNonEmptyString(link.messageKey)) {
+					issues.push(
+						issue(
+							'empty-tutorial-link',
+							`Step ${step.id} tutorial link must have text or a message key`,
+							`${path}.tutorialLink`
+						)
+					);
+				}
 			}
 		}
 
@@ -945,51 +1049,6 @@ function validateTutorialSteps(
 						`${path}.representationLessons`
 					)
 				);
-			}
-		}
-
-		if (step.miniQuiz) {
-			const miniQuiz = step.miniQuiz;
-			if ((miniQuiz.allowSkip as boolean) !== true) {
-				issues.push(
-					issue(
-						'mini-quiz-must-allow-skip',
-						`Mini-quiz in activity ${activity.id} step ${step.id} must allow skipping`,
-						`${path}.miniQuiz.allowSkip`
-					)
-				);
-			}
-			if (!Array.isArray(miniQuiz.questionIds) || miniQuiz.questionIds.length === 0) {
-				issues.push(
-					issue(
-						'empty-mini-quiz',
-						`Mini-quiz in activity ${activity.id} step ${step.id} must select questions`,
-						`${path}.miniQuiz.questionIds`
-					)
-				);
-			} else {
-				const seenQuestionIds = new Set<string>();
-				for (const questionId of miniQuiz.questionIds) {
-					if (seenQuestionIds.has(questionId)) {
-						issues.push(
-							issue(
-								'duplicate-mini-quiz-question',
-								`Mini-quiz in activity ${activity.id} step ${step.id} repeats question ${questionId}`,
-								`${path}.miniQuiz.questionIds`
-							)
-						);
-					}
-					seenQuestionIds.add(questionId);
-					if (!poolQuestionIds.has(questionId)) {
-						issues.push(
-							issue(
-								'invalid-mini-quiz-subset',
-								`Mini-quiz in activity ${activity.id} step ${step.id} references question ${questionId} outside the Question pool`,
-								`${path}.miniQuiz.questionIds`
-							)
-						);
-					}
-				}
 			}
 		}
 
@@ -1777,7 +1836,7 @@ export function validateCatalog(catalog: ContentCatalog): ValidationIssue[] {
 					issues
 				);
 			});
-			validateTutorialSteps(activity, poolQuestionIds, issues);
+			validateTutorialSteps(activity, poolQuestionIds, topicIds, issues);
 		}
 	}
 

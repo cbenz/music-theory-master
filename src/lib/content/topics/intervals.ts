@@ -28,9 +28,64 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'staff', 'degrees', 'chromatic-circle', 'solfege'],
-			miniQuiz: {
-				questionIds: ['intervals-q1'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'intervals-step-1-checkpoint',
+					topicId: 'intervals',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'How many letter names does a third span, counting both ends?',
+						payload: {
+							options: [
+								{
+									id: '2',
+									text: '2',
+									messageKey: 'content_opt_2_da4b9237'
+								},
+								{
+									id: '3',
+									text: '3',
+									messageKey: 'content_opt_3_77de68da'
+								},
+								{
+									id: '4',
+									text: '4',
+									messageKey: 'content_opt_4_1b645389'
+								}
+							]
+						},
+						messageKey: 'content_stmt_how_many_letter_names_does_a_third_span_fdd3ca6f'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: '3'
+					},
+					representations: ['keyboard', 'staff', 'degrees'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: '2',
+								text: '2',
+								messageKey: 'content_opt_2_da4b9237'
+							},
+							{
+								id: '3',
+								text: '3',
+								messageKey: 'content_opt_3_77de68da'
+							},
+							{
+								id: '4',
+								text: '4',
+								messageKey: 'content_opt_4_1b645389'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -48,9 +103,64 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'staff', 'degrees', 'chromatic-circle', 'solfege'],
-			miniQuiz: {
-				questionIds: ['intervals-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'intervals-step-2-checkpoint',
+					topicId: 'intervals',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which interval is C to E?',
+						payload: {
+							options: [
+								{
+									id: 'major-third',
+									text: 'Major third',
+									messageKey: 'interval_label_major_third'
+								},
+								{
+									id: 'minor-third',
+									text: 'Minor third',
+									messageKey: 'interval_label_minor_third'
+								},
+								{
+									id: 'perfect-fourth',
+									text: 'Perfect fourth',
+									messageKey: 'interval_label_perfect_fourth'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_interval_is_c_to_e_f1564e99'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'major-third'
+					},
+					representations: ['keyboard', 'staff', 'degrees'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'major-third',
+								text: 'Major third',
+								messageKey: 'interval_label_major_third'
+							},
+							{
+								id: 'minor-third',
+								text: 'Minor third',
+								messageKey: 'interval_label_minor_third'
+							},
+							{
+								id: 'perfect-fourth',
+								text: 'Perfect fourth',
+								messageKey: 'interval_label_perfect_fourth'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -68,9 +178,64 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'staff', 'degrees', 'chromatic-circle', 'solfege'],
-			miniQuiz: {
-				questionIds: ['intervals-q3'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'intervals-step-3-checkpoint',
+					topicId: 'intervals',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'A major third inverted becomes which interval?',
+						payload: {
+							options: [
+								{
+									id: 'minor-sixth',
+									text: 'Minor sixth',
+									messageKey: 'interval_label_minor_sixth'
+								},
+								{
+									id: 'major-sixth',
+									text: 'Major sixth',
+									messageKey: 'interval_label_major_sixth'
+								},
+								{
+									id: 'minor-third',
+									text: 'Minor third',
+									messageKey: 'interval_label_minor_third'
+								}
+							]
+						},
+						messageKey: 'content_stmt_a_major_third_inverted_becomes_which_int_87565735'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'minor-sixth'
+					},
+					representations: ['keyboard', 'staff', 'degrees'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'minor-sixth',
+								text: 'Minor sixth',
+								messageKey: 'interval_label_minor_sixth'
+							},
+							{
+								id: 'major-sixth',
+								text: 'Major sixth',
+								messageKey: 'interval_label_major_sixth'
+							},
+							{
+								id: 'minor-third',
+								text: 'Minor third',
+								messageKey: 'interval_label_minor_third'
+							}
+						]
+					}
+				}
 			}
 		},
 		{

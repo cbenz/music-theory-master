@@ -57,9 +57,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['simultaneous-frequencies-q1', 'simultaneous-frequencies-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'simultaneous-frequencies-mix-checkpoint',
+					topicId: 'simultaneous-frequencies',
+					layer: 'psychoacoustic',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Two different frequencies play at the same time. What does the spectrum show?',
+						payload: {
+							options: [
+								{
+									id: 'two',
+									text: 'Two separate peaks, one for each frequency',
+									messageKey: 'content_opt_two_separate_peaks_one_for_each_frequenc_b8f75374'
+								},
+								{
+									id: 'one',
+									text: 'Only one peak at the average frequency',
+									messageKey: 'content_opt_only_one_peak_at_the_average_frequency_680d1797'
+								},
+								{
+									id: 'none',
+									text: 'No peaks because the frequencies cancel',
+									messageKey: 'content_opt_no_peaks_because_the_frequencies_cancel_66fd61bb'
+								}
+							]
+						},
+						messageKey: 'content_stmt_two_different_frequencies_play_at_the_sa_b79129a3'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'two'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'The spectrum separates simultaneous tones into distinct frequency peaks.',
+						messageKey: 'content_hint_the_spectrum_separates_simultaneous_tone_6aa897fa'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'two',
+								text: 'Two separate peaks, one for each frequency',
+								messageKey: 'content_opt_two_separate_peaks_one_for_each_frequenc_b8f75374'
+							},
+							{
+								id: 'one',
+								text: 'Only one peak at the average frequency',
+								messageKey: 'content_opt_only_one_peak_at_the_average_frequency_680d1797'
+							},
+							{
+								id: 'none',
+								text: 'No peaks because the frequencies cancel',
+								messageKey: 'content_opt_no_peaks_because_the_frequencies_cancel_66fd61bb'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -98,9 +156,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['simultaneous-frequencies-q3', 'simultaneous-frequencies-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'simultaneous-frequencies-ear-checkpoint',
+					topicId: 'simultaneous-frequencies',
+					layer: 'psychoacoustic',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Can the ear usually separate two well-spaced simultaneous frequencies?',
+						payload: {
+							options: [
+								{
+									id: 'yes',
+									text: 'Yes, it hears them as distinct pitches',
+									messageKey: 'content_opt_yes_it_hears_them_as_distinct_pitches_67abebd0'
+								},
+								{
+									id: 'no',
+									text: 'No, it always hears only one pitch',
+									messageKey: 'content_opt_no_it_always_hears_only_one_pitch_2672c2e5'
+								},
+								{
+									id: 'only',
+									text: 'Only if they have the same amplitude',
+									messageKey: 'content_opt_only_if_they_have_the_same_amplitude_5325d8cc'
+								}
+							]
+						},
+						messageKey: 'content_stmt_can_the_ear_usually_separate_two_well_sp_285465ac'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'yes'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'The inner ear resolves frequencies that are sufficiently far apart.',
+						messageKey: 'content_hint_the_inner_ear_resolves_frequencies_that_69a86913'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'yes',
+								text: 'Yes, it hears them as distinct pitches',
+								messageKey: 'content_opt_yes_it_hears_them_as_distinct_pitches_67abebd0'
+							},
+							{
+								id: 'no',
+								text: 'No, it always hears only one pitch',
+								messageKey: 'content_opt_no_it_always_hears_only_one_pitch_2672c2e5'
+							},
+							{
+								id: 'only',
+								text: 'Only if they have the same amplitude',
+								messageKey: 'content_opt_only_if_they_have_the_same_amplitude_5325d8cc'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

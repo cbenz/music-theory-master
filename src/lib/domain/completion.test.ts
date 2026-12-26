@@ -32,18 +32,11 @@ function completeTutorial(topic: Topic) {
 	let data = createDefaultUserData('en');
 	const [firstStep, secondStep] = topic.activity.tutorial.steps;
 	if (!firstStep || !secondStep) throw new Error('expected two steps');
-	const miniQuiz = firstStep.miniQuiz;
-	if (!miniQuiz) throw new Error('expected mini quiz');
-	const answers: Record<string, string> = {};
-	const pool = new Map(topic.activity.pool.questions.map((question) => [question.id, question]));
-	for (const questionId of miniQuiz.questionIds) {
-		const question = pool.get(questionId);
-		if (!question) throw new Error(`missing question ${questionId}`);
-		answers[questionId] = String(question.expectedAnswer.value);
-	}
+	const question = firstStep.checkpoint?.question;
+	if (!question) throw new Error('expected checkpoint question');
 	data = completeTutorialStep(contentCatalog, data, topic.id, firstStep.id, {
 		playedNotes: ['C4', 'D4'],
-		answers,
+		answer: question.expectedAnswer.value,
 		at: T0
 	});
 	data = completeTutorialStep(contentCatalog, data, topic.id, secondStep.id, {

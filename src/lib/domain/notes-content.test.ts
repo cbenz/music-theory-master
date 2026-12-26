@@ -288,7 +288,7 @@ describe('shipped Notes Section content', () => {
 		}
 	});
 
-	it('only puts choice questions in Tutorial mini-quizzes so they can be answered in place', () => {
+	it('authors checkpoint questions for Steps without drawing them from the Question pool', () => {
 		for (const topicId of [
 			'frequency-to-note',
 			'note-to-frequency',
@@ -299,16 +299,13 @@ describe('shipped Notes Section content', () => {
 		]) {
 			const topic = contentCatalog.topics.find((candidate) => candidate.id === topicId);
 			if (!topic) throw new Error(`missing topic ${topicId}`);
-			const pool = new Map(
-				topic.activity.pool.questions.map((question) => [question.id, question])
-			);
+			const poolIds = new Set(topic.activity.pool.questions.map((question) => question.id));
 			for (const step of topic.activity.tutorial.steps) {
-				for (const questionId of step.miniQuiz?.questionIds ?? []) {
-					const question = pool.get(questionId);
-					expect(question, `${topicId} ${step.id} ${questionId}`).toBeDefined();
-					expect(question?.expectedAnswer.type).toBe('choice');
-					expect(question?.parameters?.options).toBeInstanceOf(Array);
-				}
+				const question = step.checkpoint?.question;
+				if (!question) continue;
+				expect(poolIds.has(question.id), `${topicId} ${step.id} drawn from pool`).toBe(false);
+				expect(question.expectedAnswer.type).toBe('choice');
+				expect(question.parameters?.options).toBeInstanceOf(Array);
 			}
 		}
 	});

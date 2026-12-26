@@ -42,8 +42,10 @@ export default {
 					mode: 'read'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				}
 			}
 		},
 		{
@@ -73,12 +75,33 @@ export default {
 					mode: 'manipulate'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
-			},
-			miniQuiz: {
-				questionIds: ['rhythm-tapping-q1', 'rhythm-tapping-q2'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				},
+				question: {
+					id: 'tapping-read-checkpoint',
+					topicId: 'tapping-accuracy',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'rhythm_q_tapping_tolerance_ms'
+					},
+					expectedAnswer: {
+						type: 'number',
+						value: 250
+					},
+					representations: ['grid'],
+					parameters: {
+						kind: 'number',
+						min: 0,
+						max: 1000,
+						step: 1,
+						unit: 'ms'
+					}
+				}
 			}
 		}
 	],

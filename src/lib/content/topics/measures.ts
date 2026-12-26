@@ -65,8 +65,10 @@ export default {
 					mode: 'read'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				}
 			}
 		},
 		{
@@ -123,12 +125,33 @@ export default {
 					mode: 'manipulate'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
-			},
-			miniQuiz: {
-				questionIds: ['rhythm-measure-q1', 'rhythm-measure-q3'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				},
+				question: {
+					id: 'measure-3-4-checkpoint',
+					topicId: 'measures',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'rhythm_q_measure_3_4'
+					},
+					expectedAnswer: {
+						type: 'number',
+						value: 3
+					},
+					representations: ['grid'],
+					parameters: {
+						kind: 'number',
+						min: 0,
+						max: 20,
+						step: 0.1,
+						unit: 'beats'
+					}
+				}
 			}
 		}
 	],

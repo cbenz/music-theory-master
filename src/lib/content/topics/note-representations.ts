@@ -43,9 +43,11 @@ export default {
 					mode: 'read'
 				}
 			],
-			manipulationGate: {
-				requiredNotes: ['C4'],
-				minDistinctNotes: 2
+			checkpoint: {
+				action: {
+					requiredNotes: ['C4'],
+					minDistinctNotes: 2
+				}
 			}
 		},
 		{
@@ -77,9 +79,47 @@ export default {
 					mode: 'manipulate'
 				}
 			],
-			miniQuiz: {
-				questionIds: ['note-representations-keyboard-next', 'note-representations-grid-rows'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'note-representations-practice-checkpoint',
+					topicId: 'note-representations',
+					layer: 'cultural',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'notes_representations_keyboard_prompt'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'D'
+					},
+					representations: ['keyboard', 'grid'],
+					hint: {
+						messageKey: 'notes_representations_keyboard_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						noteNameOptions: true,
+						options: [
+							{
+								id: 'D',
+								text: 'D',
+								messageKey: 'content_opt_d_50c9e8d5'
+							},
+							{
+								id: 'E',
+								text: 'E',
+								messageKey: 'content_opt_e_e0184ade'
+							},
+							{
+								id: 'G',
+								text: 'G',
+								messageKey: 'content_opt_g_a36a6718'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

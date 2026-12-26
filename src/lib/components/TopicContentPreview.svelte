@@ -122,23 +122,30 @@
 							{/each}
 						</ul>
 					</div>
-					{#if step.manipulationGate}
-						<p class="text-xs">
+					{#if step.checkpoint}
+						<p class="text-xs" data-testid="content-preview-checkpoint">
 							<span class="font-medium text-muted-foreground">
 								{m.content_preview_step_checkpoint()}:
 							</span>
-							{step.manipulationGate.requiredNotes?.join(', ') ??
-								step.manipulationGate.minDistinctNotes ??
-								step.manipulationGate.minInteractions ??
-								''}
+							{#if step.checkpoint.action}
+								{step.checkpoint.action.requiredNotes?.join(', ') ??
+									step.checkpoint.action.minDistinctNotes ??
+									step.checkpoint.action.minInteractions ??
+									''}
+							{/if}
+							{#if step.checkpoint.question}
+								<span data-testid="content-preview-checkpoint-question">
+									{questionText(step.checkpoint.question)}
+								</span>
+							{/if}
 						</p>
 					{/if}
-					{#if step.miniQuiz}
-						<p class="text-xs">
+					{#if step.tutorialLink}
+						<p class="text-xs" data-testid="content-preview-tutorial-link">
 							<span class="font-medium text-muted-foreground">
-								{m.content_preview_step_mini_quiz()}:
+								{m.content_preview_step_tutorial_link()}:
 							</span>
-							{step.miniQuiz.questionIds.join(', ')}
+							{statementText(step.tutorialLink)} → {step.tutorialLink.topicId}
 						</p>
 					{/if}
 				</li>

@@ -43,9 +43,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['harmonics-q1', 'harmonics-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'harmonics-series-checkpoint',
+					topicId: 'harmonics',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'What are the harmonics of a periodic sound?',
+						payload: {
+							options: [
+								{
+									id: 'multiples',
+									text: 'Whole-number multiples of the fundamental frequency',
+									messageKey: 'content_opt_whole_number_multiples_of_the_fundamenta_24099546'
+								},
+								{
+									id: 'random',
+									text: 'Random frequencies unrelated to the fundamental',
+									messageKey: 'content_opt_random_frequencies_unrelated_to_the_fund_855794c4'
+								},
+								{
+									id: 'below',
+									text: 'Frequencies below the fundamental',
+									messageKey: 'content_opt_frequencies_below_the_fundamental_402454db'
+								}
+							]
+						},
+						messageKey: 'content_stmt_what_are_the_harmonics_of_a_periodic_sou_652bffcd'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'multiples'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'Harmonics sit at 2×, 3×, 4× the fundamental frequency.',
+						messageKey: 'content_hint_harmonics_sit_at_2_3_4_the_fundamental_f_e6ed3299'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'multiples',
+								text: 'Whole-number multiples of the fundamental frequency',
+								messageKey: 'content_opt_whole_number_multiples_of_the_fundamenta_24099546'
+							},
+							{
+								id: 'random',
+								text: 'Random frequencies unrelated to the fundamental',
+								messageKey: 'content_opt_random_frequencies_unrelated_to_the_fund_855794c4'
+							},
+							{
+								id: 'below',
+								text: 'Frequencies below the fundamental',
+								messageKey: 'content_opt_frequencies_below_the_fundamental_402454db'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -84,9 +142,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['harmonics-q3', 'harmonics-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'harmonics-timbre-checkpoint',
+					topicId: 'harmonics',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which waveform shows only the fundamental in the spectrum?',
+						payload: {
+							options: [
+								{
+									id: 'sine',
+									text: 'A sine wave',
+									messageKey: 'content_opt_a_sine_wave_fbc0a9e8'
+								},
+								{
+									id: 'sawtooth',
+									text: 'A sawtooth wave',
+									messageKey: 'content_opt_a_sawtooth_wave_098250da'
+								},
+								{
+									id: 'square',
+									text: 'A square wave',
+									messageKey: 'content_opt_a_square_wave_4424e9cb'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_waveform_shows_only_the_fundamenta_443969b6'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'sine'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'A sine wave has no overtones; other shapes add harmonic peaks.',
+						messageKey: 'content_hint_a_sine_wave_has_no_overtones_other_shape_8f548367'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'sine',
+								text: 'A sine wave',
+								messageKey: 'content_opt_a_sine_wave_fbc0a9e8'
+							},
+							{
+								id: 'sawtooth',
+								text: 'A sawtooth wave',
+								messageKey: 'content_opt_a_sawtooth_wave_098250da'
+							},
+							{
+								id: 'square',
+								text: 'A square wave',
+								messageKey: 'content_opt_a_square_wave_4424e9cb'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

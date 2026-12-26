@@ -34,9 +34,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'audio'],
-			miniQuiz: {
-				questionIds: ['sound-properties-q1', 'sound-properties-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'sound-properties-speaker-checkpoint',
+					topicId: 'sound-properties',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'What changes when you increase the frequency of a sound wave?',
+						payload: {
+							options: [
+								{
+									id: 'higher',
+									text: 'The pitch sounds higher',
+									messageKey: 'content_opt_the_pitch_sounds_higher_2a9053eb'
+								},
+								{
+									id: 'lower',
+									text: 'The pitch sounds lower',
+									messageKey: 'content_opt_the_pitch_sounds_lower_d859eb8a'
+								},
+								{
+									id: 'louder',
+									text: 'The sound becomes louder',
+									messageKey: 'content_opt_the_sound_becomes_louder_d8bb00d5'
+								}
+							]
+						},
+						messageKey: 'content_stmt_what_changes_when_you_increase_the_frequ_88546019'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'higher'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'Frequency is the number of vibrations per second; more vibrations mean a higher pitch.',
+						messageKey: 'content_hint_frequency_is_the_number_of_vibrations_pe_34a5aed8'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'higher',
+								text: 'The pitch sounds higher',
+								messageKey: 'content_opt_the_pitch_sounds_higher_2a9053eb'
+							},
+							{
+								id: 'lower',
+								text: 'The pitch sounds lower',
+								messageKey: 'content_opt_the_pitch_sounds_lower_d859eb8a'
+							},
+							{
+								id: 'louder',
+								text: 'The sound becomes louder',
+								messageKey: 'content_opt_the_sound_becomes_louder_d8bb00d5'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -59,9 +117,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['sound-properties-q3', 'sound-properties-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'sound-properties-speaker-controls-checkpoint',
+					topicId: 'sound-properties',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'How does a loudspeaker produce sound?',
+						payload: {
+							options: [
+								{
+									id: 'air',
+									text: 'Its cone pushes the air back and forth',
+									messageKey: 'content_opt_its_cone_pushes_the_air_back_and_forth_09b2b416'
+								},
+								{
+									id: 'light',
+									text: 'It emits flashes of light',
+									messageKey: 'content_opt_it_emits_flashes_of_light_069c0459'
+								},
+								{
+									id: 'heat',
+									text: 'It heats the room without moving',
+									messageKey: 'content_opt_it_heats_the_room_without_moving_733230af'
+								}
+							]
+						},
+						messageKey: 'content_stmt_how_does_a_loudspeaker_produce_sound_de5e91bc'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'air'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'The moving cone compresses and stretches the air, creating a pressure wave.',
+						messageKey: 'content_hint_the_moving_cone_compresses_and_stretches_a74cc5ef'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'air',
+								text: 'Its cone pushes the air back and forth',
+								messageKey: 'content_opt_its_cone_pushes_the_air_back_and_forth_09b2b416'
+							},
+							{
+								id: 'light',
+								text: 'It emits flashes of light',
+								messageKey: 'content_opt_it_emits_flashes_of_light_069c0459'
+							},
+							{
+								id: 'heat',
+								text: 'It heats the room without moving',
+								messageKey: 'content_opt_it_heats_the_room_without_moving_733230af'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

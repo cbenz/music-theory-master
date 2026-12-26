@@ -55,9 +55,39 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'grid', 'audio'],
-			miniQuiz: {
-				questionIds: ['note-length-short-long', 'note-length-choice-seconds'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'note-length-seconds-checkpoint',
+					topicId: 'note-length',
+					layer: 'psychoacoustic',
+					perception: 'read',
+					production: 'designate',
+					format: 'discriminate',
+					statement: {
+						messageKey: 'notes_note_length_short_long_prompt'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'longer'
+					},
+					representations: ['keyboard', 'audio'],
+					hint: {
+						messageKey: 'notes_note_length_short_long_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'longer',
+								messageKey: 'notes_note_length_option_longer'
+							},
+							{
+								id: 'shorter',
+								messageKey: 'notes_note_length_option_shorter'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

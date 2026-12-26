@@ -34,9 +34,63 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['sound-colour-q1'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'sound-colour-amplitude-timbre-checkpoint',
+					topicId: 'sound-colour',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'What changes when you increase the amplitude of a sound wave?',
+						messageKey: 'mini_quiz_sound_colour_q1',
+						payload: {
+							options: [
+								{
+									id: 'louder',
+									text: 'It sounds louder',
+									messageKey: 'mini_quiz_sound_colour_q1_louder'
+								},
+								{
+									id: 'higher',
+									text: 'It sounds higher',
+									messageKey: 'mini_quiz_sound_colour_q1_higher'
+								},
+								{
+									id: 'longer',
+									text: 'It lasts longer',
+									messageKey: 'mini_quiz_sound_colour_q1_longer'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'louder'
+					},
+					representations: ['waveform', 'spectrum', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'louder',
+								text: 'It sounds louder',
+								messageKey: 'mini_quiz_sound_colour_q1_louder'
+							},
+							{
+								id: 'higher',
+								text: 'It sounds higher',
+								messageKey: 'mini_quiz_sound_colour_q1_higher'
+							},
+							{
+								id: 'longer',
+								text: 'It lasts longer',
+								messageKey: 'mini_quiz_sound_colour_q1_longer'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -54,9 +108,63 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['sound-colour-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'sound-colour-harmonics-checkpoint',
+					topicId: 'sound-colour',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'What are the harmonics of a periodic sound?',
+						messageKey: 'mini_quiz_sound_colour_q2',
+						payload: {
+							options: [
+								{
+									id: 'multiples',
+									text: 'Whole-number multiples of the fundamental',
+									messageKey: 'mini_quiz_sound_colour_q2_multiples'
+								},
+								{
+									id: 'random',
+									text: 'Random frequencies unrelated to the fundamental',
+									messageKey: 'mini_quiz_sound_colour_q2_random'
+								},
+								{
+									id: 'subharmonics',
+									text: 'Only frequencies below the fundamental',
+									messageKey: 'mini_quiz_sound_colour_q2_subharmonics'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'multiples'
+					},
+					representations: ['waveform', 'spectrum', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'multiples',
+								text: 'Whole-number multiples of the fundamental',
+								messageKey: 'mini_quiz_sound_colour_q2_multiples'
+							},
+							{
+								id: 'random',
+								text: 'Random frequencies unrelated to the fundamental',
+								messageKey: 'mini_quiz_sound_colour_q2_random'
+							},
+							{
+								id: 'subharmonics',
+								text: 'Only frequencies below the fundamental',
+								messageKey: 'mini_quiz_sound_colour_q2_subharmonics'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -74,9 +182,63 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['sound-colour-q3'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'sound-colour-interference-checkpoint',
+					topicId: 'sound-colour',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Two oscillators at slightly different frequencies play together. What do you hear?',
+						messageKey: 'mini_quiz_sound_colour_q3',
+						payload: {
+							options: [
+								{
+									id: 'beating',
+									text: 'Slow beating from interference',
+									messageKey: 'mini_quiz_sound_colour_q3_beating'
+								},
+								{
+									id: 'silence',
+									text: 'Silence',
+									messageKey: 'mini_quiz_sound_colour_q3_silence'
+								},
+								{
+									id: 'pure',
+									text: 'One completely steady pitch',
+									messageKey: 'mini_quiz_sound_colour_q3_pure'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'beating'
+					},
+					representations: ['waveform', 'spectrum', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'beating',
+								text: 'Slow beating from interference',
+								messageKey: 'mini_quiz_sound_colour_q3_beating'
+							},
+							{
+								id: 'silence',
+								text: 'Silence',
+								messageKey: 'mini_quiz_sound_colour_q3_silence'
+							},
+							{
+								id: 'pure',
+								text: 'One completely steady pitch',
+								messageKey: 'mini_quiz_sound_colour_q3_pure'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

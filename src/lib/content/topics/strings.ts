@@ -33,9 +33,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'audio'],
-			miniQuiz: {
-				questionIds: ['strings-q1', 'strings-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'strings-open-stopped-checkpoint',
+					topicId: 'strings',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'What happens to a string pitch when you stop it exactly at its middle?',
+						payload: {
+							options: [
+								{
+									id: 'octave',
+									text: 'It rises by one octave',
+									messageKey: 'content_opt_it_rises_by_one_octave_9857156f'
+								},
+								{
+									id: 'fifth',
+									text: 'It rises by a perfect fifth',
+									messageKey: 'content_opt_it_rises_by_a_perfect_fifth_bfcfbd04'
+								},
+								{
+									id: 'lower',
+									text: 'It drops by one octave',
+									messageKey: 'content_opt_it_drops_by_one_octave_4b60a170'
+								}
+							]
+						},
+						messageKey: 'content_stmt_what_happens_to_a_string_pitch_when_you_babe378e'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'octave'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'Halving the vibrating length doubles the frequency, an octave higher.',
+						messageKey: 'content_hint_halving_the_vibrating_length_doubles_the_877a84a9'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'octave',
+								text: 'It rises by one octave',
+								messageKey: 'content_opt_it_rises_by_one_octave_9857156f'
+							},
+							{
+								id: 'fifth',
+								text: 'It rises by a perfect fifth',
+								messageKey: 'content_opt_it_rises_by_a_perfect_fifth_bfcfbd04'
+							},
+							{
+								id: 'lower',
+								text: 'It drops by one octave',
+								messageKey: 'content_opt_it_drops_by_one_octave_4b60a170'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -57,9 +115,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'audio'],
-			miniQuiz: {
-				questionIds: ['strings-q3', 'strings-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'strings-fractions-checkpoint',
+					topicId: 'strings',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'An open string vibrates at 220 Hz. What is the frequency when stopped at half its length?',
+						payload: {
+							options: [
+								{
+									id: '440',
+									text: '440 Hz',
+									messageKey: 'content_opt_440_hz_d0066ab9'
+								},
+								{
+									id: '110',
+									text: '110 Hz',
+									messageKey: 'content_opt_110_hz_55d11524'
+								},
+								{
+									id: '660',
+									text: '660 Hz',
+									messageKey: 'content_opt_660_hz_0446d1d9'
+								}
+							]
+						},
+						messageKey: 'content_stmt_an_open_string_vibrates_at_220_hz_what_i_779e69a8'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: '440'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'Halving the length doubles the frequency.',
+						messageKey: 'content_hint_halving_the_length_doubles_the_frequency_3ebc144d'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: '440',
+								text: '440 Hz',
+								messageKey: 'content_opt_440_hz_d0066ab9'
+							},
+							{
+								id: '110',
+								text: '110 Hz',
+								messageKey: 'content_opt_110_hz_55d11524'
+							},
+							{
+								id: '660',
+								text: '660 Hz',
+								messageKey: 'content_opt_660_hz_0446d1d9'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

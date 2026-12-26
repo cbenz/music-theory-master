@@ -50,9 +50,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['interference-beating-q1', 'interference-beating-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'interference-beating-beats-checkpoint',
+					topicId: 'interference-beating',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Two sine waves at 440 Hz and 444 Hz play together. What beat frequency do you hear?',
+						payload: {
+							options: [
+								{
+									id: 'four',
+									text: '4 Hz',
+									messageKey: 'content_opt_4_hz_6d5bd981'
+								},
+								{
+									id: 'two',
+									text: '2 Hz',
+									messageKey: 'content_opt_2_hz_7e2b4dd5'
+								},
+								{
+									id: 'eight',
+									text: '8 Hz',
+									messageKey: 'content_opt_8_hz_19bbe7c5'
+								}
+							]
+						},
+						messageKey: 'content_stmt_two_sine_waves_at_440_hz_and_444_hz_play_53ff735a'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'four'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'The beat frequency is the difference between the two frequencies: 444 − 440 = 4 Hz.',
+						messageKey: 'content_hint_the_beat_frequency_is_the_difference_bet_5d126d07'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'four',
+								text: '4 Hz',
+								messageKey: 'content_opt_4_hz_6d5bd981'
+							},
+							{
+								id: 'two',
+								text: '2 Hz',
+								messageKey: 'content_opt_2_hz_7e2b4dd5'
+							},
+							{
+								id: 'eight',
+								text: '8 Hz',
+								messageKey: 'content_opt_8_hz_19bbe7c5'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -91,9 +149,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['interference-beating-q3', 'interference-beating-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'interference-beating-phase-checkpoint',
+					topicId: 'interference-beating',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Two identical sine waves are 180° out of phase. What happens when they combine?',
+						payload: {
+							options: [
+								{
+									id: 'cancel',
+									text: 'They cancel each other',
+									messageKey: 'content_opt_they_cancel_each_other_69e5ce01'
+								},
+								{
+									id: 'double',
+									text: 'They double in amplitude',
+									messageKey: 'content_opt_they_double_in_amplitude_8ebbbab4'
+								},
+								{
+									id: 'beat',
+									text: 'They produce beats',
+									messageKey: 'content_opt_they_produce_beats_3cc895d2'
+								}
+							]
+						},
+						messageKey: 'content_stmt_two_identical_sine_waves_are_180_out_of_fccdde7c'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'cancel'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'Equal waves opposite in phase interfere destructively and cancel.',
+						messageKey: 'content_hint_equal_waves_opposite_in_phase_interfere_db5ae91e'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'cancel',
+								text: 'They cancel each other',
+								messageKey: 'content_opt_they_cancel_each_other_69e5ce01'
+							},
+							{
+								id: 'double',
+								text: 'They double in amplitude',
+								messageKey: 'content_opt_they_double_in_amplitude_8ebbbab4'
+							},
+							{
+								id: 'beat',
+								text: 'They produce beats',
+								messageKey: 'content_opt_they_produce_beats_3cc895d2'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

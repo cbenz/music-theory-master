@@ -55,9 +55,33 @@ describe('shipped Topic content modules', () => {
 			expect(module, referenceTopic.id).toBeDefined();
 			expect(module?.draft).toBe(true);
 			const resolved = resolveTopicContent(module!);
-			expect(resolved.activity.tutorial.steps, referenceTopic.id).toEqual(
-				referenceTopic.activity.tutorial.steps
+			const poolById = new Map(
+				referenceTopic.activity.pool.questions.map((question) => [question.id, question])
 			);
+			const expectedSteps = referenceTopic.activity.tutorial.steps.map((step) => {
+				const legacy = step as typeof step & {
+					manipulationGate?: unknown;
+					miniQuiz?: { questionIds: string[] };
+				};
+				const { manipulationGate, miniQuiz, ...rest } = legacy;
+				const firstQuestionId = miniQuiz?.questionIds[0];
+				const sourceQuestion = firstQuestionId ? poolById.get(firstQuestionId) : undefined;
+				const checkpointQuestion = sourceQuestion
+					? { ...sourceQuestion, id: `${step.id}-checkpoint` }
+					: undefined;
+				const checkpoint =
+					manipulationGate || checkpointQuestion
+						? {
+								...(manipulationGate ? { action: manipulationGate } : {}),
+								...(checkpointQuestion ? { question: checkpointQuestion } : {})
+							}
+						: undefined;
+				return {
+					...rest,
+					...(checkpoint ? { checkpoint } : {})
+				};
+			});
+			expect(resolved.activity.tutorial.steps, referenceTopic.id).toEqual(expectedSteps);
 			expect(resolved.activity.pool, referenceTopic.id).toEqual(referenceTopic.activity.pool);
 			expect(resolved.activity.layer).toBe(referenceTopic.activity.layer);
 			expect(resolved.activity.requiresNotation).toBe(referenceTopic.activity.requiresNotation);

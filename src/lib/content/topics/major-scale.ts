@@ -33,13 +33,51 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'grid', 'degrees'],
-			manipulationGate: {
-				requiredNotes: ['C4'],
-				minDistinctNotes: 3
-			},
-			miniQuiz: {
-				questionIds: ['major-scale-degree-e', 'major-scale-note-degree-5'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					requiredNotes: ['C4'],
+					minDistinctNotes: 3
+				},
+				question: {
+					id: 'major-scale-build-checkpoint',
+					topicId: 'major-scale',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'scales_q_major_degree_e'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: '3'
+					},
+					representations: ['keyboard', 'degrees'],
+					hint: {
+						messageKey: 'scales_q_major_degree_e_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: '2',
+								text: '2',
+								messageKey: 'scales_option_degree_2'
+							},
+							{
+								id: '3',
+								text: '3',
+								messageKey: 'scales_option_degree_3'
+							},
+							{
+								id: '4',
+								text: '4',
+								messageKey: 'scales_option_degree_4'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -60,13 +98,51 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'degrees'],
-			manipulationGate: {
-				requiredNotes: ['G4'],
-				minDistinctNotes: 2
-			},
-			miniQuiz: {
-				questionIds: ['major-scale-step-pattern', 'major-scale-degree-b'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					requiredNotes: ['G4'],
+					minDistinctNotes: 2
+				},
+				question: {
+					id: 'major-scale-degrees-checkpoint',
+					topicId: 'major-scale',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'scales_q_major_step_pattern'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'ttsttts'
+					},
+					representations: ['keyboard', 'degrees'],
+					hint: {
+						messageKey: 'scales_q_major_step_pattern_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'ttsttts',
+								text: 'Tone, tone, semitone, tone, tone, tone, semitone',
+								messageKey: 'scales_option_major_pattern'
+							},
+							{
+								id: 'tststst',
+								text: 'Tone, semitone, tone, semitone, tone, semitone, tone',
+								messageKey: 'scales_option_alternating_pattern'
+							},
+							{
+								id: 'tttttts',
+								text: 'Six tones then a semitone',
+								messageKey: 'scales_option_six_tones_pattern'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

@@ -27,9 +27,63 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'degrees', 'audio', 'waveform'],
-			miniQuiz: {
-				questionIds: ['chords-ratio-q1'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'chords-ratio-step-1-checkpoint',
+					topicId: 'chords-ratios',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'In the harmonic series, which interval separates the fundamental from its second partial?',
+						messageKey: 'mini_quiz_chords_ratio_q1',
+						payload: {
+							options: [
+								{
+									id: 'octave',
+									text: 'An octave',
+									messageKey: 'mini_quiz_chords_ratio_q1_octave'
+								},
+								{
+									id: 'fifth',
+									text: 'A perfect fifth',
+									messageKey: 'mini_quiz_chords_ratio_q1_fifth'
+								},
+								{
+									id: 'third',
+									text: 'A major third',
+									messageKey: 'mini_quiz_chords_ratio_q1_third'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'octave'
+					},
+					representations: ['keyboard', 'degrees', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'octave',
+								text: 'An octave',
+								messageKey: 'mini_quiz_chords_ratio_q1_octave'
+							},
+							{
+								id: 'fifth',
+								text: 'A perfect fifth',
+								messageKey: 'mini_quiz_chords_ratio_q1_fifth'
+							},
+							{
+								id: 'third',
+								text: 'A major third',
+								messageKey: 'mini_quiz_chords_ratio_q1_third'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -45,9 +99,63 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'degrees', 'audio', 'waveform'],
-			miniQuiz: {
-				questionIds: ['chords-ratio-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'chords-ratio-step-2-checkpoint',
+					topicId: 'chords-ratios',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which ratios approximate a major triad above its root?',
+						messageKey: 'mini_quiz_chords_ratio_q2',
+						payload: {
+							options: [
+								{
+									id: '4:5:6',
+									text: '4 : 5 : 6',
+									messageKey: 'mini_quiz_chords_ratio_q2_4_5_6'
+								},
+								{
+									id: '1:2:3',
+									text: '1 : 2 : 3',
+									messageKey: 'mini_quiz_chords_ratio_q2_1_2_3'
+								},
+								{
+									id: '2:3:4',
+									text: '2 : 3 : 4',
+									messageKey: 'mini_quiz_chords_ratio_q2_2_3_4'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: '4:5:6'
+					},
+					representations: ['keyboard', 'degrees', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: '4:5:6',
+								text: '4 : 5 : 6',
+								messageKey: 'mini_quiz_chords_ratio_q2_4_5_6'
+							},
+							{
+								id: '1:2:3',
+								text: '1 : 2 : 3',
+								messageKey: 'mini_quiz_chords_ratio_q2_1_2_3'
+							},
+							{
+								id: '2:3:4',
+								text: '2 : 3 : 4',
+								messageKey: 'mini_quiz_chords_ratio_q2_2_3_4'
+							}
+						]
+					}
+				}
 			}
 		}
 	],
