@@ -101,6 +101,16 @@
 		return disabled || disabledIdSet.has(key.id) || disabledMidiSet.has(key.midi);
 	}
 
+	function hasSelectedNeighbor(index: number, offset: -1 | 1): boolean {
+		const neighbor = whiteKeys[index + offset];
+		return neighbor !== undefined && isSelected(neighbor);
+	}
+
+	function hasHighlightedNeighbor(index: number, offset: -1 | 1): boolean {
+		const neighbor = whiteKeys[index + offset];
+		return neighbor !== undefined && isHighlighted(neighbor);
+	}
+
 	function selectedOrder(key: { midi: number }): number | undefined {
 		const index = selectedMidiList.indexOf(key.midi);
 		return index === -1 ? undefined : index + 1;
@@ -183,7 +193,15 @@
 							? 'bg-background text-foreground'
 							: 'bg-background text-muted-foreground',
 					isSelected(key) ? 'key-selected' : '',
+					isSelected(key) && hasSelectedNeighbor(index, -1) ? 'key-selected-join-left' : '',
+					isSelected(key) && hasSelectedNeighbor(index, 1) ? 'key-selected-join-right' : '',
 					isHighlighted(key) ? 'key-highlighted' : '',
+					isHighlighted(key) && hasHighlightedNeighbor(index, -1)
+						? 'key-highlighted-join-left'
+						: '',
+					isHighlighted(key) && hasHighlightedNeighbor(index, 1)
+						? 'key-highlighted-join-right'
+						: '',
 					canSelect && !isKeyDisabled(key) ? 'hover:bg-muted' : '',
 					isKeyDisabled(key)
 						? 'cursor-not-allowed'
@@ -308,17 +326,40 @@
 		);
 	}
 
-	.key-selected {
-		box-shadow: inset 0 0 0 2px var(--color-blue-500);
+	.key-selected::before,
+	.key-highlighted::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		pointer-events: none;
 	}
 
-	.key-highlighted {
-		box-shadow: inset 0 0 0 2px var(--color-amber-500);
+	.key-selected::before {
+		border: 2px solid var(--color-blue-500);
 	}
 
-	.key-selected.key-highlighted {
-		box-shadow:
-			inset 0 0 0 2px var(--color-blue-500),
-			inset 0 0 0 4px var(--color-amber-500);
+	.key-selected-join-left::before {
+		border-left-width: 1px;
+	}
+
+	.key-selected-join-right::before {
+		border-right-width: 1px;
+	}
+
+	.key-highlighted::after {
+		border: 2px solid var(--color-amber-500);
+	}
+
+	.key-highlighted-join-left::after {
+		border-left-width: 1px;
+	}
+
+	.key-highlighted-join-right::after {
+		border-right-width: 1px;
+	}
+
+	.key-selected.key-highlighted::after {
+		inset: 2px;
 	}
 </style>
