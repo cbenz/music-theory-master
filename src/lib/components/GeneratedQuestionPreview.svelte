@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ChevronRight } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		generateQuestions,
 		getAnswerControlDefinition,
@@ -139,35 +140,34 @@
 	}
 </script>
 
-<section
-	class="flex flex-col gap-4 rounded-xl border bg-card p-4"
-	data-testid="bench-generated-questions"
-	data-expanded={expanded ? 'true' : 'false'}
->
-	<header class="flex items-start gap-2">
-		{#if showToggle}
-			<button
-				type="button"
-				class="inline-flex h-7 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted"
-				aria-expanded={expanded}
-				aria-label={m.bench_generated_questions_title()}
-				data-testid="bench-generated-questions-toggle"
-				onclick={onToggle}
-			>
-				<ChevronRight
-					class={[
-						'h-4 w-4 text-muted-foreground transition-transform duration-200',
-						expanded ? 'rotate-90' : ''
-					]}
-					aria-hidden="true"
-				/>
-			</button>
-		{/if}
-		<div class="flex min-w-0 flex-col gap-1">
-			<h2 class="text-lg font-semibold">{m.bench_generated_questions_title()}</h2>
-			<p class="text-sm text-muted-foreground">{m.bench_generated_questions_description()}</p>
-		</div>
-	</header>
+<Card.Root data-testid="bench-generated-questions" data-expanded={expanded ? 'true' : 'false'}>
+	<Card.Header class="flex flex-col gap-1 px-4 py-4">
+		<Card.Title class="text-lg leading-snug font-semibold">
+			{#if showToggle}
+				<button
+					type="button"
+					class="flex min-w-0 items-center gap-2 rounded text-left"
+					aria-expanded={expanded}
+					data-testid="bench-generated-questions-toggle"
+					onclick={onToggle}
+				>
+					<ChevronRight
+						class={[
+							'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200',
+							expanded ? 'rotate-90' : ''
+						]}
+						aria-hidden="true"
+					/>
+					<span class="min-w-0 break-words">{m.bench_generated_questions_title()}</span>
+				</button>
+			{:else}
+				{m.bench_generated_questions_title()}
+			{/if}
+		</Card.Title>
+		<Card.Description class="text-sm text-muted-foreground">
+			{m.bench_generated_questions_description()}
+		</Card.Description>
+	</Card.Header>
 
 	<div
 		class={[
@@ -177,7 +177,7 @@
 		aria-hidden={!expanded}
 		inert={!expanded}
 	>
-		<div class="flex flex-col gap-4 overflow-hidden">
+		<Card.Content class="flex flex-col gap-4 overflow-hidden px-4 pt-0 pb-4">
 			<div class="flex flex-wrap items-center gap-2">
 				<span class="text-sm text-muted-foreground">
 					{m.preview_seed()}:
@@ -243,6 +243,6 @@
 					</article>
 				{/each}
 			</div>
-		</div>
+		</Card.Content>
 	</div>
-</section>
+</Card.Root>

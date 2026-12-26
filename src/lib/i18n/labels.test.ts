@@ -25,7 +25,7 @@ describe('note naming in displayed labels', () => {
 		expect(optionText(option, { question })).toBe('C');
 		expect(optionText(option, { question, noteNaming: 'solfege' })).toBe('Do');
 		expect(quizAnswerLabel('C', { noteNaming: 'solfege' })).toBe('Do');
-		expect(quizAnswerLabel('F#4', { noteNaming: 'solfege' })).toBe('Fa♯4');
+		expect(quizAnswerLabel('F#4', { noteNaming: 'solfege' })).toBe('Fa ♯4');
 	});
 
 	it('localises statement text through message keys', () => {

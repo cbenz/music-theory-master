@@ -35,10 +35,9 @@ export function formatNoteName(note: string, naming: NoteNaming = 'letters'): st
 	const letter = match[1];
 	const accidental = (match[2] ?? '').replaceAll('#', '♯').replaceAll('b', '♭');
 	const octave = match[3] ?? '';
-	if (naming === 'solfege') {
-		return `${SOLFEGE_DISPLAY[letter]}${accidental}${octave}`;
-	}
-	return `${letter}${accidental}${octave}`;
+	const base = naming === 'solfege' ? SOLFEGE_DISPLAY[letter] : letter;
+	const accidentalPart = accidental ? ` ${accidental}` : '';
+	return `${base}${accidentalPart}${octave}`;
 }
 
 export type KeyboardNoteNameOptions = {

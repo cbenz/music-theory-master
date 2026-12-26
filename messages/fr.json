@@ -1814,7 +1814,6 @@
 	"bench_readonly": "Lecture seule",
 	"bench_disabled": "Désactivé",
 	"bench_state_toolbar": "État",
-	"bench_interactive": "Interactif",
 	"bench_show_note_names": "Afficher les noms de notes",
 	"bench_show_selection_order": "Afficher l'ordre de sélection",
 	"bench_note_naming": "Nommage des notes",

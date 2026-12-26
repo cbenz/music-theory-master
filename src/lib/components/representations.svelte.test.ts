@@ -129,8 +129,8 @@ describe('PianoKeyboard', () => {
 		});
 
 		const sharpKey = screen.getByTestId('piano-key-C#4');
-		expect(sharpKey.textContent).toContain('C♯');
-		expect(sharpKey.getAttribute('aria-label')).toBe('C♯4');
+		expect(sharpKey.textContent).toContain('C ♯');
+		expect(sharpKey.getAttribute('aria-label')).toBe('C ♯4');
 		await fireEvent.click(screen.getByTestId('piano-key-C4'));
 		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
 	});
@@ -143,7 +143,7 @@ describe('PianoKeyboard', () => {
 		});
 		const sharpKey = screen.getByTestId('piano-key-C#4');
 		expect(sharpKey.hasAttribute('disabled')).toBe(false);
-		expect(sharpKey.textContent).toContain('C♯');
+		expect(sharpKey.textContent).toContain('C ♯');
 		await fireEvent.click(sharpKey);
 		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C#4' }));
 
@@ -408,6 +408,13 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-generated-questions').getAttribute('data-expanded')).toBe(
 			'true'
 		);
+
+		const titleTrigger = screen.getByTestId('bench-keyboard-toggle');
+		expect(titleTrigger.textContent).toContain('Piano keyboard');
+		await fireEvent.click(titleTrigger);
+		expect(screen.getByTestId('bench-keyboard').getAttribute('data-expanded')).toBe('false');
+		await fireEvent.click(titleTrigger);
+		expect(screen.getByTestId('bench-keyboard').getAttribute('data-expanded')).toBe('true');
 
 		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(false);
 		await fireEvent.click(screen.getByTestId('bench-key-disable-black-switch'));

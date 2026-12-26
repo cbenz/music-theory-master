@@ -191,7 +191,7 @@ describe('QuestionCard', () => {
 		});
 
 		expect(screen.getByTestId('quiz-feedback').textContent).toContain('try again');
-		expect(screen.getByTestId('quiz-feedback-expected').textContent).toContain('F♯');
+		expect(screen.getByTestId('quiz-feedback-expected').textContent).toContain('F ♯');
 	});
 
 	it('gates audio-only answers until playback completes and exposes per-note buttons plus replay-all', async () => {

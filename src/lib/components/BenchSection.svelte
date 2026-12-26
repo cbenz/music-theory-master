@@ -23,23 +23,24 @@
 <Card.Root class="flex flex-col" data-testid={id} data-expanded={expanded ? 'true' : 'false'}>
 	<Card.Header class="flex-row flex-wrap items-center gap-2 space-y-0 px-4 py-3">
 		<div class="flex min-w-0 flex-1 items-center gap-2">
-			<button
-				type="button"
-				class="inline-flex h-7 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted"
-				aria-expanded={expanded}
-				aria-label={title}
-				data-testid={`${id}-toggle`}
-				onclick={onToggle}
-			>
-				<ChevronRight
-					class={[
-						'h-4 w-4 text-muted-foreground transition-transform duration-200',
-						expanded ? 'rotate-90' : ''
-					]}
-					aria-hidden="true"
-				/>
-			</button>
-			<h2 class="min-w-0 text-lg leading-snug font-semibold break-words">{title}</h2>
+			<Card.Title class="min-w-0 text-lg leading-snug font-semibold">
+				<button
+					type="button"
+					class="flex min-w-0 items-center gap-2 rounded text-left"
+					aria-expanded={expanded}
+					data-testid={`${id}-toggle`}
+					onclick={onToggle}
+				>
+					<ChevronRight
+						class={[
+							'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200',
+							expanded ? 'rotate-90' : ''
+						]}
+						aria-hidden="true"
+					/>
+					<span class="min-w-0 break-words">{title}</span>
+				</button>
+			</Card.Title>
 		</div>
 		{#if actions}
 			<div class="flex flex-wrap items-center gap-1.5">{@render actions()}</div>
@@ -54,9 +55,9 @@
 		inert={!expanded}
 	>
 		<div class="overflow-hidden">
-			<div class="flex flex-col gap-4 px-4 pb-4">
+			<Card.Content class="flex flex-col gap-4 px-4 pt-0 pb-4">
 				{@render children?.()}
-			</div>
+			</Card.Content>
 		</div>
 	</div>
 </Card.Root>

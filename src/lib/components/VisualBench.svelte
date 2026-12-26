@@ -15,6 +15,7 @@
 	} from './representations/piano-layout.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
 		createSpelledNote,
@@ -103,7 +104,6 @@
 	let keyboardSelected = $state<string[]>(['C4']);
 	let keyboardDisabled = $state(false);
 	let keyboardReadonly = $state(false);
-	let keyboardInteractive = $state(true);
 	let keyboardShowNoteNames = $state(true);
 	let keyboardSelectionOrder = $state(false);
 	let keyboardNaming = $state<NoteNaming>('letters');
@@ -178,83 +178,81 @@
 		expanded={expanded['bench-keyboard']}
 		onToggle={() => toggleSection('bench-keyboard')}
 	>
-		<div
-			class="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3"
+		<Card.Root
+			class="gap-0 border-dashed bg-muted/30 shadow-none"
 			data-testid="bench-keyboard-toolbar"
 		>
-			<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-				{m.bench_state_toolbar()}
-			</span>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardDisabled} data-testid="bench-key-disabled-switch" />
-					<span>{m.bench_disabled()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardReadonly} data-testid="bench-key-readonly-switch" />
-					<span>{m.bench_readonly()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardInteractive} data-testid="bench-key-interactive-switch" />
-					<span>{m.bench_interactive()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardShowNoteNames} data-testid="bench-key-names-switch" />
-					<span>{m.bench_show_note_names()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardSelectionOrder} data-testid="bench-key-order-switch" />
-					<span>{m.bench_show_selection_order()}</span>
-				</label>
-			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<div class="flex items-center gap-2">
-					<span class="text-xs text-muted-foreground">{m.bench_note_naming()}</span>
-					<ButtonGroup.Root aria-label={m.bench_note_naming()}>
-						<Button
-							variant={keyboardNaming === 'letters' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={keyboardNaming === 'letters'}
-							onclick={() => (keyboardNaming = 'letters')}
-							data-testid="bench-key-naming-letters"
-						>
-							{m.bench_letters()}
-						</Button>
-						<Button
-							variant={keyboardNaming === 'solfege' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={keyboardNaming === 'solfege'}
-							onclick={() => (keyboardNaming = 'solfege')}
-							data-testid="bench-key-naming-solfege"
-						>
-							{m.bench_solfege()}
-						</Button>
-					</ButtonGroup.Root>
+			<Card.Content class="flex flex-col gap-3 p-3">
+				<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.bench_state_toolbar()}
+				</span>
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={keyboardDisabled} data-testid="bench-key-disabled-switch" />
+						<span>{m.bench_disabled()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={keyboardReadonly} data-testid="bench-key-readonly-switch" />
+						<span>{m.bench_readonly()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={keyboardShowNoteNames} data-testid="bench-key-names-switch" />
+						<span>{m.bench_show_note_names()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={keyboardSelectionOrder} data-testid="bench-key-order-switch" />
+						<span>{m.bench_show_selection_order()}</span>
+					</label>
 				</div>
-			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={disableBlackKeys} data-testid="bench-key-disable-black-switch" />
-					<span>{m.bench_disable_black_keys()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={disableWhiteKeys} data-testid="bench-key-disable-white-switch" />
-					<span>{m.bench_disable_white_keys()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={highlightWhite} data-testid="bench-key-highlight-white-switch" />
-					<span>{m.bench_highlight_white()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={highlightBlack} data-testid="bench-key-highlight-black-switch" />
-					<span>{m.bench_highlight_black()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={highlightCombo} data-testid="bench-key-highlight-combo-switch" />
-					<span>{m.bench_highlight_combo()}</span>
-				</label>
-			</div>
-		</div>
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+					<div class="flex items-center gap-2">
+						<span class="text-xs text-muted-foreground">{m.bench_note_naming()}</span>
+						<ButtonGroup.Root aria-label={m.bench_note_naming()}>
+							<Button
+								variant={keyboardNaming === 'letters' ? 'default' : 'outline'}
+								size="sm"
+								aria-pressed={keyboardNaming === 'letters'}
+								onclick={() => (keyboardNaming = 'letters')}
+								data-testid="bench-key-naming-letters"
+							>
+								{m.bench_letters()}
+							</Button>
+							<Button
+								variant={keyboardNaming === 'solfege' ? 'default' : 'outline'}
+								size="sm"
+								aria-pressed={keyboardNaming === 'solfege'}
+								onclick={() => (keyboardNaming = 'solfege')}
+								data-testid="bench-key-naming-solfege"
+							>
+								{m.bench_solfege()}
+							</Button>
+						</ButtonGroup.Root>
+					</div>
+				</div>
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={disableBlackKeys} data-testid="bench-key-disable-black-switch" />
+						<span>{m.bench_disable_black_keys()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={disableWhiteKeys} data-testid="bench-key-disable-white-switch" />
+						<span>{m.bench_disable_white_keys()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={highlightWhite} data-testid="bench-key-highlight-white-switch" />
+						<span>{m.bench_highlight_white()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={highlightBlack} data-testid="bench-key-highlight-black-switch" />
+						<span>{m.bench_highlight_black()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={highlightCombo} data-testid="bench-key-highlight-combo-switch" />
+						<span>{m.bench_highlight_combo()}</span>
+					</label>
+				</div>
+			</Card.Content>
+		</Card.Root>
 
 		<div class="flex flex-col gap-2">
 			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_interactive()}</h3>
@@ -266,7 +264,6 @@
 				disabledIds={keyboardDisabledIds}
 				readonly={keyboardReadonly}
 				disabled={keyboardDisabled}
-				interactive={keyboardInteractive}
 				showNoteNames={keyboardShowNoteNames}
 				noteNaming={keyboardNaming}
 				showSelectionOrder={keyboardSelectionOrder}
@@ -295,89 +292,91 @@
 		expanded={expanded['bench-piano-roll']}
 		onToggle={() => toggleSection('bench-piano-roll')}
 	>
-		<div
-			class="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3"
+		<Card.Root
+			class="gap-0 border-dashed bg-muted/30 shadow-none"
 			data-testid="bench-piano-roll-toolbar"
 		>
-			<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-				{m.bench_state_toolbar()}
-			</span>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollShowNoteNames} data-testid="bench-roll-names-switch" />
-					<span>{m.bench_show_note_names()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollReadonly} data-testid="bench-roll-readonly-switch" />
-					<span>{m.bench_readonly()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollDisabled} data-testid="bench-roll-disabled-switch" />
-					<span>{m.bench_disabled()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollHighlight} data-testid="bench-roll-highlight-switch" />
-					<span>{m.bench_highlight()}</span>
-				</label>
-			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<div class="flex items-center gap-2">
-					<span class="text-xs text-muted-foreground">{m.bench_note_naming()}</span>
-					<ButtonGroup.Root aria-label={m.bench_note_naming()}>
-						<Button
-							variant={rollNaming === 'letters' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollNaming === 'letters'}
-							onclick={() => (rollNaming = 'letters')}
-							data-testid="bench-roll-naming-letters"
-						>
-							{m.bench_letters()}
-						</Button>
-						<Button
-							variant={rollNaming === 'solfege' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollNaming === 'solfege'}
-							onclick={() => (rollNaming = 'solfege')}
-							data-testid="bench-roll-naming-solfege"
-						>
-							{m.bench_solfege()}
-						</Button>
-					</ButtonGroup.Root>
+			<Card.Content class="flex flex-col gap-3 p-3">
+				<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.bench_state_toolbar()}
+				</span>
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={rollShowNoteNames} data-testid="bench-roll-names-switch" />
+						<span>{m.bench_show_note_names()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={rollReadonly} data-testid="bench-roll-readonly-switch" />
+						<span>{m.bench_readonly()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={rollDisabled} data-testid="bench-roll-disabled-switch" />
+						<span>{m.bench_disabled()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-sm">
+						<Switch bind:checked={rollHighlight} data-testid="bench-roll-highlight-switch" />
+						<span>{m.bench_highlight()}</span>
+					</label>
 				</div>
-				<div class="flex items-center gap-2">
-					<span class="text-xs text-muted-foreground">{m.bench_time_scale()}</span>
-					<ButtonGroup.Root aria-label={m.bench_time_scale()}>
-						<Button
-							variant={rollTimeScale === 'seconds' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollTimeScale === 'seconds'}
-							onclick={() => (rollTimeScale = 'seconds')}
-							data-testid="bench-roll-scale-seconds"
-						>
-							{m.bench_scale_seconds()}
-						</Button>
-						<Button
-							variant={rollTimeScale === 'beats' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollTimeScale === 'beats'}
-							onclick={() => (rollTimeScale = 'beats')}
-							data-testid="bench-roll-scale-beats"
-						>
-							{m.bench_scale_beats()}
-						</Button>
-						<Button
-							variant={rollTimeScale === 'bars' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollTimeScale === 'bars'}
-							onclick={() => (rollTimeScale = 'bars')}
-							data-testid="bench-roll-scale-bars"
-						>
-							{m.bench_scale_bars()}
-						</Button>
-					</ButtonGroup.Root>
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+					<div class="flex items-center gap-2">
+						<span class="text-xs text-muted-foreground">{m.bench_note_naming()}</span>
+						<ButtonGroup.Root aria-label={m.bench_note_naming()}>
+							<Button
+								variant={rollNaming === 'letters' ? 'default' : 'outline'}
+								size="sm"
+								aria-pressed={rollNaming === 'letters'}
+								onclick={() => (rollNaming = 'letters')}
+								data-testid="bench-roll-naming-letters"
+							>
+								{m.bench_letters()}
+							</Button>
+							<Button
+								variant={rollNaming === 'solfege' ? 'default' : 'outline'}
+								size="sm"
+								aria-pressed={rollNaming === 'solfege'}
+								onclick={() => (rollNaming = 'solfege')}
+								data-testid="bench-roll-naming-solfege"
+							>
+								{m.bench_solfege()}
+							</Button>
+						</ButtonGroup.Root>
+					</div>
+					<div class="flex items-center gap-2">
+						<span class="text-xs text-muted-foreground">{m.bench_time_scale()}</span>
+						<ButtonGroup.Root aria-label={m.bench_time_scale()}>
+							<Button
+								variant={rollTimeScale === 'seconds' ? 'default' : 'outline'}
+								size="sm"
+								aria-pressed={rollTimeScale === 'seconds'}
+								onclick={() => (rollTimeScale = 'seconds')}
+								data-testid="bench-roll-scale-seconds"
+							>
+								{m.bench_scale_seconds()}
+							</Button>
+							<Button
+								variant={rollTimeScale === 'beats' ? 'default' : 'outline'}
+								size="sm"
+								aria-pressed={rollTimeScale === 'beats'}
+								onclick={() => (rollTimeScale = 'beats')}
+								data-testid="bench-roll-scale-beats"
+							>
+								{m.bench_scale_beats()}
+							</Button>
+							<Button
+								variant={rollTimeScale === 'bars' ? 'default' : 'outline'}
+								size="sm"
+								aria-pressed={rollTimeScale === 'bars'}
+								onclick={() => (rollTimeScale = 'bars')}
+								data-testid="bench-roll-scale-bars"
+							>
+								{m.bench_scale_bars()}
+							</Button>
+						</ButtonGroup.Root>
+					</div>
 				</div>
-			</div>
-		</div>
+			</Card.Content>
+		</Card.Root>
 
 		<div class="flex flex-col gap-2" data-testid="bench-roll-diatonic">
 			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_diatonic()}</h3>

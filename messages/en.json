@@ -1814,7 +1814,6 @@
 	"bench_readonly": "Read only",
 	"bench_disabled": "Disabled",
 	"bench_state_toolbar": "State",
-	"bench_interactive": "Interactive",
 	"bench_show_note_names": "Show note names",
 	"bench_show_selection_order": "Show selection order",
 	"bench_note_naming": "Note naming",

@@ -150,7 +150,6 @@
 	<div
 		class={[
 			'relative isolate flex h-44 w-full touch-none overflow-hidden rounded-lg border bg-card select-none sm:h-48',
-			disabled ? 'opacity-60' : '',
 			readonly ? 'cursor-default' : ''
 		]}
 		data-testid={containerTestId}
@@ -163,7 +162,14 @@
 			<button
 				type="button"
 				class={[
-					'relative z-0 flex flex-1 items-center justify-center rounded-b-md border-r p-2 text-center text-xs font-medium transition-colors first:rounded-bl-lg last:rounded-br-lg last:border-r-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+					'relative z-0 flex flex-1 flex-col items-center justify-end p-2 pb-8 text-center text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:pb-10',
+					index === 0
+						? 'rounded-l-lg rounded-br-md'
+						: index === whiteKeys.length - 1
+							? 'rounded-r-lg rounded-bl-md'
+							: 'rounded-b-md',
+					index < whiteKeys.length - 1 ? 'white-key-separator' : '',
+					isKeyDisabled(key) ? 'key-disabled-hatched' : '',
 					isSelected(key)
 						? 'key-selected bg-background text-foreground'
 						: 'bg-background text-muted-foreground',
@@ -175,8 +181,7 @@
 						? 'cursor-not-allowed'
 						: canSelect
 							? 'cursor-pointer'
-							: 'cursor-default',
-					isKeyDisabled(key) && !disabled ? 'opacity-60' : ''
+							: 'cursor-default'
 				]}
 				aria-pressed={isSelected(key)}
 				aria-label={showNoteNames ? keyLabel(key) : hiddenKeyLabel(index + 1)}
@@ -210,10 +215,10 @@
 				class={[
 					'absolute top-0 z-20 flex h-24 w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border border-background text-center text-[10px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 					isKeyDisabled(key)
-						? 'key-disabled-hatched cursor-not-allowed bg-foreground text-background'
+						? 'key-disabled-hatched bg-foreground text-background'
 						: 'bg-foreground text-background',
 					canSelect && !isKeyDisabled(key) && !isSelected(key) && !isHighlighted(key)
-						? 'hover:bg-foreground/80'
+						? 'hover:bg-muted-foreground'
 						: '',
 					isSelected(key) ? 'key-selected' : '',
 					isHighlighted(key) ? 'key-highlighted' : '',
@@ -221,8 +226,7 @@
 						? 'cursor-not-allowed'
 						: canSelect
 							? 'cursor-pointer'
-							: 'cursor-default',
-					isKeyDisabled(key) && !disabled ? 'opacity-60' : ''
+							: 'cursor-default'
 				]}
 				style={`left: ${key.leftPercent}%; width: ${(100 / whiteKeys.length) * 0.56}%`}
 				aria-pressed={isSelected(key)}
@@ -251,6 +255,10 @@
 </div>
 
 <style>
+	.white-key-separator {
+		background-image: linear-gradient(to left, var(--color-border) 0 1px, transparent 1px);
+	}
+
 	.key-disabled-hatched {
 		background-image: repeating-linear-gradient(
 			135deg,
