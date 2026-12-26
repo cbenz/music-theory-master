@@ -9,5 +9,5 @@ The first surface is a responsive, installable PWA whose data lives in a local d
 
 ## Consequences
 
-- Progress, pinned questions and review items are stored locally and must be exportable/importable for backup and future sync.
+- Progress, review items and settings are stored locally and must be exportable/importable for backup and future sync.
 - The technology stack is deliberately left open until the domain model is stable; the domain logic must stay independent of the UI layer.

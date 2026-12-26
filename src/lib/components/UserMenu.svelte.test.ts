@@ -12,7 +12,6 @@ describe('UserMenu', () => {
 		expect(screen.getByTestId('user-menu-review').getAttribute('href')).toBe('/review');
 		expect(screen.getByTestId('user-menu-settings').getAttribute('href')).toBe('/settings');
 		expect(screen.getByTestId('user-menu-review-due-count').textContent).toBe('1');
-		expect(screen.queryByTestId('user-menu-pinned')).toBeNull();
 		expect(screen.queryByTestId('user-menu-data')).toBeNull();
 	});
 });

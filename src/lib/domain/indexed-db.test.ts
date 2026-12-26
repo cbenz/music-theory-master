@@ -86,7 +86,6 @@ describe('IndexedDB persistence adapter', () => {
 						questionSrs: {},
 						exploreVisits: { 'explore-frequency': { visited: true } },
 						reviewItems: [],
-						pinnedQuestions: [],
 						miniQuizAnswers: {}
 					},
 					'user-data'
@@ -114,8 +113,7 @@ describe('IndexedDB persistence adapter', () => {
 			progress: {
 				'explore-frequency': { activityId: 'explore-frequency', visited: true }
 			},
-			reviewItems: [],
-			pinnedQuestions: []
+			reviewItems: []
 		};
 		await adapter.save(legacy as never);
 		const loaded = await loadUserData(adapter);
@@ -128,5 +126,29 @@ describe('IndexedDB persistence adapter', () => {
 			keyboardNoteNames: true
 		});
 		expect(loaded.exploreVisits).toEqual({ 'explore-frequency': { visited: true } });
+	});
+
+	it('drops pinned questions loaded from a version 9 IndexedDB document', async () => {
+		const adapter = createIndexedDbAdapter(`test-db-${crypto.randomUUID()}`);
+		await adapter.save({
+			version: 9,
+			locale: 'en',
+			settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
+			topicProgress: {},
+			sectionQuizProgress: {},
+			topicAwards: {},
+			questionSrs: {},
+			exploreVisits: {},
+			reviewItems: [],
+			pinnedQuestions: [{ id: 'legacy-pin', pinnedAt: '2026-12-20T10:06:00.000Z' }],
+			miniQuizAnswers: {},
+			favorites: { topicIds: [] },
+			activeQuizSession: null
+		} as never);
+
+		const loaded = await loadUserData(adapter);
+
+		expect(loaded.version).toBe(CURRENT_USER_DATA_VERSION);
+		expect(loaded).not.toHaveProperty('pinnedQuestions');
 	});
 });
