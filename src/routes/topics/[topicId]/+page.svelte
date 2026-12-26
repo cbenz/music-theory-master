@@ -13,6 +13,7 @@
 	import {
 		contentCatalog,
 		createDefaultUserData,
+		deriveTopicAward,
 		deriveTopicCompletion,
 		getRepresentationCollection,
 		getRepresentationCollectionProgress,
@@ -23,6 +24,8 @@
 	} from '#lib/domain/index.ts';
 	import {
 		activityDescription,
+		awardTierLabel,
+		formatScoreOn10,
 		representationCollectionTitle,
 		sectionTitle,
 		statusLabel,
@@ -46,7 +49,8 @@
 			: undefined
 	);
 	const progress = $derived(topic ? data.topicProgress[topic.id] : undefined);
-	const bestScore = $derived(completion?.bestScore);
+	const bestScoreOn10 = $derived(completion?.bestScoreOn10);
+	const award = $derived(topic ? deriveTopicAward(data, topic.id) : undefined);
 
 	type SessionEntry = {
 		id: string;
@@ -59,16 +63,13 @@
 		if (!topic) return [];
 		const entries: SessionEntry[] = [];
 		for (const [index, session] of (progress?.quiz.recentSessions ?? []).entries()) {
-			const percent = session.total > 0 ? Math.round((session.score / session.total) * 100) : 0;
+			const scoreOn10 =
+				session.total > 0 ? Math.round((session.score / session.total) * 100) / 10 : 0;
 			entries.push({
 				id: `quiz-${index}-${session.at}`,
 				at: session.at,
 				kind: m.activity_kind_quiz(),
-				result: m.session_quiz_result({
-					score: session.score,
-					total: session.total,
-					percent
-				})
+				result: m.session_quiz_result_on_10({ score: formatScoreOn10(scoreOn10) })
 			});
 		}
 		if (progress?.tutorial.completedAt) {
@@ -277,13 +278,37 @@
 					{m.best_score()}
 				</span>
 				<span class="text-xl font-semibold tracking-tight tabular-nums">
-					{#if bestScore !== undefined}
-						{bestScore} %
+					{#if bestScoreOn10 !== undefined}
+						{m.score_on_10({ score: formatScoreOn10(bestScoreOn10) })}
 					{:else}
 						{m.best_score_none()}
 					{/if}
 				</span>
 			</div>
+			{#if award}
+				<div
+					class="inline-flex flex-col items-start gap-0.5 rounded-lg border bg-card px-3 py-2 shadow-sm"
+					data-testid="topic-award"
+					data-award={award.tier ?? 'none'}
+				>
+					<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+						{m.award_heading()}
+					</span>
+					<span class="text-sm font-semibold tracking-tight" data-testid="topic-award-tier">
+						{award.tier ? awardTierLabel(award.tier) : m.award_none()}
+					</span>
+					<span class="text-xs text-muted-foreground" data-testid="topic-award-streak">
+						{#if award.nextThreshold !== undefined}
+							{m.award_streak_progress({
+								streak: award.streak,
+								threshold: award.nextThreshold
+							})}
+						{:else}
+							{m.award_streak_max({ streak: award.streak })}
+						{/if}
+					</span>
+				</div>
+			{/if}
 			<div
 				class="flex flex-wrap items-center gap-2"
 				role="group"

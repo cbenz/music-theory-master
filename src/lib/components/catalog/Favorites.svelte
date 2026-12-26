@@ -5,7 +5,6 @@
 	import {
 		contentCatalog,
 		createDefaultUserData,
-		deriveTopicCompletion,
 		listFavoriteTopics,
 		type ContentCatalog,
 		type UserData
@@ -14,7 +13,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import FavoriteToggle from './FavoriteToggle.svelte';
-	import StatusDot from './StatusDot.svelte';
+	import TopicProgressIndicators from './TopicProgressIndicators.svelte';
 
 	let {
 		catalog = contentCatalog,
@@ -26,10 +25,6 @@
 
 	const resolvedData = $derived(data ?? userDataStore.data ?? createDefaultUserData());
 	const topics = $derived(listFavoriteTopics(catalog, resolvedData));
-
-	function completionFor(topicId: string) {
-		return deriveTopicCompletion(resolvedData, topicId);
-	}
 
 	onMount(() => {
 		if (!data) void userDataStore.init();
@@ -64,7 +59,7 @@
 									>
 										{topicTitle(topic)}
 									</a>
-									<StatusDot status={completionFor(topic.id).status} />
+									<TopicProgressIndicators data={resolvedData} topicId={topic.id} />
 								</div>
 								<p class="mt-0.5 text-xs text-muted-foreground">
 									{activityDescription(topic.activity)}

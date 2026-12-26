@@ -1,6 +1,7 @@
 import { isChordType, type ChordType } from './chords';
 import { isNoteName, type NoteName } from './notes';
 import { createSeededRandom } from './random';
+import { recordTopicAwardResults } from './awards';
 import { deriveTopicCompletion } from './completion';
 import { recordQuestionSrsResult, upsertMissedQuestionReview } from './review';
 import { clone, emptyQuizState, emptyTutorialState } from './shared';
@@ -801,16 +802,17 @@ export function createTopicQuizSession(
 		now?: string;
 	} = {}
 ): QuizSession {
-	void data;
-	void options.now;
+	const now = options.now ?? new Date().toISOString();
 	const authored = getActivityQuizSettings(topic.activity);
 	const count = options.count ?? authored.length;
 	const difficulty = options.difficulty ?? authored.difficulty;
 	const seed = options.seed ?? 0;
-	const questions = drawQuizQuestions(topic.activity.pool.questions, {
+	const ordered = orderQuestionsBySrs(topic.activity.pool.questions, data, now);
+	const questions = drawQuizQuestions(ordered, {
 		seed,
 		count,
-		difficulty
+		difficulty,
+		ordered: true
 	});
 	const states = createEmptyQuizStates(questions);
 	return {
@@ -888,7 +890,12 @@ export function recordQuizResult(
 		}
 	};
 
-	return applyQuestionResults(next, result.questionResults, at);
+	const withSrs = applyQuestionResults(next, result.questionResults, at);
+	return recordTopicAwardResults(
+		withSrs,
+		topicId,
+		result.questionResults.map((item) => item.correct)
+	);
 }
 
 export function recordQuizSession(

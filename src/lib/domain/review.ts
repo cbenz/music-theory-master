@@ -1,6 +1,6 @@
 import { clone } from './shared';
 import type { QuestionSrsState, ReviewItem, UserData } from './types';
-import type { Question } from './catalog';
+import type { Question, QuestionDifficulty } from './catalog';
 
 // Fixed spaced-repetition intervals, in days, indexed by ReviewItem.intervalIndex.
 export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30] as const;
@@ -167,4 +167,41 @@ export function failReviewItem(data: UserData, reviewItemId: string, now: string
 		dueAt: addDays(now, intervalDaysAt(0)),
 		lastResult: 'fail'
 	}));
+}
+
+export type ReviewDifficultyOption = QuestionDifficulty | 'all';
+
+export type SelectDueReviewItemsOptions = {
+	count?: number;
+	difficulty?: ReviewDifficultyOption;
+	now?: string;
+};
+
+function matchesReviewDifficulty(question: Question, difficulty: ReviewDifficultyOption): boolean {
+	return (
+		difficulty === 'all' || question.difficulty === undefined || question.difficulty === difficulty
+	);
+}
+
+/**
+ * Selects due Review items for a replay session, filtered by difficulty and
+ * capped to the requested length. Due items keep their oldest-due-first order.
+ */
+export function selectDueReviewItems(
+	data: UserData,
+	options: SelectDueReviewItemsOptions = {}
+): ReviewItem[] {
+	const now = options.now ?? new Date().toISOString();
+	const difficulty = options.difficulty ?? 'all';
+	const due = getDueReviewItems(data, now).filter((item) =>
+		matchesReviewDifficulty(item.question, difficulty)
+	);
+	const count = options.count ?? due.length;
+	if (!Number.isInteger(count) || count < 0) {
+		throw new Error('Review length must be a non-negative integer');
+	}
+	if (count > due.length) {
+		throw new Error(`Cannot select ${count} Review items: only ${due.length} due`);
+	}
+	return due.slice(0, count);
 }

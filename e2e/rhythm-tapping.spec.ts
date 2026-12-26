@@ -47,7 +47,7 @@ test.describe('Rhythm tapping quiz', () => {
 
 		await page.waitForTimeout(200);
 		await page.goto('/topics/tapping-accuracy');
-		await expect(page.getByTestId('topic-best-score')).toContainText('%');
+		await expect(page.getByTestId('topic-best-score')).toContainText('/ 10');
 		await expect(page.getByTestId('topic-sessions')).toContainText(/Quiz/i);
 	});
 });

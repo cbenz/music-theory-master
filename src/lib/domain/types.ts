@@ -111,6 +111,15 @@ export type PracticeSession = {
 
 export type ProgressStatus = 'not-started' | 'in-progress' | 'done';
 
+export type AwardTier = 'bronze' | 'silver' | 'gold' | 'platinum';
+
+export type TopicAwardState = {
+	/** Current streak of first-try correct answers in the fixed Topic Quiz. */
+	streak: number;
+	/** Highest Award tier earned on the Topic; kept after a streak reset. */
+	tier?: AwardTier;
+};
+
 export type TutorialStepProgress = {
 	reached: boolean;
 	passed?: boolean;
@@ -192,6 +201,8 @@ export type UserData = {
 	topicProgress: Record<string, TopicProgressState>;
 	/** Per-Section-quiz stats, keyed by Section quiz id. */
 	sectionQuizProgress: Record<string, QuizStatsState>;
+	/** Per-Topic Award streak and earned tier, keyed by Topic id. */
+	topicAwards: Record<string, TopicAwardState>;
 	/** One shared spaced-repetition state per Question id. */
 	questionSrs: Record<string, QuestionSrsState>;
 	/** Recorded visits of Explore activities. */

@@ -108,6 +108,27 @@ describe('completion derivation', () => {
 		expect(isTopicDone(bothDone, topic.id)).toBe(true);
 	});
 
+	it('derives the best score on a 10-point scale and leaves it undefined before any quiz', () => {
+		const topicId = 'note-names';
+		const initial = createDefaultUserData('en');
+		expect(deriveTopicCompletion(initial, topicId).bestScoreOn10).toBeUndefined();
+		const questionOne = { ...question(topicId), id: 'score-q1' };
+		const questionTwo = { ...question(topicId), id: 'score-q2' };
+		const questionThree = { ...question(topicId), id: 'score-q3' };
+		const scored = recordQuizResult(contentCatalog, initial, topicId, {
+			at: T1,
+			questionResults: [
+				{ question: questionOne, correct: true },
+				{ question: questionTwo, correct: true },
+				{ question: questionThree, correct: false }
+			]
+		});
+		expect(deriveTopicCompletion(scored, topicId)).toMatchObject({
+			bestScore: 67,
+			bestScoreOn10: 6.7
+		});
+	});
+
 	it('allows marking done only after the Tutorial was completed at least once and keeps history', () => {
 		const topic = pilotTopic();
 		const initial = createDefaultUserData('en');

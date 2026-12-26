@@ -23,6 +23,7 @@ export * from './random';
 export * from './catalog';
 export * from './tutorial';
 export * from './completion';
+export * from './awards';
 export * from './navigation';
 export * from './content';
 export * from './quiz';
