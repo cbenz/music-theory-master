@@ -107,7 +107,7 @@
 			aria-label={m.app_title()}
 		>
 			<BrandIcon class="h-8 w-8" />
-			<span class="truncate text-base font-semibold tracking-tight sm:text-lg">
+			<span class="hidden truncate text-base font-semibold tracking-tight sm:inline sm:text-lg">
 				{m.app_title()}
 			</span>
 		</a>

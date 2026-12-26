@@ -137,7 +137,7 @@
 			>
 				<span
 					class={[
-						'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-[0.65rem] font-semibold',
+						'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-xs font-semibold',
 						isAccidentalNote(note)
 							? 'border-foreground bg-foreground text-background'
 							: 'border-border bg-background text-muted-foreground'
@@ -153,7 +153,7 @@
 						<button
 							type="button"
 							class={[
-								'absolute top-0 bottom-0 min-w-2 rounded-sm border border-primary/60 bg-primary/15 px-1 text-[0.6rem] leading-none text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+								'absolute top-0 bottom-0 min-w-2 rounded-sm border border-primary/60 bg-primary/15 px-1 text-xs leading-none text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 								isSelected(event.note) ? 'roll-bar-selected' : '',
 								isHighlighted(event.note) ? 'roll-bar-highlighted' : '',
 								canSelect && !isSelected(event.note) ? 'hover:bg-accent/60' : '',
@@ -195,7 +195,7 @@
 			>
 				<span
 					class={[
-						'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-[0.65rem] font-semibold',
+						'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-xs font-semibold',
 						isAccidentalNote(note)
 							? 'border-foreground bg-foreground text-background'
 							: 'border-border bg-background text-muted-foreground'

@@ -225,7 +225,8 @@ describe('PianoKeyboard', () => {
 			disabled: true,
 			onNoteSelect
 		});
-		expect(screen.getByTestId('piano-key-C4').hasAttribute('disabled')).toBe(true);
+		expect(screen.getByTestId('piano-key-C4').tagName).toBe('DIV');
+		expect(screen.getByTestId('piano-key-C4').getAttribute('data-key-disabled')).toBe('true');
 		await fireEvent.click(screen.getByTestId('piano-key-C4'));
 		expect(onNoteSelect).not.toHaveBeenCalled();
 		expect(screen.getByTestId('piano-keyboard').getAttribute('data-disabled')).toBe('true');
@@ -401,7 +402,8 @@ describe('ChordSelector', () => {
 			disabled: true,
 			onSelect
 		});
-		expect(screen.getByTestId('chord-key-C4').hasAttribute('disabled')).toBe(true);
+		expect(screen.getByTestId('chord-key-C4').tagName).toBe('DIV');
+		expect(screen.getByTestId('chord-key-C4').getAttribute('data-key-disabled')).toBe('true');
 
 		await rerender({ notes: notesInOctave(4), representation: 'audio', onSelect });
 		expect(screen.getByTestId('chord-selector-incompatible')).toBeTruthy();
@@ -470,9 +472,21 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-key-readonly-E4').getAttribute('data-highlighted')).toBe(
 			'true'
 		);
+		expect(screen.getByTestId('bench-key-readonly-E4').tagName).toBe('DIV');
+		expect(screen.getByTestId('bench-key-selected-white-C4').tagName).toBe('DIV');
+		expect(screen.getByTestId('bench-key-C#4').tagName).toBe('BUTTON');
+		expect(screen.getByTestId('bench-key-example-title-readonly').textContent).toContain(
+			"highlightedIds={['E4']}"
+		);
+		expect(screen.getByTestId('bench-keyboard-live-props').textContent).toContain(
+			"selectedIds={['C4']}"
+		);
+
 		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(false);
 		await fireEvent.click(screen.getByTestId('bench-key-highlight-C4'));
 		expect(screen.getByTestId('bench-key-C4').getAttribute('data-highlighted')).toBe('true');
+		await fireEvent.click(screen.getByTestId('bench-key-highlight-clear'));
+		expect(screen.getByTestId('bench-key-C4').getAttribute('data-highlighted')).toBeNull();
 		await fireEvent.click(screen.getByTestId('bench-key-disable-C#4'));
 		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(true);
 		expect(screen.getByTestId('bench-key-C4').hasAttribute('disabled')).toBe(false);

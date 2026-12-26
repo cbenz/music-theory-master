@@ -23,7 +23,7 @@
 <Card.Root class="flex flex-col" data-testid={id} data-expanded={expanded ? 'true' : 'false'}>
 	<Card.Header class="flex-row flex-wrap items-center gap-2 space-y-0 px-4 py-3">
 		<div class="flex min-w-0 flex-1 items-center gap-2">
-			<Card.Title class="min-w-0 text-lg leading-snug font-semibold">
+			<h2 class="min-w-0 text-lg leading-snug font-semibold">
 				<button
 					type="button"
 					class="flex min-w-0 items-center gap-2 rounded text-left"
@@ -40,7 +40,7 @@
 					/>
 					<span class="min-w-0 break-words">{title}</span>
 				</button>
-			</Card.Title>
+			</h2>
 		</div>
 		{#if actions}
 			<div class="flex flex-wrap items-center gap-1.5">{@render actions()}</div>

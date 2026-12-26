@@ -87,7 +87,7 @@
 		{#if tick.label}
 			<span
 				class={[
-					'absolute top-3 text-[0.6rem] leading-none tabular-nums',
+					'absolute top-3 text-xs leading-none tabular-nums',
 					tick.percent <= 5 ? '' : tick.percent >= 95 ? '-translate-x-full' : '-translate-x-1/2'
 				]}
 				style={`left: ${tick.percent}%`}

@@ -142,7 +142,7 @@
 
 <Card.Root data-testid="bench-generated-questions" data-expanded={expanded ? 'true' : 'false'}>
 	<Card.Header class="flex flex-col gap-1 px-4 py-4">
-		<Card.Title class="text-lg leading-snug font-semibold">
+		<h2 class="text-lg leading-snug font-semibold">
 			{#if showToggle}
 				<button
 					type="button"
@@ -163,7 +163,7 @@
 			{:else}
 				{m.bench_generated_questions_title()}
 			{/if}
-		</Card.Title>
+		</h2>
 		<Card.Description class="text-sm text-muted-foreground">
 			{m.bench_generated_questions_description()}
 		</Card.Description>
@@ -193,10 +193,10 @@
 				</Button>
 			</div>
 
-			<div class="grid gap-3 md:grid-cols-2" data-testid="generated-questions-preview">
+			<div class="flex flex-col divide-y" data-testid="generated-questions-preview">
 				{#each questions as question (question.id)}
 					<article
-						class="flex flex-col gap-2 rounded-lg border bg-background p-3 text-sm"
+						class="flex flex-col gap-2 py-3 text-sm first:pt-0 last:pb-0"
 						data-testid="generated-question-card"
 						data-question-id={question.id}
 					>
