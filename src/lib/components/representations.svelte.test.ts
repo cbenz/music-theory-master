@@ -517,4 +517,38 @@ describe('VisualBench', () => {
 			'highlightedIds={'
 		);
 	});
+
+	it('composes staff states from its toolbar', async () => {
+		render(VisualBench);
+		expect(screen.getByTestId('bench-staff-toolbar')).toBeTruthy();
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toBe("selectedIds={['C4']}");
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-readonly')).toBe('false');
+
+		const staffCall = vi
+			.mocked(renderStaff)
+			.mock.calls.find(([container]) => container.closest('[data-testid="bench-staff-live"]'));
+		staffCall?.[1].onNoteClick?.('E4');
+		await waitFor(() =>
+			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'E4'")
+		);
+
+		await fireEvent.click(screen.getByTestId('bench-staff-readonly-switch'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('readonly');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-readonly')).toBe('true');
+
+		await fireEvent.click(screen.getByTestId('bench-staff-disabled-switch'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('disabled');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-disabled')).toBe('true');
+
+		await fireEvent.click(screen.getByTestId('bench-staff-chord-switch'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('chord');
+
+		await fireEvent.click(screen.getByTestId('bench-staff-clef-bass'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('clef="bass"');
+
+		await fireEvent.click(screen.getByTestId('bench-staff-reset'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toBe('default');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-readonly')).toBe('false');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-disabled')).toBe('false');
+	});
 });

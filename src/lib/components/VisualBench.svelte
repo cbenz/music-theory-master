@@ -89,7 +89,9 @@
 		noteNaming: 'noteNaming',
 		highlightedIds: 'highlightedIds',
 		disabledIds: 'disabledIds',
-		timeScale: 'timeScale'
+		timeScale: 'timeScale',
+		clef: 'clef',
+		chord: 'chord'
 	} as const;
 
 	const BENCH_ACTIONS = {
@@ -299,6 +301,34 @@
 		rollHighlight = false;
 		rollNaming = 'letters';
 		rollTimeScale = 'beats';
+	}
+
+	let staffSelected = $state<string[]>(['C4']);
+	let staffReadonly = $state(false);
+	let staffDisabled = $state(false);
+	let staffChord = $state(false);
+	let staffClef = $state<'treble' | 'bass' | 'alto'>('treble');
+
+	const staffLiveTitle = $derived.by(() => {
+		const parts: string[] = [];
+		if (staffDisabled) parts.push('disabled');
+		if (staffReadonly) parts.push('readonly');
+		if (staffChord) parts.push('chord');
+		if (staffSelected.length) parts.push(`selectedIds={${formatPropIds(staffSelected)}}`);
+		if (staffClef !== 'treble') parts.push(`clef="${staffClef}"`);
+		return parts.join(' ') || 'default';
+	});
+
+	function toggleStaffSelected(id: string) {
+		staffSelected = toggledId(staffSelected, id);
+	}
+
+	function resetStaff() {
+		staffSelected = [];
+		staffReadonly = false;
+		staffDisabled = false;
+		staffChord = false;
+		staffClef = 'treble';
 	}
 </script>
 
@@ -710,19 +740,79 @@
 			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_interactive()}</h3>
 			<StaffNotation
 				notes={staffNotes}
-				selectedIds={['C4']}
+				selectedIds={staffSelected}
+				readonly={staffReadonly}
+				disabled={staffDisabled}
+				chord={staffChord}
+				clef={staffClef}
 				containerTestId="bench-staff-live"
-				onNoteSelect={noop}
+				onNoteSelect={(noteId: string) => toggleStaffSelected(noteId)}
 			/>
 		</div>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_readonly()}</h3>
-			<StaffNotation
-				notes={staffNotes}
-				selectedIds={['E4']}
-				readonly
-				containerTestId="bench-staff-readonly"
-			/>
+
+		<div
+			class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
+			data-testid="bench-staff-toolbar"
+		>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.bench_state_toolbar()}
+				</span>
+				<div class="flex flex-wrap items-center gap-2">
+					<code
+						class="font-mono text-xs break-all text-muted-foreground"
+						data-testid="bench-staff-live-props"
+					>
+						{staffLiveTitle}
+					</code>
+					<Button
+						variant="outline"
+						size="sm"
+						class="h-7 px-2 text-xs"
+						onclick={resetStaff}
+						data-testid="bench-staff-reset"
+					>
+						{BENCH_ACTIONS.reset}
+					</Button>
+				</div>
+			</div>
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+				<label class="flex items-center gap-2 text-sm">
+					<Switch bind:checked={staffReadonly} data-testid="bench-staff-readonly-switch" />
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.readonly}</code>
+				</label>
+				<label class="flex items-center gap-2 text-sm">
+					<Switch bind:checked={staffDisabled} data-testid="bench-staff-disabled-switch" />
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.disabled}</code>
+				</label>
+				<label class="flex items-center gap-2 text-sm">
+					<Switch bind:checked={staffChord} data-testid="bench-staff-chord-switch" />
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.chord}</code>
+				</label>
+			</div>
+			<div class="flex flex-wrap items-center gap-2">
+				<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.clef}</code>
+				<Tabs.Root
+					value={staffClef}
+					onValueChange={(value: string) => {
+						if (value === 'treble' || value === 'bass' || value === 'alto') {
+							staffClef = value;
+						}
+					}}
+				>
+					<Tabs.List aria-label={BENCH_PROPS.clef}>
+						<Tabs.Trigger value="treble" data-testid="bench-staff-clef-treble">
+							{m.bench_clef_treble()}
+						</Tabs.Trigger>
+						<Tabs.Trigger value="bass" data-testid="bench-staff-clef-bass">
+							{m.bench_clef_bass()}
+						</Tabs.Trigger>
+						<Tabs.Trigger value="alto" data-testid="bench-staff-clef-alto">
+							{m.bench_clef_alto()}
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			</div>
 		</div>
 	</BenchSection>
 
