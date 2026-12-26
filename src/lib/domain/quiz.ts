@@ -14,6 +14,7 @@ import {
 	type MixedActivity,
 	type ContentCatalog,
 	type Question,
+	type QuestionDifficulty,
 	type Topic
 } from './catalog';
 
@@ -38,12 +39,37 @@ export type AnswerEvaluation = {
 
 export type QuizQuestionState = {
 	questionId: string;
+	/** Latest selected answer (may be a retry after a wrong first attempt). */
 	answer: unknown;
+	/** Latest evaluation. */
 	evaluation: AnswerEvaluation;
+	/** Authoritative first completed attempt, when one exists. */
+	firstAnswer?: unknown;
+	firstEvaluation?: AnswerEvaluation;
 	hintUsed: boolean;
 	attempts: number;
 	incorrectAttempts: number;
 };
+
+export type QuizDifficultyOption = QuestionDifficulty | 'all';
+
+export type QuizSettings = {
+	length: number;
+	difficulty: QuizDifficultyOption;
+};
+
+export class QuizSessionDrawError extends Error {
+	readonly code = 'insufficient-pool';
+	readonly requested: number;
+	readonly available: number;
+
+	constructor(requested: number, available: number) {
+		super(`Cannot draw ${requested} Questions: pool has only ${available} available`);
+		this.name = 'QuizSessionDrawError';
+		this.requested = requested;
+		this.available = available;
+	}
+}
 
 export type QuizSessionScope = 'topic' | 'mixed' | 'section' | 'collection';
 
@@ -60,6 +86,8 @@ export type QuizSession = {
 	currentIndex: number;
 	states: Record<string, QuizQuestionState>;
 	completed: boolean;
+	/** Settings used to draw the session. */
+	settings?: QuizSettings;
 };
 
 export type QuizQuestionScore = {
@@ -71,6 +99,9 @@ export type QuizQuestionScore = {
 	score: number;
 	maxScore: number;
 	evaluation: AnswerEvaluation;
+	selectedAnswer: unknown;
+	latestAnswer: unknown;
+	expectedAnswer: Question['expectedAnswer'];
 };
 
 export type QuizSessionScore = {
@@ -274,10 +305,24 @@ function emptyState(questionId: string): QuizQuestionState {
 		questionId,
 		answer: undefined,
 		evaluation: unansweredEvaluation(),
+		firstAnswer: undefined,
+		firstEvaluation: undefined,
 		hintUsed: false,
 		attempts: 0,
 		incorrectAttempts: 0
 	};
+}
+
+function firstEvaluationOf(state: QuizQuestionState | undefined): AnswerEvaluation | undefined {
+	if (!state) return undefined;
+	if (state.firstEvaluation) return state.firstEvaluation;
+	// Fallback for sessions stored before first-attempt tracking existed.
+	if (state.attempts > 0 && state.evaluation.status !== 'unanswered') return state.evaluation;
+	return undefined;
+}
+
+function isFirstAttemptCorrect(state: QuizQuestionState | undefined): boolean {
+	return firstEvaluationOf(state)?.correct === true;
 }
 
 export function createEmptyQuizStates(questions: Question[]): Record<string, QuizQuestionState> {
@@ -288,17 +333,91 @@ export function createEmptyQuizStates(questions: Question[]): Record<string, Qui
 	return states;
 }
 
+function uniqueQuestions(questions: readonly Question[]): Question[] {
+	const seen = new Set<string>();
+	const unique: Question[] = [];
+	for (const question of questions) {
+		if (seen.has(question.id)) continue;
+		seen.add(question.id);
+		unique.push(question);
+	}
+	return unique;
+}
+
+function matchesDifficulty(question: Question, difficulty: QuizDifficultyOption): boolean {
+	// Legacy/draft Questions carry their difficulty at the Topic quiz level.
+	return (
+		difficulty === 'all' || question.difficulty === undefined || question.difficulty === difficulty
+	);
+}
+
+/** Number of distinct Questions available for the requested difficulty. */
+export function countAvailableQuestions(
+	questions: readonly Question[],
+	difficulty: QuizDifficultyOption = 'all'
+): number {
+	return uniqueQuestions(questions.filter((question) => matchesDifficulty(question, difficulty)))
+		.length;
+}
+
+/** Authored Quiz settings of an Activity, falling back to its full pool. */
+export function getActivityQuizSettings(activity: MixedActivity): QuizSettings {
+	return {
+		length: activity.quizConfig?.length ?? countAvailableQuestions(activity.pool.questions),
+		difficulty: activity.quizConfig?.difficulty ?? 'all'
+	};
+}
+
+export type DrawQuizQuestionsOptions = {
+	seed?: number;
+	count?: number;
+	difficulty?: QuizDifficultyOption;
+	/** Keep the supplied order instead of shuffling (Mixed, Section and collection sessions). */
+	ordered?: boolean;
+};
+
+export function drawQuizQuestions(
+	questions: readonly Question[],
+	options: DrawQuizQuestionsOptions = {}
+): Question[] {
+	const difficulty = options.difficulty ?? 'all';
+	const pool = uniqueQuestions(
+		questions.filter((question) => matchesDifficulty(question, difficulty))
+	);
+	const requested = options.count ?? pool.length;
+	if (!Number.isInteger(requested) || requested < 0) {
+		throw new Error('Quiz question count must be a non-negative integer');
+	}
+	if (requested > pool.length) {
+		throw new QuizSessionDrawError(requested, pool.length);
+	}
+	const ordered = options.ordered === true ? pool : shuffleQuestions(pool, options.seed ?? 0);
+	return ordered.slice(0, requested);
+}
+
 export function createQuizSession(
 	activity: MixedActivity,
-	options: { seed?: number; count?: number; questions?: Question[] } = {}
+	options: {
+		seed?: number;
+		count?: number;
+		difficulty?: QuizDifficultyOption;
+		questions?: Question[];
+	} = {}
 ): QuizSession {
 	const seed = options.seed ?? 0;
-	const source = options.questions ?? activity.pool.questions;
-	const shuffled = options.questions
-		? source.map((question) => question)
-		: shuffleQuestions(source, seed);
-	const questions =
-		options.count === undefined ? shuffled : shuffled.slice(0, Math.max(0, options.count));
+	const difficulty = options.difficulty ?? 'all';
+	let questions: Question[];
+	if (options.questions) {
+		const unique = uniqueQuestions(options.questions);
+		questions = options.count === undefined ? unique : unique.slice(0, Math.max(0, options.count));
+	} else {
+		const count = options.count ?? getActivityQuizSettings(activity).length;
+		questions = drawQuizQuestions(activity.pool.questions, {
+			seed,
+			count,
+			difficulty
+		});
+	}
 	const states = createEmptyQuizStates(questions);
 	return {
 		scope: 'topic',
@@ -308,7 +427,8 @@ export function createQuizSession(
 		questions,
 		currentIndex: 0,
 		states,
-		completed: questions.length === 0
+		completed: questions.length === 0,
+		settings: { length: questions.length, difficulty }
 	};
 }
 
@@ -344,18 +464,34 @@ export function submitQuizAnswer(
 	const question = session.questions.find((candidate) => candidate.id === id);
 	if (!question) throw new Error(`Unknown quiz question: ${id}`);
 	const current = session.states[id] ?? emptyState(id);
-	if (current.evaluation.correct === true) return session;
+	const firstEvaluation = firstEvaluationOf(current);
+	if (firstEvaluation && firstEvaluation.correct === true) return session;
 	const evaluation = evaluateAnswer(question, answer);
+	if (evaluation.status === 'unanswered') {
+		return {
+			...session,
+			states: {
+				...session.states,
+				[id]: { ...current, answer: clone(answer), evaluation }
+			}
+		};
+	}
+	const isFirstAttempt = firstEvaluation === undefined;
 	const nextState: QuizQuestionState = {
 		...current,
 		answer: clone(answer),
 		evaluation,
-		attempts: current.attempts + (evaluation.status === 'unanswered' ? 0 : 1),
+		...(isFirstAttempt
+			? {
+					firstAnswer: clone(answer),
+					firstEvaluation: evaluation
+				}
+			: {}),
+		attempts: current.attempts + 1,
 		incorrectAttempts: current.incorrectAttempts + (evaluation.status === 'incorrect' ? 1 : 0)
 	};
 	return {
 		...session,
-		completed: session.completed && evaluation.correct === true,
 		states: { ...session.states, [id]: nextState }
 	};
 }
@@ -373,13 +509,13 @@ export function useHint(session: QuizSession, questionId?: string): QuizSession 
 
 export function canAdvanceQuiz(session: QuizSession): boolean {
 	const state = getQuestionState(session);
-	return state?.evaluation.correct === true;
+	return firstEvaluationOf(state) !== undefined;
 }
 
 export function goToNextQuestion(session: QuizSession): QuizSession {
 	if (session.completed) return session;
 	if (!canAdvanceQuiz(session)) {
-		throw new Error('Current question must be answered correctly before advancing');
+		throw new Error('Current question must be answered before advancing');
 	}
 	if (session.currentIndex >= session.questions.length - 1) {
 		return { ...session, completed: true };
@@ -400,23 +536,26 @@ function scoreForAnswer(correct: boolean, hintUsed: boolean): number {
 export function getQuestionScore(session: QuizSession, questionId?: string): number {
 	const state = getQuestionState(session, questionId);
 	if (!state) return 0;
-	return scoreForAnswer(state.evaluation.correct === true, state.hintUsed);
+	return scoreForAnswer(isFirstAttemptCorrect(state), state.hintUsed);
 }
 
+/** Session score displayed on 10, based on the authoritative first attempts. */
 export function getQuizSessionScore(session: QuizSession): QuizSessionScore {
-	let score = 0;
+	let rawScore = 0;
 	let correct = 0;
 	let answered = 0;
 	for (const question of session.questions) {
 		const state = session.states[question.id] ?? emptyState(question.id);
-		const isCorrect = state.evaluation.correct === true;
+		const isCorrect = isFirstAttemptCorrect(state);
 		if (isCorrect) correct += 1;
-		if (state.attempts > 0) answered += 1;
-		score += scoreForAnswer(isCorrect, state.hintUsed);
+		if (firstEvaluationOf(state) !== undefined) answered += 1;
+		rawScore += scoreForAnswer(isCorrect, state.hintUsed);
 	}
+	const rawMaxScore = session.questions.length * _QUESTION_POINTS;
+	const scoreOn10 = rawMaxScore > 0 ? Math.round((rawScore / rawMaxScore) * 100) / 10 : 0;
 	return {
-		score,
-		maxScore: session.questions.length * _QUESTION_POINTS,
+		score: scoreOn10,
+		maxScore: 10,
 		correct,
 		total: session.questions.length,
 		answered
@@ -426,16 +565,20 @@ export function getQuizSessionScore(session: QuizSession): QuizSessionScore {
 export function getQuizSessionResults(session: QuizSession): QuizQuestionScore[] {
 	return session.questions.map((question) => {
 		const state = session.states[question.id] ?? emptyState(question.id);
-		const correct = state.evaluation.correct === true;
+		const firstEvaluation = firstEvaluationOf(state) ?? state.evaluation;
+		const correct = firstEvaluation.correct === true;
 		return {
 			questionId: question.id,
 			question,
 			correct,
-			answered: state.attempts > 0,
+			answered: firstEvaluationOf(state) !== undefined,
 			hintUsed: state.hintUsed,
 			score: scoreForAnswer(correct, state.hintUsed),
 			maxScore: _QUESTION_POINTS,
-			evaluation: state.evaluation
+			evaluation: firstEvaluation,
+			selectedAnswer: state.firstAnswer ?? state.answer,
+			latestAnswer: state.answer,
+			expectedAnswer: question.expectedAnswer
 		};
 	});
 }
@@ -446,11 +589,12 @@ export function toQuizResultInput(session: QuizSession): QuizResultInput {
 	return {
 		questionResults: session.questions.map((question) => {
 			const state = session.states[question.id] ?? emptyState(question.id);
+			const firstEvaluation = firstEvaluationOf(state);
 			return {
 				question,
-				correct: state.evaluation.correct === true,
+				correct: firstEvaluation?.correct === true,
 				hintUsed: state.hintUsed,
-				hadIncorrectAttempt: state.incorrectAttempts > 0
+				hadIncorrectAttempt: state.incorrectAttempts > 0 || firstEvaluation?.correct === false
 			};
 		})
 	};
@@ -549,13 +693,22 @@ export const _MIXED_QUIZ_DEFAULT_COUNT = 10;
 export function createMixedQuizSession(
 	catalog: ContentCatalog,
 	data: UserData,
-	options: { seed?: number; count?: number; now?: string } = {}
+	options: {
+		seed?: number;
+		count?: number;
+		difficulty?: QuizDifficultyOption;
+		now?: string;
+	} = {}
 ): QuizSession {
 	const now = options.now ?? new Date().toISOString();
 	const seed = options.seed ?? 0;
+	const difficulty = options.difficulty ?? 'all';
 	const ordered = getMixedQuizQuestions(catalog, data, now);
-	const questions =
-		options.count === undefined ? ordered : ordered.slice(0, Math.max(0, options.count));
+	const questions = drawQuizQuestions(ordered, {
+		count: options.count ?? countAvailableQuestions(ordered, difficulty),
+		difficulty,
+		ordered: true
+	});
 	const states = createEmptyQuizStates(questions);
 	return {
 		scope: 'mixed',
@@ -566,7 +719,8 @@ export function createMixedQuizSession(
 		questions,
 		currentIndex: 0,
 		states,
-		completed: questions.length === 0
+		completed: questions.length === 0,
+		settings: { length: questions.length, difficulty }
 	};
 }
 
@@ -599,7 +753,12 @@ export function createSectionQuizSession(
 	catalog: ContentCatalog,
 	sectionId: string,
 	data: UserData,
-	options: { seed?: number; count?: number; now?: string } = {}
+	options: {
+		seed?: number;
+		count?: number;
+		difficulty?: QuizDifficultyOption;
+		now?: string;
+	} = {}
 ): QuizSession {
 	const section = getSection(catalog, sectionId);
 	if (!section) {
@@ -610,9 +769,11 @@ export function createSectionQuizSession(
 	}
 	const now = options.now ?? new Date().toISOString();
 	const seed = options.seed ?? 0;
+	const difficulty = options.difficulty ?? 'all';
 	const ordered = orderQuestionsBySrs(getSectionQuizQuestions(catalog, sectionId), data, now);
-	const count = options.count ?? _SECTION_QUIZ_DEFAULT_COUNT;
-	const questions = ordered.slice(0, Math.max(0, count));
+	const available = countAvailableQuestions(ordered, difficulty);
+	const count = options.count ?? Math.min(_SECTION_QUIZ_DEFAULT_COUNT, available);
+	const questions = drawQuizQuestions(ordered, { count, difficulty, ordered: true });
 	const states = createEmptyQuizStates(questions);
 	return {
 		scope: 'section',
@@ -624,25 +785,45 @@ export function createSectionQuizSession(
 		questions,
 		currentIndex: 0,
 		states,
-		completed: questions.length === 0
+		completed: questions.length === 0,
+		settings: { length: questions.length, difficulty }
 	};
 }
 
-/** Creates a per-Topic Quiz session, drawing due and fragile Questions first. */
+/** Creates a per-Topic Quiz session using its authored length and difficulty unless overridden. */
 export function createTopicQuizSession(
 	topic: Topic,
 	data: UserData,
-	options: { seed?: number; count?: number; now?: string } = {}
+	options: {
+		seed?: number;
+		count?: number;
+		difficulty?: QuizDifficultyOption;
+		now?: string;
+	} = {}
 ): QuizSession {
-	const now = options.now ?? new Date().toISOString();
-	const ordered = orderQuestionsBySrs(topic.activity.pool.questions, data, now);
-	const requested =
-		options.count === undefined ? ordered : ordered.slice(0, Math.max(0, options.count));
-	const session = createQuizSession(topic.activity, {
-		seed: options.seed ?? 0,
-		questions: requested
+	void data;
+	void options.now;
+	const authored = getActivityQuizSettings(topic.activity);
+	const count = options.count ?? authored.length;
+	const difficulty = options.difficulty ?? authored.difficulty;
+	const seed = options.seed ?? 0;
+	const questions = drawQuizQuestions(topic.activity.pool.questions, {
+		seed,
+		count,
+		difficulty
 	});
-	return session;
+	const states = createEmptyQuizStates(questions);
+	return {
+		scope: 'topic',
+		topicId: topic.activity.topicId,
+		activityId: topic.activity.id,
+		seed,
+		questions,
+		currentIndex: 0,
+		states,
+		completed: questions.length === 0,
+		settings: { length: questions.length, difficulty }
+	};
 }
 
 export function applyQuestionResults(
@@ -804,4 +985,21 @@ export function recordMixedQuizSession(
 	const next = clone(data);
 	const result = toQuizResultInput(session);
 	return applyQuestionResults(next, result.questionResults, at);
+}
+
+/** Returns the active Quiz session persisted in UserData, if any. */
+export function getActiveQuizSession(data: UserData): QuizSession | null {
+	return data.activeQuizSession ? clone(data.activeQuizSession) : null;
+}
+
+export function setActiveQuizSession(data: UserData, session: QuizSession): UserData {
+	const next = clone(data);
+	next.activeQuizSession = clone(session);
+	return next;
+}
+
+export function clearActiveQuizSession(data: UserData): UserData {
+	const next = clone(data);
+	next.activeQuizSession = null;
+	return next;
 }

@@ -3,40 +3,55 @@
 	import QuestionCard from './QuestionCard.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import {
 		canAdvanceQuiz,
 		contentCatalog,
+		countAvailableQuestions,
 		createDefaultUserData,
 		createMixedQuizSession,
 		createRepresentationCollectionQuizSession,
 		createSectionQuizSession,
 		createTopicQuizSession,
+		getActiveQuizSession,
+		getActivityQuizSettings,
 		getCurrentQuestion,
+		getMixedQuizQuestions,
 		getQuestionRepresentations,
 		getQuestionState,
 		getQuizSessionResults,
 		getQuizSessionScore,
+		getSectionQuizQuestions,
+		getRepresentationCollectionQuizQuestions,
 		goToNextQuestion,
 		goToPreviousQuestion,
-		isQuestionPinned,
 		isNotationNudgeVisible,
 		isMixedQuizAvailable,
 		isSectionQuizAvailable,
+		isQuestionPinned,
+		QuizSessionDrawError,
 		resolveNoteNaming,
 		submitQuizAnswer,
 		useHint,
 		_MIXED_QUIZ_DEFAULT_COUNT,
 		_SECTION_QUIZ_DEFAULT_COUNT,
-		type NoteNaming,
-		type Section,
 		type ContentCatalog,
+		type NoteNaming,
 		type Question,
+		type QuizDifficultyOption,
+		type QuizSettings,
 		type QuizSession,
 		type RepresentationCollection,
+		type Section,
 		type Topic
 	} from '#lib/domain/index.ts';
 	import {
+		difficultyLabel,
+		questionAnswerLabel,
 		questionText,
+		questionTypeLabel,
 		representationCollectionTitle,
 		sectionTitle,
 		topicTitle
@@ -61,6 +76,12 @@
 
 	let session = $state<QuizSession | null>(null);
 	let hintOpen = $state(false);
+	let initialized = $state(false);
+	let poolError = $state<string | null>(null);
+	let lengthTouched = $state(false);
+	let difficultyTouched = $state(false);
+	let settingsLength = $state(1);
+	let settingsDifficulty = $state<QuizDifficultyOption>('all');
 
 	const data = $derived(userDataStore.data ?? createDefaultUserData('en'));
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
@@ -84,18 +105,39 @@
 						? topicTitle(topic)
 						: ''
 	);
-	const quizIntro = $derived(
-		mode === 'mixed'
-			? m.quiz_mixed_intro()
-			: mode === 'section'
-				? m.section_quiz_description()
-				: mode === 'collection'
-					? m.collection_quiz_intro()
-					: m.quiz_intro()
-	);
 	const sectionAvailable = $derived(
 		mode === 'section' && section ? isSectionQuizAvailable(contentCatalog, section.id) : true
 	);
+
+	const availableQuestions = $derived.by(() => {
+		if (mode === 'topic' && topic) return topic.activity.pool.questions;
+		if (mode === 'mixed') return getMixedQuizQuestions(contentCatalog, data);
+		if (mode === 'section' && section) return getSectionQuizQuestions(contentCatalog, section.id);
+		if (mode === 'collection' && collection) {
+			return getRepresentationCollectionQuizQuestions(catalog, collection.id, data);
+		}
+		return [];
+	});
+
+	const defaultSettings = $derived.by((): QuizSettings => {
+		if (mode === 'topic' && topic) return getActivityQuizSettings(topic.activity);
+		const available = countAvailableQuestions(availableQuestions, 'all');
+		const fallback =
+			mode === 'mixed'
+				? _MIXED_QUIZ_DEFAULT_COUNT
+				: mode === 'section'
+					? _SECTION_QUIZ_DEFAULT_COUNT
+					: available;
+		return {
+			length: Math.max(1, Math.min(fallback, Math.max(available, 1))),
+			difficulty: 'all'
+		};
+	});
+	const effectiveLength = $derived(lengthTouched ? settingsLength : defaultSettings.length);
+	const effectiveDifficulty = $derived(
+		difficultyTouched ? settingsDifficulty : defaultSettings.difficulty
+	);
+
 	const currentQuestion = $derived(session ? getCurrentQuestion(session) : undefined);
 	const currentPinned = $derived(
 		currentQuestion && userDataStore.data
@@ -126,8 +168,39 @@
 		return isNotationNudgeVisible(currentData, 'staff', activityId);
 	});
 
+	function sessionMatchesContext(candidate: QuizSession): boolean {
+		if (mode === 'mixed') return candidate.scope === 'mixed';
+		if (mode === 'section') {
+			return candidate.scope === 'section' && candidate.sectionId === section?.id;
+		}
+		if (mode === 'collection') {
+			return candidate.scope === 'collection' && candidate.topicId === collection?.topicId;
+		}
+		return (
+			candidate.scope === 'topic' &&
+			candidate.topicId === (topic?.activity.topicId ?? '') &&
+			candidate.activityId === (topic?.activity.id ?? '')
+		);
+	}
+
 	onMount(() => {
-		void userDataStore.init();
+		let cancelled = false;
+		void (async () => {
+			await userDataStore.init();
+			if (cancelled) return;
+			const stored = userDataStore.data;
+			if (stored) {
+				const active = getActiveQuizSession(stored);
+				if (active && sessionMatchesContext(active)) {
+					session = active;
+					hintOpen = false;
+				}
+			}
+			initialized = true;
+		})();
+		return () => {
+			cancelled = true;
+		};
 	});
 
 	function randomSeed(): number {
@@ -144,39 +217,71 @@
 		const currentData = userDataStore.data ?? createDefaultUserData('en');
 		const seed = randomSeed();
 		const now = new Date().toISOString();
-		if (mode === 'mixed') {
-			session = createMixedQuizSession(contentCatalog, currentData, {
-				seed,
-				count: _MIXED_QUIZ_DEFAULT_COUNT,
-				now
-			});
-		} else if (mode === 'section' && section) {
-			session = createSectionQuizSession(contentCatalog, section.id, currentData, {
-				seed,
-				count: _SECTION_QUIZ_DEFAULT_COUNT,
-				now
-			});
-		} else if (mode === 'collection' && collection) {
-			session = createRepresentationCollectionQuizSession(catalog, collection.id, currentData, {
-				seed,
-				now
-			});
-		} else if (topic) {
-			session = createTopicQuizSession(topic, currentData, { seed, now });
+		const requestedLength = Number.isFinite(effectiveLength)
+			? Math.max(1, Math.trunc(effectiveLength))
+			: defaultSettings.length;
+		const difficulty = effectiveDifficulty;
+		poolError = null;
+		try {
+			if (mode === 'mixed') {
+				session = createMixedQuizSession(contentCatalog, currentData, {
+					seed,
+					count: requestedLength,
+					difficulty,
+					now
+				});
+			} else if (mode === 'section' && section) {
+				session = createSectionQuizSession(contentCatalog, section.id, currentData, {
+					seed,
+					count: requestedLength,
+					difficulty,
+					now
+				});
+			} else if (mode === 'collection' && collection) {
+				session = createRepresentationCollectionQuizSession(catalog, collection.id, currentData, {
+					seed,
+					count: requestedLength,
+					difficulty,
+					now
+				});
+			} else if (topic) {
+				session = createTopicQuizSession(topic, currentData, {
+					seed,
+					count: requestedLength,
+					difficulty,
+					now
+				});
+			}
+		} catch (error) {
+			if (error instanceof QuizSessionDrawError) {
+				poolError = m.quiz_pool_insufficient({
+					requested: error.requested,
+					available: error.available
+				});
+				session = null;
+				return;
+			}
+			throw error;
 		}
 		hintOpen = false;
+		if (session) void userDataStore.setActiveQuizSession(session);
 	}
 
 	function answer(value: unknown) {
 		if (!session || !currentQuestion) return;
-		if (session.states[currentQuestion.id]?.evaluation.correct === true) return;
-		session = submitQuizAnswer(session, value);
+		const state = session.states[currentQuestion.id];
+		if (state?.firstEvaluation?.correct === true || state?.evaluation.correct === true) return;
+		const nextSession = submitQuizAnswer(session, value);
+		session = nextSession;
+		void userDataStore.setActiveQuizSession(nextSession);
 	}
 
 	function handleHintOpen(open: boolean) {
 		hintOpen = open;
 		if (open && session) {
-			session = useHint(session);
+			const nextSession = useHint(session);
+			session = nextSession;
+			void userDataStore.setActiveQuizSession(nextSession);
 		}
 	}
 
@@ -185,6 +290,7 @@
 		const nextSession = goToNextQuestion(session);
 		session = nextSession;
 		hintOpen = false;
+		await userDataStore.setActiveQuizSession(nextSession);
 		if (nextSession.completed) {
 			if (mode === 'mixed') {
 				await userDataStore.recordMixedQuizSession(nextSession);
@@ -209,8 +315,10 @@
 
 	function previous() {
 		if (!session) return;
-		session = goToPreviousQuestion(session);
+		const nextSession = goToPreviousQuestion(session);
+		session = nextSession;
 		hintOpen = false;
+		void userDataStore.setActiveQuizSession(nextSession);
 	}
 
 	function questionPrompt(question: Question): string {
@@ -219,8 +327,9 @@
 
 	function gateHint(): string {
 		if (!currentState) return '';
-		const isCorrect = currentState.evaluation.correct === true;
-		const isIncorrect = currentState.evaluation.correct === false;
+		const first = currentState.firstEvaluation;
+		const isCorrect = first?.correct === true;
+		const isIncorrect = first?.correct === false;
 		const kind = currentQuestion ? currentQuestion.expectedAnswer.type : 'choice';
 		if (isCorrect) {
 			return isLastQuestion ? m.quiz_gate_finish() : m.quiz_gate_next();
@@ -231,15 +340,17 @@
 	}
 
 	const gateTone = $derived.by(() => {
-		const evaluation = currentState?.evaluation;
-		if (evaluation?.correct === true) {
+		const first = currentState?.firstEvaluation;
+		if (first?.correct === true) {
 			return 'text-emerald-700 dark:text-emerald-300';
 		}
-		if (evaluation?.correct === false) {
+		if (first?.correct === false) {
 			return 'text-red-700 dark:text-red-300';
 		}
 		return 'text-muted-foreground';
 	});
+
+	const difficultyOptions: QuizDifficultyOption[] = ['all', 'easy', 'medium', 'hard'];
 </script>
 
 <div class="mx-auto flex w-full max-w-2xl flex-col gap-5" data-testid="quiz-flow">
@@ -251,9 +362,6 @@
 			<h1 class="text-3xl font-semibold tracking-tight">
 				{quizHeading}
 			</h1>
-			<p class="text-base leading-relaxed text-muted-foreground">
-				{quizIntro}
-			</p>
 		</header>
 		{#if (mode === 'mixed' && !mixedAvailable) || (mode === 'section' && !sectionAvailable)}
 			<p
@@ -262,12 +370,59 @@
 			>
 				{mode === 'mixed' ? m.quiz_mixed_empty() : m.section_quiz_empty()}
 			</p>
-		{:else}
-			<div>
-				<Button size="lg" onclick={start} data-testid="quiz-start">
-					{m.quiz_start()}
-				</Button>
-			</div>
+		{:else if initialized}
+			<Card.Root data-testid="quiz-settings">
+				<Card.Header class="gap-1">
+					<Card.Title>{m.quiz_settings_title()}</Card.Title>
+					<Card.Description>{m.quiz_settings_description()}</Card.Description>
+				</Card.Header>
+				<Card.Content class="flex flex-col gap-4">
+					<label class="flex flex-col gap-1.5 text-sm font-medium">
+						{m.quiz_settings_length()}
+						<Input
+							type="number"
+							min="1"
+							value={effectiveLength}
+							oninput={(event: Event & { currentTarget: HTMLInputElement }) => {
+								lengthTouched = true;
+								settingsLength = Number(event.currentTarget.value);
+							}}
+							data-testid="quiz-length"
+						/>
+					</label>
+					<label class="flex flex-col gap-1.5 text-sm font-medium">
+						{m.quiz_settings_difficulty()}
+						<NativeSelect.Root
+							value={effectiveDifficulty}
+							onchange={(event: Event & { currentTarget: HTMLSelectElement }) => {
+								difficultyTouched = true;
+								settingsDifficulty = event.currentTarget.value as QuizDifficultyOption;
+							}}
+							data-testid="quiz-difficulty"
+						>
+							{#each difficultyOptions as option (option)}
+								<option value={option}>
+									{option === 'all' ? m.difficulty_all() : difficultyLabel(option)}
+								</option>
+							{/each}
+						</NativeSelect.Root>
+					</label>
+					{#if poolError}
+						<p
+							class="text-sm font-medium text-destructive"
+							role="alert"
+							data-testid="quiz-pool-error"
+						>
+							{poolError}
+						</p>
+					{/if}
+				</Card.Content>
+				<Card.Footer>
+					<Button size="lg" onclick={start} data-testid="quiz-start">
+						{m.quiz_start()}
+					</Button>
+				</Card.Footer>
+			</Card.Root>
 		{/if}
 	{:else if session.completed && score}
 		<header class="flex flex-col gap-2">
@@ -289,32 +444,60 @@
 		</header>
 		<ul class="flex flex-col gap-2">
 			{#each results as result (result.questionId)}
-				<li
-					class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm"
-					data-testid="result-item"
-				>
-					<span class="min-w-0 flex-1">{questionPrompt(result.question)}</span>
-					<span class="flex items-center gap-2">
-						{#if result.hintUsed}
-							<span
-								class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-100"
-								data-testid="result-hint-penalty"
-							>
-								{m.quiz_hint_penalty_badge()}
-							</span>
-						{/if}
-						<span
-							class={[
-								'font-mono font-semibold tabular-nums',
-								result.correct
-									? 'text-emerald-700 dark:text-emerald-300'
-									: 'text-red-700 dark:text-red-300'
-							]}
-							data-testid="result-question-score"
+				<li>
+					<details class="rounded-lg border bg-card px-3 py-2 text-sm" data-testid="result-item">
+						<summary
+							class="flex cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1"
+							data-testid="result-summary"
 						>
-							{result.score} / {result.maxScore}
-						</span>
-					</span>
+							<span class="min-w-0 flex-1">{questionPrompt(result.question)}</span>
+							<span class="flex items-center gap-2">
+								<span class="text-xs text-muted-foreground">
+									{questionTypeLabel(result.question)}
+								</span>
+								{#if result.hintUsed}
+									<span
+										class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-100"
+										data-testid="result-hint-penalty"
+									>
+										{m.quiz_hint_penalty_badge()}
+									</span>
+								{/if}
+								<span
+									class={[
+										'font-mono font-semibold tabular-nums',
+										result.correct
+											? 'text-emerald-700 dark:text-emerald-300'
+											: 'text-red-700 dark:text-red-300'
+									]}
+									data-testid="result-question-score"
+								>
+									{result.score} / {result.maxScore}
+								</span>
+							</span>
+						</summary>
+						<dl class="mt-2 grid gap-1 border-t pt-2 text-sm">
+							<div>
+								<dt class="inline font-medium text-muted-foreground">
+									{m.quiz_recap_selected()}:
+								</dt>
+								<dd class="inline" data-testid="result-selected">
+									{questionAnswerLabel(result.question, result.selectedAnswer, { noteNaming }) ||
+										'—'}
+								</dd>
+							</div>
+							<div>
+								<dt class="inline font-medium text-muted-foreground">
+									{m.quiz_recap_expected()}:
+								</dt>
+								<dd class="inline" data-testid="result-expected">
+									{questionAnswerLabel(result.question, result.expectedAnswer.value, {
+										noteNaming
+									})}
+								</dd>
+							</div>
+						</dl>
+					</details>
 				</li>
 			{/each}
 		</ul>

@@ -173,7 +173,7 @@ describe('Section quiz scope and sampling', () => {
 		expect(data.sectionQuizProgress['quiz-parent']).toMatchObject({
 			status: 'done',
 			attempts: 2,
-			successes: 2
+			successes: 1
 		});
 		expect(data.sectionQuizProgress['quiz-parent']?.recentSessions).toHaveLength(1);
 		expect(data.topicProgress).toEqual({});

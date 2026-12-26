@@ -97,7 +97,8 @@ export function resolveTopicContent(
 			...activity,
 			topicId: module.id,
 			tutorial: { steps },
-			pool: { questions }
+			pool: { questions },
+			quizConfig: { length: quiz.length, difficulty: quiz.difficulty }
 		}
 	};
 }

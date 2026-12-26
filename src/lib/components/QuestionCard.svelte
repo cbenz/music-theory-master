@@ -7,6 +7,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Popover from '#lib/components/ui/popover/index.ts';
 	import {
+		isAudioOnlyQuestion,
 		isNoteName,
 		type ChordType,
 		type NoteName,
@@ -18,7 +19,9 @@
 		chordTypeLabel,
 		hintText as formatHintText,
 		optionText,
-		questionText
+		questionAnswerLabel,
+		questionText,
+		questionTypeLabel
 	} from '#lib/i18n/labels.ts';
 	import {
 		choiceOptions,
@@ -69,6 +72,21 @@
 	);
 	const isCorrect = $derived(evaluation.correct === true);
 	const isIncorrect = $derived(evaluation.correct === false);
+	const firstAttemptWrong = $derived(questionState.firstEvaluation?.correct === false);
+	const typeLabel = $derived(questionTypeLabel(question));
+	const expectedAnswerText = $derived(
+		questionAnswerLabel(question, question.expectedAnswer.value, { noteNaming })
+	);
+	const audioOnly = $derived(isAudioOnlyQuestion(question));
+	let consumedQuestionId = $state<string | null>(null);
+	const audioConsumed = $derived(consumedQuestionId === question.id);
+	const audioGated = $derived(
+		audioOnly &&
+			!audioConsumed &&
+			questionState.attempts === 0 &&
+			questionState.evaluation.status === 'unanswered'
+	);
+	const answerDisabled = $derived(disabled || isCorrect || audioGated);
 
 	const selectedNote = $derived.by((): NoteAnswerValue | null => {
 		const answer = questionState.answer;
@@ -117,8 +135,12 @@
 	}
 
 	function answer(value: unknown) {
-		if (disabled || isCorrect) return;
+		if (answerDisabled) return;
 		onAnswer(value);
+	}
+
+	function markAudioConsumed() {
+		consumedQuestionId = question.id;
 	}
 
 	function choiceLabel(option: { id: string; text: string; messageKey?: string }): string {
@@ -157,7 +179,7 @@
 	);
 
 	function toggleNoteSetOption(id: string) {
-		if (disabled || isCorrect) return;
+		if (answerDisabled) return;
 		const current =
 			noteSetDraftQuestionId === question.id && noteSetDraft !== null
 				? noteSetDraft
@@ -170,7 +192,7 @@
 	}
 
 	function submitNoteSet() {
-		if (disabled || isCorrect || noteSetSelection.length !== noteSetExpectedSize) return;
+		if (answerDisabled || noteSetSelection.length !== noteSetExpectedSize) return;
 		onAnswer([...noteSetSelection]);
 	}
 
@@ -198,9 +220,17 @@
 	<div class="flex items-start justify-between gap-3">
 		<div class="min-w-0 flex-1">
 			<div class="flex items-start gap-2">
-				<h2 class="text-xl leading-snug font-semibold tracking-tight" data-testid="quiz-prompt">
-					{questionPrompt(question)}
-				</h2>
+				<div class="min-w-0">
+					<p
+						class="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase"
+						data-testid="question-type-label"
+					>
+						{typeLabel}
+					</p>
+					<h2 class="text-xl leading-snug font-semibold tracking-tight" data-testid="quiz-prompt">
+						{questionPrompt(question)}
+					</h2>
+				</div>
 				{#if question.hint}
 					<Popover.Root open={hintOpen} onOpenChange={(open: boolean) => onHintOpenChange?.(open)}>
 						<Popover.Trigger
@@ -239,6 +269,7 @@
 			{hideStaff}
 			{globalKeyboardNoteNames}
 			{keyboardNoteNamesOverride}
+			onAudioConsumed={markAudioConsumed}
 		/>
 	</div>
 </div>
@@ -255,7 +286,7 @@
 				{noteNaming}
 				noteVerdict={partVerdict('note-name')}
 				accidentalVerdict={partVerdict('accidental')}
-				disabled={disabled || isCorrect}
+				disabled={answerDisabled}
 				testIdPrefix="note"
 				onSelect={(value) => answer(value)}
 			/>
@@ -273,7 +304,7 @@
 						{noteNaming}
 						noteVerdict={partVerdict('root-note')}
 						accidentalVerdict={partVerdict('root-accidental')}
-						disabled={disabled || isCorrect}
+						disabled={answerDisabled}
 						testIdPrefix="chord-root"
 						onSelect={(root: { name: NoteName; accidental?: number }) =>
 							answer({ root, quality: chordDraft.quality })}
@@ -288,7 +319,7 @@
 							<AnswerButton
 								tone={qualityTone(quality)}
 								aria-pressed={chordDraft.quality === quality}
-								disabled={disabled || isCorrect}
+								disabled={answerDisabled}
 								data-testid={`quality-${quality}`}
 								onclick={() => answer({ root: chordDraft.root, quality })}
 							>
@@ -305,7 +336,7 @@
 				max={parameters.max}
 				step={parameters.step}
 				unit={parameters.unit}
-				disabled={disabled || isCorrect}
+				disabled={answerDisabled}
 				tone={isCorrect ? 'correct' : isIncorrect ? 'incorrect' : 'default'}
 				onSubmit={(value) => answer(value)}
 			/>
@@ -316,7 +347,7 @@
 						<AnswerButton
 							tone={noteSetTone(option.id)}
 							aria-pressed={noteSetSelection.includes(option.id)}
-							disabled={disabled || isCorrect}
+							disabled={answerDisabled}
 							data-testid={`choice-${option.id}`}
 							onclick={() => toggleNoteSetOption(option.id)}
 						>
@@ -327,7 +358,7 @@
 				<div>
 					<Button
 						size="sm"
-						disabled={disabled || isCorrect || noteSetSelection.length !== noteSetExpectedSize}
+						disabled={answerDisabled || noteSetSelection.length !== noteSetExpectedSize}
 						onclick={submitNoteSet}
 						data-testid="quiz-validate"
 					>
@@ -341,7 +372,7 @@
 					<AnswerButton
 						tone={choiceTone(option.id)}
 						aria-pressed={selectedChoice === option.id}
-						disabled={disabled || isCorrect}
+						disabled={answerDisabled}
 						data-testid={`choice-${option.id}`}
 						onclick={() => answer(option.id)}
 					>
@@ -351,16 +382,27 @@
 			</div>
 		{/if}
 	{/key}
+	{#if audioGated}
+		<p class="mt-3 text-sm text-muted-foreground" data-testid="quiz-audio-gate">
+			{m.quiz_audio_listen_first()}
+		</p>
+	{/if}
 	{#if isCorrect || isIncorrect}
-		<p
+		<div
 			class={[
-				'mt-3 text-sm font-medium',
+				'mt-3 flex flex-col gap-1 text-sm font-medium',
 				isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'
 			]}
 			data-testid="quiz-feedback"
 			data-correct={isCorrect ? 'true' : 'false'}
 		>
-			{isCorrect ? m.question_feedback_correct() : m.question_feedback_incorrect()}
-		</p>
+			<p>{isCorrect ? m.question_feedback_correct() : m.question_feedback_incorrect()}</p>
+			{#if isIncorrect || firstAttemptWrong}
+				<p class="text-foreground" data-testid="quiz-feedback-expected">
+					{m.quiz_feedback_expected()}
+					<span class="font-semibold">{expectedAnswerText}</span>
+				</p>
+			{/if}
+		</div>
 	{/if}
 </div>

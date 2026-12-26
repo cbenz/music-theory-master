@@ -9,10 +9,12 @@ import {
 } from './tutorial';
 import {
 	applyQuestionResults,
+	countAvailableQuestions,
 	createEmptyQuizStates,
+	drawQuizQuestions,
 	orderQuestionsBySrs,
 	toQuizResultInput,
-	type QuizQuestionState,
+	type QuizDifficultyOption,
 	type QuizSession
 } from './quiz';
 import { clone } from './shared';
@@ -323,15 +325,24 @@ export function createRepresentationCollectionQuizSession(
 	catalog: ContentCatalog,
 	collectionId: string,
 	data: UserData,
-	options: { seed?: number; count?: number; now?: string } = {}
+	options: {
+		seed?: number;
+		count?: number;
+		difficulty?: QuizDifficultyOption;
+		now?: string;
+	} = {}
 ): QuizSession {
 	const collection = getRepresentationCollection(catalog, collectionId);
 	if (!collection) throw new Error(`Unknown representation collection: ${collectionId}`);
 	const now = options.now ?? new Date().toISOString();
+	const difficulty = options.difficulty ?? 'all';
 	const ordered = getRepresentationCollectionQuizQuestions(catalog, collectionId, data, now);
-	const questions =
-		options.count === undefined ? ordered : ordered.slice(0, Math.max(0, options.count));
-	const states: Record<string, QuizQuestionState> = createEmptyQuizStates(questions);
+	const questions = drawQuizQuestions(ordered, {
+		count: options.count ?? countAvailableQuestions(ordered, difficulty),
+		difficulty,
+		ordered: true
+	});
+	const states = createEmptyQuizStates(questions);
 	return {
 		scope: 'collection',
 		topicId: collection.topicId,
@@ -341,7 +352,8 @@ export function createRepresentationCollectionQuizSession(
 		questions,
 		currentIndex: 0,
 		states,
-		completed: questions.length === 0
+		completed: questions.length === 0,
+		settings: { length: questions.length, difficulty }
 	};
 }
 

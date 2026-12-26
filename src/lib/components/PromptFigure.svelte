@@ -2,9 +2,10 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
-	import { getAudioPort } from '#lib/audio/ports.ts';
+	import { getAudioPort, type Playback } from '#lib/audio/ports.ts';
 	import {
 		getQuestionRepresentations,
+		isAudioOnlyQuestion,
 		notesInOctave,
 		noteFromId,
 		spelledNoteFromId,
@@ -26,13 +27,15 @@
 		noteNaming = 'letters',
 		hideStaff = false,
 		globalKeyboardNoteNames = true,
-		keyboardNoteNamesOverride = null
+		keyboardNoteNamesOverride = null,
+		onAudioConsumed
 	}: {
 		question: Question;
 		noteNaming?: NoteNaming;
 		hideStaff?: boolean;
 		globalKeyboardNoteNames?: boolean;
 		keyboardNoteNamesOverride?: boolean | null;
+		onAudioConsumed?: () => void;
 	} = $props();
 
 	const audio = getAudioPort();
@@ -41,6 +44,7 @@
 	const kind = $derived(questionKind(question));
 	const promptNotes = $derived(questionPromptNotes(question));
 	const audioPrompt = $derived(questionPromptAudio(question));
+	const audioOnly = $derived(isAudioOnlyQuestion(question));
 	const spelledNotes = $derived(
 		promptNotes
 			.map((noteId) => spelledNoteFromId(noteId))
@@ -64,27 +68,74 @@
 			: spelledNotes
 	);
 
-	function playPrompt() {
-		if (audioPrompt) {
-			if (audioPrompt.kind === 'compare') {
-				audio.playComparePitch(audioPrompt);
-			} else {
-				audio.playFrequencyHz(audioPrompt.frequencyHz);
-			}
+	function afterPlayback(playback: Playback | null | undefined, consume: boolean) {
+		if (!consume || !playback) return;
+		if (!playback.played) {
+			onAudioConsumed?.();
 			return;
 		}
-		if (spelledNotes.length === 0) return;
-		const pitches = spelledNotes.map((note) => ({
-			frequencyHz: note.frequencyHz,
-			midi: note.midi
-		}));
-		if (kind === 'chord') {
-			audio.playChordNotes(pitches);
-		} else {
-			audio.playPitchSequence(pitches);
-		}
+		void playback.completed.then(() => {
+			onAudioConsumed?.();
+		});
 	}
+
+	function playPrompt() {
+		let playback: Playback | null = null;
+		if (audioPrompt) {
+			playback =
+				audioPrompt.kind === 'compare'
+					? audio.playComparePitch(audioPrompt)
+					: audio.playFrequencyHz(audioPrompt.frequencyHz);
+		} else if (spelledNotes.length > 0) {
+			const pitches = spelledNotes.map((note) => ({
+				frequencyHz: note.frequencyHz,
+				midi: note.midi
+			}));
+			playback =
+				kind === 'chord' ? audio.playChordNotes(pitches) : audio.playPitchSequence(pitches);
+		}
+		afterPlayback(playback, audioOnly);
+	}
+
+	function playPromptNote(index: number) {
+		const note = spelledNotes[index];
+		if (!note) return;
+		const playback = audio.playNote({ frequencyHz: note.frequencyHz, midi: note.midi });
+		afterPlayback(playback, false);
+	}
+
+	const hasNoteSequenceAudio = $derived(
+		audioPrompt === null && spelledNotes.length > 0 && audioOnly
+	);
 </script>
+
+{#snippet audioControls()}
+	<div
+		class="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/40 p-4"
+		data-testid="prompt-audio-controls"
+	>
+		{#if hasNoteSequenceAudio && spelledNotes.length > 1}
+			{#each spelledNotes as note, index (note.id)}
+				<Button
+					variant="secondary"
+					size="sm"
+					onclick={() => playPromptNote(index)}
+					aria-label={m.quiz_play_note({ note: promptNoteLabel(note.id, noteNaming) })}
+					data-testid={`prompt-audio-note-${index}`}
+				>
+					▶ {promptNoteLabel(note.id, noteNaming)}
+				</Button>
+			{/each}
+		{/if}
+		<Button variant="secondary" size="sm" onclick={playPrompt} data-testid="prompt-audio-play">
+			{#if hasNoteSequenceAudio && spelledNotes.length > 1}
+				▶ {m.quiz_play_all_notes()}
+			{:else}
+				▶ {m.representation_audio()}
+			{/if}
+		</Button>
+	</div>
+{/snippet}
 
 <div
 	class="flex flex-col gap-3"
@@ -103,11 +154,15 @@
 						{representationLabel(representation)}
 					</h3>
 					{#if representation === 'audio'}
-						<div
-							class="flex items-center justify-center rounded-lg border border-dashed bg-muted/40 p-4 text-sm text-muted-foreground"
-						>
-							{m.representation_audio()}
-						</div>
+						{#if spelledNotes.length > 0 || audioPrompt}
+							{@render audioControls()}
+						{:else}
+							<div
+								class="flex items-center justify-center rounded-lg border border-dashed bg-muted/40 p-4 text-sm text-muted-foreground"
+							>
+								{m.representation_audio()}
+							</div>
+						{/if}
 					{:else if surfaceNotes.length > 0}
 						<NoteRepresentation
 							{representation}
@@ -172,7 +227,7 @@
 				{/each}
 			</div>
 		{/if}
-		{#if audioPrompt && representations.includes('audio')}
+		{#if representations.includes('audio') && (audioPrompt || spelledNotes.length > 0)}
 			<section
 				class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
 				data-representation="audio"
@@ -181,22 +236,11 @@
 				<h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 					{representationLabel('audio')}
 				</h3>
-				<div
-					class="flex items-center justify-center rounded-lg border border-dashed bg-muted/40 p-4"
-				>
-					<Button
-						variant="secondary"
-						size="sm"
-						onclick={playPrompt}
-						data-testid="prompt-audio-play"
-					>
-						▶ {m.representation_audio()}
-					</Button>
-				</div>
+				{@render audioControls()}
 			</section>
 		{/if}
 	{/if}
-	{#if (spelledNotes.length > 0 || audioPrompt) && !(audioPrompt && representations.includes('audio'))}
+	{#if (spelledNotes.length > 0 || audioPrompt) && !representations.includes('audio')}
 		<div>
 			<Button variant="secondary" size="sm" onclick={playPrompt} data-testid="quiz-play-prompt">
 				{m.quiz_play_notes()}

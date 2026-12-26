@@ -130,11 +130,15 @@ test.describe('Mixed quiz and due review', () => {
 				}
 				await expect(page.getByTestId('quiz-feedback')).toHaveAttribute('data-correct', 'false');
 			}
+			if ((await page.getByTestId('quiz-audio-gate').count()) > 0) {
+				await page.getByTestId('prompt-audio-play').click();
+				await expect(page.getByTestId(`choice-${correct}`)).toBeEnabled();
+			}
 			await page.getByTestId(`choice-${correct}`).click();
 			await expect(page.getByTestId('quiz-feedback')).toHaveAttribute('data-correct', 'true');
 			await page.getByTestId('quiz-next').click();
 		}
-		await expect(page.getByTestId('quiz-result-score')).toHaveText('600 / 600');
+		await expect(page.getByTestId('quiz-result-score')).toHaveText('8.3 / 10');
 
 		// The missed Question is stored as a Review item with shared SRS state.
 		const seeded = await page.evaluate(async () => {

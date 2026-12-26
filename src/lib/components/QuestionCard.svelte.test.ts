@@ -1,13 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import QuestionCard from './QuestionCard.svelte';
 import type { Question, QuizQuestionState } from '#lib/domain/index.ts';
 import { evaluateAnswer } from '#lib/domain/index.ts';
 import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
-import { createFakeAudioPort, createFakeClock } from '#lib/testing/ports.ts';
+import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
+
+let audio: FakeAudioPort;
 
 beforeEach(() => {
-	configurePorts({ audio: createFakeAudioPort(), clock: createFakeClock(0) });
+	audio = createFakeAudioPort();
+	configurePorts({ audio, clock: createFakeClock(0) });
 });
 
 afterEach(() => {
@@ -60,6 +63,26 @@ function chordQuestion(): Question {
 		expectedAnswer: { type: 'chord', value: { root: 'Bb', quality: 'major' } },
 		representations: ['keyboard'],
 		parameters: { kind: 'chord', allowAccidentals: true, allowNatural: true }
+	};
+}
+
+function audioOnlyQuestion(): Question {
+	return {
+		id: 'q-audio',
+		topicId: 'note-names',
+		layer: 'cultural',
+		perception: 'hear',
+		production: 'name',
+		format: 'identify',
+		statement: { text: 'Name the notes you hear.' },
+		expectedAnswer: { type: 'note', value: { name: 'C', accidental: 0 } },
+		representations: ['audio'],
+		parameters: {
+			kind: 'note',
+			allowAccidentals: false,
+			allowNatural: true,
+			promptNotes: ['C4', 'E4']
+		}
 	};
 }
 
@@ -127,6 +150,60 @@ describe('QuestionCard', () => {
 			root: { name: 'B', accidental: 0 },
 			quality: 'major'
 		});
+	});
+
+	it('shows an expected answer after a wrong first attempt and its readable type label', () => {
+		const question = {
+			...noteQuestion(),
+			typeLabel: {
+				object: 'note' as const,
+				perception: 'read' as const,
+				production: 'name' as const,
+				format: 'identify' as const
+			}
+		};
+		render(QuestionCard, {
+			question,
+			questionState: stateFor(question, { name: 'G', accidental: 1 }),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+
+		expect(screen.getByTestId('question-type-label').textContent).toContain('Note');
+		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('false');
+		expect(screen.getByTestId('quiz-feedback-expected').textContent).toContain('F♯');
+	});
+
+	it('gates audio-only answers until playback completes and exposes per-note buttons plus replay-all', async () => {
+		const question = audioOnlyQuestion();
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: stateFor(question, undefined),
+			noteNaming: 'letters',
+			onAnswer
+		});
+
+		expect(screen.getByTestId('prompt-audio-note-0')).toBeTruthy();
+		expect(screen.getByTestId('prompt-audio-note-1')).toBeTruthy();
+		expect(screen.getByTestId('prompt-audio-play')).toBeTruthy();
+		expect(screen.getByTestId<HTMLButtonElement>('note-note-C').disabled).toBe(true);
+
+		// Playing a single note alone does not unlock the answer.
+		await fireEvent.click(screen.getByTestId('prompt-audio-note-0'));
+		audio.completeLast();
+		await Promise.resolve();
+		expect(screen.getByTestId<HTMLButtonElement>('note-note-C').disabled).toBe(true);
+
+		// Replay-all completes and unlocks the answer control.
+		await fireEvent.click(screen.getByTestId('prompt-audio-play'));
+		expect(audio.pendingPlaybacks.length).toBeGreaterThan(0);
+		audio.completeLast();
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('note-note-C').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('note-note-C'));
+		expect(onAnswer).toHaveBeenCalledWith({ name: 'C', accidental: 0 });
 	});
 
 	it('keeps non-frank number validation inside the response card', async () => {
