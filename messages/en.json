@@ -1814,18 +1814,11 @@
 	"bench_staff_title": "Staff notation",
 	"bench_readonly": "Read only",
 	"bench_disabled": "Disabled",
-	"bench_highlighted_keys": "Highlighted keys",
-	"bench_disabled_keys": "Disabled keys",
 	"bench_states_title": "States",
 	"bench_state_toolbar": "State",
 	"bench_clear": "Clear",
-	"bench_show_note_names": "Show note names",
-	"bench_show_selection_order": "Show selection order",
-	"bench_note_naming": "Note naming",
 	"bench_letters": "Letters",
 	"bench_solfege": "Solfège",
-	"bench_highlight": "Highlight",
-	"bench_time_scale": "Time scale",
 	"bench_scale_seconds": "Seconds",
 	"bench_scale_beats": "Beats",
 	"bench_scale_bars": "Bars",
@@ -2040,5 +2033,6 @@
 	"custom_quiz_constraint_frequency_step": "Step (Hz)",
 	"custom_quiz_constraint_frequency_notes": "Note ids",
 	"custom_quiz_constraint_list_placeholder": "Comma-separated values",
-	"custom_quiz_constraint_duration_modifiers": "Modifiers"
+	"custom_quiz_constraint_duration_modifiers": "Modifiers",
+	"bench_regenerate": "Regenerate"
 }

@@ -1814,18 +1814,11 @@
 	"bench_staff_title": "Notation sur portée",
 	"bench_readonly": "Lecture seule",
 	"bench_disabled": "Désactivé",
-	"bench_highlighted_keys": "Touches surlignées",
-	"bench_disabled_keys": "Touches désactivées",
 	"bench_states_title": "États",
 	"bench_state_toolbar": "État",
 	"bench_clear": "Effacer",
-	"bench_show_note_names": "Afficher les noms de notes",
-	"bench_show_selection_order": "Afficher l'ordre de sélection",
-	"bench_note_naming": "Nommage des notes",
 	"bench_letters": "Lettres",
 	"bench_solfege": "Solfège",
-	"bench_highlight": "Surligner",
-	"bench_time_scale": "Échelle de temps",
 	"bench_scale_seconds": "Secondes",
 	"bench_scale_beats": "Temps",
 	"bench_scale_bars": "Mesures",
@@ -2040,5 +2033,6 @@
 	"custom_quiz_constraint_frequency_step": "Pas (Hz)",
 	"custom_quiz_constraint_frequency_notes": "Identifiants de notes",
 	"custom_quiz_constraint_list_placeholder": "Valeurs séparées par des virgules",
-	"custom_quiz_constraint_duration_modifiers": "Modificateurs"
+	"custom_quiz_constraint_duration_modifiers": "Modificateurs",
+	"bench_regenerate": "Régénérer"
 }

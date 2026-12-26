@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { X } from '@lucide/svelte';
 	import NoteName from '#lib/components/NoteName.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { formatNoteName, spelledNoteFromId, type NoteNaming } from '#lib/domain/index.ts';
@@ -132,17 +133,13 @@
 	function whiteKeyClasses(key: PianoKeyState, index: number): string[] {
 		return [
 			'relative z-0 flex flex-1 flex-col items-center justify-end text-center text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
-			compact ? 'p-1' : 'p-2 pb-8 sm:pb-10',
+			compact ? 'p-1 pb-2' : 'p-2 pb-8 sm:pb-10',
 			index === 0
 				? 'rounded-l-lg rounded-br-md'
 				: index === whiteKeys.length - 1
 					? 'rounded-r-lg rounded-bl-md'
 					: 'rounded-b-md',
-			isKeyDisabled(key)
-				? 'key-disabled-white text-muted-foreground'
-				: isSelected(key)
-					? 'bg-background text-foreground'
-					: 'bg-background text-muted-foreground',
+			isSelected(key) ? 'bg-background text-foreground' : 'bg-background text-muted-foreground',
 			isSelected(key) ? 'key-selected' : '',
 			isSelected(key) && hasSelectedNeighbor(index, -1) ? 'key-selected-join-left' : '',
 			isHighlighted(key) ? 'key-highlighted' : '',
@@ -190,6 +187,12 @@
 <svelte:window onpointerup={stopDragging} onpointercancel={stopDragging} />
 
 {#snippet whiteKeyContent(key: PianoKeyState)}
+	{#if isKeyDisabled(key)}
+		<X
+			class={['pointer-events-none absolute top-1.5 left-1.5', compact ? 'h-2.5 w-2.5' : 'h-3 w-3']}
+			aria-hidden="true"
+		/>
+	{/if}
 	{#if showSelectionOrder && selectedOrder(key)}
 		<span
 			class="absolute top-2 left-1/2 -translate-x-1/2 rounded-full border border-current px-1.5 text-xs font-semibold"
@@ -203,6 +206,15 @@
 {/snippet}
 
 {#snippet blackKeyContent(key: PianoKeyState)}
+	{#if isKeyDisabled(key)}
+		<X
+			class={[
+				'pointer-events-none absolute top-1 left-1/2 -translate-x-1/2',
+				compact ? 'h-2.5 w-2.5' : 'h-3 w-3'
+			]}
+			aria-hidden="true"
+		/>
+	{/if}
 	{#if showSelectionOrder && selectedOrder(key)}
 		<span
 			class="absolute top-2 left-1/2 -translate-x-1/2 rounded-full border border-background px-1.5 text-xs leading-none font-semibold text-background"
@@ -240,76 +252,50 @@
 		data-readonly={readonly ? 'true' : 'false'}
 		data-disabled={disabled ? 'true' : 'false'}
 		aria-disabled={disabled ? 'true' : undefined}
-		aria-readonly={readonly ? 'true' : undefined}
-		role={canSelect ? 'group' : undefined}
+		role="group"
 	>
 		{#each whiteKeys as key, index (key.id)}
-			{#if canSelect}
-				<button
-					type="button"
-					class={whiteKeyClasses(key, index)}
-					aria-pressed={isSelected(key)}
-					aria-label={showNoteNames ? keyLabel(key) : hiddenKeyLabel(index + 1)}
-					data-testid={`${testIdPrefix}-${key.id}`}
-					data-selected={isSelected(key) ? 'true' : undefined}
-					data-highlighted={isHighlighted(key) ? 'true' : undefined}
-					data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
-					disabled={isKeyDisabled(key)}
-					onpointerdown={(event) => handlePointerDown(event, key)}
-					onpointerenter={() => handlePointerEnter(key)}
-					onclick={(event) => {
-						if (dragSelect && event.detail !== 0) return;
-						select(key);
-					}}
-				>
-					{@render whiteKeyContent(key)}
-				</button>
-			{:else}
-				<div
-					class={whiteKeyClasses(key, index)}
-					data-testid={`${testIdPrefix}-${key.id}`}
-					data-selected={isSelected(key) ? 'true' : undefined}
-					data-highlighted={isHighlighted(key) ? 'true' : undefined}
-					data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
-				>
-					{@render whiteKeyContent(key)}
-				</div>
-			{/if}
+			<button
+				type="button"
+				class={whiteKeyClasses(key, index)}
+				aria-pressed={isSelected(key)}
+				aria-label={showNoteNames ? keyLabel(key) : hiddenKeyLabel(index + 1)}
+				data-testid={`${testIdPrefix}-${key.id}`}
+				data-selected={isSelected(key) ? 'true' : undefined}
+				data-highlighted={isHighlighted(key) ? 'true' : undefined}
+				data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
+				disabled={isKeyDisabled(key)}
+				onpointerdown={(event) => handlePointerDown(event, key)}
+				onpointerenter={() => handlePointerEnter(key)}
+				onclick={(event) => {
+					if (dragSelect && event.detail !== 0) return;
+					select(key);
+				}}
+			>
+				{@render whiteKeyContent(key)}
+			</button>
 		{/each}
 		{#each blackKeys as key, index (key.id)}
-			{#if canSelect}
-				<button
-					type="button"
-					class={blackKeyClasses(key)}
-					style={`left: ${key.leftPercent}%; width: ${(100 / whiteKeys.length) * 0.56}%`}
-					aria-pressed={isSelected(key)}
-					aria-label={showNoteNames ? keyLabel(key) : hiddenKeyLabel(whiteKeys.length + index + 1)}
-					data-testid={`${testIdPrefix}-${key.id}`}
-					data-selected={isSelected(key) ? 'true' : undefined}
-					data-highlighted={isHighlighted(key) ? 'true' : undefined}
-					data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
-					disabled={isKeyDisabled(key)}
-					onpointerdown={(event) => handlePointerDown(event, key)}
-					onpointerenter={() => handlePointerEnter(key)}
-					onclick={(event) => {
-						if (dragSelect && event.detail !== 0) return;
-						select(key);
-					}}
-				>
-					{@render blackKeyContent(key)}
-				</button>
-			{:else}
-				<div
-					class={blackKeyClasses(key)}
-					style={`left: ${key.leftPercent}%; width: ${(100 / whiteKeys.length) * 0.56}%`}
-					data-testid={`${testIdPrefix}-${key.id}`}
-					data-selected={isSelected(key) ? 'true' : undefined}
-					data-highlighted={isHighlighted(key) ? 'true' : undefined}
-					data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
-				>
-					{@render blackKeyContent(key)}
-				</div>
-			{/if}
+			<button
+				type="button"
+				class={blackKeyClasses(key)}
+				style={`left: ${key.leftPercent}%; width: ${(100 / whiteKeys.length) * 0.56}%`}
+				aria-pressed={isSelected(key)}
+				aria-label={showNoteNames ? keyLabel(key) : hiddenKeyLabel(whiteKeys.length + index + 1)}
+				data-testid={`${testIdPrefix}-${key.id}`}
+				data-selected={isSelected(key) ? 'true' : undefined}
+				data-highlighted={isHighlighted(key) ? 'true' : undefined}
+				data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
+				disabled={isKeyDisabled(key)}
+				onpointerdown={(event) => handlePointerDown(event, key)}
+				onpointerenter={() => handlePointerEnter(key)}
+				onclick={(event) => {
+					if (dragSelect && event.detail !== 0) return;
+					select(key);
+				}}
+			>
+				{@render blackKeyContent(key)}
+			</button>
 		{/each}
 		{#if whiteSeparatorPercentages.length > 0}
 			<svg
@@ -340,14 +326,6 @@
 </div>
 
 <style>
-	.key-disabled-white {
-		background-color: color-mix(in oklab, var(--color-muted) 70%, var(--color-background));
-	}
-
-	.key-disabled-black {
-		background-color: color-mix(in oklab, var(--color-foreground) 82%, var(--color-background));
-	}
-
 	.key-selected::before,
 	.key-highlighted::after {
 		content: '';
@@ -373,7 +351,15 @@
 		border-left-width: 0;
 	}
 
+	.key-selected.key-highlighted::before {
+		display: none;
+	}
+
 	.key-selected.key-highlighted::after {
-		inset: 2px;
+		inset: 0;
+		border: none;
+		box-shadow:
+			inset 0 0 0 2px var(--color-blue-500),
+			inset 0 0 0 4px var(--color-amber-500);
 	}
 </style>

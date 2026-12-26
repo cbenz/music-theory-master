@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { RefreshCw } from '@lucide/svelte';
 	import AnswerButton from './AnswerButton.svelte';
 	import BenchSection from './BenchSection.svelte';
 	import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
@@ -9,17 +10,17 @@
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
-	import {
-		buildPianoKeys,
-		type RepresentationNote,
-		type TimeScale
-	} from './representations/piano-layout.ts';
+	import type { RepresentationNote, TimeScale } from './representations/piano-layout.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
+	import * as Tabs from '#lib/components/ui/tabs/index.ts';
 	import {
+		createSeededRandom,
 		createSpelledNote,
+		enumerateGeneratorObjects,
+		NOTE_NAMES,
 		notesInOctave,
+		randomSeed,
 		topicContentModules,
 		type NoteNaming
 	} from '#lib/domain/index.ts';
@@ -99,9 +100,35 @@
 		{ note: noteFrom(chromaticNotes, 'G4'), start: 4, duration: 1 }
 	];
 
-	const keyboardKeys = buildPianoKeys(notes, { allowAllKeys: true });
-	const whiteKeyIds = keyboardKeys.whiteKeys.map((key) => key.id);
-	const blackKeyIds = keyboardKeys.blackKeys.map((key) => key.id);
+	const generatedNotePool = [
+		...enumerateGeneratorObjects({
+			kind: 'note',
+			constraints: { letters: [...NOTE_NAMES], accidentals: [0], octaves: [4] }
+		}),
+		...enumerateGeneratorObjects({
+			kind: 'note',
+			constraints: { letters: ['C', 'D', 'F', 'G', 'A'], accidentals: [1], octaves: [4] }
+		})
+	].flatMap((object) => (object.kind === 'note' ? [object.note.id] : []));
+
+	function generateNoteIds(seed: number, count?: number): string[] {
+		const random = createSeededRandom(seed);
+		const shuffled = [...generatedNotePool];
+		for (let index = shuffled.length - 1; index > 0; index -= 1) {
+			const swapIndex = Math.floor(random() * (index + 1));
+			const current = shuffled[index];
+			const other = shuffled[swapIndex];
+			if (current === undefined || other === undefined) continue;
+			shuffled[index] = other;
+			shuffled[swapIndex] = current;
+		}
+		const total = count ?? 2 + Math.floor(random() * 3);
+		return shuffled.slice(0, Math.min(total, shuffled.length));
+	}
+
+	function toggledId(ids: string[], id: string): string[] {
+		return ids.includes(id) ? ids.filter((candidate) => candidate !== id) : [...ids, id];
+	}
 
 	let keyboardSelected = $state<string[]>(['C4']);
 	let keyboardDisabled = $state(false);
@@ -115,80 +142,48 @@
 	const keyboardHighlightedIds = $derived(keyboardHighlighted);
 	const keyboardDisabledIds = $derived(keyboardDisabledKeys);
 
+	type KeyboardExampleId = 'selectedIds' | 'highlightedIds' | 'disabledIds' | 'readonly';
+
 	type KeyboardExampleProps = {
 		selectedIds?: string[];
 		highlightedIds?: string[];
-		disabledIds?: readonly string[];
+		disabledIds?: string[];
 		readonly?: boolean;
 		disabled?: boolean;
 	};
 
 	type KeyboardExample = {
-		id: string;
-		testId?: string;
-		containerTestId: string;
+		id: KeyboardExampleId;
+		generated: boolean;
 		props: KeyboardExampleProps;
 	};
 
-	const keyboardExamples: KeyboardExample[] = [
+	let exampleSelectedIds = $state<string[]>(generateNoteIds(11, 2));
+	let exampleHighlightedIds = $state<string[]>(generateNoteIds(23, 2));
+	let exampleDisabledIds = $state<string[]>(generateNoteIds(37, 3));
+
+	const keyboardExamples = $derived<KeyboardExample[]>([
+		{
+			id: 'selectedIds',
+			generated: true,
+			props: { selectedIds: exampleSelectedIds }
+		},
+		{
+			id: 'highlightedIds',
+			generated: true,
+			props: { highlightedIds: exampleHighlightedIds }
+		},
+		{
+			id: 'disabledIds',
+			generated: true,
+			props: { disabledIds: exampleDisabledIds }
+		},
 		{
 			id: 'readonly',
-			testId: 'bench-keyboard-readonly',
-			containerTestId: 'bench-keyboard-readonly-piano',
-			props: { highlightedIds: ['E4'], readonly: true }
-		},
-		{
-			id: 'disabled',
-			testId: 'bench-keyboard-disabled',
-			containerTestId: 'bench-keyboard-disabled-piano',
-			props: { disabled: true }
-		},
-		{
-			id: 'selected-white',
-			containerTestId: 'bench-keyboard-selected-white',
-			props: { selectedIds: ['C4'] }
-		},
-		{
-			id: 'selected-black',
-			containerTestId: 'bench-keyboard-selected-black',
-			props: { selectedIds: ['C#4'] }
-		},
-		{
-			id: 'selected-combo',
-			containerTestId: 'bench-keyboard-selected-combo',
-			props: { selectedIds: ['C4', 'C#4', 'E4'] }
-		},
-		{
-			id: 'highlight-white',
-			containerTestId: 'bench-keyboard-highlight-white',
-			props: { highlightedIds: ['C4'] }
-		},
-		{
-			id: 'highlight-black',
-			containerTestId: 'bench-keyboard-highlight-black',
-			props: { highlightedIds: ['C#4'] }
-		},
-		{
-			id: 'highlight-combo',
-			containerTestId: 'bench-keyboard-highlight-combo',
-			props: { highlightedIds: ['C4', 'E4', 'G4'] }
-		},
-		{
-			id: 'disable-black',
-			containerTestId: 'bench-keyboard-disable-black',
-			props: { disabledIds: blackKeyIds }
-		},
-		{
-			id: 'disable-white',
-			containerTestId: 'bench-keyboard-disable-white',
-			props: { disabledIds: whiteKeyIds }
-		},
-		{
-			id: 'disable-combo',
-			containerTestId: 'bench-keyboard-disable-combo',
-			props: { disabledIds: ['C#4', 'D#4', 'E4', 'G4'] }
+			generated: false,
+			props: { readonly: true }
 		}
-	];
+	]);
 
 	function formatPropIds(ids: readonly string[]): string {
 		return `[${ids.map((id) => `'${id}'`).join(', ')}]`;
@@ -222,21 +217,49 @@
 	});
 
 	function toggleKeyboardSelected(id: string) {
-		keyboardSelected = keyboardSelected.includes(id)
-			? keyboardSelected.filter((candidate) => candidate !== id)
-			: [...keyboardSelected, id];
+		keyboardSelected = toggledId(keyboardSelected, id);
 	}
 
 	function toggleKeyboardHighlighted(id: string) {
-		keyboardHighlighted = keyboardHighlighted.includes(id)
-			? keyboardHighlighted.filter((candidate) => candidate !== id)
-			: [...keyboardHighlighted, id];
+		keyboardHighlighted = toggledId(keyboardHighlighted, id);
 	}
 
 	function toggleKeyboardDisabled(id: string) {
-		keyboardDisabledKeys = keyboardDisabledKeys.includes(id)
-			? keyboardDisabledKeys.filter((candidate) => candidate !== id)
-			: [...keyboardDisabledKeys, id];
+		keyboardDisabledKeys = toggledId(keyboardDisabledKeys, id);
+	}
+
+	function toggleExampleId(exampleId: KeyboardExampleId, noteId: string) {
+		if (exampleId === 'selectedIds') exampleSelectedIds = toggledId(exampleSelectedIds, noteId);
+		if (exampleId === 'highlightedIds') {
+			exampleHighlightedIds = toggledId(exampleHighlightedIds, noteId);
+		}
+		if (exampleId === 'disabledIds') exampleDisabledIds = toggledId(exampleDisabledIds, noteId);
+	}
+
+	function regenerateExample(exampleId: KeyboardExampleId) {
+		const seed = randomSeed();
+		if (exampleId === 'selectedIds') exampleSelectedIds = generateNoteIds(seed);
+		if (exampleId === 'highlightedIds') exampleHighlightedIds = generateNoteIds(seed);
+		if (exampleId === 'disabledIds') exampleDisabledIds = generateNoteIds(seed);
+	}
+
+	function useExample(example: KeyboardExample) {
+		keyboardSelected = [...(example.props.selectedIds ?? [])];
+		keyboardHighlighted = [...(example.props.highlightedIds ?? [])];
+		keyboardDisabledKeys = [...(example.props.disabledIds ?? [])];
+		keyboardReadonly = example.props.readonly ?? false;
+		keyboardDisabled = example.props.disabled ?? false;
+	}
+
+	function resetKeyboard() {
+		keyboardSelected = [];
+		keyboardHighlighted = [];
+		keyboardDisabledKeys = [];
+		keyboardReadonly = false;
+		keyboardDisabled = false;
+		keyboardShowNoteNames = true;
+		keyboardSelectionOrder = false;
+		keyboardNaming = 'letters';
 	}
 
 	let rollSelected = $state<string[]>(['E4']);
@@ -250,9 +273,17 @@
 	const rollHighlightedIds = $derived(rollHighlight ? ['C4', 'G4'] : []);
 
 	function toggleRollSelected(id: string) {
-		rollSelected = rollSelected.includes(id)
-			? rollSelected.filter((candidate) => candidate !== id)
-			: [...rollSelected, id];
+		rollSelected = toggledId(rollSelected, id);
+	}
+
+	function resetRoll() {
+		rollSelected = [];
+		rollReadonly = false;
+		rollDisabled = false;
+		rollShowNoteNames = true;
+		rollHighlight = false;
+		rollNaming = 'letters';
+		rollTimeScale = 'beats';
 	}
 </script>
 
@@ -317,14 +348,25 @@
 		onToggle={() => toggleSection('bench-keyboard')}
 	>
 		<div class="flex flex-col gap-2">
-			<div class="flex flex-wrap items-baseline justify-between gap-2">
+			<div class="flex flex-wrap items-center justify-between gap-2">
 				<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_interactive()}</h3>
-				<code
-					class="font-mono text-xs break-all text-muted-foreground"
-					data-testid="bench-keyboard-live-props"
-				>
-					{keyboardLiveTitle}
-				</code>
+				<div class="flex flex-wrap items-center gap-2">
+					<code
+						class="font-mono text-xs break-all text-muted-foreground"
+						data-testid="bench-keyboard-live-props"
+					>
+						{keyboardLiveTitle}
+					</code>
+					<Button
+						variant="outline"
+						size="sm"
+						class="h-7 px-2 text-xs"
+						onclick={resetKeyboard}
+						data-testid="bench-keyboard-reset"
+					>
+						reset
+					</Button>
+				</div>
 			</div>
 			<PianoKeyboard
 				{notes}
@@ -352,80 +394,44 @@
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={keyboardDisabled} data-testid="bench-key-disabled-switch" />
-					<span>
-						{m.bench_disabled()}
-						<code class="font-mono text-xs text-muted-foreground">disabled</code>
-					</span>
+					<code class="font-mono text-xs text-muted-foreground">disabled</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={keyboardReadonly} data-testid="bench-key-readonly-switch" />
-					<span>
-						{m.bench_readonly()}
-						<code class="font-mono text-xs text-muted-foreground">readonly</code>
-					</span>
+					<code class="font-mono text-xs text-muted-foreground">readonly</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={keyboardShowNoteNames} data-testid="bench-key-names-switch" />
-					<span>
-						{m.bench_show_note_names()}
-						<code class="font-mono text-xs text-muted-foreground">showNoteNames</code>
-					</span>
+					<code class="font-mono text-xs text-muted-foreground">showNoteNames</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={keyboardSelectionOrder} data-testid="bench-key-order-switch" />
-					<span>
-						{m.bench_show_selection_order()}
-						<code class="font-mono text-xs text-muted-foreground">showSelectionOrder</code>
-					</span>
+					<code class="font-mono text-xs text-muted-foreground">showSelectionOrder</code>
 				</label>
 			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<div class="flex items-center gap-2">
-					<span class="text-xs text-muted-foreground">
-						{m.bench_note_naming()}
-						<code class="font-mono text-xs">noteNaming</code>
-					</span>
-					<ButtonGroup.Root aria-label={m.bench_note_naming()}>
-						<Button
-							variant={keyboardNaming === 'letters' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={keyboardNaming === 'letters'}
-							onclick={() => (keyboardNaming = 'letters')}
-							data-testid="bench-key-naming-letters"
-						>
-							{m.bench_letters()}
-						</Button>
-						<Button
-							variant={keyboardNaming === 'solfege' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={keyboardNaming === 'solfege'}
-							onclick={() => (keyboardNaming = 'solfege')}
-							data-testid="bench-key-naming-solfege"
-						>
-							{m.bench_solfege()}
-						</Button>
-					</ButtonGroup.Root>
+				<div class="flex flex-wrap items-center gap-2">
+					<code class="font-mono text-xs text-muted-foreground">noteNaming</code>
+					<Tabs.Root
+						value={keyboardNaming}
+						onValueChange={(value: string) => {
+							if (value === 'letters' || value === 'solfege') keyboardNaming = value;
+						}}
+					>
+						<Tabs.List aria-label="noteNaming">
+							<Tabs.Trigger value="letters" data-testid="bench-key-naming-letters">
+								{m.bench_letters()}
+							</Tabs.Trigger>
+							<Tabs.Trigger value="solfege" data-testid="bench-key-naming-solfege">
+								{m.bench_solfege()}
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>
 				</div>
 			</div>
 			<div class="flex flex-col gap-2" data-testid="bench-key-highlighted-picker">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<span class="flex flex-wrap items-baseline gap-1.5 text-xs text-muted-foreground">
-						<span>{m.bench_highlighted_keys()}</span>
-						<code class="font-mono text-xs">highlightedIds</code>
-					</span>
-					{#if keyboardHighlighted.length > 0}
-						<Button
-							variant="ghost"
-							size="sm"
-							class="h-8 px-2 text-xs"
-							onclick={() => (keyboardHighlighted = [])}
-							data-testid="bench-key-highlight-clear"
-						>
-							{m.bench_clear()}
-						</Button>
-					{/if}
-				</div>
-				<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.bench_highlighted_keys()}>
+				<code class="font-mono text-xs text-muted-foreground">highlightedIds</code>
+				<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="highlightedIds">
 					{#each chromaticNotes as note (note.id)}
 						<Button
 							variant="outline"
@@ -443,27 +449,22 @@
 							<NoteName note={note.name} naming={keyboardNaming} />
 						</Button>
 					{/each}
-				</div>
-			</div>
-			<div class="flex flex-col gap-2" data-testid="bench-key-disabled-picker">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<span class="flex flex-wrap items-baseline gap-1.5 text-xs text-muted-foreground">
-						<span>{m.bench_disabled_keys()}</span>
-						<code class="font-mono text-xs">disabledIds</code>
-					</span>
-					{#if keyboardDisabledKeys.length > 0}
+					{#if keyboardHighlighted.length > 0}
 						<Button
 							variant="ghost"
 							size="sm"
-							class="h-8 px-2 text-xs"
-							onclick={() => (keyboardDisabledKeys = [])}
-							data-testid="bench-key-disable-clear"
+							class="h-11 px-2 text-xs sm:h-8"
+							onclick={() => (keyboardHighlighted = [])}
+							data-testid="bench-key-highlight-clear"
 						>
 							{m.bench_clear()}
 						</Button>
 					{/if}
 				</div>
-				<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.bench_disabled_keys()}>
+			</div>
+			<div class="flex flex-col gap-2" data-testid="bench-key-disabled-picker">
+				<code class="font-mono text-xs text-muted-foreground">disabledIds</code>
+				<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="disabledIds">
 					{#each chromaticNotes as note (note.id)}
 						<Button
 							variant="outline"
@@ -481,32 +482,70 @@
 							<NoteName note={note.name} naming={keyboardNaming} />
 						</Button>
 					{/each}
+					{#if keyboardDisabledKeys.length > 0}
+						<Button
+							variant="ghost"
+							size="sm"
+							class="h-11 px-2 text-xs sm:h-8"
+							onclick={() => (keyboardDisabledKeys = [])}
+							data-testid="bench-key-disable-clear"
+						>
+							{m.bench_clear()}
+						</Button>
+					{/if}
 				</div>
 			</div>
 		</div>
 
 		<div class="flex flex-col gap-3">
 			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_states_title()}</h3>
-			<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 				{#each keyboardExamples as example (example.id)}
 					<figure
-						class="flex min-w-0 flex-col gap-1.5"
-						data-testid={example.testId ?? `bench-keyboard-example-${example.id}`}
+						class="grid min-w-0 grid-cols-[1fr_auto] items-start gap-x-2 gap-y-2"
+						data-testid={`bench-keyboard-example-${example.id}`}
 					>
-						<PianoKeyboard
-							{notes}
-							compact
-							showNoteNames={false}
-							testIdPrefix={`bench-key-${example.id}`}
-							containerTestId={example.containerTestId}
-							{...example.props}
-						/>
 						<figcaption
 							class="font-mono text-xs leading-snug text-balance break-words text-muted-foreground"
 							data-testid={`bench-key-example-title-${example.id}`}
 						>
 							{keyboardPropsTitle(example.props)}
 						</figcaption>
+						<div class="flex items-center gap-1">
+							{#if example.generated}
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									onclick={() => regenerateExample(example.id)}
+									aria-label={m.bench_regenerate()}
+									title={m.bench_regenerate()}
+									data-testid={`bench-key-example-regenerate-${example.id}`}
+								>
+									<RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
+								</Button>
+							{/if}
+							<Button
+								variant="outline"
+								size="sm"
+								class="h-8 px-2 text-xs"
+								onclick={() => useExample(example)}
+								data-testid={`bench-key-example-use-${example.id}`}
+							>
+								use
+							</Button>
+						</div>
+						<div class="col-span-2">
+							<PianoKeyboard
+								{notes}
+								compact
+								testIdPrefix={`bench-key-${example.id}`}
+								containerTestId={`bench-keyboard-example-${example.id}-piano`}
+								{...example.props}
+								onNoteSelect={example.id === 'readonly'
+									? undefined
+									: (note: RepresentationNote) => toggleExampleId(example.id, note.id)}
+							/>
+						</div>
 					</figure>
 				{/each}
 			</div>
@@ -523,82 +562,79 @@
 			class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
 			data-testid="bench-piano-roll-toolbar"
 		>
-			<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-				{m.bench_state_toolbar()}
-			</span>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.bench_state_toolbar()}
+				</span>
+				<Button
+					variant="outline"
+					size="sm"
+					class="h-7 px-2 text-xs"
+					onclick={resetRoll}
+					data-testid="bench-roll-reset"
+				>
+					reset
+				</Button>
+			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollShowNoteNames} data-testid="bench-roll-names-switch" />
-					<span>{m.bench_show_note_names()}</span>
+					<code class="font-mono text-xs text-muted-foreground">showNoteNames</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollReadonly} data-testid="bench-roll-readonly-switch" />
-					<span>{m.bench_readonly()}</span>
+					<code class="font-mono text-xs text-muted-foreground">readonly</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollDisabled} data-testid="bench-roll-disabled-switch" />
-					<span>{m.bench_disabled()}</span>
+					<code class="font-mono text-xs text-muted-foreground">disabled</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollHighlight} data-testid="bench-roll-highlight-switch" />
-					<span>{m.bench_highlight()}</span>
+					<code class="font-mono text-xs text-muted-foreground">highlightedIds</code>
 				</label>
 			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<div class="flex items-center gap-2">
-					<span class="text-xs text-muted-foreground">{m.bench_note_naming()}</span>
-					<ButtonGroup.Root aria-label={m.bench_note_naming()}>
-						<Button
-							variant={rollNaming === 'letters' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollNaming === 'letters'}
-							onclick={() => (rollNaming = 'letters')}
-							data-testid="bench-roll-naming-letters"
-						>
-							{m.bench_letters()}
-						</Button>
-						<Button
-							variant={rollNaming === 'solfege' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollNaming === 'solfege'}
-							onclick={() => (rollNaming = 'solfege')}
-							data-testid="bench-roll-naming-solfege"
-						>
-							{m.bench_solfege()}
-						</Button>
-					</ButtonGroup.Root>
+				<div class="flex flex-wrap items-center gap-2">
+					<code class="font-mono text-xs text-muted-foreground">noteNaming</code>
+					<Tabs.Root
+						value={rollNaming}
+						onValueChange={(value: string) => {
+							if (value === 'letters' || value === 'solfege') rollNaming = value;
+						}}
+					>
+						<Tabs.List aria-label="noteNaming">
+							<Tabs.Trigger value="letters" data-testid="bench-roll-naming-letters">
+								{m.bench_letters()}
+							</Tabs.Trigger>
+							<Tabs.Trigger value="solfege" data-testid="bench-roll-naming-solfege">
+								{m.bench_solfege()}
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>
 				</div>
-				<div class="flex items-center gap-2">
-					<span class="text-xs text-muted-foreground">{m.bench_time_scale()}</span>
-					<ButtonGroup.Root aria-label={m.bench_time_scale()}>
-						<Button
-							variant={rollTimeScale === 'seconds' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollTimeScale === 'seconds'}
-							onclick={() => (rollTimeScale = 'seconds')}
-							data-testid="bench-roll-scale-seconds"
-						>
-							{m.bench_scale_seconds()}
-						</Button>
-						<Button
-							variant={rollTimeScale === 'beats' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollTimeScale === 'beats'}
-							onclick={() => (rollTimeScale = 'beats')}
-							data-testid="bench-roll-scale-beats"
-						>
-							{m.bench_scale_beats()}
-						</Button>
-						<Button
-							variant={rollTimeScale === 'bars' ? 'default' : 'outline'}
-							size="sm"
-							aria-pressed={rollTimeScale === 'bars'}
-							onclick={() => (rollTimeScale = 'bars')}
-							data-testid="bench-roll-scale-bars"
-						>
-							{m.bench_scale_bars()}
-						</Button>
-					</ButtonGroup.Root>
+				<div class="flex flex-wrap items-center gap-2">
+					<code class="font-mono text-xs text-muted-foreground">timeScale</code>
+					<Tabs.Root
+						value={rollTimeScale}
+						onValueChange={(value: string) => {
+							if (value === 'seconds' || value === 'beats' || value === 'bars') {
+								rollTimeScale = value;
+							}
+						}}
+					>
+						<Tabs.List aria-label="timeScale">
+							<Tabs.Trigger value="seconds" data-testid="bench-roll-scale-seconds">
+								{m.bench_scale_seconds()}
+							</Tabs.Trigger>
+							<Tabs.Trigger value="beats" data-testid="bench-roll-scale-beats">
+								{m.bench_scale_beats()}
+							</Tabs.Trigger>
+							<Tabs.Trigger value="bars" data-testid="bench-roll-scale-bars">
+								{m.bench_scale_bars()}
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>
 				</div>
 			</div>
 		</div>

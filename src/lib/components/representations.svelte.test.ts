@@ -225,8 +225,7 @@ describe('PianoKeyboard', () => {
 			disabled: true,
 			onNoteSelect
 		});
-		expect(screen.getByTestId('piano-key-C4').tagName).toBe('DIV');
-		expect(screen.getByTestId('piano-key-C4').getAttribute('data-key-disabled')).toBe('true');
+		expect(screen.getByTestId('piano-key-C4').hasAttribute('disabled')).toBe(true);
 		await fireEvent.click(screen.getByTestId('piano-key-C4'));
 		expect(onNoteSelect).not.toHaveBeenCalled();
 		expect(screen.getByTestId('piano-keyboard').getAttribute('data-disabled')).toBe('true');
@@ -402,8 +401,7 @@ describe('ChordSelector', () => {
 			disabled: true,
 			onSelect
 		});
-		expect(screen.getByTestId('chord-key-C4').tagName).toBe('DIV');
-		expect(screen.getByTestId('chord-key-C4').getAttribute('data-key-disabled')).toBe('true');
+		expect(screen.getByTestId('chord-key-C4').hasAttribute('disabled')).toBe(true);
 
 		await rerender({ notes: notesInOctave(4), representation: 'audio', onSelect });
 		expect(screen.getByTestId('chord-selector-incompatible')).toBeTruthy();
@@ -425,17 +423,10 @@ describe('VisualBench', () => {
 		for (const testId of [
 			'bench-note-name',
 			'bench-keyboard',
-			'bench-keyboard-readonly',
-			'bench-keyboard-disabled',
-			'bench-keyboard-selected-white',
-			'bench-keyboard-selected-black',
-			'bench-keyboard-selected-combo',
-			'bench-keyboard-highlight-white',
-			'bench-keyboard-highlight-black',
-			'bench-keyboard-highlight-combo',
-			'bench-keyboard-disable-black',
-			'bench-keyboard-disable-white',
-			'bench-keyboard-disable-combo',
+			'bench-keyboard-example-selectedIds',
+			'bench-keyboard-example-highlightedIds',
+			'bench-keyboard-example-disabledIds',
+			'bench-keyboard-example-readonly',
 			'bench-piano-roll',
 			'bench-staff',
 			'bench-note-selector',
@@ -469,14 +460,10 @@ describe('VisualBench', () => {
 		await fireEvent.click(titleTrigger);
 		expect(screen.getByTestId('bench-keyboard').getAttribute('data-expanded')).toBe('true');
 
-		expect(screen.getByTestId('bench-key-readonly-E4').getAttribute('data-highlighted')).toBe(
-			'true'
-		);
-		expect(screen.getByTestId('bench-key-readonly-E4').tagName).toBe('DIV');
-		expect(screen.getByTestId('bench-key-selected-white-C4').tagName).toBe('DIV');
-		expect(screen.getByTestId('bench-key-C#4').tagName).toBe('BUTTON');
-		expect(screen.getByTestId('bench-key-example-title-readonly').textContent).toContain(
-			"highlightedIds={['E4']}"
+		expect(screen.getByTestId('bench-key-readonly-E4').tagName).toBe('BUTTON');
+		expect(screen.getByTestId('bench-key-example-title-readonly').textContent).toBe('readonly');
+		expect(screen.getByTestId('bench-key-example-title-selectedIds').textContent).toContain(
+			'selectedIds={'
 		);
 		expect(screen.getByTestId('bench-keyboard-live-props').textContent).toContain(
 			"selectedIds={['C4']}"
@@ -490,5 +477,21 @@ describe('VisualBench', () => {
 		await fireEvent.click(screen.getByTestId('bench-key-disable-C#4'));
 		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(true);
 		expect(screen.getByTestId('bench-key-C4').hasAttribute('disabled')).toBe(false);
+		await fireEvent.click(screen.getByTestId('bench-keyboard-reset'));
+		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(false);
+		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBeNull();
+		expect(screen.getByTestId('bench-keyboard-live-props').textContent).toBe('default');
+		await fireEvent.click(screen.getByTestId('bench-key-naming-solfege'));
+		expect(screen.getByTestId('bench-key-C4').textContent).toContain('Do');
+		await fireEvent.click(screen.getByTestId('bench-key-naming-letters'));
+		expect(screen.getByTestId('bench-key-C4').textContent).toContain('C');
+		await fireEvent.click(screen.getByTestId('bench-key-example-use-selectedIds'));
+		expect(screen.getByTestId('bench-keyboard-live-props').textContent).toContain('selectedIds={');
+		await fireEvent.click(screen.getByTestId('bench-key-example-use-disabledIds'));
+		expect(screen.getByTestId('bench-keyboard-live-props').textContent).toContain('disabledIds={');
+		await fireEvent.click(screen.getByTestId('bench-key-example-regenerate-highlightedIds'));
+		expect(screen.getByTestId('bench-key-example-title-highlightedIds').textContent).toContain(
+			'highlightedIds={'
+		);
 	});
 });
