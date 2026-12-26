@@ -30,8 +30,8 @@ See `docs/definition-of-done.md`. It includes the responsive mobile-and-desktop 
 
 ## Testing layers
 
-Put each test in the most targeted layer that can express it:
+Put each test in the most targeted layer that can express it. No E2E assertion may cover something expressible in a Domain or Component test; if an assertion could live lower, move it down instead of keeping it in E2E.
 
-- **Domain** (`src/lib/domain/*.test.ts`): rules, content catalog validation, scoring and state transitions.
-- **Component** (`src/**/*.svelte.test.ts`, Vitest + jsdom): UI wiring, labels, local interactions and rendered state.
-- **E2E** (`e2e/*.spec.ts`, Playwright): only what cannot be expressed above — PWA offline and service worker, deep URL refresh, real IndexedDB persistence and file download, responsive layout and pointer geometry, canvas/Web Audio timing, and a minimal set of full-route smoke flows. Do not add an e2e test for content, translations, pure logic or component state that a domain or component test can cover.
+- **Domain** (`src/lib/domain/*.test.ts`): rules through the public domain API, content catalog validation, scoring and state transitions. Examples: Generators and constraints, Question generation and uniqueness, session draw/restore, first-attempt scoring, Awards, SRS and Review items, Tutorial Step transitions, completion, Favorites and Custom quiz lifecycle, export/import.
+- **Component** (`src/**/*.svelte.test.ts`, Vitest + jsdom): UI wiring, labels, local interactions and rendered state. Examples: localized headings and help text, links, breadcrumbs and back targets, Tutorial gates/skip/revisit, quiz feedback/retry/recap/settings, audio-input gating, Custom quiz builder/star/preparation, Settings and Explore wiring, representation and answer controls.
+- **E2E** (`e2e/*.spec.ts`, Playwright): only browser-only invariants and minimal full-route smokes — PWA offline and service worker, deep URL refresh, real IndexedDB persistence and file download, highlight/scroll and responsive overflow or popover geometry, canvas/Web Audio timing, rendered icons, and a minimal smoke per major flow.

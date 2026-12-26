@@ -2,13 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
 import { configurePorts } from '#lib/audio/ports.ts';
-import { createFakeAudioPort, createFakeClock } from '#lib/testing/ports.ts';
+import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
 import {
 	clearActiveQuizSession,
 	contentCatalog,
 	createDefaultUserData,
 	createTopicQuizSession,
 	recordCustomQuizSession as recordCustomQuizSessionInData,
+	recordMixedQuizSession as recordMixedQuizSessionInData,
 	recordQuizSession as recordQuizSessionInData,
 	setActiveQuizSession,
 	starCustomQuiz as starCustomQuizInData,
@@ -48,7 +49,10 @@ const store = vi.hoisted(() => ({
 		void session;
 		return Promise.resolve();
 	}),
-	recordMixedQuizSession: vi.fn(() => Promise.resolve()),
+	recordMixedQuizSession: vi.fn((_session: QuizSession) => {
+		void _session;
+		return Promise.resolve();
+	}),
 	recordRepresentationCollectionQuizSession: vi.fn(() => Promise.resolve()),
 	starCustomQuiz: vi.fn((config: CustomQuizConfig) => {
 		void config;
@@ -112,8 +116,11 @@ function renderFlow(topic: Topic, data: UserData) {
 	return render(QuizFlow, { topic });
 }
 
+let audio: FakeAudioPort;
+
 beforeEach(() => {
-	configurePorts({ audio: createFakeAudioPort(), clock: createFakeClock(0) });
+	audio = createFakeAudioPort();
+	configurePorts({ audio, clock: createFakeClock(0) });
 	store.data = createDefaultUserData('en');
 	vi.clearAllMocks();
 	store.setActiveQuizSession.mockImplementation((session) => {
@@ -132,6 +139,10 @@ beforeEach(() => {
 		store.data = recordCustomQuizSessionInData(store.data!, session);
 		return Promise.resolve();
 	});
+	store.recordMixedQuizSession.mockImplementation((session) => {
+		store.data = recordMixedQuizSessionInData(store.data!, session);
+		return Promise.resolve();
+	});
 	store.starCustomQuiz.mockImplementation((config) => {
 		store.data = starCustomQuizInData(store.data!, config);
 		return Promise.resolve();
@@ -148,7 +159,13 @@ async function completeQuiz(): Promise<void> {
 		if (!active) throw new Error('expected an active quiz session');
 		if (active.completed) return;
 		const expected = String(active.questions[active.currentIndex]?.expectedAnswer.value);
-		await fireEvent.click(screen.getByTestId(`choice-${expected}`));
+		const choice = screen.getByTestId<HTMLButtonElement>(`choice-${expected}`);
+		if (choice.disabled && screen.queryByTestId('quiz-audio-gate')) {
+			await fireEvent.click(screen.getByTestId('prompt-audio-play'));
+			audio.completeLast();
+			await waitFor(() => expect(choice.disabled).toBe(false));
+		}
+		await fireEvent.click(choice);
 		await waitFor(() =>
 			expect(screen.getByTestId<HTMLButtonElement>('quiz-next').disabled).toBe(false)
 		);
@@ -386,5 +403,56 @@ describe('QuizFlow Topic Quiz custom conversion', () => {
 		expect(store.recordCustomQuizSession).not.toHaveBeenCalled();
 		expect(store.data?.topicProgress['note-names']?.quiz.bestScore).toBe(100);
 		expect(store.data?.topicAwards['note-names']?.streak).toBe(2);
+	}, 20_000);
+});
+
+describe('QuizFlow Mixed quiz mode', () => {
+	it('runs a Mixed quiz, records shared SRS and leaves Topic progress untouched', async () => {
+		const base = createDefaultUserData('en');
+		const topicProgress = {
+			frequency: {
+				topicId: 'frequency',
+				tutorial: { status: 'done' as const, steps: {}, completedAtLeastOnce: true },
+				quiz: {
+					status: 'not-started' as const,
+					attempts: 0,
+					successes: 0,
+					recentSessions: [],
+					completedAtLeastOnce: false
+				}
+			}
+		};
+		store.data = { ...base, topicProgress };
+		render(QuizFlow, { mode: 'mixed' });
+
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		expect(screen.queryByTestId('mixed-quiz-empty')).toBeNull();
+		await fireEvent.click(screen.getByTestId('quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+
+		const active = store.data?.activeQuizSession;
+		if (!active) throw new Error('expected an active Mixed quiz session');
+		expect(active.scope).toBe('mixed');
+		const firstQuestionId = active.questions[0]?.id ?? '';
+		const expected = String(active.questions[0]?.expectedAnswer.value);
+		const wrongChoice = Array.from(
+			document.querySelectorAll<HTMLElement>('[data-testid^="choice-"]')
+		).find((element) => element.getAttribute('data-testid') !== `choice-${expected}`);
+		if (!wrongChoice) throw new Error('expected a wrong choice');
+		await fireEvent.click(wrongChoice);
+		await waitFor(() =>
+			expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('false')
+		);
+		await fireEvent.click(screen.getByTestId('quiz-next'));
+		await tick();
+		await completeQuiz();
+
+		await waitFor(() => expect(screen.getByTestId('quiz-result-score')).toBeTruthy());
+		expect(screen.getByTestId('quiz-result-score').textContent).toContain('/ 10');
+		expect(store.recordMixedQuizSession).toHaveBeenCalled();
+		expect(store.recordQuizSession).not.toHaveBeenCalled();
+		expect(store.data?.topicProgress).toEqual(topicProgress);
+		expect(store.data?.reviewItems).toHaveLength(1);
+		expect(store.data?.questionSrs[firstQuestionId]).toBeDefined();
 	}, 20_000);
 });
