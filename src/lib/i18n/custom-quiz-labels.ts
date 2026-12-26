@@ -9,10 +9,13 @@ import {
 	productionLabel,
 	questionFormatLabel,
 	representationLabel,
-	rhythmValueLabel
+	rhythmValueLabel,
+	topicTitle
 } from './labels.ts';
 import {
 	CANONICAL_REPRESENTATIONS,
+	contentCatalog,
+	getTopic,
 	type CustomQuizConfig,
 	type GeneratorSpec,
 	type QuizDifficultyOption
@@ -107,6 +110,10 @@ export function generatorDescription(generator: GeneratorSpec): string {
 }
 
 export function customQuizGeneratorSummary(config: CustomQuizConfig): string {
+	if (config.sourceTopicId) {
+		const topic = getTopic(contentCatalog, config.sourceTopicId);
+		return topic ? topicTitle(topic) : config.sourceTopicId;
+	}
 	return (config.generators ?? []).map(generatorDescription).join(', ');
 }
 

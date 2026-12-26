@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
 	CustomQuizValidationError,
 	buildCustomQuizPool,
+	contentCatalog,
 	createCustomQuizSession,
 	createDefaultUserData,
+	getTopic,
+	topicCustomQuizConfig,
 	validateCustomQuizConfig,
 	type CustomQuizConfig
 } from './index';
@@ -312,5 +315,50 @@ describe('Custom quiz session isolation and stats', () => {
 describe('default Custom quiz configuration', () => {
 	it('is valid out of the box', () => {
 		expect(validateCustomQuizConfig(defaultCustomQuizConfig())).toEqual([]);
+	});
+});
+
+describe('Topic-derived Custom quiz configuration', () => {
+	it('validates, stars and replays a Custom quiz created from a Topic pool with edited settings', () => {
+		const topic = contentCatalog.topics.find((candidate) => candidate.id === 'note-names');
+		if (!topic) throw new Error('missing note-names topic');
+		const config = topicCustomQuizConfig(topic, { length: 2, difficulty: 'all' });
+		expect(config.sourceTopicId).toBe('note-names');
+		expect(validateCustomQuizConfig(config)).toEqual([]);
+
+		const starred = starCustomQuiz(createDefaultUserData('en'), config);
+		expect(starred.favorites.customQuizzes[0]?.config).toMatchObject({
+			sourceTopicId: 'note-names',
+			length: 2,
+			difficulty: 'all'
+		});
+
+		let session = createCustomQuizSession(config, starred, { seed: 4 });
+		expect(session.scope).toBe('custom');
+		expect(session.questions).toHaveLength(2);
+		expect(session.questions.every((question) => question.topicId === 'note-names')).toBe(true);
+		for (let index = 0; index < session.questions.length; index += 1) {
+			const expected = session.questions[index]?.expectedAnswer.value;
+			session = submitQuizAnswer(session, expected);
+			session = goToNextQuestion(session);
+		}
+		const recorded = recordCustomQuizSession(starred, session, '2026-12-24T10:00:00.000Z');
+		expect(recorded.topicProgress).toEqual(starred.topicProgress);
+		expect(recorded.topicAwards).toEqual(starred.topicAwards);
+		expect(recorded.favorites.customQuizzes[0]?.stats.attempts).toBe(1);
+	});
+
+	it('rejects an unknown or insufficient source Topic pool', () => {
+		const topic = getTopic(contentCatalog, 'note-names');
+		if (!topic) throw new Error('missing note-names topic');
+		const tooLong = topicCustomQuizConfig(topic, { length: 999, difficulty: 'all' });
+		expect(validateCustomQuizConfig(tooLong).map((issue) => issue.code)).toContain(
+			'insufficient-custom-pool'
+		);
+		const unknown = topicCustomQuizConfig(topic, { length: 1, difficulty: 'all' });
+		unknown.sourceTopicId = 'missing-topic';
+		expect(validateCustomQuizConfig(unknown).map((issue) => issue.code)).toContain(
+			'unknown-custom-topic'
+		);
 	});
 });

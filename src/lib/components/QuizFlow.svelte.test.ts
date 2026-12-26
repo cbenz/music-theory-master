@@ -4,11 +4,19 @@ import { tick } from 'svelte';
 import { configurePorts } from '#lib/audio/ports.ts';
 import { createFakeAudioPort, createFakeClock } from '#lib/testing/ports.ts';
 import {
+	clearActiveQuizSession,
+	contentCatalog,
 	createDefaultUserData,
 	createTopicQuizSession,
+	recordCustomQuizSession as recordCustomQuizSessionInData,
+	recordQuizSession as recordQuizSessionInData,
 	setActiveQuizSession,
+	starCustomQuiz as starCustomQuizInData,
+	unstarCustomQuiz as unstarCustomQuizInData,
+	type CustomQuizConfig,
 	type MixedActivity,
 	type Question,
+	type QuizSession,
 	type Topic,
 	type UserData
 } from '#lib/domain/index.ts';
@@ -26,21 +34,42 @@ const store = vi.hoisted(() => ({
 	ready: true,
 	storageUnavailable: false,
 	init: vi.fn(() => Promise.resolve()),
-	setActiveQuizSession: vi.fn((session: unknown) => {
+	setActiveQuizSession: vi.fn((session: QuizSession) => {
 		void session;
 		return Promise.resolve();
 	}),
 	clearActiveQuizSession: vi.fn(() => Promise.resolve()),
-	recordQuizSession: vi.fn(() => Promise.resolve()),
+	recordQuizSession: vi.fn((_catalog: unknown, session: QuizSession) => {
+		void _catalog;
+		void session;
+		return Promise.resolve();
+	}),
+	recordCustomQuizSession: vi.fn((session: QuizSession) => {
+		void session;
+		return Promise.resolve();
+	}),
 	recordMixedQuizSession: vi.fn(() => Promise.resolve()),
-	recordRepresentationCollectionQuizSession: vi.fn(() => Promise.resolve())
+	recordRepresentationCollectionQuizSession: vi.fn(() => Promise.resolve()),
+	starCustomQuiz: vi.fn((config: CustomQuizConfig) => {
+		void config;
+		return Promise.resolve();
+	}),
+	unstarCustomQuiz: vi.fn((id: string) => {
+		void id;
+		return Promise.resolve();
+	})
 }));
 
 vi.mock('#lib/state/user-data.svelte.ts', () => ({ userDataStore: store }));
 
 import QuizFlow from './QuizFlow.svelte';
 
-function choiceQuestion(id: string, prompt: string): Question {
+function choiceQuestion(
+	id: string,
+	promptOrOverrides: string | Partial<Question> = `Prompt ${id}`
+): Question {
+	const prompt = typeof promptOrOverrides === 'string' ? promptOrOverrides : `Prompt ${id}`;
+	const overrides = typeof promptOrOverrides === 'string' ? {} : promptOrOverrides;
 	return {
 		id,
 		topicId: 'note-names',
@@ -57,21 +86,25 @@ function choiceQuestion(id: string, prompt: string): Question {
 				{ id: 'yes', text: 'Yes' },
 				{ id: 'no', text: 'No' }
 			]
-		}
+		},
+		...overrides
 	};
 }
 
-function topicWith(questions: Question[], id = 'note-names'): Topic {
+function topicWith(
+	questions: Question[],
+	quizConfig: MixedActivity['quizConfig'] = { length: questions.length }
+): Topic {
 	const activity: MixedActivity = {
 		id: 'activity-test',
-		topicId: id,
+		topicId: 'note-names',
 		layer: 'cultural',
 		requiresNotation: false,
 		tutorial: { steps: [] },
 		pool: { questions },
-		quizConfig: { length: questions.length }
+		...(quizConfig ? { quizConfig } : {})
 	};
-	return { id, title: 'Note names', activity };
+	return { id: 'note-names', title: 'Note names', activity };
 }
 
 function renderFlow(topic: Topic, data: UserData) {
@@ -83,7 +116,46 @@ beforeEach(() => {
 	configurePorts({ audio: createFakeAudioPort(), clock: createFakeClock(0) });
 	store.data = createDefaultUserData('en');
 	vi.clearAllMocks();
+	store.setActiveQuizSession.mockImplementation((session) => {
+		store.data = setActiveQuizSession(store.data!, session);
+		return Promise.resolve();
+	});
+	store.clearActiveQuizSession.mockImplementation(() => {
+		store.data = clearActiveQuizSession(store.data!);
+		return Promise.resolve();
+	});
+	store.recordQuizSession.mockImplementation((_catalog, session) => {
+		store.data = recordQuizSessionInData(contentCatalog, store.data!, session);
+		return Promise.resolve();
+	});
+	store.recordCustomQuizSession.mockImplementation((session) => {
+		store.data = recordCustomQuizSessionInData(store.data!, session);
+		return Promise.resolve();
+	});
+	store.starCustomQuiz.mockImplementation((config) => {
+		store.data = starCustomQuizInData(store.data!, config);
+		return Promise.resolve();
+	});
+	store.unstarCustomQuiz.mockImplementation((id) => {
+		store.data = unstarCustomQuizInData(store.data!, id);
+		return Promise.resolve();
+	});
 });
+
+async function completeQuiz(): Promise<void> {
+	for (;;) {
+		const active = store.data?.activeQuizSession;
+		if (!active) throw new Error('expected an active quiz session');
+		if (active.completed) return;
+		const expected = String(active.questions[active.currentIndex]?.expectedAnswer.value);
+		await fireEvent.click(screen.getByTestId(`choice-${expected}`));
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('quiz-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('quiz-next'));
+		await tick();
+	}
+}
 
 describe('QuizFlow', () => {
 	it('exposes settings instead of a welcome screen and starts with the chosen length', async () => {
@@ -183,4 +255,136 @@ describe('QuizFlow', () => {
 		expect(screen.getByTestId('quiz-question-counter').textContent).toContain('2 / 2');
 		await tick();
 	});
+});
+
+describe('QuizFlow Topic Quiz custom conversion', () => {
+	it('enters Custom quiz mode on editing length or difficulty with the notice and star control', async () => {
+		const topic = topicWith(
+			[choiceQuestion('q-1', 'Prompt 1'), choiceQuestion('q-2', 'Prompt 2')],
+			{ length: 2, difficulty: 'easy' }
+		);
+		renderFlow(topic, createDefaultUserData('en'));
+
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		expect(screen.queryByTestId('quiz-custom-mode-notice')).toBeNull();
+		expect(screen.queryByTestId('quiz-custom-star')).toBeNull();
+
+		await fireEvent.input(screen.getByTestId('quiz-length'), { target: { value: '1' } });
+		await waitFor(() => expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy());
+		expect(screen.getByTestId('quiz-custom-mode-notice').textContent).toMatch(/not validate/i);
+		const star = screen.getByTestId('quiz-custom-star');
+		expect(star.getAttribute('aria-pressed')).toBe('false');
+
+		await fireEvent.click(star);
+		await waitFor(() => expect(store.data?.favorites.customQuizzes).toHaveLength(1));
+		expect(store.data?.favorites.customQuizzes[0]?.config).toMatchObject({
+			sourceTopicId: 'note-names',
+			length: 1,
+			difficulty: 'easy'
+		});
+		expect(screen.getByTestId('quiz-custom-star').getAttribute('aria-pressed')).toBe('true');
+
+		await fireEvent.click(screen.getByTestId('quiz-custom-star'));
+		await waitFor(() => expect(store.data?.favorites.customQuizzes).toHaveLength(0));
+	});
+
+	it('enters Custom quiz mode when only difficulty is edited', async () => {
+		const topic = topicWith(
+			[choiceQuestion('q-1', 'Prompt 1'), choiceQuestion('q-2', 'Prompt 2')],
+			{ length: 2, difficulty: 'easy' }
+		);
+		renderFlow(topic, createDefaultUserData('en'));
+
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		expect(screen.queryByTestId('quiz-custom-mode-notice')).toBeNull();
+		await fireEvent.change(screen.getByTestId('quiz-difficulty'), {
+			target: { value: 'medium' }
+		});
+		await waitFor(() => expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy());
+		expect(screen.getByTestId('quiz-custom-star')).toBeTruthy();
+		expect(screen.getByTestId<HTMLSelectElement>('quiz-difficulty').value).toBe('medium');
+		await fireEvent.click(screen.getByTestId('quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		expect(store.data?.activeQuizSession?.scope).toBe('custom');
+		expect(store.data?.activeQuizSession?.settings).toEqual({
+			length: 2,
+			difficulty: 'medium'
+		});
+	});
+
+	it('completes an edited Topic Quiz as a Custom quiz without changing Topic progress or Awards', async () => {
+		const topic = topicWith(
+			[
+				choiceQuestion('q-1', 'Prompt 1'),
+				choiceQuestion('q-2', 'Prompt 2'),
+				choiceQuestion('q-3', 'Prompt 3')
+			],
+			{ length: 3, difficulty: 'easy' }
+		);
+		const base = createDefaultUserData('en');
+		const topicProgress = {
+			'note-names': {
+				topicId: 'note-names',
+				tutorial: { status: 'done' as const, steps: {}, completedAtLeastOnce: true },
+				quiz: {
+					status: 'done' as const,
+					attempts: 4,
+					successes: 3,
+					bestScore: 75,
+					completedAtLeastOnce: true,
+					recentSessions: []
+				}
+			}
+		};
+		const topicAwards = { 'note-names': { streak: 4, tier: 'bronze' as const } };
+		store.data = { ...base, topicProgress, topicAwards };
+		render(QuizFlow, { topic });
+
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		await fireEvent.input(screen.getByTestId('quiz-length'), { target: { value: '2' } });
+		await waitFor(() => expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy();
+		expect(store.data?.activeQuizSession?.scope).toBe('custom');
+		expect(store.data?.activeQuizSession?.questions).toHaveLength(2);
+
+		await completeQuiz();
+		await waitFor(() => expect(screen.getByTestId('quiz-result-score')).toBeTruthy());
+		expect(store.recordCustomQuizSession).toHaveBeenCalled();
+		expect(store.recordQuizSession).not.toHaveBeenCalled();
+		expect(store.data?.topicProgress).toEqual(topicProgress);
+		expect(store.data?.topicAwards).toEqual(topicAwards);
+		expect(Object.keys(store.data?.questionSrs ?? {})).toHaveLength(2);
+	}, 20_000);
+
+	it('launches the fixed Topic Quiz without edits with authored settings and validates the Topic', async () => {
+		const topic = topicWith(
+			[
+				choiceQuestion('q-hard-1', { difficulty: 'hard' }),
+				choiceQuestion('q-hard-2', { difficulty: 'hard' }),
+				choiceQuestion('q-easy-1', { difficulty: 'easy' })
+			],
+			{ length: 2, difficulty: 'hard' }
+		);
+		renderFlow(topic, createDefaultUserData('en'));
+
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		expect(screen.queryByTestId('quiz-custom-mode-notice')).toBeNull();
+		await fireEvent.click(screen.getByTestId('quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		expect(store.data?.activeQuizSession?.scope).toBe('topic');
+		expect(store.data?.activeQuizSession?.settings).toEqual({ length: 2, difficulty: 'hard' });
+		expect(store.data?.activeQuizSession?.questions).toHaveLength(2);
+		expect(
+			store.data?.activeQuizSession?.questions.every((question) => question.difficulty === 'hard')
+		).toBe(true);
+
+		await completeQuiz();
+		await waitFor(() => expect(screen.getByTestId('quiz-result-score')).toBeTruthy());
+		expect(store.recordQuizSession).toHaveBeenCalled();
+		expect(store.recordCustomQuizSession).not.toHaveBeenCalled();
+		expect(store.data?.topicProgress['note-names']?.quiz.bestScore).toBe(100);
+		expect(store.data?.topicAwards['note-names']?.streak).toBe(2);
+	}, 20_000);
 });

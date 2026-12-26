@@ -795,21 +795,27 @@ export function createSectionQuizSession(
 	};
 }
 
-/** Creates a per-Topic Quiz session using its authored length and difficulty unless overridden. */
+/**
+ * Creates a fixed per-Topic Quiz session with its authored length and
+ * difficulty. Edited settings belong to a Custom quiz
+ * (`createTopicCustomQuizSession`) and never alter the fixed Topic Quiz.
+ */
 export function createTopicQuizSession(
 	topic: Topic,
 	data: UserData,
 	options: {
 		seed?: number;
-		count?: number;
-		difficulty?: QuizDifficultyOption;
 		now?: string;
+		/** Ignored: fixed Topic Quiz parameters are authored and immutable. */
+		count?: number;
+		/** Ignored: fixed Topic Quiz parameters are authored and immutable. */
+		difficulty?: QuizDifficultyOption;
 	} = {}
 ): QuizSession {
 	const now = options.now ?? new Date().toISOString();
 	const authored = getActivityQuizSettings(topic.activity);
-	const count = options.count ?? authored.length;
-	const difficulty = options.difficulty ?? authored.difficulty;
+	const count = authored.length;
+	const difficulty = authored.difficulty;
 	const seed = options.seed ?? 0;
 	const ordered = orderQuestionsBySrs(topic.activity.pool.questions, data, now);
 	const questions = drawQuizQuestions(ordered, {
@@ -902,6 +908,38 @@ export function recordQuizResult(
 	);
 }
 
+function recordCustomScopeSession(data: UserData, session: QuizSession, now?: string): UserData {
+	if (!session.completed) {
+		throw new Error('Cannot record a quiz session that is not completed');
+	}
+	const at = now ?? new Date().toISOString();
+	const result = toQuizResultInput(session);
+	let next = applyQuestionResults(clone(data), result.questionResults, at);
+	const id = session.customQuizId ?? '';
+	if (id && next.favorites.customQuizzes.some((quiz) => quiz.id === id)) {
+		const score = getQuizSessionScore(session).score;
+		next = {
+			...next,
+			favorites: {
+				...next.favorites,
+				customQuizzes: next.favorites.customQuizzes.map((quiz) =>
+					quiz.id === id
+						? {
+								...quiz,
+								stats: {
+									attempts: quiz.stats.attempts + 1,
+									bestScore: Math.max(quiz.stats.bestScore ?? 0, score),
+									lastSessionAt: at
+								}
+							}
+						: quiz
+				)
+			}
+		};
+	}
+	return next;
+}
+
 export function recordQuizSession(
 	catalog: ContentCatalog,
 	data: UserData,
@@ -913,6 +951,9 @@ export function recordQuizSession(
 	}
 	if (session.scope === 'section') {
 		return recordSectionQuizSession(catalog, data, session, now);
+	}
+	if (session.scope === 'custom') {
+		return recordCustomScopeSession(data, session, now);
 	}
 	if (!session.completed) {
 		throw new Error('Cannot record a quiz session that is not completed');
