@@ -28,6 +28,8 @@
 
 	let { dueCount = 0 }: { dueCount?: number } = $props();
 
+	const showBench = import.meta.env.DEV;
+
 	function routeReportDetails(url: { pathname: string }): {
 		topic?: string;
 		activity?: string;
@@ -112,6 +114,17 @@
 
 		<div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
 			<ReportFlag {reportContext} testId="report-flag" />
+			{#if showBench}
+				<Button
+					href={resolve('/bench')}
+					variant="ghost"
+					size="sm"
+					class="px-2 no-underline"
+					data-testid="topbar-bench-link"
+				>
+					{m.bench_title()}
+				</Button>
+			{/if}
 			<Button
 				href={resolve('/about')}
 				variant="ghost"

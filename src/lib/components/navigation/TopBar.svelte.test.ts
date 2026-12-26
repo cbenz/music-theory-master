@@ -20,6 +20,10 @@ describe('TopBar', () => {
 		expect(about.getAttribute('href')).toBe('/about');
 		expect(about.textContent?.trim()).toBe('About');
 
+		const bench = screen.getByTestId('topbar-bench-link');
+		expect(bench.getAttribute('href')).toBe('/bench');
+		expect(bench.textContent?.trim()).toBe('Visual bench');
+
 		await fireEvent.click(screen.getByTestId('user-menu-trigger'));
 		await waitFor(() => expect(screen.getByTestId('user-menu-favorites')).toBeTruthy());
 		expect(screen.queryByTestId('user-menu-about')).toBeNull();
