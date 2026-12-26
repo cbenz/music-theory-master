@@ -1,7 +1,16 @@
 <script lang="ts">
 	import { playChordNotes } from '#lib/audio/note-player.ts';
-	import type { Chord, ChordNote, Representation } from '#lib/domain/index.ts';
-	import { renderStaff } from '#lib/representation/staff-adapter.ts';
+	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
+	import PianoRoll from '#lib/components/representations/PianoRoll.svelte';
+	import StaffNotation from '#lib/components/representations/StaffNotation.svelte';
+	import {
+		createSpelledNote,
+		normalizeRepresentation,
+		type Chord,
+		type ChordNote,
+		type NoteNaming,
+		type Representation
+	} from '#lib/domain/index.ts';
 	import { chordNoteLabel } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -12,6 +21,9 @@
 		showPlayButton = true,
 		playable = true,
 		playLabel = null,
+		noteNaming = 'letters',
+		readonly = false,
+		disabled = false,
 		class: className = ''
 	}: {
 		representation: Representation;
@@ -20,116 +32,91 @@
 		showPlayButton?: boolean;
 		playable?: boolean;
 		playLabel?: string | null;
+		noteNaming?: NoteNaming;
+		readonly?: boolean;
+		disabled?: boolean;
 		class?: string;
 	} = $props();
 
-	let staffContainer = $state<HTMLDivElement | null>(null);
-
+	const canonical = $derived(normalizeRepresentation(representation));
 	const displayedNotes = $derived(notes ?? chord?.inversionNotes ?? []);
-	const activePitchClasses = $derived(new Set(displayedNotes.map((note) => note.pitchClass)));
-	const activeIds = $derived(new Set(displayedNotes.map((note) => note.id)));
-
-	const whiteKeys = [
-		{ name: 'C', pitchClass: 0 },
-		{ name: 'D', pitchClass: 2 },
-		{ name: 'E', pitchClass: 4 },
-		{ name: 'F', pitchClass: 5 },
-		{ name: 'G', pitchClass: 7 },
-		{ name: 'A', pitchClass: 9 },
-		{ name: 'B', pitchClass: 11 }
-	];
-	const blackKeys = [
-		{ name: 'C♯', pitchClass: 1, left: 14.285 },
-		{ name: 'D♯', pitchClass: 3, left: 28.571 },
-		{ name: 'F♯', pitchClass: 6, left: 57.142 },
-		{ name: 'G♯', pitchClass: 8, left: 71.428 },
-		{ name: 'A♯', pitchClass: 10, left: 85.714 }
-	];
-
-	$effect(() => {
-		if (representation !== 'staff' || !staffContainer) return;
-		const staffNotes = displayedNotes.map((note) => ({
+	const selectedIds = $derived(displayedNotes.map((note) => note.id));
+	const activeIds = $derived(new Set(selectedIds));
+	const representedNotes = $derived(
+		displayedNotes.map((note) => createSpelledNote(note.letter, note.accidental, note.octave))
+	);
+	const staffNotes = $derived(
+		displayedNotes.map((note) => ({
 			id: note.id,
-			name: note.name,
-			octave: note.octave,
-			accidental: note.accidental
-		}));
-		const handle = renderStaff(staffContainer, {
-			notes: staffNotes,
-			chord: true,
-			width: Math.max(340, 260),
-			height: 240
-		});
-		return () => handle.destroy();
-	});
-
-	function pitchActive(pitchClass: number): boolean {
-		return activePitchClasses.has(pitchClass);
-	}
+			name: note.letter,
+			accidental: note.accidental,
+			octave: note.octave
+		}))
+	);
 
 	function play() {
-		if (playable && displayedNotes.length > 0) {
-			playChordNotes(displayedNotes);
-		}
+		if (disabled || !playable || displayedNotes.length === 0) return;
+		playChordNotes(displayedNotes);
 	}
 </script>
 
-<div class={['flex flex-col gap-3', className]}>
-	{#if representation === 'staff'}
-		<div
-			class="overflow-x-auto rounded-lg border bg-white p-2"
-			data-testid="note-representation-staff"
-		>
-			<div bind:this={staffContainer}></div>
+<div
+	class={['flex flex-col gap-3', className]}
+	data-readonly={readonly ? 'true' : 'false'}
+	data-disabled={disabled ? 'true' : 'false'}
+>
+	{#if canonical === 'staff'}
+		<StaffNotation
+			notes={staffNotes}
+			{selectedIds}
+			{readonly}
+			{disabled}
+			interactive={false}
+			chord
+			containerTestId="note-representation-staff"
+		/>
+	{:else if canonical === 'keyboard'}
+		<div class="flex flex-col gap-3">
+			<PianoKeyboard
+				notes={representedNotes}
+				{selectedIds}
+				{readonly}
+				{disabled}
+				interactive={false}
+				allowAllKeys
+				{noteNaming}
+				testIdPrefix="chord-representation-key"
+				containerTestId="chord-representation-keyboard"
+			/>
+			<div class="flex flex-wrap gap-1.5" data-testid="chord-representation-notes">
+				{#each displayedNotes as note (note.id)}
+					<span
+						class={[
+							'rounded-full border px-2.5 py-0.5 text-xs font-medium',
+							activeIds.has(note.id)
+								? 'border-primary bg-primary/10 text-foreground'
+								: 'bg-card text-muted-foreground'
+						]}
+						data-note-id={note.id}
+					>
+						{chordNoteLabel(note)}
+					</span>
+				{/each}
+			</div>
 		</div>
-	{:else if representation === 'keyboard'}
-		<div
-			class="relative flex h-44 w-full max-w-2xl overflow-hidden rounded-lg border bg-card select-none"
-			data-testid="chord-representation-keyboard"
-		>
-			{#each whiteKeys as key (key.name)}
-				<div
-					class={[
-						'relative flex flex-1 flex-col items-end justify-end border-r p-2 text-xs font-medium transition-colors last:border-r-0',
-						pitchActive(key.pitchClass)
-							? 'bg-primary text-primary-foreground'
-							: 'bg-background text-muted-foreground'
-					]}
-					data-testid={`chord-representation-key-${key.name}`}
-					data-active={pitchActive(key.pitchClass) ? 'true' : 'false'}
-				>
-					<span>{key.name}</span>
-				</div>
-			{/each}
-			{#each blackKeys as key (key.name)}
-				<span
-					class={[
-						'pointer-events-none absolute top-0 h-24 w-[8%] -translate-x-1/2 rounded-b-md border border-zinc-800',
-						pitchActive(key.pitchClass) ? 'bg-primary' : 'bg-zinc-900'
-					]}
-					style={`left: ${key.left}%`}
-					aria-hidden="true"
-					data-testid={`chord-representation-black-key-${key.name}`}
-					data-active={pitchActive(key.pitchClass) ? 'true' : 'false'}
-				></span>
-			{/each}
-		</div>
-		<div class="flex flex-wrap gap-1.5" data-testid="chord-representation-notes">
-			{#each displayedNotes as note (note.id)}
-				<span
-					class={[
-						'rounded-full border px-2.5 py-0.5 text-xs font-medium',
-						activeIds.has(note.id)
-							? 'border-primary bg-primary/10 text-foreground'
-							: 'bg-card text-muted-foreground'
-					]}
-					data-note-id={note.id}
-				>
-					{chordNoteLabel(note)}
-				</span>
-			{/each}
-		</div>
-	{:else if representation === 'degrees'}
+	{:else if canonical === 'grid'}
+		<PianoRoll
+			notes={representedNotes}
+			{selectedIds}
+			{readonly}
+			{disabled}
+			interactive={false}
+			showNoteNames
+			{noteNaming}
+			testIdPrefix="chord-representation-cell"
+			containerTestId="chord-representation-roll"
+		/>
+	{:else if canonical === 'degrees'}
 		<div class="flex flex-wrap gap-2" data-testid="chord-representation-degrees">
 			{#each displayedNotes as note (note.id)}
 				<div
@@ -141,7 +128,7 @@
 				</div>
 			{/each}
 		</div>
-	{:else if representation === 'audio'}
+	{:else if canonical === 'audio'}
 		<div
 			class="flex items-center justify-center rounded-lg border border-dashed bg-muted/40 p-6 text-sm text-muted-foreground"
 			data-testid="chord-representation-audio"
@@ -149,7 +136,7 @@
 			{m.representation_audio()}
 		</div>
 	{:else}
-		<div class="flex flex-wrap gap-2" data-testid={`chord-representation-${representation}`}>
+		<div class="flex flex-wrap gap-2" data-testid={`chord-representation-${canonical}`}>
 			{#each displayedNotes as note (note.id)}
 				<span
 					class="rounded-lg border border-primary bg-primary/10 px-3 py-2 text-sm font-medium"
@@ -165,8 +152,9 @@
 		<div>
 			<button
 				type="button"
-				class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+				class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
 				data-testid="chord-representation-play"
+				{disabled}
 				onclick={play}
 			>
 				▶ {playLabel ?? m.explore_chords_play_chord()}

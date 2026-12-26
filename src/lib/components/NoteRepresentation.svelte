@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { playNoteInfo } from '#lib/audio/note-player.ts';
-	import { Button } from '#lib/components/ui/button/index.ts';
+	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
+	import PianoRoll from '#lib/components/representations/PianoRoll.svelte';
+	import StaffNotation from '#lib/components/representations/StaffNotation.svelte';
 	import {
-		createSpelledNote,
 		formatNoteName,
 		normalizeRepresentation,
 		notesInOctave,
@@ -11,7 +12,6 @@
 		type NoteNaming,
 		type Representation
 	} from '#lib/domain/index.ts';
-	import { renderStaff } from '#lib/representation/staff-adapter.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -28,6 +28,8 @@
 		playLabel = null,
 		showPlayButton = true,
 		playable = true,
+		readonly = false,
+		disabled = false,
 		onNoteSelect,
 		class: className = ''
 	}: {
@@ -44,11 +46,12 @@
 		playLabel?: string | null;
 		showPlayButton?: boolean;
 		playable?: boolean;
+		readonly?: boolean;
+		disabled?: boolean;
 		onNoteSelect?: (note: NoteInfo) => void;
 		class?: string;
 	} = $props();
 
-	let staffContainer = $state<HTMLDivElement | null>(null);
 	let localKeyboardNoteNames = $state<boolean | null>(null);
 	const canonical = $derived(normalizeRepresentation(representation));
 
@@ -63,37 +66,22 @@
 	const octave = $derived(notes[0]?.octave ?? 4);
 	const octaveNotes = $derived(notesInOctave(octave));
 	const availableIds = $derived(new Set(notes.map((note) => note.id)));
+	const availableMidis = $derived(new Set(notes.map((note) => note.midi)));
 	const playTarget = $derived(
 		playNote ??
 			(highlightId ? (notes.find((note) => note.id === highlightId) ?? notes[0]) : notes[0]) ??
 			null
 	);
+	const selectedIds = $derived(highlightId ? [highlightId] : []);
 
-	const blackKeyDefinitions = [
-		{ letter: 'C', left: 14.285 },
-		{ letter: 'D', left: 28.571 },
-		{ letter: 'F', left: 57.142 },
-		{ letter: 'G', left: 71.428 },
-		{ letter: 'A', left: 85.714 }
-	] as const;
-	const blackKeys = $derived(
-		blackKeyDefinitions.map((definition) => {
-			const spelled = createSpelledNote(definition.letter, 1, octave);
-			const note = notes.find((candidate) => candidate.id === spelled.id) ?? {
-				id: spelled.id,
-				name: spelled.letter,
-				octave: spelled.octave,
-				pitchClass: spelled.pitchClass,
-				midi: spelled.midi,
-				frequencyHz: spelled.frequencyHz,
-				degree: spelled.degree,
-				solfege: spelled.solfege
-			};
-			const available =
-				availableIds.has(spelled.id) || notes.some((candidate) => candidate.midi === spelled.midi);
-			return { ...definition, id: spelled.id, note, available };
-		})
+	const keyboardNotes = $derived(
+		availableIds.size > 0 || availableMidis.size > 0
+			? notes.length > 0
+				? notes
+				: octaveNotes
+			: octaveNotes
 	);
+
 	const FRET_STRINGS = [
 		{ label: 'E3', baseMidi: 52 },
 		{ label: 'A3', baseMidi: 57 },
@@ -113,154 +101,92 @@
 		}))
 	);
 
-	$effect(() => {
-		if (canonical !== 'staff' || !staffContainer) return;
-		const handle = renderStaff(staffContainer, {
-			notes,
-			selectedId: highlightId,
-			interactive,
-			onNoteClick: (noteId) => {
-				const note = notes.find((candidate) => candidate.id === noteId);
-				if (!note) return;
-				if (playable) playNoteInfo(note);
-				if (interactive) onNoteSelect?.(note);
-			}
-		});
-		return () => handle.destroy();
-	});
-
-	function keyLabelFor(note: NoteInfo): string {
-		return keyboardNoteNamesVisible
-			? formatNoteName(note.id, noteNaming)
-			: m.representation_keyboard_key({ index: 1 });
+	function isAvailable(note: NoteInfo): boolean {
+		return availableIds.has(note.id) || availableMidis.has(note.midi);
 	}
 
-	function select(note: NoteInfo) {
-		if (playable) playNoteInfo(note);
-		if (interactive && availableIds.has(note.id)) {
-			onNoteSelect?.(note);
+	function select(note: NoteInfo, options: { allowUnavailable?: boolean } = {}) {
+		if (disabled) return;
+		if (playable && (options.allowUnavailable || isAvailable(note))) playNoteInfo(note);
+		if (
+			interactive &&
+			!readonly &&
+			!disabled &&
+			onNoteSelect !== undefined &&
+			(options.allowUnavailable || isAvailable(note))
+		) {
+			onNoteSelect(note);
 		}
 	}
 
 	function playTargetNote() {
-		if (playTarget && playable) playNoteInfo(playTarget);
+		if (disabled || !playTarget || !playable) return;
+		playNoteInfo(playTarget);
 	}
+
+	const staffNotesForDisplay = $derived(
+		notes.map((note) => ({
+			id: note.id,
+			name: note.name,
+			octave: note.octave
+		}))
+	);
+	const staffNotes = $derived(
+		notes.length > 0
+			? staffNotesForDisplay
+			: octaveNotes.map((note) => ({ id: note.id, name: note.name, octave: note.octave }))
+	);
 </script>
 
-<div class={['flex flex-col gap-3', className]}>
+<div
+	class={['flex flex-col gap-3', className]}
+	data-readonly={readonly ? 'true' : 'false'}
+	data-disabled={disabled ? 'true' : 'false'}
+>
 	{#if canonical === 'staff'}
-		<div
-			class="overflow-x-auto rounded-lg border bg-white p-2"
-			data-testid="note-representation-staff"
-		>
-			<div bind:this={staffContainer}></div>
-		</div>
+		<StaffNotation
+			notes={staffNotes}
+			{selectedIds}
+			{readonly}
+			{disabled}
+			{interactive}
+			containerTestId="note-representation-staff"
+			onNoteSelect={(noteId) => {
+				const note = notes.find((candidate) => candidate.id === noteId);
+				if (note) select(note, { allowUnavailable: true });
+			}}
+		/>
 	{:else if canonical === 'keyboard'}
-		<div class="flex flex-col gap-2">
-			{#if allowKeyboardNoteNamesToggle}
-				<div class="flex justify-end">
-					<Button
-						variant="ghost"
-						size="sm"
-						class="h-7 px-2 text-xs"
-						aria-pressed={keyboardNoteNamesVisible}
-						onclick={() => (localKeyboardNoteNames = !keyboardNoteNamesVisible)}
-						data-testid="keyboard-note-names-toggle"
-					>
-						{m.keyboard_note_names_toggle()}
-					</Button>
-				</div>
-			{/if}
-			<div
-				class="relative flex h-44 w-full max-w-xl overflow-hidden rounded-lg border bg-card select-none"
-				data-testid="note-representation-keyboard"
-			>
-				{#each octaveNotes as note, index (note.id)}
-					<button
-						type="button"
-						class={[
-							'relative flex flex-1 flex-col items-end justify-end border-r p-2 text-xs font-medium transition-colors last:border-r-0',
-							highlightId === note.id
-								? 'bg-sky-100 text-sky-950 ring-2 ring-primary ring-inset dark:bg-sky-900/60 dark:text-sky-50'
-								: 'bg-background text-muted-foreground hover:bg-accent',
-							!interactive && !availableIds.has(note.id) ? 'opacity-60' : ''
-						]}
-						aria-pressed={highlightId === note.id}
-						aria-label={keyboardNoteNamesVisible
-							? formatNoteName(note.id, noteNaming)
-							: m.representation_keyboard_key({ index: index + 1 })}
-						data-testid={`note-representation-key-${note.id}`}
-						onclick={() => select(note)}
-					>
-						{#if keyboardNoteNamesVisible}
-							<span>{formatNoteName(note.name, noteNaming)}</span>
-						{/if}
-					</button>
-				{/each}
-				{#each blackKeys as key (key.id)}
-					<button
-						type="button"
-						class={[
-							'absolute top-0 z-20 h-24 w-[8%] -translate-x-1/2 rounded-b-md border border-zinc-800 text-[9px] text-zinc-100 transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-							highlightId === key.id
-								? 'bg-primary text-primary-foreground'
-								: key.available
-									? 'bg-zinc-900 hover:bg-zinc-700'
-									: 'cursor-not-allowed bg-zinc-900 opacity-60',
-							!key.available ? 'key-disabled-hatched' : ''
-						]}
-						style={`left: ${key.left}%`}
-						aria-pressed={highlightId === key.id}
-						aria-label={keyLabelFor(key.note)}
-						data-testid={`note-representation-key-${key.id}`}
-						disabled={!interactive || !key.available}
-						onclick={() => select(key.note)}
-					>
-						{#if keyboardNoteNamesVisible && key.available}
-							<span>{formatNoteName(key.id, noteNaming)}</span>
-						{/if}
-					</button>
-				{/each}
-			</div>
-		</div>
+		<PianoKeyboard
+			notes={keyboardNotes.length > 0 ? keyboardNotes : octaveNotes}
+			{selectedIds}
+			{readonly}
+			{disabled}
+			interactive={interactive || playable ? true : interactive}
+			showNoteNames={keyboardNoteNamesVisible}
+			{noteNaming}
+			{allowKeyboardNoteNamesToggle}
+			onKeyboardNoteNamesToggle={() => (localKeyboardNoteNames = !keyboardNoteNamesVisible)}
+			testIdPrefix="note-representation-key"
+			containerTestId="note-representation-keyboard"
+			onNoteSelect={(note) => select(note as NoteInfo, { allowUnavailable: true })}
+		/>
 	{:else if canonical === 'grid'}
-		<div
-			class="flex flex-col gap-1 rounded-lg border bg-card p-3"
-			data-testid="note-representation-grid"
-		>
-			{#each [...octaveNotes].reverse() as note (note.id)}
-				<button
-					type="button"
-					class={[
-						'flex h-7 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors',
-						highlightId === note.id
-							? 'bg-primary text-primary-foreground'
-							: availableIds.has(note.id)
-								? 'bg-secondary/50 text-foreground hover:bg-accent'
-								: 'bg-secondary/20 text-muted-foreground opacity-60',
-						''
-					]}
-					aria-pressed={highlightId === note.id}
-					data-testid={`note-representation-grid-${note.id}`}
-					onclick={() => select(note)}
-				>
-					<span class="w-8 font-medium">
-						{showNoteNames || highlightId === note.id ? formatNoteName(note.id, noteNaming) : ''}
-					</span>
-					<span
-						class={[
-							'h-5 flex-1 rounded-sm border',
-							highlightId === note.id
-								? 'border-primary-foreground/60 bg-primary-foreground/20'
-								: 'border-border bg-card'
-						]}
-					></span>
-				</button>
-			{/each}
-		</div>
+		<PianoRoll
+			{notes}
+			{selectedIds}
+			{readonly}
+			{disabled}
+			interactive={interactive || playable ? true : interactive}
+			{showNoteNames}
+			{noteNaming}
+			testIdPrefix="note-representation-grid"
+			containerTestId="note-representation-grid"
+			onNoteSelect={(note) => select(note as NoteInfo)}
+		/>
 	{:else if canonical === 'fretboard'}
 		<div
-			class="overflow-x-auto rounded-lg border bg-card p-3"
+			class={['overflow-x-auto rounded-lg border bg-card p-3', disabled ? 'opacity-60' : '']}
 			data-testid="note-representation-fretboard"
 		>
 			<div class="flex flex-col gap-2">
@@ -275,13 +201,13 @@
 										'flex h-8 min-w-9 items-center justify-center rounded-full border px-1 text-[0.65rem] font-medium transition-colors',
 										highlightId === cell.note.id
 											? 'border-primary bg-primary text-primary-foreground'
-											: availableIds.has(cell.note.id)
+											: isAvailable(cell.note)
 												? 'bg-secondary/50 text-foreground hover:bg-accent'
-												: 'bg-secondary/20 text-muted-foreground opacity-60',
-										''
+												: 'bg-secondary/20 text-muted-foreground opacity-60'
 									]}
 									aria-pressed={highlightId === cell.note.id}
 									data-testid={`note-representation-fretboard-${cell.note.id}-${cell.fret}`}
+									{disabled}
 									onclick={() => {
 										const note = cell.note;
 										if (note) select(note);
@@ -310,11 +236,12 @@
 						highlightId === note.id
 							? 'border-primary bg-primary text-primary-foreground'
 							: 'bg-card text-foreground hover:bg-accent',
-						'',
-						!interactive && !availableIds.has(note.id) ? 'opacity-60' : ''
+						!isAvailable(note) ? 'opacity-60' : '',
+						disabled ? 'cursor-not-allowed' : ''
 					]}
 					aria-pressed={highlightId === note.id}
 					data-testid={`note-representation-degree-${note.id}`}
+					{disabled}
 					onclick={() => select(note)}
 				>
 					<span class="text-base font-semibold">
@@ -337,9 +264,11 @@
 						'rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
 						highlightId === note.id
 							? 'border-primary bg-primary text-primary-foreground'
-							: 'bg-card text-foreground hover:bg-accent'
+							: 'bg-card text-foreground hover:bg-accent',
+						disabled ? 'cursor-not-allowed opacity-60' : ''
 					]}
 					data-testid={`note-representation-note-${note.id}`}
+					{disabled}
 					onclick={() => select(note)}
 				>
 					{formatNoteName(note.id, noteNaming)}
@@ -352,8 +281,9 @@
 		<div>
 			<button
 				type="button"
-				class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+				class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
 				data-testid="representation-play-note"
+				{disabled}
 				onclick={playTargetNote}
 			>
 				▶ {playLabel ?? m.representation_play_note()}
@@ -361,13 +291,3 @@
 		</div>
 	{/if}
 </div>
-
-<style>
-	.key-disabled-hatched {
-		background-image: repeating-linear-gradient(
-			135deg,
-			color-mix(in oklab, var(--color-muted-foreground) 55%, transparent) 0 2px,
-			transparent 2px 7px
-		);
-	}
-</style>
