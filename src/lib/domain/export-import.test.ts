@@ -7,7 +7,6 @@ import {
 	getTopic,
 	importUserData,
 	migrateUserData,
-	pinQuestion,
 	recordExploreVisit,
 	recordQuizResult,
 	setHideStaff,
@@ -33,7 +32,6 @@ function buildRichUserData(): UserData {
 		at: '2026-12-21T10:00:00.000Z',
 		questionResults: [{ question: shippedQuestion(), correct: false }]
 	});
-	data = pinQuestion(data, shippedQuestion(), '2026-12-21T10:03:00.000Z');
 	return data;
 }
 
@@ -56,7 +54,7 @@ describe('local data export', () => {
 		]);
 		expect(parsed).not.toHaveProperty('progress');
 		expect(parsed.reviewItems).toHaveLength(1);
-		expect(parsed.pinnedQuestions).toHaveLength(1);
+		expect(parsed).not.toHaveProperty('pinnedQuestions');
 	});
 
 	it('round-trips an exported document back through import faithfully', () => {
@@ -106,7 +104,6 @@ describe('local data import', () => {
 			{ ...base, locale: 'de' },
 			{ ...base, settings: { hideStaff: 'yes' } },
 			{ ...base, reviewItems: [{ id: 'broken' }] },
-			{ ...base, pinnedQuestions: [{ id: 'broken', pinnedAt: 12 }] },
 			{
 				...base,
 				reviewItems: [
@@ -152,8 +149,7 @@ describe('user data schema migration', () => {
 					recentSessions: [{ at: '2026-12-20T10:05:00.000Z', score: 0, total: 1 }]
 				}
 			},
-			reviewItems: [],
-			pinnedQuestions: []
+			reviewItems: []
 		};
 
 		const migrated = migrateUserData(legacy);
@@ -185,8 +181,7 @@ describe('user data schema migration', () => {
 			locale: 'en',
 			settings: { hideStaff: false },
 			progress: {},
-			reviewItems: [],
-			pinnedQuestions: []
+			reviewItems: []
 		});
 
 		expect(migrated.version).toBe(CURRENT_USER_DATA_VERSION);
@@ -199,8 +194,7 @@ describe('user data schema migration', () => {
 			locale: 'en',
 			settings: { hideStaff: true },
 			progress: {},
-			reviewItems: [],
-			pinnedQuestions: []
+			reviewItems: []
 		});
 
 		const imported = importUserData(legacyExport);

@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
+vi.mock('$app/state', () => ({
+	page: { url: new URL('http://localhost/topics/note-names/tutorial') }
+}));
 import TopBar from './TopBar.svelte';
 
 describe('TopBar', () => {
@@ -17,5 +20,17 @@ describe('TopBar', () => {
 		await fireEvent.click(screen.getByTestId('user-menu-trigger'));
 		await waitFor(() => expect(screen.getByTestId('user-menu-favorites')).toBeTruthy());
 		expect(screen.queryByTestId('user-menu-about')).toBeNull();
+	});
+
+	it('opens the report dialog prefilled with the current URL, Topic, activity and locale', async () => {
+		render(TopBar, { dueCount: 0 });
+		await fireEvent.click(screen.getByTestId('report-flag'));
+		await waitFor(() => expect(screen.getByTestId('report-flag-dialog')).toBeTruthy());
+
+		const block = screen.getByTestId<HTMLTextAreaElement>('report-flag-block').value;
+		expect(block).toContain('- URL: http://localhost/topics/note-names/tutorial');
+		expect(block).toContain('- Locale: en');
+		expect(block).toContain('- Topic: Note names');
+		expect(block).toContain('- Activity: Tutorial');
 	});
 });

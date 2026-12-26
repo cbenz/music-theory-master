@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import { page } from '$app/state';
 	import QuestionCard from './QuestionCard.svelte';
+	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -11,6 +13,7 @@
 		contentCatalog,
 		countAvailableQuestions,
 		createDefaultUserData,
+		createReportContext,
 		createMixedQuizSession,
 		createRepresentationCollectionQuizSession,
 		createSectionQuizSession,
@@ -30,7 +33,6 @@
 		isNotationNudgeVisible,
 		isMixedQuizAvailable,
 		isSectionQuizAvailable,
-		isQuestionPinned,
 		QuizSessionDrawError,
 		resolveNoteNaming,
 		submitQuizAnswer,
@@ -58,6 +60,7 @@
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
+	import { reportingContextStore } from '#lib/state/reporting-context.svelte.ts';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	let {
@@ -139,11 +142,6 @@
 	);
 
 	const currentQuestion = $derived(session ? getCurrentQuestion(session) : undefined);
-	const currentPinned = $derived(
-		currentQuestion && userDataStore.data
-			? isQuestionPinned(userDataStore.data, currentQuestion.id)
-			: false
-	);
 	const currentState = $derived(session ? getQuestionState(session) : undefined);
 	const canAdvance = $derived(session ? canAdvanceQuiz(session) : false);
 	const isLastQuestion = $derived(
@@ -167,6 +165,33 @@
 						: (topic?.activity.id ?? 'topic-quiz');
 		return isNotationNudgeVisible(currentData, 'staff', activityId);
 	});
+
+	const reportOwner = Symbol('quiz-report');
+	const reportContext = $derived.by(() =>
+		createReportContext({
+			url: page.url.href,
+			locale: getLocale(),
+			topic: quizHeading || undefined,
+			activity: mode === 'section' ? m.section_quiz_title() : m.activity_kind_quiz(),
+			question: currentQuestion ? questionText(currentQuestion) : undefined,
+			selectedAnswer:
+				currentQuestion && currentState
+					? questionAnswerLabel(currentQuestion, currentState.answer, { noteNaming }) || undefined
+					: undefined
+		})
+	);
+
+	$effect(() => {
+		reportingContextStore.set(reportOwner, {
+			topic: reportContext.topic,
+			activity: reportContext.activity,
+			step: reportContext.step,
+			question: reportContext.question,
+			selectedAnswer: reportContext.selectedAnswer
+		});
+	});
+
+	onDestroy(() => reportingContextStore.clear(reportOwner));
 
 	function sessionMatchesContext(candidate: QuizSession): boolean {
 		if (mode === 'mixed') return candidate.scope === 'mixed';
@@ -301,15 +326,6 @@
 			} else {
 				await userDataStore.recordQuizSession(catalog, nextSession);
 			}
-		}
-	}
-
-	async function togglePin() {
-		if (!currentQuestion) return;
-		if (currentPinned) {
-			await userDataStore.unpinQuestion(currentQuestion.id);
-		} else {
-			await userDataStore.pinQuestion(currentQuestion);
 		}
 	}
 
@@ -525,15 +541,7 @@
 		<NotationNudge visible={notationNudgeVisible} />
 
 		<div class="flex justify-end">
-			<Button
-				variant="ghost"
-				size="sm"
-				class="text-muted-foreground"
-				onclick={togglePin}
-				data-testid="quiz-pin"
-			>
-				{currentPinned ? m.pinned_pinned() : m.pinned_pin()}
-			</Button>
+			<ReportFlag {reportContext} prominent testId="quiz-report-flag" />
 		</div>
 
 		<QuestionCard

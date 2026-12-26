@@ -18,7 +18,7 @@ vi.mock('$app/paths', () => ({
 		path.replace(/\[(\w+)\]/g, (_, key: string) => params[key] ?? '')
 }));
 vi.mock('$app/state', () => ({
-	page: { url: new URL('http://localhost/') }
+	page: { url: new URL('http://localhost/topics/note-names/quiz') }
 }));
 
 const store = vi.hoisted(() => ({
@@ -33,9 +33,7 @@ const store = vi.hoisted(() => ({
 	clearActiveQuizSession: vi.fn(() => Promise.resolve()),
 	recordQuizSession: vi.fn(() => Promise.resolve()),
 	recordMixedQuizSession: vi.fn(() => Promise.resolve()),
-	recordRepresentationCollectionQuizSession: vi.fn(() => Promise.resolve()),
-	pinQuestion: vi.fn(() => Promise.resolve()),
-	unpinQuestion: vi.fn(() => Promise.resolve())
+	recordRepresentationCollectionQuizSession: vi.fn(() => Promise.resolve())
 }));
 
 vi.mock('#lib/state/user-data.svelte.ts', () => ({ userDataStore: store }));
@@ -114,6 +112,7 @@ describe('QuizFlow', () => {
 		await waitFor(() => expect(screen.getByTestId('quiz-start')).toBeTruthy());
 		await fireEvent.click(screen.getByTestId('quiz-start'));
 		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		expect(screen.queryByTestId('quiz-pin')).toBeNull();
 		const firstPrompt = screen.getByTestId('quiz-prompt').textContent;
 
 		const next = screen.getByTestId<HTMLButtonElement>('quiz-next');
@@ -146,6 +145,27 @@ describe('QuizFlow', () => {
 		expect(details.open).toBe(true);
 		expect(screen.getAllByTestId('result-selected')[0].textContent).toContain('No');
 		expect(screen.getAllByTestId('result-expected')[0].textContent).toContain('Yes');
+	});
+
+	it('prefills the report context with the current question and selected answer', async () => {
+		const topic = topicWith([choiceQuestion('q-1', 'Prompt 1')]);
+		renderFlow(topic, createDefaultUserData('en'));
+		await waitFor(() => expect(screen.getByTestId('quiz-start')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+
+		await fireEvent.click(screen.getByTestId('choice-no'));
+		await waitFor(() => expect(screen.getByTestId('quiz-feedback')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('quiz-report-flag'));
+		await waitFor(() => expect(screen.getByTestId('quiz-report-flag-dialog')).toBeTruthy());
+
+		const block = screen.getByTestId<HTMLTextAreaElement>('quiz-report-flag-block').value;
+		expect(block).toContain('- URL: http://localhost/topics/note-names/quiz');
+		expect(block).toContain('- Locale: en');
+		expect(block).toContain('- Topic: Note names');
+		expect(block).toContain('- Activity: Quiz');
+		expect(block).toContain('- Question: Prompt 1');
+		expect(block).toContain('- Selected answer: No');
 	});
 
 	it('restores an active session after reload', async () => {
