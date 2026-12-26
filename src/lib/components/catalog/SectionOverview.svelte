@@ -6,31 +6,21 @@
 	import {
 		contentCatalog,
 		createDefaultUserData,
-		deriveTopicCompletion,
 		getChildSections,
 		getChildTopics,
 		getRepresentationCollectionProgress,
 		getRepresentationCollections,
 		getSection,
-		isFavoriteTopic,
 		REPRESENTATIONS_SECTION_ID,
 		type ContentCatalog,
 		type UserData
 	} from '#lib/domain/index.ts';
-	import {
-		activityDescription,
-		representationCollectionTitle,
-		sectionTitle,
-		statusLabel,
-		topicTitle
-	} from '#lib/i18n/labels.ts';
+	import { representationCollectionTitle, sectionTitle, statusLabel } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import ExplorerAction from './ExplorerAction.svelte';
-	import FavoriteToggle from './FavoriteToggle.svelte';
+	import TopicRow from './TopicRow.svelte';
 	import StatusDot from './StatusDot.svelte';
-	import TopicProgressIndicators from './TopicProgressIndicators.svelte';
-	import TopicStatusMenu from './TopicStatusMenu.svelte';
 	import TreeAction from './TreeAction.svelte';
 
 	let {
@@ -52,10 +42,6 @@
 	const heading = $derived(
 		isRepresentations ? m.section_representations() : section ? sectionTitle(section) : ''
 	);
-
-	function completionFor(topicId: string) {
-		return deriveTopicCompletion(resolvedData, topicId);
-	}
 
 	function progressFor(collectionId: string) {
 		return getRepresentationCollectionProgress(catalog, resolvedData, collectionId);
@@ -115,60 +101,7 @@
 	{#if topics.length > 0}
 		<ul class="space-y-1.5" data-testid="section-topics">
 			{#each topics as topic (topic.id)}
-				<li
-					data-testid={`section-topic-row-${topic.id}`}
-					class="rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:bg-muted/60"
-				>
-					<div class="flex flex-col gap-2 sm:flex-row sm:items-start">
-						<div class="min-w-0 flex-1">
-							<div class="flex flex-wrap items-center gap-2">
-								<a
-									href={resolve('/topics/[topicId]', { topicId: topic.id })}
-									class="min-w-0 text-sm leading-snug font-medium break-words text-foreground underline-offset-4 hover:underline"
-									data-testid={`section-topic-link-${topic.id}`}
-								>
-									{topicTitle(topic)}
-								</a>
-								<TopicProgressIndicators data={resolvedData} topicId={topic.id} />
-							</div>
-							<p class="mt-0.5 text-xs leading-relaxed break-words text-muted-foreground">
-								{activityDescription(topic.activity)}
-							</p>
-						</div>
-						<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
-							<FavoriteToggle
-								active={isFavoriteTopic(resolvedData, topic.id)}
-								label={isFavoriteTopic(resolvedData, topic.id)
-									? m.favorite_remove({ topic: topicTitle(topic) })
-									: m.favorite_add({ topic: topicTitle(topic) })}
-								testId={`favorite-toggle-${topic.id}`}
-								onToggle={() => void userDataStore.toggleFavoriteTopic(topic.id)}
-							/>
-							<TreeAction
-								title={m.activity_kind_tutorial()}
-								description={m.topic_tutorial_description({ topic: topicTitle(topic) })}
-								ariaLabel={`${m.activity_kind_tutorial()} · ${topicTitle(topic)}`}
-								href={resolve('/topics/[topicId]/tutorial', { topicId: topic.id })}
-								testId={`section-topic-tutorial-${topic.id}`}
-							>
-								{m.activity_kind_tutorial()}
-							</TreeAction>
-							<TreeAction
-								title={m.activity_kind_quiz()}
-								description={m.topic_quiz_description({ topic: topicTitle(topic) })}
-								ariaLabel={`${m.activity_kind_quiz()} · ${topicTitle(topic)}`}
-								href={resolve('/topics/[topicId]/quiz', { topicId: topic.id })}
-								testId={`section-topic-quiz-${topic.id}`}
-							>
-								{m.activity_kind_quiz()}
-							</TreeAction>
-							<TopicStatusMenu
-								topicId={topic.id}
-								canMarkDone={completionFor(topic.id).canMarkDone}
-							/>
-						</div>
-					</div>
-				</li>
+				<TopicRow {topic} data={resolvedData} variant="section" />
 			{/each}
 		</ul>
 	{/if}
