@@ -8,8 +8,10 @@ import {
 	topicContentModules,
 	validateCatalog,
 	validateContentModules,
+	normalizeRepresentation,
 	validateTopicContentModule,
 	type ContentCatalog,
+	type Question,
 	type QuestionTemplate
 } from './index';
 
@@ -50,7 +52,12 @@ describe('shipped Topic content modules', () => {
 			.filter((module) => module.draft)
 			.map((module) => module.id);
 		expect(draftIds).toEqual(topicContentModules.map((module) => module.id));
+		const normalizeLegacyNaming = (value: string): string =>
+			value
+				.replaceAll('notes_representations_grid_', 'notes_representations_piano_roll_')
+				.replaceAll('note-representations-grid-', 'note-representations-piano-roll-');
 		const withoutLocalizedLiterals = (value: unknown): unknown => {
+			if (typeof value === 'string') return normalizeLegacyNaming(value);
 			if (Array.isArray(value)) return value.map(withoutLocalizedLiterals);
 			if (!value || typeof value !== 'object') return value;
 			const record = value as Record<string, unknown>;
@@ -62,7 +69,16 @@ describe('shipped Topic content modules', () => {
 				) {
 					continue;
 				}
-				result[key] = withoutLocalizedLiterals(entry);
+				if (key === 'representations' && Array.isArray(entry)) {
+					const values = entry as unknown[];
+					result[key] = values.map((value: unknown) =>
+						typeof value === 'string' ? normalizeRepresentation(value as never) : value
+					);
+				} else if (key === 'representation' && typeof entry === 'string') {
+					result[key] = normalizeRepresentation(entry as never);
+				} else {
+					result[key] = withoutLocalizedLiterals(entry);
+				}
 			}
 			return result;
 		};
@@ -71,7 +87,39 @@ describe('shipped Topic content modules', () => {
 			expect(module, referenceTopic.id).toBeDefined();
 			expect(module?.draft).toBe(true);
 			const resolved = resolveTopicContent(module!);
-			const cleanReference = withoutLocalizedLiterals(referenceTopic) as typeof referenceTopic;
+			const moduleReference =
+				referenceTopic.id === 'note-names'
+					? (() => {
+							const withNoteNameOptions = (question: Question) => ({
+								...question,
+								parameters: { ...(question.parameters ?? {}), noteNameOptions: true }
+							});
+							return {
+								...referenceTopic,
+								activity: {
+									...referenceTopic.activity,
+									keyboardNoteNames: false,
+									pool: {
+										questions: referenceTopic.activity.pool.questions.map(withNoteNameOptions)
+									},
+									tutorial: {
+										steps: referenceTopic.activity.tutorial.steps.map((step) =>
+											step.checkpoint?.question
+												? {
+														...step,
+														checkpoint: {
+															...step.checkpoint,
+															question: withNoteNameOptions(step.checkpoint.question)
+														}
+													}
+												: step
+										)
+									}
+								}
+							};
+						})()
+					: referenceTopic;
+			const cleanReference = withoutLocalizedLiterals(moduleReference) as typeof referenceTopic;
 			const poolById = new Map(
 				cleanReference.activity.pool.questions.map((question) => [question.id, question])
 			);

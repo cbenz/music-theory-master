@@ -14507,6 +14507,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
     "layer": "cultural",
     "parameters": {
       "kind": "choice",
+      "noteNameOptions": true,
       "options": [
         {
           "id": "4",
@@ -15572,6 +15573,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
     "parameters": {
       "allowAccidentals": false,
       "kind": "note",
+      "noteNameOptions": true,
       "promptNotes": [
         "E4",
       ],
@@ -15609,6 +15611,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "allowAccidentals": true,
       "allowNatural": true,
       "kind": "note",
+      "noteNameOptions": true,
       "promptNotes": [
         "F#4",
       ],
@@ -15646,6 +15649,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "allowAccidentals": true,
       "allowNatural": true,
       "kind": "note",
+      "noteNameOptions": true,
       "promptNotes": [
         "Bb4",
       ],
