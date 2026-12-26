@@ -801,16 +801,17 @@ export function createTopicQuizSession(
 		now?: string;
 	} = {}
 ): QuizSession {
-	void data;
-	void options.now;
+	const now = options.now ?? new Date().toISOString();
 	const authored = getActivityQuizSettings(topic.activity);
 	const count = options.count ?? authored.length;
 	const difficulty = options.difficulty ?? authored.difficulty;
 	const seed = options.seed ?? 0;
-	const questions = drawQuizQuestions(topic.activity.pool.questions, {
+	const ordered = orderQuestionsBySrs(topic.activity.pool.questions, data, now);
+	const questions = drawQuizQuestions(ordered, {
 		seed,
 		count,
-		difficulty
+		difficulty,
+		ordered: true
 	});
 	const states = createEmptyQuizStates(questions);
 	return {
