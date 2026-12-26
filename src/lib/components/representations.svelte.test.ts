@@ -289,7 +289,8 @@ describe('VisualBench', () => {
 			'bench-staff',
 			'bench-note-selector',
 			'bench-chord-selector',
-			'bench-answer-buttons'
+			'bench-answer-buttons',
+			'bench-generated-questions'
 		]) {
 			expect(screen.getByTestId(testId)).toBeTruthy();
 		}

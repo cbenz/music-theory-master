@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	CANONICAL_REPRESENTATIONS,
 	HINT_SCORE_PENALTY,
+	PRODUCTIONS,
+	QUESTION_FORMATS,
 	REPRESENTATION_REGISTRY,
 	getRepresentationDefinition,
 	getChildSections,
@@ -321,6 +323,52 @@ describe('question facets, hint and pool contracts', () => {
 			format: 'identify',
 			hint: { text: 'Look at the white keys' }
 		});
+	});
+
+	it('removes compare, allows designate and rejects incoherent format/production pairs', () => {
+		expect(PRODUCTIONS).toContain('designate');
+		expect(QUESTION_FORMATS).toEqual(['identify', 'discriminate', 'construct', 'fix']);
+
+		const discriminated = catalog({
+			topics: [
+				topic({
+					activity: activity({
+						pool: {
+							questions: [
+								question({
+									id: 'q1',
+									format: 'discriminate',
+									production: 'designate'
+								})
+							]
+						}
+					})
+				})
+			]
+		});
+		expect(validateCatalog(discriminated)).toEqual([]);
+
+		const invalid = catalog({
+			topics: [
+				topic({
+					activity: activity({
+						pool: {
+							questions: [
+								question({ id: 'legacy-compare', format: 'compare' as never }),
+								question({
+									id: 'discriminate-as-name',
+									format: 'discriminate',
+									production: 'name'
+								})
+							]
+						}
+					})
+				})
+			]
+		});
+		const codes = validateCatalog(invalid).map((issue) => issue.code);
+		expect(codes).toContain('invalid-question-format');
+		expect(codes).toContain('incoherent-classification');
 	});
 
 	it('rejects invalid facets, formats, empty hints and empty statements', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contentCatalog, getTopic, type Question } from '#lib/domain/index.ts';
-import { quizAnswerLabel, optionText, questionText } from './labels';
+import { quizAnswerLabel, optionText, questionText, questionTypeLabel } from './labels.ts';
+import { generateQuestions } from '#lib/domain/index.ts';
 
 function topicQuestion(topicId: string): Question {
 	const topic = getTopic(contentCatalog, topicId);
@@ -37,5 +38,32 @@ describe('note naming in displayed labels', () => {
 		const chordQuestion = topicQuestion('chords');
 		const answer = quizAnswerLabel(chordQuestion.expectedAnswer.value, { noteNaming: 'solfege' });
 		expect(answer).not.toContain('Do');
+	});
+
+	it('renders a readable type label and prompt for generated Questions', () => {
+		const [question] = generateQuestions(
+			{
+				id: 'tpl-label',
+				topicId: 'note-names',
+				generator: {
+					kind: 'note',
+					constraints: { letters: ['C'], accidentals: [0], octaves: [4] }
+				},
+				format: 'identify',
+				perception: 'read',
+				production: 'name',
+				difficulty: 'easy',
+				representations: ['keyboard'],
+				answerControls: ['note-selector']
+			},
+			{ seed: 1, count: 1 }
+		);
+		if (!question) throw new Error('expected generated question');
+		const label = questionTypeLabel(question);
+		expect(label).toContain('Note');
+		expect(label).toContain('Identify');
+		expect(label).not.toBe('question_type_label');
+		expect(questionText(question)).toContain('Note');
+		expect(questionText(question)).not.toContain('generated_prompt');
 	});
 });

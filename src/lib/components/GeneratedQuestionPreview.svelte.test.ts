@@ -1,0 +1,34 @@
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { describe, expect, it } from 'vitest';
+import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
+
+describe('GeneratedQuestionPreview', () => {
+	it('displays generated Questions across formats with readable type labels', () => {
+		render(GeneratedQuestionPreview);
+
+		expect(screen.getByTestId('bench-generated-questions')).toBeTruthy();
+		const cards = screen.getAllByTestId('generated-question-card');
+		expect(cards.length).toBeGreaterThanOrEqual(6);
+		const labels = screen
+			.getAllByTestId('generated-question-type-label')
+			.map((element) => element.textContent?.trim() ?? '');
+		expect(labels.some((label) => label.includes('Note') && label.includes('Identify'))).toBe(true);
+		expect(labels.some((label) => label.includes('Discriminate'))).toBe(true);
+		expect(labels.some((label) => label.includes('Construct'))).toBe(true);
+		expect(labels.some((label) => label.includes('Fix'))).toBe(true);
+	});
+
+	it('advances the seed deterministically when regenerating', async () => {
+		render(GeneratedQuestionPreview);
+		const before = screen
+			.getAllByTestId('generated-question-card')[0]
+			?.getAttribute('data-question-id');
+		expect(screen.getByTestId('preview-seed-value').textContent).toBe('1');
+		await fireEvent.click(screen.getByTestId('preview-regenerate'));
+		expect(screen.getByTestId('preview-seed-value').textContent).toBe('2');
+		expect(
+			screen.getAllByTestId('generated-question-card')[0]?.getAttribute('data-question-id')
+		).toBeTruthy();
+		expect(before).toBeTruthy();
+	});
+});

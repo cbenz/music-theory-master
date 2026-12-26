@@ -517,6 +517,7 @@ function normalizeQuestionSnapshot(value: unknown): Question {
 				? 'hear'
 				: 'read';
 	const production =
+		value.production === 'designate' ||
 		value.production === 'play' ||
 		value.production === 'sing' ||
 		value.production === 'write' ||
@@ -524,7 +525,7 @@ function normalizeQuestionSnapshot(value: unknown): Question {
 			? value.production
 			: 'name';
 	const format =
-		value.format === 'compare' ||
+		value.format === 'discriminate' ||
 		value.format === 'construct' ||
 		value.format === 'fix' ||
 		value.format === 'identify'
@@ -541,6 +542,18 @@ function normalizeQuestionSnapshot(value: unknown): Question {
 		statement: { ...statement },
 		expectedAnswer,
 		representations,
+		...(value.answerControl === 'note-selector' || value.answerControl === 'chord-selector'
+			? { answerControl: value.answerControl }
+			: {}),
+		...(value.difficulty === 'easy' || value.difficulty === 'medium' || value.difficulty === 'hard'
+			? { difficulty: value.difficulty }
+			: {}),
+		...(isRecord(value.typeLabel)
+			? { typeLabel: clone(value.typeLabel) as Question['typeLabel'] }
+			: {}),
+		...(isRecord(value.generated)
+			? { generated: clone(value.generated) as Question['generated'] }
+			: {}),
 		...(isRecord(value.hint) ? { hint: clone(value.hint) } : {}),
 		...(isRecord(value.parameters) ? { parameters: clone(value.parameters) } : {})
 	};
@@ -608,6 +621,7 @@ function validateQuestionSnapshot(value: unknown, path: string): void {
 	}
 	if (
 		value.production !== 'name' &&
+		value.production !== 'designate' &&
 		value.production !== 'play' &&
 		value.production !== 'sing' &&
 		value.production !== 'write'
@@ -616,7 +630,7 @@ function validateQuestionSnapshot(value: unknown, path: string): void {
 	}
 	if (
 		value.format !== 'identify' &&
-		value.format !== 'compare' &&
+		value.format !== 'discriminate' &&
 		value.format !== 'construct' &&
 		value.format !== 'fix'
 	) {

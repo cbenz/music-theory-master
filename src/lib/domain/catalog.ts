@@ -17,6 +17,7 @@ import {
 	type TimeSignature
 } from './rhythm';
 import { validateQuestionAnswerControl } from './answer-controls';
+import type { GeneratedQuestionMetadata, GeneratorKind } from './object-generators';
 import {
 	getEffectiveRepresentations,
 	isCanonicalRepresentation,
@@ -50,11 +51,21 @@ export function isLayer(value: unknown): value is Layer {
 export const PERCEPTIONS = ['read', 'hear'] as const;
 export type Perception = (typeof PERCEPTIONS)[number];
 
-export const PRODUCTIONS = ['name', 'play', 'sing', 'write'] as const;
+export const PRODUCTIONS = ['name', 'designate', 'play', 'sing', 'write'] as const;
 export type Production = (typeof PRODUCTIONS)[number];
 
-export const QUESTION_FORMATS = ['identify', 'compare', 'construct', 'fix'] as const;
+export const QUESTION_FORMATS = ['identify', 'discriminate', 'construct', 'fix'] as const;
 export type QuestionFormat = (typeof QUESTION_FORMATS)[number];
+
+export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
+export type QuestionDifficulty = (typeof DIFFICULTIES)[number];
+
+export type QuestionTypeLabel = {
+	object: GeneratorKind;
+	perception: Perception;
+	production: Production;
+	format: QuestionFormat;
+};
 
 export function isPerception(value: unknown): value is Perception {
 	return typeof value === 'string' && (PERCEPTIONS as readonly string[]).includes(value);
@@ -66,6 +77,10 @@ export function isProduction(value: unknown): value is Production {
 
 export function isQuestionFormat(value: unknown): value is QuestionFormat {
 	return typeof value === 'string' && (QUESTION_FORMATS as readonly string[]).includes(value);
+}
+
+export function isQuestionDifficulty(value: unknown): value is QuestionDifficulty {
+	return typeof value === 'string' && (DIFFICULTIES as readonly string[]).includes(value);
 }
 
 /** Score penalty applied when a Question hint is used. */
@@ -94,6 +109,9 @@ export type Question = {
 	expectedAnswer: Answer;
 	representations: Representation[];
 	answerControl?: 'note-selector' | 'chord-selector';
+	difficulty?: QuestionDifficulty;
+	typeLabel?: QuestionTypeLabel;
+	generated?: GeneratedQuestionMetadata;
 	hint?: Hint;
 	parameters?: Record<string, unknown>;
 };
@@ -642,6 +660,47 @@ function validateQuestion(
 			issue(
 				'invalid-question-format',
 				`Question ${question.id} has an invalid format ${String(question.format)}`,
+				`${path}.format`
+			)
+		);
+	}
+	if (question.difficulty !== undefined && !isQuestionDifficulty(question.difficulty)) {
+		issues.push(
+			issue(
+				'invalid-difficulty',
+				`Question ${question.id} has an invalid difficulty ${String(question.difficulty)}`,
+				`${path}.difficulty`
+			)
+		);
+	}
+	if (question.typeLabel !== undefined) {
+		const label = question.typeLabel;
+		if (
+			!label ||
+			typeof label !== 'object' ||
+			typeof label.object !== 'string' ||
+			!isPerception(label.perception) ||
+			!isProduction(label.production) ||
+			!isQuestionFormat(label.format)
+		) {
+			issues.push(
+				issue(
+					'invalid-type-label',
+					`Question ${question.id} has an invalid type label`,
+					`${path}.typeLabel`
+				)
+			);
+		}
+	}
+	if (
+		isQuestionFormat(question.format) &&
+		isProduction(question.production) &&
+		(question.format === 'discriminate') !== (question.production === 'designate')
+	) {
+		issues.push(
+			issue(
+				'incoherent-classification',
+				`Question ${question.id} combines format ${question.format} with production ${question.production}`,
 				`${path}.format`
 			)
 		);
