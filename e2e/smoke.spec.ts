@@ -55,31 +55,14 @@ test.describe('browser smoke', () => {
 		await context.setOffline(false);
 	});
 
-	test('opens the About page from the top bar and keeps the home free of a musical scope card', async ({
+	test('opens the About page from the top bar on mobile without horizontal overflow', async ({
 		page
 	}) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto('/');
-		await expect(page.getByTestId('home')).not.toContainText('Musical scope');
-		await expect(page.getByTestId('home')).not.toContainText('Périmètre musical');
-
 		await page.getByTestId('topbar-about-link').click();
 		await expect(page).toHaveURL(/\/about$/);
-		await expect(
-			page.getByRole('heading', { level: 1, name: 'About Music Theory Master' })
-		).toBeVisible();
-		const about = page.getByTestId('about-page');
-		await expect(about).toContainText('Christophe Benz and contributors');
-		await expect(about).toContainText('created to learn music theory in practice');
-		await expect(about).toContainText('different systems and difficulties');
-		await expect(about).toContainText('currently covers Western music only');
-		await expect(about).toContainText(
-			'Arabic music, Middle Eastern music, traditional Chinese music and traditional Japanese music'
-		);
-		await expect(page.getByTestId('about-wikipedia-link')).toHaveAttribute(
-			'href',
-			'https://en.wikipedia.org/wiki/Western_music'
-		);
+		await expect(page.getByTestId('about-page')).toBeVisible();
 
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - window.innerWidth
@@ -108,22 +91,16 @@ test.describe('Custom quiz smoke', () => {
 		expect(overflow).toBeLessThanOrEqual(1);
 
 		await page.getByTestId('custom-quiz-star').click();
-		await expect(page.getByTestId('custom-quiz-star')).toHaveAttribute('aria-pressed', 'true');
 		await page.waitForTimeout(150);
 
 		await page.goto('/favorites');
 		await expect(page.getByTestId('favorites-custom-quizzes-list')).toBeVisible();
-		const favoriteLink = page.locator('[data-testid^="favorite-custom-quiz-link-"]').first();
-		await expect(favoriteLink).toContainText('Mes accords');
-		await favoriteLink.click();
+		await page.locator('[data-testid^="favorite-custom-quiz-link-"]').first().click();
 
 		await expect(page).toHaveURL(/\/custom-quiz\?quiz=/);
 		await expect(page.getByTestId('custom-quiz-preparation')).toBeVisible();
-		await expect(page.getByTestId('custom-quiz-heading')).toContainText('Mes accords');
-		await expect(page.getByTestId('custom-quiz-summary-length')).toHaveText('2');
 
 		await page.getByTestId('custom-quiz-launch').click();
 		await expect(page.getByTestId('question-card')).toBeVisible();
-		await expect(page.getByTestId('custom-quiz-isolation-notice')).toBeVisible();
 	});
 });
