@@ -19,4 +19,3 @@ static/icons/*.png
 
 # Existing prose documentation
 docs/
-src/lib/domain/content-data.json

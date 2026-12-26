@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import AnswerButton from './AnswerButton.svelte';
 	import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
 	import ChordSelector from './ChordSelector.svelte';
@@ -6,7 +7,8 @@
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
-	import { notesInOctave } from '#lib/domain/index.ts';
+	import { notesInOctave, topicContentModules } from '#lib/domain/index.ts';
+	import { topicTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	const notes = notesInOctave(4);
@@ -146,4 +148,27 @@
 	</section>
 
 	<GeneratedQuestionPreview />
+
+	<section
+		class="flex flex-col gap-3 rounded-xl border bg-card p-4"
+		data-testid="bench-content-preview"
+	>
+		<header class="flex flex-col gap-1">
+			<h2 class="text-lg font-semibold">{m.bench_content_preview_title()}</h2>
+			<p class="text-sm text-muted-foreground">{m.bench_content_preview_description()}</p>
+		</header>
+		<ul class="grid gap-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+			{#each topicContentModules as module (module.id)}
+				<li>
+					<a
+						href={resolve('/bench/topics/[topicId]', { topicId: module.id })}
+						class="text-primary underline-offset-4 hover:underline"
+						data-testid="bench-content-preview-link"
+					>
+						{topicTitle(module)}
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</section>
 </div>

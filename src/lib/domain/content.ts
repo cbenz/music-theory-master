@@ -1,33 +1,10 @@
-import rawCatalog from './content-data.json';
-import {
-	HARMONY_SECTION_EXPLORERS,
-	HARMONY_SECTION_QUIZ,
-	HARMONY_TOPICS,
-	SCALES_SECTION_EXPLORERS,
-	SCALES_SECTION_QUIZ,
-	SCALES_TOPICS
-} from './scales-harmony-content';
+import { contentSections, getTopicContentModule, topicContentModules } from '../content/index.ts';
+import { buildCatalogFromModules } from './content-module';
 import type { ContentCatalog, Question, Topic } from './catalog';
 
-const BASE_CATALOG = rawCatalog as unknown as ContentCatalog;
+export { getTopicContentModule, topicContentModules };
 
-const SECTIONS = BASE_CATALOG.sections.map((section) => {
-	if (section.id === 'scales-keys') {
-		return {
-			...section,
-			explore: [...(section.explore ?? []), ...SCALES_SECTION_EXPLORERS],
-			quiz: SCALES_SECTION_QUIZ
-		};
-	}
-	if (section.id === 'harmony-progressions') {
-		return {
-			...section,
-			explore: [...(section.explore ?? []), ...HARMONY_SECTION_EXPLORERS],
-			quiz: HARMONY_SECTION_QUIZ
-		};
-	}
-	return section;
-});
+const BASE_CATALOG = buildCatalogFromModules(contentSections, topicContentModules);
 
 function normalizeQuestion(question: Question, topicId?: string): Question {
 	const parameters = { ...(question.parameters ?? {}) };
@@ -83,7 +60,7 @@ function normalizeTopic(topic: Topic): Topic {
 	};
 }
 
-const NORMALIZED_SECTIONS = SECTIONS.map((section) =>
+const NORMALIZED_SECTIONS = BASE_CATALOG.sections.map((section) =>
 	section.quiz?.questions
 		? {
 				...section,
@@ -97,5 +74,5 @@ const NORMALIZED_SECTIONS = SECTIONS.map((section) =>
 
 export const contentCatalog: ContentCatalog = {
 	sections: NORMALIZED_SECTIONS,
-	topics: [...BASE_CATALOG.topics, ...SCALES_TOPICS, ...HARMONY_TOPICS].map(normalizeTopic)
+	topics: BASE_CATALOG.topics.map(normalizeTopic)
 };
