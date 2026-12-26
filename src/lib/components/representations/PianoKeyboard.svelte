@@ -145,10 +145,8 @@
 					: 'bg-background text-muted-foreground',
 			isSelected(key) ? 'key-selected' : '',
 			isSelected(key) && hasSelectedNeighbor(index, -1) ? 'key-selected-join-left' : '',
-			isSelected(key) && hasSelectedNeighbor(index, 1) ? 'key-selected-join-right' : '',
 			isHighlighted(key) ? 'key-highlighted' : '',
 			isHighlighted(key) && hasHighlightedNeighbor(index, -1) ? 'key-highlighted-join-left' : '',
-			isHighlighted(key) && hasHighlightedNeighbor(index, 1) ? 'key-highlighted-join-right' : '',
 			canSelect && !isKeyDisabled(key) ? 'hover:bg-muted' : '',
 			canSelect ? (isKeyDisabled(key) ? 'cursor-not-allowed' : 'cursor-pointer') : 'cursor-default'
 		];
@@ -364,11 +362,7 @@
 	}
 
 	.key-selected-join-left::before {
-		border-left-width: 1px;
-	}
-
-	.key-selected-join-right::before {
-		border-right-width: 1px;
+		border-left-width: 0;
 	}
 
 	.key-highlighted::after {
@@ -376,11 +370,7 @@
 	}
 
 	.key-highlighted-join-left::after {
-		border-left-width: 1px;
-	}
-
-	.key-highlighted-join-right::after {
-		border-right-width: 1px;
+		border-left-width: 0;
 	}
 
 	.key-selected.key-highlighted::after {
