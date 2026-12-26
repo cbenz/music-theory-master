@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import {
 		contentCatalog,
 		createDefaultUserData,
@@ -16,10 +17,14 @@
 		getRepresentationCollections,
 		getSectionPath,
 		getTopicPath,
+		isFavoriteTopic,
+		matchesTopicFilter,
 		REPRESENTATIONS_SECTION_ID,
+		type FavoriteStatusFilter,
 		type Section,
 		type RepresentationCollection,
 		type Topic,
+		type TopicListFilter,
 		type UserData
 	} from '#lib/domain/index.ts';
 	import {
@@ -32,6 +37,7 @@
 	import { getClockPort } from '#lib/audio/clock.ts';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import ExplorerAction from './ExplorerAction.svelte';
+	import FavoriteToggle from './FavoriteToggle.svelte';
 	import StatusDot from './StatusDot.svelte';
 	import TopicStatusMenu from './TopicStatusMenu.svelte';
 	import TreeAction from './TreeAction.svelte';
@@ -53,6 +59,28 @@
 	const resolvedData = $derived(data ?? userDataStore.data ?? createDefaultUserData());
 	const highlightedId = $derived(
 		highlightId !== undefined ? highlightId : page.url.searchParams.get('highlight')
+	);
+	let favoritesOnly = $state(false);
+	let statusFilter = $state<string>('all');
+	const filter = $derived<TopicListFilter>({
+		favoritesOnly,
+		status: statusFilter as FavoriteStatusFilter
+	});
+	const filterActive = $derived(filter.favoritesOnly || filter.status !== 'all');
+	const visibleCollections = $derived(
+		collections.filter((collection) =>
+			matchesTopicFilter(
+				resolvedData,
+				collection.topicId,
+				filter,
+				collectionProgress(collection).status
+			)
+		)
+	);
+	const hasVisibleSections = $derived(
+		!filterActive ||
+			catalog.sections.some((section) => !section.parentId && sectionMatches(section)) ||
+			(collections.length > 0 && visibleCollections.length > 0)
 	);
 
 	function allSectionIds(): string[] {
@@ -134,7 +162,19 @@
 	}
 
 	function isExpanded(id: string): boolean {
-		return expanded[id] === true;
+		return filterActive || expanded[id] === true;
+	}
+
+	function visibleTopics(sectionId: string): Topic[] {
+		return getChildTopics(catalog, sectionId).filter((topic) =>
+			matchesTopicFilter(resolvedData, topic.id, filter)
+		);
+	}
+
+	function sectionMatches(section: Section): boolean {
+		if (!filterActive) return true;
+		if (visibleTopics(section.id).length > 0) return true;
+		return getChildSections(catalog, section.id).some((child) => sectionMatches(child));
 	}
 
 	function topicStatus(topic: Topic) {
@@ -176,18 +216,54 @@
 				{m.tree_close_all()}
 			</Button>
 		</div>
+		<div
+			class="flex flex-wrap items-center gap-2"
+			role="group"
+			aria-label={m.tree_filter_label()}
+			data-testid="tree-filter"
+		>
+			<Button
+				variant={favoritesOnly ? 'default' : 'outline'}
+				size="sm"
+				aria-pressed={favoritesOnly}
+				onclick={() => (favoritesOnly = !favoritesOnly)}
+				data-testid="tree-filter-favorites"
+			>
+				{m.tree_filter_favorites()}
+			</Button>
+			<label class="flex items-center gap-2 text-sm text-muted-foreground">
+				<span>{m.tree_filter_status()}</span>
+				<NativeSelect.Root
+					bind:value={statusFilter}
+					class="h-8 w-auto"
+					aria-label={m.tree_filter_status()}
+					data-testid="tree-filter-status"
+				>
+					<option value="all">{m.tree_filter_status_all()}</option>
+					<option value="not-started">{m.status_not_started()}</option>
+					<option value="in-progress">{m.status_in_progress()}</option>
+					<option value="done">{m.status_done()}</option>
+				</NativeSelect.Root>
+			</label>
+		</div>
 	</div>
 
-	<ul class="space-y-3">
-		{#each catalog.sections as section (section.id)}
-			{#if !section.parentId}
-				{@render sectionNode(section, 0)}
+	{#if !hasVisibleSections}
+		<p class="text-sm text-muted-foreground" data-testid="tree-filter-empty">
+			{m.tree_filter_empty()}
+		</p>
+	{:else}
+		<ul class="space-y-3">
+			{#each catalog.sections as section (section.id)}
+				{#if !section.parentId && sectionMatches(section)}
+					{@render sectionNode(section, 0)}
+				{/if}
+			{/each}
+			{#if collections.length > 0 && (!filterActive || visibleCollections.length > 0)}
+				{@render representationsSection()}
 			{/if}
-		{/each}
-		{#if collections.length > 0}
-			{@render representationsSection()}
-		{/if}
-	</ul>
+		</ul>
+	{/if}
 </div>
 
 {#snippet topicRow(topic: Topic)}
@@ -219,6 +295,14 @@
 				</p>
 			</div>
 			<div class="flex flex-wrap items-center gap-1.5">
+				<FavoriteToggle
+					active={isFavoriteTopic(resolvedData, topic.id)}
+					label={isFavoriteTopic(resolvedData, topic.id)
+						? m.favorite_remove({ topic: topicTitle(topic) })
+						: m.favorite_add({ topic: topicTitle(topic) })}
+					testId={`favorite-toggle-${topic.id}`}
+					onToggle={() => void userDataStore.toggleFavoriteTopic(topic.id)}
+				/>
 				<TreeAction
 					title={topicTitle(topic)}
 					description={activityDescription(topic.activity) || topicTitle(topic)}
@@ -316,7 +400,7 @@
 				<div class="overflow-hidden">
 					<div class="px-4 pb-4">
 						<ul class="space-y-1.5">
-							{#each collections as collection (collection.id)}
+							{#each visibleCollections as collection (collection.id)}
 								<li
 									id={`topic-${collection.topicId}`}
 									data-testid={`collection-row-${collection.id}`}
@@ -491,9 +575,11 @@
 					<div class="px-4 pb-4">
 						<ul class="space-y-1.5">
 							{#each getChildSections(catalog, section.id) as child (child.id)}
-								{@render sectionNode(child, depth + 1)}
+								{#if sectionMatches(child)}
+									{@render sectionNode(child, depth + 1)}
+								{/if}
 							{/each}
-							{#each getChildTopics(catalog, section.id) as topic (topic.id)}
+							{#each visibleTopics(section.id) as topic (topic.id)}
 								{@render topicRow(topic)}
 							{/each}
 						</ul>

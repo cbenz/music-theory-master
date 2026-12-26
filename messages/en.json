@@ -1834,5 +1834,15 @@
 	"about_cultures_scope": "This app currently covers Western music only. Its notes, intervals, scales, chords and harmony follow Western common practice.",
 	"about_cultures_wikipedia": "Western music on Wikipedia",
 	"about_cultures_uncovered_title": "Traditions not covered yet",
-	"about_cultures_uncovered_body": "Other traditions are outside the app's current scope, including Arabic music, Middle Eastern music, traditional Chinese music and traditional Japanese music. Each has its own systems and difficulties; treating them as translations of Western theory would be misleading."
+	"about_cultures_uncovered_body": "Other traditions are outside the app's current scope, including Arabic music, Middle Eastern music, traditional Chinese music and traditional Japanese music. Each has its own systems and difficulties; treating them as translations of Western theory would be misleading.",
+	"favorite_add": "Add {topic} to favorites",
+	"favorite_remove": "Remove {topic} from favorites",
+	"tree_filter_label": "Filter Topics",
+	"tree_filter_favorites": "Favorites only",
+	"tree_filter_status": "Status",
+	"tree_filter_status_all": "All statuses",
+	"tree_filter_empty": "No Topic matches these filters.",
+	"favorites_topics_section": "Starred Topics",
+	"favorites_custom_quizzes_section": "Custom quizzes",
+	"favorites_custom_quizzes_placeholder": "Starred Custom quizzes will appear here."
 }

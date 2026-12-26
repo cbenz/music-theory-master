@@ -1834,5 +1834,15 @@
 	"about_cultures_scope": "Cette application ne couvre actuellement que la musique occidentale. Ses notes, intervalles, gammes, accords et son harmonie suivent la pratique commune occidentale.",
 	"about_cultures_wikipedia": "La musique occidentale sur Wikipédia",
 	"about_cultures_uncovered_title": "Traditions pas encore couvertes",
-	"about_cultures_uncovered_body": "D’autres traditions restent hors du périmètre actuel de l’application, notamment la musique arabe, la musique du Moyen-Orient, la musique chinoise traditionnelle et la musique japonaise traditionnelle. Chacune a ses propres systèmes et difficultés ; les traiter comme de simples traductions de la théorie occidentale serait trompeur."
+	"about_cultures_uncovered_body": "D’autres traditions restent hors du périmètre actuel de l’application, notamment la musique arabe, la musique du Moyen-Orient, la musique chinoise traditionnelle et la musique japonaise traditionnelle. Chacune a ses propres systèmes et difficultés ; les traiter comme de simples traductions de la théorie occidentale serait trompeur.",
+	"favorite_add": "Ajouter {topic} aux favoris",
+	"favorite_remove": "Retirer {topic} des favoris",
+	"tree_filter_label": "Filtrer les sujets",
+	"tree_filter_favorites": "Favoris uniquement",
+	"tree_filter_status": "Statut",
+	"tree_filter_status_all": "Tous les statuts",
+	"tree_filter_empty": "Aucun sujet ne correspond à ces filtres.",
+	"favorites_topics_section": "Sujets favoris",
+	"favorites_custom_quizzes_section": "Quiz personnalisés",
+	"favorites_custom_quizzes_placeholder": "Les quiz personnalisés étoilés apparaîtront ici."
 }

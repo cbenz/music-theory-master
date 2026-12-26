@@ -12,6 +12,7 @@
 		getRepresentationCollectionProgress,
 		getRepresentationCollections,
 		getSection,
+		isFavoriteTopic,
 		REPRESENTATIONS_SECTION_ID,
 		type ContentCatalog,
 		type UserData
@@ -26,6 +27,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import ExplorerAction from './ExplorerAction.svelte';
+	import FavoriteToggle from './FavoriteToggle.svelte';
 	import StatusDot from './StatusDot.svelte';
 	import TopicStatusMenu from './TopicStatusMenu.svelte';
 	import TreeAction from './TreeAction.svelte';
@@ -136,6 +138,14 @@
 							</p>
 						</div>
 						<div class="flex flex-wrap items-center gap-1.5">
+							<FavoriteToggle
+								active={isFavoriteTopic(resolvedData, topic.id)}
+								label={isFavoriteTopic(resolvedData, topic.id)
+									? m.favorite_remove({ topic: topicTitle(topic) })
+									: m.favorite_add({ topic: topicTitle(topic) })}
+								testId={`favorite-toggle-${topic.id}`}
+								onToggle={() => void userDataStore.toggleFavoriteTopic(topic.id)}
+							/>
 							<TreeAction
 								title={m.activity_kind_tutorial()}
 								description={m.topic_tutorial_description({ topic: topicTitle(topic) })}

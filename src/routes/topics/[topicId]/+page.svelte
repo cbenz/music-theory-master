@@ -7,6 +7,7 @@
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Timeline from '#lib/components/ui/timeline/index.ts';
+	import FavoriteToggle from '#lib/components/catalog/FavoriteToggle.svelte';
 	import StatusDot from '#lib/components/catalog/StatusDot.svelte';
 	import TreeAction from '#lib/components/catalog/TreeAction.svelte';
 	import {
@@ -17,6 +18,7 @@
 		getRepresentationCollectionProgress,
 		getTopic,
 		getTopicPath,
+		isFavoriteTopic,
 		type Section
 	} from '#lib/domain/index.ts';
 	import {
@@ -241,6 +243,14 @@
 		<header class="flex flex-col gap-3">
 			<div class="flex flex-wrap items-center gap-2">
 				<h1 class="text-3xl font-semibold tracking-tight">{topicTitle(topic)}</h1>
+				<FavoriteToggle
+					active={isFavoriteTopic(data, topic.id)}
+					label={isFavoriteTopic(data, topic.id)
+						? m.favorite_remove({ topic: topicTitle(topic) })
+						: m.favorite_add({ topic: topicTitle(topic) })}
+					testId={`favorite-toggle-${topic.id}`}
+					onToggle={() => void userDataStore.toggleFavoriteTopic(topic.id)}
+				/>
 				<span
 					class={[
 						'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
