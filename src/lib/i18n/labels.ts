@@ -14,12 +14,17 @@ import {
 	type ChoiceOption,
 	type IntervalNature,
 	type Layer,
+	type GeneratorKind,
 	type NoteInfo,
 	type NoteNaming,
+	type Perception,
+	type Production,
 	type ProgressStatus,
+	type Question,
+	type QuestionDifficulty,
+	type QuestionFormat,
 	type Representation,
 	type RhythmValueSpec,
-	type Question,
 	type Statement
 } from '#lib/domain/index.ts';
 
@@ -132,7 +137,73 @@ export function statementText(statement: Statement | undefined): string {
 	return statementValue(statement) ?? '';
 }
 
+const GENERATOR_OBJECT_KINDS: readonly GeneratorKind[] = [
+	'note',
+	'interval',
+	'chord',
+	'duration',
+	'frequency'
+];
+
+export function musicalObjectKindLabel(kind: GeneratorKind): string {
+	return messageTextWith(`question_object_${kind}`) ?? kind;
+}
+
+export function perceptionLabel(perception: Perception): string {
+	return messageTextWith(`perception_${perception}`) ?? perception;
+}
+
+export function productionLabel(production: Production): string {
+	return messageTextWith(`production_${production}`) ?? production;
+}
+
+export function questionFormatLabel(format: QuestionFormat): string {
+	return messageTextWith(`question_format_${format}`) ?? format;
+}
+
+export function difficultyLabel(difficulty: QuestionDifficulty): string {
+	return messageTextWith(`difficulty_${difficulty}`) ?? difficulty;
+}
+
+export function discriminatePredicateLabel(predicate: string): string {
+	return messageTextWith(`question_predicate_${predicate}`) ?? predicate;
+}
+
+function inferQuestionObjectKind(question: Question): GeneratorKind | undefined {
+	const kind = question.parameters?.kind;
+	if (typeof kind === 'string' && (GENERATOR_OBJECT_KINDS as readonly string[]).includes(kind)) {
+		return kind as GeneratorKind;
+	}
+	if (question.generated) return question.generated.object.kind;
+	return undefined;
+}
+
+/** Readable label of a Question derived from object, Perception, Production and format. */
+export function questionTypeLabel(question: Question): string {
+	const label = question.typeLabel;
+	const objectKind = label?.object ?? inferQuestionObjectKind(question);
+	const object = objectKind
+		? musicalObjectKindLabel(objectKind)
+		: (messageTextWith('question_object_unknown') ?? 'Object');
+	return (
+		messageTextWith('question_type_label', {
+			object,
+			perception: perceptionLabel(label?.perception ?? question.perception),
+			production: productionLabel(label?.production ?? question.production),
+			format: questionFormatLabel(label?.format ?? question.format)
+		}) ?? ''
+	);
+}
+
+function generatedQuestionText(question: Question): string | undefined {
+	if (!question.generated) return undefined;
+	const object = musicalObjectKindLabel(question.generated.object.kind);
+	return messageTextWith(`generated_prompt_${question.format}`, { object });
+}
+
 export function questionText(question: Question): string {
+	const generatedText = generatedQuestionText(question);
+	if (generatedText) return generatedText;
 	const params = question.parameters?.messageParams;
 	return (
 		messageTextWith(

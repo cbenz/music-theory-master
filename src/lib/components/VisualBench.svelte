@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AnswerButton from './AnswerButton.svelte';
+	import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
 	import ChordSelector from './ChordSelector.svelte';
 	import NoteSelector from './NoteSelector.svelte';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
@@ -143,4 +144,6 @@
 			<AnswerButton disabled>Disabled</AnswerButton>
 		</div>
 	</section>
+
+	<GeneratedQuestionPreview />
 </div>
