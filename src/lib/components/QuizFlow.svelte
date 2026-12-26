@@ -40,6 +40,7 @@
 		isMixedQuizAvailable,
 		isSectionQuizAvailable,
 		QuizSessionDrawError,
+		randomSeed,
 		resolveNoteNaming,
 		submitQuizAnswer,
 		topicCustomQuizConfig,
@@ -270,15 +271,6 @@
 			cancelled = true;
 		};
 	});
-
-	function randomSeed(): number {
-		if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-			const buffer = new Uint32Array(1);
-			crypto.getRandomValues(buffer);
-			return buffer[0] ?? 0;
-		}
-		return Math.floor(Math.random() * 0xffffffff);
-	}
 
 	async function start() {
 		await userDataStore.init();

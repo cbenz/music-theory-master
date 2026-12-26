@@ -1,5 +1,4 @@
 import { deriveTopicCompletion } from './completion';
-import { isVirtualRepresentationTopic } from './catalog';
 import type { ContentCatalog, Section, Topic } from './catalog';
 import { getRepresentationCollections } from './representation-collections';
 import type { UserData } from './types';
@@ -45,9 +44,7 @@ export function getTopicsInDisplayOrder(catalog: ContentCatalog): Topic[] {
 /** First Topic in catalogue display order whose Tutorial is not completed. */
 export function getNextTutorialTopic(catalog: ContentCatalog, data: UserData): Topic | undefined {
 	return getTopicsInDisplayOrder(catalog).find(
-		(topic) =>
-			!isVirtualRepresentationTopic(catalog, topic) &&
-			!deriveTopicCompletion(data, topic.id).tutorialDone
+		(topic) => !deriveTopicCompletion(data, topic.id).tutorialDone
 	);
 }
 
@@ -64,12 +61,10 @@ export type NewQuizTarget = { kind: 'topic'; topic: Topic } | { kind: 'review' }
  * attempted, falling back to Review when no Topic qualifies.
  */
 export function getNewQuizTarget(catalog: ContentCatalog, data: UserData): NewQuizTarget {
-	const topic = getTopicsInDisplayOrder(catalog).find((candidate) => {
-		if (isVirtualRepresentationTopic(catalog, candidate)) return false;
-		return (
+	const topic = getTopicsInDisplayOrder(catalog).find(
+		(candidate) =>
 			deriveTopicCompletion(data, candidate.id).tutorialDone &&
 			quizNeverAttempted(data, candidate.id)
-		);
-	});
+	);
 	return topic ? { kind: 'topic', topic } : { kind: 'review' };
 }

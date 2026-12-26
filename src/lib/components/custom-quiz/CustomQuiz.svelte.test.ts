@@ -57,7 +57,7 @@ describe('CustomQuiz builder validation', () => {
 		await fireEvent.click(screen.getByTestId('custom-quiz-representation-keyboard'));
 		await fireEvent.click(screen.getByTestId('custom-quiz-representation-staff'));
 		await fireEvent.click(screen.getByTestId('custom-quiz-representation-audio'));
-		await fireEvent.click(screen.getByTestId('custom-quiz-representation-grid'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-representation-piano-roll'));
 		await fireEvent.click(screen.getByTestId('custom-quiz-start'));
 
 		await waitFor(() => expect(screen.getByTestId('custom-quiz-validation-errors')).toBeTruthy());
@@ -143,6 +143,27 @@ describe('CustomQuiz star lifecycle and preparation screen', () => {
 		await fireEvent.click(screen.getByTestId('custom-quiz-star'));
 		await waitFor(() => expect(userDataStore.data?.favorites.customQuizzes).toHaveLength(0));
 	}, 20_000);
+});
+
+describe('CustomQuiz reporting', () => {
+	it('shows a prominent flag on question screens and prefills the report context', async () => {
+		render(CustomQuiz);
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
+		await fireEvent.input(screen.getByTestId('custom-quiz-title'), {
+			target: { value: 'Mes accords' }
+		});
+		await fireEvent.input(screen.getByTestId('custom-quiz-length'), { target: { value: '1' } });
+		await fireEvent.click(screen.getByTestId('custom-quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+
+		const prompt = screen.getByTestId('quiz-prompt').textContent ?? '';
+		await fireEvent.click(screen.getByTestId('custom-quiz-report-flag'));
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-report-flag-dialog')).toBeTruthy());
+		const block = screen.getByTestId<HTMLTextAreaElement>('custom-quiz-report-flag-block').value;
+		expect(block).toContain('- Topic: Mes accords');
+		expect(block).toContain('- Activity: Quiz');
+		expect(block).toContain(`- Question: ${prompt}`);
+	});
 });
 
 describe('CustomQuiz isolation from Topic progress', () => {

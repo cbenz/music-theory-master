@@ -267,12 +267,12 @@
 		return helpRepresentation !== undefined;
 	});
 	const helpTitle = $derived.by(() => {
-		if (helpRepresentation === 'piano-roll') return m.tutorial_help_title_grid();
+		if (helpRepresentation === 'piano-roll') return m.tutorial_help_title_piano_roll();
 		if (helpRepresentation === 'staff') return m.tutorial_help_title_staff();
 		return m.tutorial_help_title();
 	});
 	const helpBody = $derived.by(() => {
-		if (helpRepresentation === 'piano-roll') return m.tutorial_help_body_grid();
+		if (helpRepresentation === 'piano-roll') return m.tutorial_help_body_piano_roll();
 		if (helpRepresentation === 'staff') return m.tutorial_help_body_staff();
 		return m.tutorial_help_body();
 	});

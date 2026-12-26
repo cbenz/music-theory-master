@@ -33,6 +33,7 @@
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
+	import { formatDateTime } from '#lib/utils.ts';
 
 	const topicId = $derived(page.params.topicId ?? '');
 	const topic = $derived(getTopic(contentCatalog, topicId));
@@ -82,15 +83,6 @@
 		}
 		return entries.sort((left, right) => Date.parse(right.at) - Date.parse(left.at));
 	});
-
-	function formatDate(iso: string): string {
-		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return iso;
-		return new Intl.DateTimeFormat(getLocale(), {
-			dateStyle: 'medium',
-			timeStyle: 'short'
-		}).format(date);
-	}
 
 	function statusBadgeClass(status: string): string {
 		if (status === 'done') {
@@ -348,7 +340,7 @@
 							<Timeline.Item>
 								<Timeline.Separator />
 								<Timeline.Content>
-									<Timeline.Date>{formatDate(session.at)}</Timeline.Date>
+									<Timeline.Date>{formatDateTime(session.at, getLocale())}</Timeline.Date>
 									<Timeline.Title>{session.kind} · {session.result}</Timeline.Title>
 								</Timeline.Content>
 							</Timeline.Item>

@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import QuestionCard from '#lib/components/QuestionCard.svelte';
+	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import { answerFeedbackTextClass } from '#lib/components/answer-button-tone.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -9,6 +11,7 @@
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import {
 		contentCatalog,
+		createReportContext,
 		resolveNoteNaming,
 		evaluateAnswer,
 		getDueReviewItems,
@@ -20,9 +23,17 @@
 		type QuizDifficultyOption,
 		type QuizQuestionState
 	} from '#lib/domain/index.ts';
-	import { difficultyLabel, layerLabel, questionText, topicTitle } from '#lib/i18n/labels.ts';
+	import {
+		difficultyLabel,
+		layerLabel,
+		questionAnswerLabel,
+		questionText,
+		topicTitle
+	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
+	import { reportingContextStore } from '#lib/state/reporting-context.svelte.ts';
+	import { formatDateTime } from '#lib/utils.ts';
 
 	let now = $state(new Date().toISOString());
 	let initialized = $state(false);
@@ -66,6 +77,32 @@
 	const isLastSessionItem = $derived(
 		sessionItemIds !== null && sessionIndex >= sessionItemIds.length - 1
 	);
+	const reportOwner = Symbol('review-report');
+	const reportContext = $derived.by(() =>
+		createReportContext({
+			url: page.url.href,
+			locale: getLocale(),
+			topic: activeQuestion ? topicNameFor(activeQuestion) : undefined,
+			activity: m.review_item_question(),
+			question: activeQuestion ? questionText(activeQuestion) : undefined,
+			selectedAnswer:
+				activeQuestion && questionState && questionState.answer !== undefined
+					? questionAnswerLabel(activeQuestion, questionState.answer, { noteNaming }) || undefined
+					: undefined
+		})
+	);
+
+	$effect(() => {
+		reportingContextStore.set(reportOwner, {
+			topic: reportContext.topic,
+			activity: reportContext.activity,
+			step: reportContext.step,
+			question: reportContext.question,
+			selectedAnswer: reportContext.selectedAnswer
+		});
+	});
+
+	onDestroy(() => reportingContextStore.clear(reportOwner));
 
 	onMount(() => {
 		let cancelled = false;
@@ -187,15 +224,6 @@
 		}
 	}
 
-	function formatDate(iso: string): string {
-		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return iso;
-		return new Intl.DateTimeFormat(getLocale(), {
-			dateStyle: 'medium',
-			timeStyle: 'short'
-		}).format(date);
-	}
-
 	function statusLabel(item: ReviewItem): string {
 		if (item.lastResult === 'pass') return m.review_status_passed();
 		if (item.lastResult === 'fail') return m.review_status_failed();
@@ -225,6 +253,9 @@
 					<Card.Title class="text-xl">{m.review_item_question()}</Card.Title>
 				</Card.Header>
 				<Card.Content class="flex flex-col gap-4">
+					<div class="flex justify-end">
+						<ReportFlag {reportContext} prominent testId="review-report-flag" />
+					</div>
 					<QuestionCard
 						question={activeQuestion}
 						{questionState}
@@ -258,7 +289,7 @@
 								{m.review_next_interval()}:
 								{reviewIntervalDays(activeItem.intervalIndex)}
 								{m.review_days_unit()} ·
-								{m.review_next_due()}: {formatDate(activeItem.dueAt)}
+								{m.review_next_due()}: {formatDateTime(activeItem.dueAt, getLocale())}
 							</p>
 						</div>
 					{/if}
@@ -372,7 +403,7 @@
 											{m.review_interval_label()}:
 											{reviewIntervalDays(item.intervalIndex)}
 											{m.review_days_unit()} ·
-											{m.review_due_label()}: {formatDate(item.dueAt)}
+											{m.review_due_label()}: {formatDateTime(item.dueAt, getLocale())}
 										</p>
 									</div>
 									<div>
@@ -413,7 +444,7 @@
 								{statusLabel(item)} · {m.review_interval_label()}:
 								{reviewIntervalDays(item.intervalIndex)}
 								{m.review_days_unit()} ·
-								{m.review_due_label()}: {formatDate(item.dueAt)}
+								{m.review_due_label()}: {formatDateTime(item.dueAt, getLocale())}
 							</span>
 						</li>
 					{/each}

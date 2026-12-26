@@ -12,10 +12,16 @@
 		getRepresentationCollection,
 		getRepresentationsSection,
 		getSection,
+		findExplore,
 		getTopic,
 		REPRESENTATIONS_SECTION_ID
 	} from '#lib/domain/index.ts';
-	import { representationCollectionTitle, sectionTitle, topicTitle } from '#lib/i18n/labels.ts';
+	import {
+		exploreLabel,
+		representationCollectionTitle,
+		sectionTitle,
+		topicTitle
+	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { reportingContextStore } from '#lib/state/reporting-context.svelte.ts';
@@ -58,8 +64,20 @@
 				activity: segments[2] === 'quiz' ? m.section_quiz_title() : undefined
 			};
 		}
-		if (segments[0] === 'review' && segments[1] === 'mixed') {
-			return { activity: m.quiz_mixed_title() };
+		if (segments[0] === 'review') {
+			return { activity: segments[1] === 'mixed' ? m.quiz_mixed_title() : m.review_title() };
+		}
+		if (segments[0] === 'custom-quiz') {
+			return { topic: m.nav_custom_quiz(), activity: m.activity_kind_quiz() };
+		}
+		if (segments[0] === 'explore' && segments[1]) {
+			const location = findExplore(contentCatalog, decodeURIComponent(segments[1]));
+			if (location) {
+				return {
+					topic: sectionTitle(location.section),
+					activity: exploreLabel(location.explore)
+				};
+			}
 		}
 		return {};
 	}

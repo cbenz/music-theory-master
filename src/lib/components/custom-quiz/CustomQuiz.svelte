@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import QuestionCard from '#lib/components/QuestionCard.svelte';
+	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import { answerFeedbackTextClass } from '#lib/components/answer-button-tone.ts';
 	import FavoriteToggle from '#lib/components/catalog/FavoriteToggle.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -20,6 +21,7 @@
 		canAdvanceQuiz,
 		createDefaultUserData,
 		createCustomQuizSession,
+		createReportContext,
 		customQuizConfigEquals,
 		customQuizIdFor,
 		defaultCustomQuizConfig,
@@ -32,6 +34,7 @@
 		goToNextQuestion,
 		goToPreviousQuestion,
 		isCustomQuizStarred,
+		randomSeed,
 		resolveNoteNaming,
 		submitQuizAnswer,
 		useHint,
@@ -68,6 +71,8 @@
 	} from '#lib/i18n/custom-quiz-labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
+	import { reportingContextStore } from '#lib/state/reporting-context.svelte.ts';
+	import { formatDateTime } from '#lib/utils.ts';
 
 	let { data }: { data?: UserData } = $props();
 
@@ -105,26 +110,35 @@
 		session ? session.currentIndex >= session.questions.length - 1 : false
 	);
 
+	const reportOwner = Symbol('custom-quiz-report');
+	const reportContext = $derived.by(() =>
+		createReportContext({
+			url: page.url.href,
+			locale: getLocale(),
+			topic: view === 'builder' ? m.custom_quiz_builder_title() : customQuizTitle(displayedConfig),
+			activity: view === 'preparation' ? m.custom_quiz_preparation_title() : m.activity_kind_quiz(),
+			question: currentQuestion ? questionText(currentQuestion) : undefined,
+			selectedAnswer:
+				currentQuestion && currentState && currentState.answer !== undefined
+					? questionAnswerLabel(currentQuestion, currentState.answer, { noteNaming }) || undefined
+					: undefined
+		})
+	);
+
+	$effect(() => {
+		reportingContextStore.set(reportOwner, {
+			topic: reportContext.topic,
+			activity: reportContext.activity,
+			step: reportContext.step,
+			question: reportContext.question,
+			selectedAnswer: reportContext.selectedAnswer
+		});
+	});
+
+	onDestroy(() => reportingContextStore.clear(reportOwner));
+
 	function cloneConfig(value: CustomQuizConfig): CustomQuizConfig {
 		return JSON.parse(JSON.stringify(value)) as CustomQuizConfig;
-	}
-
-	function randomSeed(): number {
-		if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-			const buffer = new Uint32Array(1);
-			crypto.getRandomValues(buffer);
-			return buffer[0] ?? 0;
-		}
-		return Math.floor(Math.random() * 0xffffffff);
-	}
-
-	function formatDate(iso: string): string {
-		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return iso;
-		return new Intl.DateTimeFormat(getLocale(), {
-			dateStyle: 'medium',
-			timeStyle: 'short'
-		}).format(date);
 	}
 
 	onMount(() => {
@@ -941,7 +955,7 @@
 						<dt class="text-muted-foreground">{m.custom_quiz_stat_last_session()}</dt>
 						<dd data-testid="custom-quiz-stat-last-session">
 							{selectedStarredQuiz.stats.lastSessionAt
-								? formatDate(selectedStarredQuiz.stats.lastSessionAt)
+								? formatDateTime(selectedStarredQuiz.stats.lastSessionAt, getLocale())
 								: m.quiz_stat_never()}
 						</dd>
 					</dl>
@@ -1053,6 +1067,10 @@
 						{/each}
 					</div>
 				</header>
+
+				<div class="flex justify-end">
+					<ReportFlag {reportContext} prominent testId="custom-quiz-report-flag" />
+				</div>
 
 				<QuestionCard
 					question={currentQuestion}
