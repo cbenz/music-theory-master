@@ -132,9 +132,7 @@ describe('quiz session draw', () => {
 		expect(session.questions.every((question) => question.difficulty === 'hard')).toBe(true);
 
 		const attemptedOverride = createTopicQuizSession(topic, data, {
-			seed: 3,
-			count: 3,
-			difficulty: 'all'
+			seed: 3
 		});
 		expect(attemptedOverride.questions).toHaveLength(2);
 		expect(attemptedOverride.settings).toEqual({ length: 2, difficulty: 'hard' });
@@ -307,9 +305,7 @@ describe('Topic Quiz settings conversion to Custom quiz', () => {
 		];
 		const topic = topicWith(questions, { length: 2, difficulty: 'hard' });
 		const session = createTopicQuizSession(topic, createDefaultUserData('en'), {
-			seed: 3,
-			count: 3,
-			difficulty: 'all'
+			seed: 3
 		});
 		expect(session.scope).toBe('topic');
 		expect(session.questions).toHaveLength(2);

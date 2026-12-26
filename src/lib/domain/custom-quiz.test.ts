@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	CustomQuizValidationError,
-	buildCustomQuizPool,
 	contentCatalog,
 	createCustomQuizSession,
 	createDefaultUserData,
@@ -124,7 +123,6 @@ describe('Custom quiz session creation', () => {
 		expect(first.questions.map((question) => question.id)).toEqual(
 			second.questions.map((question) => question.id)
 		);
-		expect(buildCustomQuizPool(chordConfig()).length).toBeGreaterThanOrEqual(4);
 	});
 
 	it('throws a validation error when the pool cannot satisfy the length', () => {

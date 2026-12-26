@@ -197,14 +197,3 @@ export function promptNoteLabel(value: string, naming: NoteNaming): string {
 	}
 	return value;
 }
-
-export function messageTextFrom(
-	messages: Record<string, unknown>,
-	key: string | undefined
-): string | undefined {
-	if (!key) return undefined;
-	const value = messages[key];
-	if (typeof value === 'function') return String((value as () => string)());
-	if (typeof value === 'string') return value;
-	return undefined;
-}

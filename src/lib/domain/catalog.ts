@@ -572,16 +572,20 @@ function validateRepresentationSpec(
 	}
 }
 
-function validateRepresentationList(
+export function validateRepresentationList(
 	list: Representation[] | undefined,
 	owner: string,
 	path: string,
-	issues: ValidationIssue[]
+	issues: ValidationIssue[],
+	options: { code?: string } = {}
 ): void {
+	const emptyCode = options.code ?? 'invalid-representation-list';
+	const invalidCode = options.code ?? 'invalid-representation';
+	const duplicateCode = options.code ?? 'duplicate-representation';
 	if (!Array.isArray(list) || list.length === 0) {
 		issues.push(
 			issue(
-				'invalid-representation-list',
+				emptyCode,
 				`${owner} must declare at least one representation`,
 				`${path}.representations`
 			)
@@ -593,7 +597,7 @@ function validateRepresentationList(
 		if (!isCanonicalRepresentation(representation)) {
 			issues.push(
 				issue(
-					'invalid-representation',
+					invalidCode,
 					`${owner} uses unknown representation ${String(representation)}`,
 					`${path}.representations`
 				)
@@ -604,7 +608,7 @@ function validateRepresentationList(
 		if (seen.has(normalized)) {
 			issues.push(
 				issue(
-					'duplicate-representation',
+					duplicateCode,
 					`${owner} lists representation ${String(representation)} more than once`,
 					`${path}.representations`
 				)
@@ -612,6 +616,16 @@ function validateRepresentationList(
 		}
 		seen.add(normalized);
 	}
+}
+
+/** Difficulty filter shared by Question pools, quiz draws and Review selection. */
+export function matchesQuestionDifficulty(
+	question: Pick<Question, 'difficulty'>,
+	difficulty: QuestionDifficulty | 'all'
+): boolean {
+	return (
+		difficulty === 'all' || question.difficulty === undefined || question.difficulty === difficulty
+	);
 }
 
 function validateQuestion(

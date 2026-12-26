@@ -35,7 +35,9 @@ describe('Answer control capability matrix', () => {
 		expect(getCompatibleRepresentations('note-selector')).toContain('keyboard');
 		expect(getCompatibleRepresentations('note-selector')).not.toContain('piano-roll');
 		expect(resolveAnswerControlRepresentation('chord-selector', ['audio', 'staff'])).toBe('staff');
-		expect(resolveAnswerControlRepresentation('note-selector', ['piano-roll', 'audio'])).toBe('audio');
+		expect(resolveAnswerControlRepresentation('note-selector', ['piano-roll', 'audio'])).toBe(
+			'audio'
+		);
 		expect(resolveAnswerControlRepresentation('note-selector', ['piano-roll'])).toBeUndefined();
 	});
 

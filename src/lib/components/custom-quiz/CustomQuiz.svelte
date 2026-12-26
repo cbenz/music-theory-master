@@ -531,10 +531,6 @@
 		session = null;
 		await startSession(targetConfig);
 	}
-
-	function questionPrompt(question: Question): string {
-		return questionText(question);
-	}
 </script>
 
 {#if !initialized}
@@ -997,7 +993,7 @@
 									class="flex cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1"
 									data-testid="custom-result-summary"
 								>
-									<span class="min-w-0 flex-1">{questionPrompt(result.question)}</span>
+									<span class="min-w-0 flex-1">{questionText(result.question)}</span>
 									<span class="flex items-center gap-2">
 										<span class="text-xs text-muted-foreground">
 											{questionTypeLabel(result.question)}

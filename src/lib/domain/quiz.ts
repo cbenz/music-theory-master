@@ -7,6 +7,7 @@ import { recordQuestionSrsResult, upsertMissedQuestionReview } from './review';
 import { clone, emptyQuizState, emptyTutorialState } from './shared';
 import type { UserData } from './types';
 import {
+	matchesQuestionDifficulty,
 	getSection,
 	getSectionDescendantTopics,
 	getTopic,
@@ -20,7 +21,7 @@ import {
 } from './catalog';
 
 /** Maximum points a single Question can earn before any Hint penalty. */
-export const _QUESTION_POINTS = 100;
+export const QUESTION_POINTS = 100;
 
 type NormalizedNote = { name: NoteName; accidental: number };
 type PartialNote = { name: NoteName; accidental?: number };
@@ -338,7 +339,7 @@ export function createEmptyQuizStates(questions: Question[]): Record<string, Qui
 	return states;
 }
 
-function uniqueQuestions(questions: readonly Question[]): Question[] {
+export function uniqueQuestionsById(questions: readonly Question[]): Question[] {
 	const seen = new Set<string>();
 	const unique: Question[] = [];
 	for (const question of questions) {
@@ -350,10 +351,7 @@ function uniqueQuestions(questions: readonly Question[]): Question[] {
 }
 
 function matchesDifficulty(question: Question, difficulty: QuizDifficultyOption): boolean {
-	// Legacy/draft Questions carry their difficulty at the Topic quiz level.
-	return (
-		difficulty === 'all' || question.difficulty === undefined || question.difficulty === difficulty
-	);
+	return matchesQuestionDifficulty(question, difficulty);
 }
 
 /** Number of distinct Questions available for the requested difficulty. */
@@ -361,8 +359,9 @@ export function countAvailableQuestions(
 	questions: readonly Question[],
 	difficulty: QuizDifficultyOption = 'all'
 ): number {
-	return uniqueQuestions(questions.filter((question) => matchesDifficulty(question, difficulty)))
-		.length;
+	return uniqueQuestionsById(
+		questions.filter((question) => matchesDifficulty(question, difficulty))
+	).length;
 }
 
 /** Authored Quiz settings of an Activity, falling back to its full pool. */
@@ -386,7 +385,7 @@ export function drawQuizQuestions(
 	options: DrawQuizQuestionsOptions = {}
 ): Question[] {
 	const difficulty = options.difficulty ?? 'all';
-	const pool = uniqueQuestions(
+	const pool = uniqueQuestionsById(
 		questions.filter((question) => matchesDifficulty(question, difficulty))
 	);
 	const requested = options.count ?? pool.length;
@@ -398,6 +397,39 @@ export function drawQuizQuestions(
 	}
 	const ordered = options.ordered === true ? pool : shuffleQuestions(pool, options.seed ?? 0);
 	return ordered.slice(0, requested);
+}
+
+type BuildQuizSessionParams = {
+	scope: QuizSessionScope;
+	topicId: string;
+	activityId: string;
+	sectionId?: string;
+	topicIds?: string[];
+	seed: number;
+	questions: Question[];
+	settings?: QuizSettings;
+	customQuizId?: string;
+	customConfig?: QuizSession['customConfig'];
+};
+
+/** Single constructor for the persisted Quiz session shape across every scope. */
+export function buildQuizSession(params: BuildQuizSessionParams): QuizSession {
+	const questions = params.questions;
+	return {
+		scope: params.scope,
+		topicId: params.topicId,
+		...(params.sectionId !== undefined ? { sectionId: params.sectionId } : {}),
+		activityId: params.activityId,
+		...(params.topicIds !== undefined ? { topicIds: params.topicIds } : {}),
+		seed: params.seed,
+		questions,
+		currentIndex: 0,
+		states: createEmptyQuizStates(questions),
+		completed: questions.length === 0,
+		...(params.settings !== undefined ? { settings: params.settings } : {}),
+		...(params.customQuizId !== undefined ? { customQuizId: params.customQuizId } : {}),
+		...(params.customConfig !== undefined ? { customConfig: params.customConfig } : {})
+	};
 }
 
 export function createQuizSession(
@@ -413,7 +445,7 @@ export function createQuizSession(
 	const difficulty = options.difficulty ?? 'all';
 	let questions: Question[];
 	if (options.questions) {
-		const unique = uniqueQuestions(options.questions);
+		const unique = uniqueQuestionsById(options.questions);
 		questions = options.count === undefined ? unique : unique.slice(0, Math.max(0, options.count));
 	} else {
 		const count = options.count ?? getActivityQuizSettings(activity).length;
@@ -423,18 +455,14 @@ export function createQuizSession(
 			difficulty
 		});
 	}
-	const states = createEmptyQuizStates(questions);
-	return {
+	return buildQuizSession({
 		scope: 'topic',
 		topicId: activity.topicId,
 		activityId: activity.id,
 		seed,
 		questions,
-		currentIndex: 0,
-		states,
-		completed: questions.length === 0,
 		settings: { length: questions.length, difficulty }
-	};
+	});
 }
 
 export function getCurrentQuestion(session: QuizSession): Question | undefined {
@@ -535,7 +563,7 @@ export function goToPreviousQuestion(session: QuizSession): QuizSession {
 
 function scoreForAnswer(correct: boolean, hintUsed: boolean): number {
 	if (!correct) return 0;
-	return _QUESTION_POINTS - (hintUsed ? HINT_SCORE_PENALTY : 0);
+	return QUESTION_POINTS - (hintUsed ? HINT_SCORE_PENALTY : 0);
 }
 
 export function getQuestionScore(session: QuizSession, questionId?: string): number {
@@ -556,7 +584,7 @@ export function getQuizSessionScore(session: QuizSession): QuizSessionScore {
 		if (firstEvaluationOf(state) !== undefined) answered += 1;
 		rawScore += scoreForAnswer(isCorrect, state.hintUsed);
 	}
-	const rawMaxScore = session.questions.length * _QUESTION_POINTS;
+	const rawMaxScore = session.questions.length * QUESTION_POINTS;
 	const scoreOn10 = rawMaxScore > 0 ? Math.round((rawScore / rawMaxScore) * 100) / 10 : 0;
 	return {
 		score: scoreOn10,
@@ -579,7 +607,7 @@ export function getQuizSessionResults(session: QuizSession): QuizQuestionScore[]
 			answered: firstEvaluationOf(state) !== undefined,
 			hintUsed: state.hintUsed,
 			score: scoreForAnswer(correct, state.hintUsed),
-			maxScore: _QUESTION_POINTS,
+			maxScore: QUESTION_POINTS,
 			evaluation: firstEvaluation,
 			selectedAnswer: state.firstAnswer ?? state.answer,
 			latestAnswer: state.answer,
@@ -672,15 +700,9 @@ export function getMixedQuizQuestions(
 	data: UserData,
 	now: string = new Date().toISOString()
 ): Question[] {
-	const seen = new Set<string>();
-	const questions: Question[] = [];
-	for (const topic of getMixedQuizTopics(catalog, data)) {
-		for (const question of topic.activity.pool.questions) {
-			if (seen.has(question.id)) continue;
-			seen.add(question.id);
-			questions.push(question);
-		}
-	}
+	const questions = uniqueQuestionsById(
+		getMixedQuizTopics(catalog, data).flatMap((topic) => topic.activity.pool.questions)
+	);
 	return orderQuestionsBySrs(questions, data, now);
 }
 
@@ -692,7 +714,7 @@ export function isMixedQuizAvailable(
 	return getMixedQuizQuestions(catalog, data, now).length > 0;
 }
 
-export const _MIXED_QUIZ_DEFAULT_COUNT = 10;
+export const MIXED_QUIZ_DEFAULT_COUNT = 10;
 
 /** Creates a Mixed quiz session over all done-Tutorial Topics, ordered by SRS. */
 export function createMixedQuizSession(
@@ -714,39 +736,28 @@ export function createMixedQuizSession(
 		difficulty,
 		ordered: true
 	});
-	const states = createEmptyQuizStates(questions);
-	return {
+	return buildQuizSession({
 		scope: 'mixed',
 		topicId: '',
 		activityId: 'mixed-quiz',
 		topicIds: [...new Set(questions.map((question) => question.topicId))],
 		seed,
 		questions,
-		currentIndex: 0,
-		states,
-		completed: questions.length === 0,
 		settings: { length: questions.length, difficulty }
-	};
+	});
 }
 
 /** Default number of Questions sampled into a Section quiz session. */
-export const _SECTION_QUIZ_DEFAULT_COUNT = 10;
+export const SECTION_QUIZ_DEFAULT_COUNT = 10;
 
 /**
  * Question pool of a Section quiz: the union of the Question pools of all
  * descendant Topics. Another Section quiz never contributes Questions.
  */
 export function getSectionQuizQuestions(catalog: ContentCatalog, sectionId: string): Question[] {
-	const seen = new Set<string>();
-	const questions: Question[] = [];
-	for (const topic of getSectionDescendantTopics(catalog, sectionId)) {
-		for (const question of topic.activity.pool.questions) {
-			if (seen.has(question.id)) continue;
-			seen.add(question.id);
-			questions.push(question);
-		}
-	}
-	return questions;
+	return uniqueQuestionsById(
+		getSectionDescendantTopics(catalog, sectionId).flatMap((topic) => topic.activity.pool.questions)
+	);
 }
 
 export function isSectionQuizAvailable(catalog: ContentCatalog, sectionId: string): boolean {
@@ -777,10 +788,9 @@ export function createSectionQuizSession(
 	const difficulty = options.difficulty ?? 'all';
 	const ordered = orderQuestionsBySrs(getSectionQuizQuestions(catalog, sectionId), data, now);
 	const available = countAvailableQuestions(ordered, difficulty);
-	const count = options.count ?? Math.min(_SECTION_QUIZ_DEFAULT_COUNT, available);
+	const count = options.count ?? Math.min(SECTION_QUIZ_DEFAULT_COUNT, available);
 	const questions = drawQuizQuestions(ordered, { count, difficulty, ordered: true });
-	const states = createEmptyQuizStates(questions);
-	return {
+	return buildQuizSession({
 		scope: 'section',
 		topicId: '',
 		sectionId,
@@ -788,11 +798,8 @@ export function createSectionQuizSession(
 		topicIds: [...new Set(questions.map((question) => question.topicId))],
 		seed,
 		questions,
-		currentIndex: 0,
-		states,
-		completed: questions.length === 0,
 		settings: { length: questions.length, difficulty }
-	};
+	});
 }
 
 /**
@@ -806,10 +813,6 @@ export function createTopicQuizSession(
 	options: {
 		seed?: number;
 		now?: string;
-		/** Ignored: fixed Topic Quiz parameters are authored and immutable. */
-		count?: number;
-		/** Ignored: fixed Topic Quiz parameters are authored and immutable. */
-		difficulty?: QuizDifficultyOption;
 	} = {}
 ): QuizSession {
 	const now = options.now ?? new Date().toISOString();
@@ -824,18 +827,14 @@ export function createTopicQuizSession(
 		difficulty,
 		ordered: true
 	});
-	const states = createEmptyQuizStates(questions);
-	return {
+	return buildQuizSession({
 		scope: 'topic',
 		topicId: topic.activity.topicId,
 		activityId: topic.activity.id,
 		seed,
 		questions,
-		currentIndex: 0,
-		states,
-		completed: questions.length === 0,
 		settings: { length: questions.length, difficulty }
-	};
+	});
 }
 
 export function applyQuestionResults(
@@ -878,7 +877,7 @@ export function recordQuizResult(
 		(sum, item) => sum + scoreForAnswer(item.correct, item.hintUsed === true),
 		0
 	);
-	const maxScore = totalQuestions * _QUESTION_POINTS;
+	const maxScore = totalQuestions * QUESTION_POINTS;
 	const percentage = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
 
 	quiz.status = 'done';
@@ -995,7 +994,7 @@ export function recordSectionQuizSession(
 		(sum, item) => sum + scoreForAnswer(item.correct, item.hintUsed === true),
 		0
 	);
-	const maxScore = totalQuestions * _QUESTION_POINTS;
+	const maxScore = totalQuestions * QUESTION_POINTS;
 	const existing = next.sectionQuizProgress[session.activityId];
 	const recentSessions = [
 		...(existing?.recentSessions ?? []),

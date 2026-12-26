@@ -207,10 +207,6 @@
 	function hintText(question: Question): string {
 		return formatHintText(question.hint);
 	}
-
-	function questionPrompt(question: Question): string {
-		return questionText(question);
-	}
 </script>
 
 <div
@@ -229,7 +225,7 @@
 						{typeLabel}
 					</p>
 					<h2 class="text-xl leading-snug font-semibold tracking-tight" data-testid="quiz-prompt">
-						{questionPrompt(question)}
+						{questionText(question)}
 					</h2>
 				</div>
 				{#if question.hint}

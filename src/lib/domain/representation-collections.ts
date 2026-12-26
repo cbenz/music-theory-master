@@ -9,11 +9,12 @@ import {
 } from './tutorial';
 import {
 	applyQuestionResults,
+	buildQuizSession,
 	countAvailableQuestions,
-	createEmptyQuizStates,
 	drawQuizQuestions,
 	orderQuestionsBySrs,
 	toQuizResultInput,
+	uniqueQuestionsById,
 	type QuizDifficultyOption,
 	type QuizSession
 } from './quiz';
@@ -128,20 +129,14 @@ function questionsForRepresentation(
 	data: UserData,
 	now: string
 ): Question[] {
-	const seen = new Set<string>();
-	const questions: Question[] = [];
-	for (const topic of catalog.topics) {
-		if (isVirtualRepresentationTopic(catalog, topic)) continue;
-		for (const question of topic.activity.pool.questions) {
-			if (seen.has(question.id)) continue;
-			const tagged = question.representations.some(
-				(item) => normalizeRepresentation(item) === representation
-			);
-			if (!tagged) continue;
-			seen.add(question.id);
-			questions.push(question);
-		}
-	}
+	const questions = uniqueQuestionsById(
+		catalog.topics
+			.filter((topic) => !isVirtualRepresentationTopic(catalog, topic))
+			.flatMap((topic) => topic.activity.pool.questions)
+			.filter((question) =>
+				question.representations.some((item) => normalizeRepresentation(item) === representation)
+			)
+	);
 	return orderQuestionsBySrs(questions, data, now);
 }
 
@@ -343,19 +338,15 @@ export function createRepresentationCollectionQuizSession(
 		difficulty,
 		ordered: true
 	});
-	const states = createEmptyQuizStates(questions);
-	return {
+	return buildQuizSession({
 		scope: 'collection',
 		topicId: collection.topicId,
 		activityId: collection.activityId,
 		topicIds: [...new Set(questions.map((question) => question.topicId))],
 		seed: options.seed ?? 0,
 		questions,
-		currentIndex: 0,
-		states,
-		completed: questions.length === 0,
 		settings: { length: questions.length, difficulty }
-	};
+	});
 }
 
 /** Records a collection quiz in the shared per-Question SRS only, with no per-Topic score or completion. */

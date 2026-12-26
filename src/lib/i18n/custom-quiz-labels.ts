@@ -13,7 +13,6 @@ import {
 	topicTitle
 } from './labels.ts';
 import {
-	CANONICAL_REPRESENTATIONS,
 	contentCatalog,
 	getTopic,
 	type CustomQuizConfig,
@@ -153,5 +152,3 @@ export function customQuizTitle(config: CustomQuizConfig): string {
 		difficulty
 	});
 }
-
-export const CUSTOM_QUIZ_REPRESENTATION_OPTIONS = CANONICAL_REPRESENTATIONS;

@@ -45,8 +45,8 @@
 		submitQuizAnswer,
 		topicCustomQuizConfig,
 		useHint,
-		_MIXED_QUIZ_DEFAULT_COUNT,
-		_SECTION_QUIZ_DEFAULT_COUNT,
+		MIXED_QUIZ_DEFAULT_COUNT,
+		SECTION_QUIZ_DEFAULT_COUNT,
 		type ContentCatalog,
 		type NoteNaming,
 		type Question,
@@ -140,9 +140,9 @@
 		const available = countAvailableQuestions(availableQuestions, 'all');
 		const fallback =
 			mode === 'mixed'
-				? _MIXED_QUIZ_DEFAULT_COUNT
+				? MIXED_QUIZ_DEFAULT_COUNT
 				: mode === 'section'
-					? _SECTION_QUIZ_DEFAULT_COUNT
+					? SECTION_QUIZ_DEFAULT_COUNT
 					: available;
 		return {
 			length: Math.max(1, Math.min(fallback, Math.max(available, 1))),
@@ -411,10 +411,6 @@
 		void userDataStore.setActiveQuizSession(nextSession);
 	}
 
-	function questionPrompt(question: Question): string {
-		return questionText(question);
-	}
-
 	function gateHint(): string {
 		if (!currentState) return '';
 		const first = currentState.firstEvaluation;
@@ -581,7 +577,7 @@
 							class="flex cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1"
 							data-testid="result-summary"
 						>
-							<span class="min-w-0 flex-1">{questionPrompt(result.question)}</span>
+							<span class="min-w-0 flex-1">{questionText(result.question)}</span>
 							<span class="flex items-center gap-2">
 								<span class="text-xs text-muted-foreground">
 									{questionTypeLabel(result.question)}

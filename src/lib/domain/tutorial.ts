@@ -184,6 +184,32 @@ function withTutorialProgress(
 	return next;
 }
 
+function nextTutorialState(
+	topic: Topic,
+	existing: TutorialProgressState | undefined,
+	steps: Record<string, TutorialStepProgress>,
+	currentStepId: string,
+	at: string
+): TutorialProgressState {
+	const allReached = topic.activity.tutorial.steps.every((step) =>
+		isTutorialStepReached(steps[step.id])
+	);
+	const status = existing?.status === 'done' || allReached ? 'done' : 'in-progress';
+	return {
+		...existing,
+		status,
+		currentStepId,
+		steps,
+		completedAtLeastOnce: existing?.completedAtLeastOnce === true || allReached,
+		...(allReached
+			? { completedAt: existing?.completedAt ?? at }
+			: existing?.completedAt
+				? { completedAt: existing.completedAt }
+				: {}),
+		lastPracticedAt: at
+	};
+}
+
 function advanceTutorial(
 	topic: Topic,
 	existing: TutorialProgressState | undefined,
@@ -192,23 +218,9 @@ function advanceTutorial(
 	at: string
 ): TutorialProgressState {
 	const tutorialSteps = topic.activity.tutorial.steps;
-	const allComplete = tutorialSteps.every((step) => isTutorialStepReached(steps[step.id]));
-	const status = existing?.status === 'done' || allComplete ? 'done' : 'in-progress';
 	const index = tutorialSteps.findIndex((step) => step.id === stepId);
 	const nextStep = tutorialSteps[index + 1] ?? tutorialSteps[index];
-	return {
-		...existing,
-		status,
-		currentStepId: nextStep?.id ?? stepId,
-		steps,
-		completedAtLeastOnce: existing?.completedAtLeastOnce === true || allComplete,
-		...(allComplete
-			? { completedAt: at }
-			: existing?.completedAt
-				? { completedAt: existing.completedAt }
-				: {}),
-		lastPracticedAt: at
-	};
+	return nextTutorialState(topic, existing, steps, nextStep?.id ?? stepId, at);
 }
 
 function cloneSteps(
@@ -229,28 +241,12 @@ export function visitTutorialStep(
 	at?: string
 ): UserData {
 	const topic = requireTopic(catalog, topicOrActivityId);
-	const step = getStep(topic.activity, stepId);
-	void step;
+	getStep(topic.activity, stepId);
 	const timestamp = defaultTimestamp(at);
 	const existing = getTutorialProgress(data, topic.id) ?? emptyTutorialState();
 	const steps = cloneSteps(existing);
 	steps[stepId] = { ...steps[stepId], reached: true };
-	const allReached = topic.activity.tutorial.steps.every((candidate) =>
-		isTutorialStepReached(steps[candidate.id])
-	);
-	const tutorial: TutorialProgressState = {
-		...existing,
-		status: existing.status === 'done' || allReached ? 'done' : 'in-progress',
-		currentStepId: stepId,
-		steps,
-		completedAtLeastOnce: existing.completedAtLeastOnce === true || allReached,
-		...(allReached
-			? { completedAt: existing.completedAt ?? timestamp }
-			: existing.completedAt
-				? { completedAt: existing.completedAt }
-				: {}),
-		lastPracticedAt: timestamp
-	};
+	const tutorial = nextTutorialState(topic, existing, steps, stepId, timestamp);
 	return withTutorialProgress(data, topic.id, tutorial);
 }
 
