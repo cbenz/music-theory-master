@@ -13,11 +13,11 @@ Each Section and Topic has its own page. Tutorial, Quiz and Section quiz are suf
 - `/sections/[sectionId]` and `/sections/[sectionId]/quiz`
 - `/topics/[topicId]`, `/topics/[topicId]/tutorial` and `/topics/[topicId]/quiz`
 - `/explore/[activityId]`
-- `/review`, `/favorites`, `/custom-quiz`, `/settings`, `/about`
+- `/review`, `/favorites`, `/custom-quiz`, `/custom-quiz/create`, `/settings`, `/about`
 
 The old `/tutorials/*`, `/quizzes/*`, `/pinned` routes and the pseudo-route for representation collections are removed. There is no `/history` route. Representation collections open as virtual Topics under `/topics/...` inside a real `Representations` Section.
 
-The top bar keeps the logo linking to `/`, the language dropdown and a user menu with Favoris, À revoir and Réglages only. Back controls sit above breadcrumbs on every inner page and use the `?highlight=` query parameter to expand, highlight and scroll to the owning Topic.
+The top bar keeps the logo linking to `/`, the language dropdown and a user menu with Favoris, À revoir, Quiz personnalisé and Réglages only. `/custom-quiz` resumes the active Custom quiz or opens the builder when none is active, while `/custom-quiz/create` always opens a fresh builder and keeps the active session resumable. Back controls sit above breadcrumbs on every inner page and use the `?highlight=` query parameter to expand, highlight and scroll to the owning Topic.
 
 Explore activities belong to Sections only and appear in a dropdown on the Section row and page. They stay accessible without prerequisites and are tracked only as visited. Topics no longer own Explore activities.
 

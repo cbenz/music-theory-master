@@ -4,8 +4,11 @@ import { tick } from 'svelte';
 import { configurePorts } from '#lib/audio/ports.ts';
 import { createFakeAudioPort, createFakeClock } from '#lib/testing/ports.ts';
 import {
+	createCustomQuizSession,
 	createDefaultUserData,
 	customQuizIdFor,
+	defaultCustomQuizConfig,
+	setActiveQuizSession,
 	starCustomQuiz,
 	type CustomQuizConfig,
 	type UserData
@@ -261,5 +264,33 @@ describe('CustomQuiz isolation from Topic progress', () => {
 		expect(favorite?.stats.lastSessionAt).toBeTruthy();
 		expect(Object.keys(userDataStore.data?.questionSrs ?? {})).toHaveLength(2);
 		expect(userDataStore.data?.reviewItems).toEqual([]);
+	}, 20_000);
+});
+
+describe('CustomQuiz create route and active session', () => {
+	it('opens a fresh builder in create mode while keeping the active session resumable', async () => {
+		const base = createDefaultUserData('en');
+		const config = defaultCustomQuizConfig();
+		let data = base;
+		let active = createCustomQuizSession(config, data, {
+			seed: 11,
+			now: '2026-12-26T12:00:00.000Z'
+		});
+		active = { ...active, currentIndex: 0 };
+		data = setActiveQuizSession(data, active);
+		userDataStore.data = data;
+		mockPage.url = new URL('http://localhost/custom-quiz/create');
+
+		const view = render(CustomQuiz, { create: true });
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
+		expect(screen.queryByTestId('question-card')).toBeNull();
+		expect(screen.getByTestId('custom-quiz-resume').getAttribute('href')).toBe('/custom-quiz');
+		expect(userDataStore.data?.activeQuizSession).not.toBeNull();
+
+		view.unmount();
+		mockPage.url = new URL('http://localhost/custom-quiz');
+		render(CustomQuiz);
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		expect(screen.getByTestId('custom-quiz-new').getAttribute('href')).toBe('/custom-quiz/create');
 	}, 20_000);
 });

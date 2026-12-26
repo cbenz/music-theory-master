@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { History, Settings, Star, UserRound } from '@lucide/svelte';
+	import { History, Settings, SlidersHorizontal, Star, UserRound } from '@lucide/svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 
@@ -39,6 +39,14 @@
 							{dueCount}
 						</span>
 					{/if}
+				</a>
+			{/snippet}
+		</DropdownMenu.Item>
+		<DropdownMenu.Item textValue={m.nav_custom_quiz()}>
+			{#snippet child({ props })}
+				<a href={resolve('/custom-quiz')} {...props} data-testid="user-menu-custom-quiz">
+					<SlidersHorizontal class="h-4 w-4" aria-hidden="true" />
+					<span>{m.nav_custom_quiz()}</span>
 				</a>
 			{/snippet}
 		</DropdownMenu.Item>

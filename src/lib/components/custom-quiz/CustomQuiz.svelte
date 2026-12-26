@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import QuestionCard from '#lib/components/QuestionCard.svelte';
@@ -74,7 +75,7 @@
 	import { reportingContextStore } from '#lib/state/reporting-context.svelte.ts';
 	import { formatDateTime } from '#lib/utils.ts';
 
-	let { data }: { data?: UserData } = $props();
+	let { data, create = false }: { data?: UserData; create?: boolean } = $props();
 
 	const resolvedData = $derived(data ?? userDataStore.data ?? createDefaultUserData('en'));
 	const hideStaff = $derived(resolvedData.settings.hideStaff === true);
@@ -82,6 +83,7 @@
 	const noteNaming = $derived(resolveNoteNaming(userDataStore.data ?? resolvedData, getLocale()));
 
 	let initialized = $state(false);
+	let hasActiveSession = $state(false);
 	let view = $state<'builder' | 'preparation' | 'session'>('builder');
 	let config = $state<CustomQuizConfig>(cloneConfig(defaultCustomQuizConfig()));
 	let editingStarredId = $state<string | null>(null);
@@ -170,6 +172,12 @@
 				!active.completed
 					? active
 					: null;
+			hasActiveSession = activeCustom !== null;
+
+			if (create) {
+				initialized = true;
+				return;
+			}
 
 			if (requestedId && getStarredCustomQuiz(stored, requestedId)) {
 				const favorite = getStarredCustomQuiz(stored, requestedId);
@@ -507,13 +515,25 @@
 					{/if}
 				</h1>
 			</div>
-			<FavoriteToggle
-				active={starredActive}
-				label={starredActive ? m.custom_quiz_unstar() : m.custom_quiz_star()}
-				testId="custom-quiz-star"
-				onToggle={() => void handleStarToggle()}
-				class="mt-1"
-			/>
+			<div class="flex items-center gap-2">
+				{#if view === 'session'}
+					<Button
+						variant="outline"
+						size="sm"
+						href={resolve('/custom-quiz/create')}
+						data-testid="custom-quiz-new"
+					>
+						{m.custom_quiz_new()}
+					</Button>
+				{/if}
+				<FavoriteToggle
+					active={starredActive}
+					label={starredActive ? m.custom_quiz_unstar() : m.custom_quiz_star()}
+					testId="custom-quiz-star"
+					onToggle={() => void handleStarToggle()}
+					class="mt-1"
+				/>
+			</div>
 		</header>
 
 		{#if validationMessages.length > 0}
@@ -535,6 +555,22 @@
 			<p class="text-sm leading-relaxed text-muted-foreground">
 				{m.custom_quiz_builder_description()}
 			</p>
+			{#if hasActiveSession}
+				<div
+					class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3 text-sm"
+					data-testid="custom-quiz-active-session"
+				>
+					<span>{m.custom_quiz_active_notice()}</span>
+					<Button
+						variant="outline"
+						size="sm"
+						href={resolve('/custom-quiz')}
+						data-testid="custom-quiz-resume"
+					>
+						{m.custom_quiz_resume()}
+					</Button>
+				</div>
+			{/if}
 			<Card.Root data-testid="custom-quiz-builder">
 				<Card.Content class="flex flex-col gap-5 pt-6">
 					<label class="flex flex-col gap-1.5 text-sm font-medium">

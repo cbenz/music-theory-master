@@ -11,6 +11,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
 		contentCatalog,
 		countAvailableQuestions,
@@ -300,6 +301,24 @@
 		};
 	});
 
+	function setCustomMode(enabled: boolean) {
+		if (enabled) {
+			settingsLength = defaultSettings.length;
+			settingsDifficulty = defaultSettings.difficulty;
+			lengthTouched = true;
+			difficultyTouched = true;
+		} else {
+			lengthTouched = false;
+			difficultyTouched = false;
+		}
+	}
+
+	function restartQuiz() {
+		poolError = null;
+		customStarError = null;
+		controller.clear();
+	}
+
 	async function start() {
 		await userDataStore.init();
 		const currentData = userDataStore.data ?? createDefaultUserData('en');
@@ -435,6 +454,17 @@
 					</div>
 				</Card.Header>
 				<Card.Content class="flex flex-col gap-4">
+					{#if isTopicMode}
+						<label class="flex items-center justify-between gap-3 text-sm font-medium">
+							<span>{m.quiz_custom_mode_label()}</span>
+							<Switch
+								checked={isCustomSettings}
+								onCheckedChange={setCustomMode}
+								aria-label={m.quiz_custom_mode_label()}
+								data-testid="quiz-custom-mode-switch"
+							/>
+						</label>
+					{/if}
 					{#if currentTopicCustomConfig}
 						<p
 							class="rounded-lg border border-amber-300/60 bg-amber-50/60 p-3 text-sm leading-relaxed text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100"
@@ -512,10 +542,15 @@
 		/>
 	{:else if currentQuestion && currentState}
 		<header class="flex flex-col gap-2">
-			<span class="text-sm text-muted-foreground" data-testid="quiz-question-counter">
-				{m.quiz_question_of()}
-				{session.currentIndex + 1} / {session.questions.length}
-			</span>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<span class="text-sm text-muted-foreground" data-testid="quiz-question-counter">
+					{m.quiz_question_of()}
+					{session.currentIndex + 1} / {session.questions.length}
+				</span>
+				<Button variant="outline" size="sm" onclick={restartQuiz} data-testid="quiz-restart">
+					{m.quiz_restart()}
+				</Button>
+			</div>
 			<div class="flex gap-1" aria-hidden="true">
 				{#each session.questions as question, index (question.id)}
 					<span

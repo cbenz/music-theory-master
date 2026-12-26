@@ -55,6 +55,12 @@ export class QuizSessionController {
 		void this.#persistence.setActive(session);
 	}
 
+	clear(): void {
+		this.session = null;
+		this.hintOpen = false;
+		void this.#persistence.clearActive?.();
+	}
+
 	answer(value: unknown): void {
 		if (!this.session || !this.currentQuestion) return;
 		const state = this.session.states[this.currentQuestion.id];

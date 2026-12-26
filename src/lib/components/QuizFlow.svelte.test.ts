@@ -291,6 +291,42 @@ describe('QuizFlow', () => {
 });
 
 describe('QuizFlow Topic Quiz custom conversion', () => {
+	it('toggles Custom quiz mode from the settings switch', async () => {
+		const topic = topicWith(
+			[choiceQuestion('q-1', 'Prompt 1'), choiceQuestion('q-2', 'Prompt 2')],
+			{ length: 2, difficulty: 'easy' }
+		);
+		renderFlow(topic, createDefaultUserData('en'));
+
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		const toggle = screen.getByTestId('quiz-custom-mode-switch');
+		expect(toggle.getAttribute('aria-checked')).toBe('false');
+		expect(screen.queryByTestId('quiz-custom-mode-notice')).toBeNull();
+
+		await fireEvent.click(toggle);
+		await waitFor(() => expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy());
+		expect(screen.getByTestId('quiz-custom-star')).toBeTruthy();
+		expect(toggle.getAttribute('aria-checked')).toBe('true');
+
+		await fireEvent.click(toggle);
+		await waitFor(() => expect(screen.queryByTestId('quiz-custom-mode-notice')).toBeNull());
+		expect(screen.queryByTestId('quiz-custom-star')).toBeNull();
+		expect(toggle.getAttribute('aria-checked')).toBe('false');
+	});
+
+	it('returns to settings from a quiz in progress and clears the active session', async () => {
+		const topic = topicWith([choiceQuestion('q-1', 'Prompt 1'), choiceQuestion('q-2', 'Prompt 2')]);
+		const base = createDefaultUserData('en');
+		const session = createTopicQuizSession(topic, base, { seed: 7 });
+		renderFlow(topic, setActiveQuizSession(base, session));
+
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('quiz-restart'));
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		expect(store.clearActiveQuizSession).toHaveBeenCalled();
+		expect(store.data?.activeQuizSession).toBeNull();
+	});
+
 	it('enters Custom quiz mode on editing length or difficulty with the notice and star control', async () => {
 		const topic = topicWith(
 			[choiceQuestion('q-1', 'Prompt 1'), choiceQuestion('q-2', 'Prompt 2')],

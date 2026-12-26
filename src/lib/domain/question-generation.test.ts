@@ -280,3 +280,21 @@ describe('Question generation', () => {
 		expect(() => instantiateQuestion(incoherent)).toThrow(QuestionGenerationError);
 	});
 });
+
+describe('Generated note answer parameters', () => {
+	it('hides accidental controls when only natural notes are generated', () => {
+		const natural = generateQuestions(template(), { seed: 1, count: 1 })[0];
+		expect(natural?.parameters?.allowAccidentals).toBe(false);
+
+		const withAccidentals = generateQuestions(
+			template({
+				generator: {
+					kind: 'note',
+					constraints: { letters: ['C', 'D'], accidentals: [-1, 0, 1], octaves: [4] }
+				}
+			}),
+			{ seed: 1, count: 1 }
+		)[0];
+		expect(withAccidentals?.parameters?.allowAccidentals).toBe(true);
+	});
+});

@@ -18,6 +18,7 @@ import {
 	type QuestionFormat,
 	type QuestionTypeLabel
 } from './catalog';
+import { parseChordRoot } from './chords';
 import { createSpelledNote, intervalNatureLabel } from './intervals';
 import {
 	enumerateGeneratorObjects,
@@ -558,6 +559,13 @@ function buildFixedAnswer(
 	objects: readonly MusicalObject[]
 ): FixedAnswer {
 	const presented = format === 'fix' ? fixPresentedObject(object, objects) : object;
+	const hasAccidental = objects.some((candidate) => {
+		if (candidate.kind === 'note') return candidate.note.accidental !== 0;
+		if (candidate.kind === 'chord') {
+			return (parseChordRoot(candidate.chord.root)?.accidental ?? 0) !== 0;
+		}
+		return false;
+	});
 	const promptNotes =
 		presented.kind === 'note'
 			? [presented.note.id]
@@ -576,7 +584,7 @@ function buildFixedAnswer(
 				},
 				parameters: {
 					kind: 'note',
-					allowAccidentals: true,
+					allowAccidentals: hasAccidental,
 					allowNatural: true,
 					promptNotes,
 					presentedObject: format === 'fix' ? presented : undefined
@@ -605,7 +613,7 @@ function buildFixedAnswer(
 				},
 				parameters: {
 					kind: 'chord',
-					allowAccidentals: true,
+					allowAccidentals: hasAccidental,
 					allowNatural: true,
 					promptNotes,
 					chordSymbol: object.chord.symbol,

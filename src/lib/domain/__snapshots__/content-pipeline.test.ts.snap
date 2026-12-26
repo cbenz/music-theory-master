@@ -35,7 +35,7 @@ exports[`Topic content snapshots > locks Questions generated from a template mod
     "id": "generated-snapshot-note-identify-identify-E4-staff-note-selector",
     "layer": "cultural",
     "parameters": {
-      "allowAccidentals": true,
+      "allowAccidentals": false,
       "allowNatural": true,
       "kind": "note",
       "promptNotes": [

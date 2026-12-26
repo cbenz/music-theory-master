@@ -105,6 +105,9 @@ describe('Favorites page content', () => {
 			'/topics/frequency'
 		);
 		expect(screen.getByTestId('favorites-custom-quizzes-section')).toBeTruthy();
+		expect(screen.getByTestId('favorites-build-custom-quiz').getAttribute('href')).toBe(
+			'/custom-quiz/create'
+		);
 		expect(screen.getByTestId('favorites-custom-quizzes-placeholder')).toBeTruthy();
 		expect(screen.queryByTestId('favorites-empty')).toBeNull();
 	}, 20_000);

@@ -26,6 +26,9 @@ describe('TopBar', () => {
 
 		await fireEvent.click(screen.getByTestId('user-menu-trigger'));
 		await waitFor(() => expect(screen.getByTestId('user-menu-favorites')).toBeTruthy());
+		const customQuiz = screen.getByTestId('user-menu-custom-quiz');
+		expect(customQuiz.getAttribute('href')).toBe('/custom-quiz');
+		expect(customQuiz.textContent?.trim()).toBe('Custom quiz');
 		expect(screen.queryByTestId('user-menu-about')).toBeNull();
 	});
 

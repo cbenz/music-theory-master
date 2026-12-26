@@ -90,7 +90,7 @@
 			<Button
 				variant="outline"
 				size="sm"
-				href={resolve('/custom-quiz')}
+				href={resolve('/custom-quiz/create')}
 				data-testid="favorites-build-custom-quiz"
 			>
 				{m.custom_quiz_create_link()}
