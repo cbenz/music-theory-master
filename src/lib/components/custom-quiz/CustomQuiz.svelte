@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import QuestionCard from '#lib/components/QuestionCard.svelte';
+	import { answerFeedbackTextClass } from '#lib/components/answer-button-tone.ts';
 	import FavoriteToggle from '#lib/components/catalog/FavoriteToggle.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -492,8 +493,8 @@
 
 	const gateTone = $derived.by(() => {
 		const first = currentState?.firstEvaluation;
-		if (first?.correct === true) return 'text-emerald-700 dark:text-emerald-300';
-		if (first?.correct === false) return 'text-red-700 dark:text-red-300';
+		if (first?.correct === true) return answerFeedbackTextClass(true);
+		if (first?.correct === false) return answerFeedbackTextClass(false);
 		return 'text-muted-foreground';
 	});
 
@@ -990,9 +991,7 @@
 										<span
 											class={[
 												'font-mono font-semibold tabular-nums',
-												result.correct
-													? 'text-emerald-700 dark:text-emerald-300'
-													: 'text-red-700 dark:text-red-300'
+												answerFeedbackTextClass(result.correct)
 											]}
 											data-testid="result-question-score"
 										>

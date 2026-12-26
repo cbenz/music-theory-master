@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import QuestionCard from '#lib/components/QuestionCard.svelte';
+	import { answerFeedbackTextClass } from '#lib/components/answer-button-tone.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
@@ -244,8 +245,8 @@
 							class={[
 								'rounded-lg border p-4 text-sm',
 								feedback.correct
-									? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-									: 'border-destructive/40 bg-destructive/10 text-destructive'
+									? `border-emerald-500/40 bg-emerald-500/10 ${answerFeedbackTextClass(true)}`
+									: `border-destructive/40 bg-destructive/10 ${answerFeedbackTextClass(false)}`
 							]}
 							data-testid="review-feedback"
 							data-correct={feedback.correct ? 'true' : 'false'}

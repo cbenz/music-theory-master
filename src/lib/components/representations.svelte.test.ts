@@ -98,7 +98,7 @@ describe('synchronized representations', () => {
 		await fireEvent.click(trigger);
 		await waitFor(() =>
 			expect(screen.getByTestId('notation-nudge-link').getAttribute('href')).toBe(
-				'/topics/note-names/tutorial'
+				'/topics/staff-reading/tutorial'
 			)
 		);
 

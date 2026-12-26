@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Flag } from '@lucide/svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import {
@@ -91,20 +92,7 @@
 		aria-label={m.report_flag_label()}
 		data-testid={testId}
 	>
-		<svg
-			xmlns="http://www.w3.org/2000/svg"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			aria-hidden="true"
-			data-lucide="flag"
-		>
-			<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-			<line x1="4" x2="4" y1="22" y2="15" />
-		</svg>
+		<Flag class="h-4 w-4" aria-hidden="true" />
 		{#if prominent}
 			<span>{m.report_flag_label()}</span>
 		{/if}

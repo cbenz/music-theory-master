@@ -2,6 +2,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { page } from '$app/state';
 	import QuestionCard from './QuestionCard.svelte';
+	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import FavoriteToggle from '#lib/components/catalog/FavoriteToggle.svelte';
 	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
@@ -438,12 +439,8 @@
 
 	const gateTone = $derived.by(() => {
 		const first = currentState?.firstEvaluation;
-		if (first?.correct === true) {
-			return 'text-emerald-700 dark:text-emerald-300';
-		}
-		if (first?.correct === false) {
-			return 'text-red-700 dark:text-red-300';
-		}
+		if (first?.correct === true) return answerFeedbackTextClass(true);
+		if (first?.correct === false) return answerFeedbackTextClass(false);
 		return 'text-muted-foreground';
 	});
 
@@ -608,9 +605,7 @@
 								<span
 									class={[
 										'font-mono font-semibold tabular-nums',
-										result.correct
-											? 'text-emerald-700 dark:text-emerald-300'
-											: 'text-red-700 dark:text-red-300'
+										answerFeedbackTextClass(result.correct)
 									]}
 									data-testid="result-question-score"
 								>

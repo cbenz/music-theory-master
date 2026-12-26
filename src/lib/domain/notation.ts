@@ -1,7 +1,7 @@
 import { deriveTopicCompletion } from './completion';
 import type { Representation, UserData } from './types';
 
-export const NOTE_READING_TOPIC_ID = 'note-names';
+export const NOTE_READING_TOPIC_ID = 'staff-reading';
 export const NOTE_READING_ACTIVITY_ID = 'activity-note-names';
 export const NOTATION_LESSON_TOPIC_IDS = [NOTE_READING_TOPIC_ID, 'staff-reading'] as const;
 export const EXPLORE_NOTE_NAMES_ID = 'explore-note-names';

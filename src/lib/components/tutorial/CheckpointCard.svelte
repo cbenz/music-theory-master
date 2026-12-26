@@ -1,6 +1,10 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import * as Popover from '#lib/components/ui/popover/index.ts';
+	import HelpPopover from '#lib/components/HelpPopover.svelte';
+	import {
+		answerButtonToneClass,
+		answerFeedbackTextClass
+	} from '#lib/components/answer-button-tone.ts';
 	import QuestionCard from '#lib/components/QuestionCard.svelte';
 	import {
 		evaluateAnswer,
@@ -63,12 +67,9 @@
 
 	function optionClass(optionId: string, optionCorrect: boolean): string {
 		const selected = answer === optionId;
-		if (selected && optionCorrect) return 'border-emerald-600 bg-emerald-50 text-emerald-950';
-		if (selected && !optionCorrect) return 'border-red-600 bg-red-50 text-red-950';
-		if (locked && !skipped && optionCorrect) {
-			return 'border-emerald-300 bg-emerald-50/60 text-emerald-900';
-		}
-		return 'border-border bg-card hover:bg-accent/60';
+		if (selected) return answerButtonToneClass(optionCorrect ? 'correct' : 'incorrect');
+		if (locked && !skipped && optionCorrect) return answerButtonToneClass('correct');
+		return answerButtonToneClass('default');
 	}
 </script>
 
@@ -139,37 +140,31 @@
 													{optionText(entry.option, { question, noteNaming })}
 												</span>
 												{#if answer === entry.option.id}
-													{#if entry.correct}
-														<span class="shrink-0 text-xs font-semibold text-emerald-700">
-															{m.tutorial_mini_quiz_correct()}
-														</span>
-													{:else}
-														<span class="shrink-0 text-xs font-semibold text-red-700">
-															{m.tutorial_mini_quiz_incorrect()}
-														</span>
-													{/if}
+													<span
+														class={[
+															'shrink-0 text-xs font-semibold',
+															answerFeedbackTextClass(entry.correct)
+														]}
+													>
+														{entry.correct
+															? m.tutorial_mini_quiz_correct()
+															: m.tutorial_mini_quiz_incorrect()}
+													</span>
 												{/if}
 											</span>
 										</button>
 										{#if hint && (correct || (locked && !skipped && entry.correct))}
-											<Popover.Root>
-												<Popover.Trigger
-													class="flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full border bg-card text-xs font-semibold text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-													aria-label={m.tutorial_mini_quiz_explanation({
-														option: optionText(entry.option, { question, noteNaming })
-													})}
-													data-testid={`step-checkpoint-explanation-${question.id}-${entry.option.id}`}
-												>
-													?
-												</Popover.Trigger>
-												<Popover.Content
-													side="right"
-													class="w-auto max-w-64 p-3 text-xs leading-relaxed"
-													data-testid="step-checkpoint-explanation-popover"
-												>
-													{hint}
-												</Popover.Content>
-											</Popover.Root>
+											<HelpPopover
+												label={m.tutorial_mini_quiz_explanation({
+													option: optionText(entry.option, { question, noteNaming })
+												})}
+												triggerTestId={`step-checkpoint-explanation-${question.id}-${entry.option.id}`}
+												contentTestId="step-checkpoint-explanation-popover"
+												side="right"
+												contentClass="w-auto max-w-64 text-xs leading-relaxed"
+											>
+												{hint}
+											</HelpPopover>
 										{/if}
 									</div>
 								{/each}

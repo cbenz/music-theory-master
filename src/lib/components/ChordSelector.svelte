@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AnswerButton from './AnswerButton.svelte';
+	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
@@ -163,12 +164,7 @@
 			</Button>
 			{#if verdict !== 'idle'}
 				<p
-					class={[
-						'text-sm font-medium',
-						verdict === 'correct'
-							? 'text-emerald-700 dark:text-emerald-300'
-							: 'text-red-700 dark:text-red-300'
-					]}
+					class={['text-sm font-medium', answerFeedbackTextClass(verdict === 'correct')]}
 					data-testid={`${testIdPrefix}-feedback`}
 					data-correct={verdict === 'correct' ? 'true' : 'false'}
 				>
