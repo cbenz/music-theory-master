@@ -39,6 +39,7 @@
 	import ExplorerAction from './ExplorerAction.svelte';
 	import FavoriteToggle from './FavoriteToggle.svelte';
 	import StatusDot from './StatusDot.svelte';
+	import TopicProgressIndicators from './TopicProgressIndicators.svelte';
 	import TopicStatusMenu from './TopicStatusMenu.svelte';
 	import TreeAction from './TreeAction.svelte';
 
@@ -177,10 +178,6 @@
 		return getChildSections(catalog, section.id).some((child) => sectionMatches(child));
 	}
 
-	function topicStatus(topic: Topic) {
-		return deriveTopicCompletion(resolvedData, topic.id).status;
-	}
-
 	function topicCanMarkDone(topic: Topic): boolean {
 		return deriveTopicCompletion(resolvedData, topic.id).canMarkDone;
 	}
@@ -288,7 +285,7 @@
 					>
 						{topicTitle(topic)}
 					</a>
-					<StatusDot status={topicStatus(topic)} />
+					<TopicProgressIndicators data={resolvedData} topicId={topic.id} />
 				</div>
 				<p class="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
 					{activityDescription(topic.activity)}

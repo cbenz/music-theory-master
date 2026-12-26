@@ -29,6 +29,7 @@
 	import ExplorerAction from './ExplorerAction.svelte';
 	import FavoriteToggle from './FavoriteToggle.svelte';
 	import StatusDot from './StatusDot.svelte';
+	import TopicProgressIndicators from './TopicProgressIndicators.svelte';
 	import TopicStatusMenu from './TopicStatusMenu.svelte';
 	import TreeAction from './TreeAction.svelte';
 
@@ -128,10 +129,7 @@
 								>
 									{topicTitle(topic)}
 								</a>
-								<StatusDot status={completionFor(topic.id).status} />
-								<span class="text-xs text-muted-foreground">
-									{statusLabel(completionFor(topic.id).status)}
-								</span>
+								<TopicProgressIndicators data={resolvedData} topicId={topic.id} />
 							</div>
 							<p class="mt-0.5 text-xs text-muted-foreground">
 								{activityDescription(topic.activity)}

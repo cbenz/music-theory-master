@@ -14,6 +14,7 @@ export type TopicCompletion = {
 	done: boolean;
 	canMarkDone: boolean;
 	bestScore?: number;
+	bestScoreOn10?: number;
 };
 
 export type SectionCompletion = {
@@ -62,13 +63,14 @@ export function deriveTopicCompletion(data: UserData, topicId: string): TopicCom
 		manualStatus ??
 		(done ? 'done' : topicHasStarted(data, topicId) ? 'in-progress' : 'not-started');
 	const bestScore = progress?.quiz.bestScore;
+	const bestScoreOn10 = bestScore !== undefined ? Math.round(bestScore) / 10 : undefined;
 	return {
 		status,
 		tutorialDone,
 		quizDone,
 		done,
 		canMarkDone: tutorialDone,
-		...(bestScore !== undefined ? { bestScore } : {})
+		...(bestScore !== undefined ? { bestScore, bestScoreOn10 } : {})
 	};
 }
 

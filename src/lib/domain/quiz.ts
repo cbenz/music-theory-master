@@ -1,6 +1,7 @@
 import { isChordType, type ChordType } from './chords';
 import { isNoteName, type NoteName } from './notes';
 import { createSeededRandom } from './random';
+import { recordTopicAwardResults } from './awards';
 import { deriveTopicCompletion } from './completion';
 import { recordQuestionSrsResult, upsertMissedQuestionReview } from './review';
 import { clone, emptyQuizState, emptyTutorialState } from './shared';
@@ -888,7 +889,12 @@ export function recordQuizResult(
 		}
 	};
 
-	return applyQuestionResults(next, result.questionResults, at);
+	const withSrs = applyQuestionResults(next, result.questionResults, at);
+	return recordTopicAwardResults(
+		withSrs,
+		topicId,
+		result.questionResults.map((item) => item.correct)
+	);
 }
 
 export function recordQuizSession(

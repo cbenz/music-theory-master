@@ -9,6 +9,7 @@ import {
 	parseChordAnswerKey,
 	rhythmValueId,
 	rhythmValueMessageKey,
+	type AwardTier,
 	type Block,
 	type ChordNote,
 	type ChordType,
@@ -261,6 +262,15 @@ export function rhythmValueLabel(spec: RhythmValueSpec): string {
 
 export function statusLabel(status: ProgressStatus): string {
 	return messageTextWith(`status_${status.replaceAll('-', '_')}`) ?? status;
+}
+
+export function awardTierLabel(tier: AwardTier): string {
+	return messageTextWith(`award_tier_${tier}`) ?? tier;
+}
+
+/** Formats a score on 10 without a trailing zero. */
+export function formatScoreOn10(score: number): string {
+	return Number.isInteger(score) ? String(score) : score.toFixed(1);
 }
 
 export function quizAnswerLabel(value: unknown, options: { noteNaming?: NoteNaming } = {}): string {
