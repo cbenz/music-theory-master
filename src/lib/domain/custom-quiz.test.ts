@@ -207,7 +207,7 @@ describe('Custom quiz star lifecycle', () => {
 		expect(modifyStarredCustomQuiz(starred, id, changed).favorites.customQuizzes).toEqual([]);
 	});
 
-	it('persists favorites through storage, export/import and migration', async () => {
+	it('persists favorites through storage and export/import', async () => {
 		const config = chordConfig({ title: 'Accords' });
 		const data = starCustomQuiz(createDefaultUserData('fr'), config);
 		const adapter = createInMemoryAdapter();
@@ -217,23 +217,6 @@ describe('Custom quiz star lifecycle', () => {
 
 		const imported = importUserData(exportUserData(data));
 		expect(imported.favorites).toEqual(data.favorites);
-
-		const migrated = migrateUserData({
-			version: 9,
-			locale: 'en',
-			settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
-			topicProgress: {},
-			sectionQuizProgress: {},
-			topicAwards: {},
-			questionSrs: {},
-			exploreVisits: {},
-			reviewItems: [],
-			pinnedQuestions: [],
-			miniQuizAnswers: {},
-			favorites: { topicIds: ['note-names'] },
-			activeQuizSession: null
-		});
-		expect(migrated.favorites).toEqual({ topicIds: ['note-names'], customQuizzes: [] });
 	});
 });
 

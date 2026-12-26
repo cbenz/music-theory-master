@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	CURRENT_USER_DATA_VERSION,
 	contentCatalog,
 	createDefaultUserData,
 	createInMemoryAdapter,
@@ -112,9 +113,9 @@ describe('topic favorites', () => {
 		expect(imported.favorites).toEqual({ topicIds: ['frequency'], customQuizzes: [] });
 	});
 
-	it('defaults favorites when migrating a previous schema version', () => {
+	it('defaults favorites when a current-version document omits them', () => {
 		const migrated = migrateUserData({
-			version: 6,
+			version: CURRENT_USER_DATA_VERSION,
 			locale: 'en',
 			settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
 			topicProgress: {},

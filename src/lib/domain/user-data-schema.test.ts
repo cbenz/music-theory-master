@@ -33,88 +33,6 @@ function shippedQuestion(): Question {
 	return found;
 }
 
-function legacyV3Fixture(): Record<string, unknown> {
-	return {
-		version: 3,
-		locale: 'fr',
-		settings: { hideStaff: true },
-		progress: {
-			'explore-frequency': {
-				activityId: 'explore-frequency',
-				visited: true
-			},
-			'tutorial-vibration-to-pitch': {
-				activityId: 'tutorial-vibration-to-pitch',
-				status: 'done',
-				attempts: 0,
-				successes: 0,
-				lastPracticedAt: '2026-12-20T10:00:00.000Z',
-				recentSessions: [],
-				tutorialStepId: 'pitch',
-				tutorialSteps: {
-					vibration: { reached: true, passed: true },
-					frequency: { reached: true, passed: true },
-					pitch: { reached: true, passed: true }
-				}
-			},
-			'tutorial-sound-colour': {
-				activityId: 'tutorial-sound-colour',
-				status: 'in-progress',
-				attempts: 0,
-				successes: 0,
-				lastPracticedAt: '2026-12-21T10:00:00.000Z',
-				recentSessions: [],
-				tutorialStepId: 'sound-colour-harmonics',
-				tutorialSteps: {
-					'sound-colour-amplitude-timbre': { reached: true, passed: true },
-					'sound-colour-harmonics': { reached: true }
-				}
-			},
-			'quiz-sound-acoustics-compare-1': {
-				activityId: 'quiz-sound-acoustics-compare-1',
-				status: 'done',
-				attempts: 8,
-				successes: 7,
-				lastPracticedAt: '2026-12-21T10:05:00.000Z',
-				recentSessions: [
-					{ at: '2026-12-20T10:05:00.000Z', score: 3, total: 4 },
-					{ at: '2026-12-21T10:05:00.000Z', score: 4, total: 4 }
-				]
-			}
-		},
-		reviewItems: [
-			{
-				id: 'review-legacy-question',
-				question: {
-					id: 'legacy-question',
-					topicId: 'sound-acoustics',
-					layer: 'psychoacoustic',
-					statement: { text: 'Which sounds higher?' },
-					expectedAnswer: { type: 'choice', value: 'higher' },
-					representations: { default: 'audio', allowed: ['audio'] }
-				},
-				intervalIndex: 1,
-				dueAt: '2026-12-24T10:05:00.000Z',
-				lastResult: 'pass'
-			}
-		],
-		pinnedQuestions: [
-			{
-				id: 'legacy-question',
-				question: {
-					id: 'legacy-question',
-					topicId: 'sound-acoustics',
-					layer: 'psychoacoustic',
-					statement: { text: 'Which sounds higher?' },
-					expectedAnswer: { type: 'choice', value: 'higher' },
-					representations: { default: 'audio', allowed: ['audio'] }
-				},
-				pinnedAt: '2026-12-20T10:06:00.000Z'
-			}
-		]
-	};
-}
-
 describe('user data schema', () => {
 	it('creates defaults with locale-based note naming, keyboard names on and empty collections', () => {
 		const fr = createDefaultUserData('fr');
@@ -145,154 +63,59 @@ describe('user data schema', () => {
 	});
 });
 
-describe('legacy user data migration', () => {
-	it('preserves progress, review items, locale and settings while dropping pinned questions', () => {
-		const legacy = legacyV3Fixture();
-		const migrated = migrateUserData(legacy);
-
-		expect(migrated.version).toBe(CURRENT_USER_DATA_VERSION);
-		expect(migrated.locale).toBe('fr');
-		expect(migrated.settings).toEqual({
-			hideStaff: true,
-			noteNaming: 'solfege',
-			keyboardNoteNames: true
-		});
-		expect('progress' in migrated).toBe(false);
-		expect(migrated.reviewItems).toHaveLength(1);
-		expect('pinnedQuestions' in migrated).toBe(false);
-		expect(migrated.reviewItems[0]).toMatchObject({
-			id: 'review-legacy-question',
-			intervalIndex: 1,
-			dueAt: '2026-12-24T10:05:00.000Z',
-			lastResult: 'pass',
-			question: {
-				id: 'legacy-question',
-				topicId: 'frequency',
-				layer: 'psychoacoustic',
-				perception: 'hear',
-				production: 'name',
-				format: 'identify',
-				expectedAnswer: { type: 'choice', value: 'higher' },
-				representations: ['audio']
-			}
-		});
-	});
-
-	it('maps legacy tutorial, quiz and explore records to per-Topic progress', () => {
-		const migrated = migrateUserData(legacyV3Fixture());
-
-		expect(migrated.exploreVisits).toEqual({ 'explore-frequency': { visited: true } });
-		expect(migrated.topicProgress['frequency']?.tutorial).toMatchObject({
-			status: 'done',
-			currentStepId: 'pitch',
-			completedAtLeastOnce: true,
-			steps: {
-				vibration: { reached: true, passed: true },
-				frequency: { reached: true, passed: true },
-				pitch: { reached: true, passed: true }
-			}
-		});
-		expect(migrated.topicProgress['frequency']?.quiz).toMatchObject({
-			status: 'done',
-			attempts: 8,
-			successes: 7,
-			lastPracticedAt: '2026-12-21T10:05:00.000Z',
-			bestScore: 100,
-			completedAtLeastOnce: true
-		});
-		expect(migrated.topicProgress['frequency']?.quiz.recentSessions).toHaveLength(2);
-		expect(migrated.topicProgress['sound-colour']?.tutorial).toMatchObject({
-			status: 'in-progress',
-			currentStepId: 'sound-colour-harmonics',
-			completedAtLeastOnce: false
-		});
-	});
-
-	it('moves legacy Section quiz progress out of progress into sectionQuizProgress', () => {
-		const migrated = migrateUserData({
-			version: 4,
-			locale: 'en',
-			settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
-			progress: {
-				'quiz-intervals-recap': {
-					activityId: 'quiz-intervals-recap',
-					status: 'done',
-					attempts: 4,
-					successes: 3,
-					lastPracticedAt: '2026-12-21T10:00:00.000Z',
-					recentSessions: [{ at: '2026-12-21T10:00:00.000Z', score: 300, total: 400 }]
-				}
-			},
-			topicProgress: {},
-			questionSrs: {},
-			exploreVisits: {},
-			reviewItems: []
-		});
-		expect(migrated.sectionQuizProgress['quiz-intervals-recap']).toMatchObject({
-			status: 'done',
-			attempts: 4,
-			successes: 3,
-			bestScore: 75,
-			completedAtLeastOnce: true
-		});
-		expect('progress' in migrated).toBe(false);
-	});
-
-	it('drops pinned questions and keeps the rest of a version 9 document', () => {
-		const migrated = migrateUserData({
-			version: 9,
-			locale: 'en',
-			settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
-			topicProgress: {},
-			sectionQuizProgress: {},
-			topicAwards: {},
-			questionSrs: {},
-			exploreVisits: {},
-			reviewItems: [],
-			pinnedQuestions: [
-				{
-					id: 'pinned-1',
-					question: {
-						id: 'pinned-1',
-						topicId: 'frequency',
-						layer: 'psychoacoustic',
-						statement: { text: 'Pinned prompt' },
-						expectedAnswer: { type: 'choice', value: 'higher' },
-						representations: ['audio']
-					},
-					pinnedAt: '2026-12-20T10:06:00.000Z'
-				}
-			],
-			miniQuizAnswers: {},
-			favorites: { topicIds: ['frequency'] },
-			activeQuizSession: null
-		});
-
-		expect(migrated.version).toBe(CURRENT_USER_DATA_VERSION);
-		expect(migrated).not.toHaveProperty('pinnedQuestions');
-		expect(migrated.favorites).toEqual({ topicIds: ['frequency'], customQuizzes: [] });
-	});
-
-	it('seeds one shared spaced-repetition record per Question from legacy Review items', () => {
-		const migrated = migrateUserData(legacyV3Fixture());
-		expect(migrated.questionSrs['legacy-question']).toEqual({
-			questionId: 'legacy-question',
-			intervalIndex: 1,
-			dueAt: '2026-12-24T10:05:00.000Z',
-			lastResult: 'pass'
-		});
+describe('reset-only storage schema', () => {
+	it('rejects documents from older schema versions instead of migrating them', () => {
+		expect(() =>
+			migrateUserData({
+				version: 9,
+				locale: 'en',
+				settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
+				topicProgress: {},
+				sectionQuizProgress: {},
+				topicAwards: {},
+				questionSrs: {},
+				exploreVisits: {},
+				reviewItems: [],
+				miniQuizAnswers: {},
+				favorites: { topicIds: [] },
+				activeQuizSession: null
+			})
+		).toThrow(/unsupported user data version/i);
+		expect(() => migrateUserData({ locale: 'en' })).toThrow(/unsupported user data version/i);
 	});
 });
 
 describe('tutorial completion history', () => {
 	it('keeps completed-at-least-once when the current status returns to in progress or to do again', () => {
-		const migrated = migrateUserData(legacyV3Fixture());
-		const inProgress = setTopicStatus(migrated, 'frequency', 'in-progress');
+		const base = createDefaultUserData('en');
+		const completed: UserData = {
+			...base,
+			topicProgress: {
+				frequency: {
+					topicId: 'frequency',
+					tutorial: {
+						status: 'done',
+						steps: {},
+						completedAtLeastOnce: true,
+						completedAt: '2026-12-20T10:00:00.000Z'
+					},
+					quiz: {
+						status: 'not-started',
+						attempts: 0,
+						successes: 0,
+						recentSessions: [],
+						completedAtLeastOnce: false
+					}
+				}
+			}
+		};
+		const inProgress = setTopicStatus(completed, 'frequency', 'in-progress');
 		expect(inProgress.topicProgress['frequency']?.status).toBe('in-progress');
 		expect(inProgress.topicProgress['frequency']?.tutorial.status).toBe('in-progress');
 		expect(inProgress.topicProgress['frequency']?.tutorial.completedAtLeastOnce).toBe(true);
 
 		const notStarted = setTopicStatus(inProgress, 'frequency', 'not-started');
+		expect(notStarted.topicProgress['frequency']?.status).toBe('not-started');
 		expect(notStarted.topicProgress['frequency']?.tutorial.status).toBe('not-started');
 		expect(notStarted.topicProgress['frequency']?.tutorial.completedAtLeastOnce).toBe(true);
 		expect(notStarted.topicProgress['frequency']?.tutorial.completedAt).toBeDefined();

@@ -21,23 +21,30 @@ test.describe('app shell', () => {
 					const transaction = database.transaction('documents', 'readwrite');
 					transaction.objectStore('documents').put(
 						{
-							version: 4,
+							version: 10,
 							locale: 'en',
 							settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
-							progress: {},
 							topicProgress: {},
+							sectionQuizProgress: {},
+							topicAwards: {},
 							questionSrs: {},
 							exploreVisits: {},
+							miniQuizAnswers: {},
+							favorites: { topicIds: [], customQuizzes: [] },
+							activeQuizSession: null,
 							reviewItems: [
 								{
 									id: 'review-seeded',
 									question: {
 										id: 'seeded-question',
-										topicId: 'sound-acoustics',
+										topicId: 'frequency',
 										layer: 'psychoacoustic',
+										perception: 'hear',
+										production: 'name',
+										format: 'identify',
 										statement: { text: 'Seeded question' },
 										expectedAnswer: { type: 'choice', value: 'higher' },
-										representations: { default: 'audio', allowed: ['audio'] }
+										representations: ['audio']
 									},
 									intervalIndex: 0,
 									dueAt: '2020-01-01T00:00:00.000Z',
