@@ -167,7 +167,7 @@ function frequencyQuestion(topicId: string, noteId: string): Question {
 			payload: { frequencyHz: note.frequencyHz }
 		},
 		expectedAnswer: { type: 'choice', value: note.id },
-		representations: ['keyboard', 'grid', 'audio'],
+		representations: ['keyboard', 'piano-roll', 'audio'],
 		hint: { messageKey: 'notes_frequency_to_note_hint' },
 		parameters: {
 			kind: 'choice',
@@ -231,7 +231,7 @@ function noteToFrequencyQuestion(topicId: string, noteId: string): Question {
 		format: 'identify',
 		statement: { messageKey: 'notes_note_to_frequency_prompt' },
 		expectedAnswer: { type: 'choice', value: correct },
-		representations: ['keyboard', 'grid', 'audio'],
+		representations: ['keyboard', 'piano-roll', 'audio'],
 		hint: { messageKey: 'notes_note_to_frequency_hint' },
 		parameters: {
 			kind: 'choice',
@@ -414,7 +414,7 @@ function worldBank(topicId: string): Question[] {
 		perception: 'read' as const,
 		production: 'name' as const,
 		format: 'identify' as const,
-		representations: ['keyboard', 'grid', 'solfege'] as Question['representations']
+		representations: ['keyboard', 'piano-roll', 'solfege'] as Question['representations']
 	};
 	return [
 		{

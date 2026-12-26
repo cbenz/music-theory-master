@@ -15,6 +15,7 @@ vi.mock('$app/paths', () => ({
 	resolve: (path: string, params: Record<string, string> = {}) =>
 		path.replace(/\[(\w+)\]/g, (_, key: string) => params[key] ?? '')
 }));
+vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/review') } }));
 
 const store = vi.hoisted(() => ({
 	data: null as UserData | null,
@@ -126,6 +127,21 @@ describe('ReviewQueue', () => {
 		expect(screen.getByTestId('review-feedback').getAttribute('data-correct')).toBe('false');
 		expect(store.data?.questionSrs['q-hard']?.lastResult).toBe('fail');
 		expect(store.data?.topicProgress).toEqual(initialTopicProgress);
+	});
+
+	it('shows a prominent flag on the active question and prefills the report context', async () => {
+		render(ReviewQueue);
+		await waitFor(() => expect(screen.getByTestId('review-due-list')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('review-replay-review-q-easy'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('choice-no'));
+		await fireEvent.click(screen.getByTestId('review-report-flag'));
+		await waitFor(() => expect(screen.getByTestId('review-report-flag-dialog')).toBeTruthy());
+		const block = screen.getByTestId<HTMLTextAreaElement>('review-report-flag-block').value;
+		expect(block).toContain('- URL: http://localhost/review');
+		expect(block).toContain('- Topic: Note names');
+		expect(block).toContain('- Question: Prompt q-easy');
+		expect(block).toContain('- Selected answer: No');
 	});
 
 	it('runs a Review session with chosen length and difficulty and completes without touching Topic progress', async () => {

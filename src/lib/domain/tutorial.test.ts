@@ -71,7 +71,7 @@ describe('pilot tutorial content', () => {
 			requiredNotes: ['C4'],
 			minDistinctNotes: 2
 		});
-		expect(firstStep.representations).toEqual(['keyboard', 'grid']);
+		expect(firstStep.representations).toEqual(['keyboard', 'piano-roll']);
 	});
 });
 

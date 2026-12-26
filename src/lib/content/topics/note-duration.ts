@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'note-duration',
 	parentId: 'rhythm-meter',
-	title: 'rhythm_topic_note_duration',
+
 	titleKey: 'rhythm_topic_note_duration',
 	draft: true,
 	activity: {
@@ -45,10 +45,10 @@ export default {
 					tempo: 60
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -90,10 +90,10 @@ export default {
 					showTempo: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			],
@@ -115,7 +115,7 @@ export default {
 						type: 'choice',
 						value: 'half'
 					},
-					representations: ['grid'],
+					representations: ['piano-roll'],
 					hint: {
 						messageKey: 'rhythm_q_duration_longer_hint'
 					},
@@ -124,12 +124,12 @@ export default {
 						options: [
 							{
 								id: 'half',
-								text: 'Half note',
+
 								messageKey: 'rhythm_option_half_note'
 							},
 							{
 								id: 'quarter',
-								text: 'Quarter note',
+
 								messageKey: 'rhythm_option_quarter_note'
 							}
 						]
@@ -157,7 +157,7 @@ export default {
 					type: 'choice',
 					value: 'half'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				hint: {
 					messageKey: 'rhythm_q_duration_longer_hint'
 				},
@@ -166,12 +166,12 @@ export default {
 					options: [
 						{
 							id: 'half',
-							text: 'Half note',
+
 							messageKey: 'rhythm_option_half_note'
 						},
 						{
 							id: 'quarter',
-							text: 'Quarter note',
+
 							messageKey: 'rhythm_option_quarter_note'
 						}
 					]
@@ -191,7 +191,7 @@ export default {
 					type: 'number',
 					value: 1
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,
@@ -214,18 +214,18 @@ export default {
 					type: 'choice',
 					value: 'second'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'first',
-							text: 'The 0.5 s note',
+
 							messageKey: 'rhythm_option_short_note'
 						},
 						{
 							id: 'second',
-							text: 'The 2 s note',
+
 							messageKey: 'rhythm_option_long_note'
 						}
 					]
@@ -245,7 +245,7 @@ export default {
 					type: 'number',
 					value: 0.5
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,

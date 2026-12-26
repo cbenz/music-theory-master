@@ -1,15 +1,12 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { ChevronRight } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import {
 		contentCatalog,
 		createDefaultUserData,
-		deriveTopicCompletion,
 		getNextSectionTutorial,
 		getChildSections,
 		getChildTopics,
@@ -18,7 +15,6 @@
 		getRepresentationCollections,
 		getSectionPath,
 		getTopicPath,
-		isFavoriteTopic,
 		matchesTopicFilter,
 		REPRESENTATIONS_SECTION_ID,
 		type FavoriteStatusFilter,
@@ -28,20 +24,14 @@
 		type TopicListFilter,
 		type UserData
 	} from '#lib/domain/index.ts';
-	import {
-		activityDescription,
-		representationCollectionTitle,
-		sectionTitle,
-		topicTitle
-	} from '#lib/i18n/labels.ts';
+	import { representationCollectionTitle, sectionTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getClockPort } from '#lib/audio/clock.ts';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import ExplorerAction from './ExplorerAction.svelte';
-	import FavoriteToggle from './FavoriteToggle.svelte';
+	import CollapsibleSectionCard from './CollapsibleSectionCard.svelte';
 	import StatusDot from './StatusDot.svelte';
-	import TopicProgressIndicators from './TopicProgressIndicators.svelte';
-	import TopicStatusMenu from './TopicStatusMenu.svelte';
+	import TopicRow from './TopicRow.svelte';
 	import TreeAction from './TreeAction.svelte';
 
 	let {
@@ -179,10 +169,6 @@
 		return getChildSections(catalog, section.id).some((child) => sectionMatches(child));
 	}
 
-	function topicCanMarkDone(topic: Topic): boolean {
-		return deriveTopicCompletion(resolvedData, topic.id).canMarkDone;
-	}
-
 	function sectionTutorialTarget(section: Section): Topic | undefined {
 		return getNextSectionTutorial(catalog, resolvedData, section.id);
 	}
@@ -265,323 +251,152 @@
 </div>
 
 {#snippet topicRow(topic: Topic)}
-	<li
-		id={`topic-${topic.id}`}
-		data-testid={`topic-row-${topic.id}`}
-		data-highlighted={topic.id === highlightedId ? 'true' : undefined}
-		class={[
-			'cursor-default rounded-lg border px-3 py-2.5 transition-colors',
-			topic.id === highlightedId
-				? 'border-amber-500/70 bg-amber-500/10 ring-1 ring-amber-500/40'
-				: 'border-transparent hover:bg-muted/60'
-		].join(' ')}
+	<TopicRow {topic} data={resolvedData} variant="tree" highlighted={topic.id === highlightedId} />
+{/snippet}
+
+{#snippet representationsSection()}
+	<CollapsibleSectionCard
+		sectionId={REPRESENTATIONS_SECTION_ID}
+		title={m.section_representations()}
+		testIdPrefix="representations"
+		expanded={isExpanded(REPRESENTATIONS_SECTION_ID)}
+		highlighted={highlightedId === REPRESENTATIONS_SECTION_ID}
+		onToggle={() => toggleSection(REPRESENTATIONS_SECTION_ID)}
 	>
-		<div class="flex flex-col gap-2 sm:flex-row sm:items-start">
-			<div class="min-w-0 flex-1">
-				<div class="flex flex-wrap items-center gap-2">
-					<a
-						href={resolve('/topics/[topicId]', { topicId: topic.id })}
-						class="min-w-0 text-sm leading-snug font-medium break-words text-foreground underline-offset-4 hover:underline"
-						data-testid={`topic-title-${topic.id}`}
+		{#snippet content()}
+			<ul class="space-y-1.5">
+				{#each visibleCollections as collection (collection.id)}
+					<li
+						id={`topic-${collection.topicId}`}
+						data-testid={`collection-row-${collection.id}`}
+						data-highlighted={collection.topicId === highlightedId ? 'true' : undefined}
+						class={[
+							'cursor-default rounded-lg border px-3 py-2.5 transition-colors',
+							collection.topicId === highlightedId
+								? 'border-amber-500/70 bg-amber-500/10 ring-1 ring-amber-500/40'
+								: 'border-transparent hover:bg-muted/60'
+						]}
 					>
-						{topicTitle(topic)}
-					</a>
-					<TopicProgressIndicators data={resolvedData} topicId={topic.id} />
-				</div>
-				<p class="mt-0.5 text-xs leading-relaxed break-words text-muted-foreground">
-					{activityDescription(topic.activity)}
-				</p>
-			</div>
-			<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
-				<FavoriteToggle
-					active={isFavoriteTopic(resolvedData, topic.id)}
-					label={isFavoriteTopic(resolvedData, topic.id)
-						? m.favorite_remove({ topic: topicTitle(topic) })
-						: m.favorite_add({ topic: topicTitle(topic) })}
-					testId={`favorite-toggle-${topic.id}`}
-					onToggle={() => void userDataStore.toggleFavoriteTopic(topic.id)}
-				/>
+						<div class="flex flex-col gap-2 sm:flex-row sm:items-start">
+							<div class="min-w-0 flex-1">
+								<div class="flex flex-wrap items-center gap-2">
+									<a
+										href={resolve('/topics/[topicId]', { topicId: collection.topicId })}
+										class="min-w-0 text-sm leading-snug font-medium break-words text-foreground underline-offset-4 hover:underline"
+										data-testid={`collection-title-${collection.id}`}
+									>
+										{representationCollectionTitle(collection)}
+									</a>
+									<StatusDot status={collectionProgress(collection).status} />
+								</div>
+								<p class="mt-0.5 text-xs leading-relaxed break-words text-muted-foreground">
+									{m.collection_description()}
+								</p>
+							</div>
+							<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
+								<TreeAction
+									title={m.activity_kind_tutorial()}
+									description={m.collection_tutorial_description({
+										collection: representationCollectionTitle(collection)
+									})}
+									ariaLabel={`${m.activity_kind_tutorial()} · ${representationCollectionTitle(collection)}`}
+									href={resolve('/topics/[topicId]/tutorial', {
+										topicId: collection.topicId
+									})}
+									testId={`collection-tutorial-${collection.id}`}
+									onclick={(event: MouseEvent) => event.stopPropagation()}
+								>
+									{m.activity_kind_tutorial()}
+								</TreeAction>
+								<TreeAction
+									title={m.activity_kind_quiz()}
+									description={m.collection_quiz_description({
+										collection: representationCollectionTitle(collection)
+									})}
+									ariaLabel={`${m.activity_kind_quiz()} · ${representationCollectionTitle(collection)}`}
+									href={resolve('/topics/[topicId]/quiz', {
+										topicId: collection.topicId
+									})}
+									testId={`collection-quiz-${collection.id}`}
+									onclick={(event: MouseEvent) => event.stopPropagation()}
+								>
+									{m.activity_kind_quiz()}
+								</TreeAction>
+							</div>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/snippet}
+	</CollapsibleSectionCard>
+{/snippet}
+
+{#snippet sectionNode(section: Section, depth: number)}
+	<CollapsibleSectionCard
+		sectionId={section.id}
+		title={sectionTitle(section)}
+		testIdPrefix={section.id}
+		expanded={isExpanded(section.id)}
+		highlighted={highlightedId === section.id}
+		{depth}
+		onToggle={() => toggleSection(section.id)}
+	>
+		{#snippet actions()}
+			{#if sectionTutorialTarget(section)}
 				<TreeAction
-					title={topicTitle(topic)}
-					description={activityDescription(topic.activity) || topicTitle(topic)}
-					ariaLabel={m.open_topic_title({ topic: topicTitle(topic) })}
-					href={resolve('/topics/[topicId]', { topicId: topic.id })}
-					testId={`topic-open-${topic.id}`}
-					onclick={(event: MouseEvent) => event.stopPropagation()}
-				>
-					{m.topic_action_open()}
-				</TreeAction>
-				<TreeAction
-					title={m.activity_kind_tutorial()}
-					description={m.topic_tutorial_description({ topic: topicTitle(topic) })}
-					ariaLabel={`${m.activity_kind_tutorial()} · ${topicTitle(topic)}`}
-					href={resolve('/topics/[topicId]/tutorial', { topicId: topic.id })}
-					testId={`topic-tutorial-${topic.id}`}
+					title={m.section_tutorial_title()}
+					description={m.section_tutorial_description()}
+					ariaLabel={`${m.section_tutorial_title()} · ${sectionTitle(section)}`}
+					href={resolve('/topics/[topicId]/tutorial', {
+						topicId: sectionTutorialTarget(section)!.id
+					})}
+					testId={`section-tutorial-${section.id}`}
 					onclick={(event: MouseEvent) => event.stopPropagation()}
 				>
 					{m.activity_kind_tutorial()}
 				</TreeAction>
+			{:else if getChildSections(catalog, section.id).length > 0 || getChildTopics(catalog, section.id).length > 0}
 				<TreeAction
-					title={m.activity_kind_quiz()}
-					description={m.topic_quiz_description({ topic: topicTitle(topic) })}
-					ariaLabel={`${m.activity_kind_quiz()} · ${topicTitle(topic)}`}
-					href={resolve('/topics/[topicId]/quiz', { topicId: topic.id })}
-					testId={`topic-quiz-${topic.id}`}
+					title={m.section_tutorial_title()}
+					description={m.section_tutorial_description()}
+					ariaLabel={`${m.section_tutorial_title()} · ${sectionTitle(section)}`}
+					disabled
+					testId={`section-tutorial-${section.id}`}
+					onclick={(event: MouseEvent) => event.stopPropagation()}
+				>
+					{m.activity_kind_tutorial()}
+				</TreeAction>
+			{/if}
+			{#if section.quiz}
+				<TreeAction
+					title={m.section_quiz_title()}
+					description={m.section_quiz_description()}
+					ariaLabel={`${m.section_quiz_title()} · ${sectionTitle(section)}`}
+					href={resolve('/sections/[sectionId]/quiz', { sectionId: section.id })}
+					testId={`section-quiz-${section.id}`}
 					onclick={(event: MouseEvent) => event.stopPropagation()}
 				>
 					{m.activity_kind_quiz()}
 				</TreeAction>
-				<TopicStatusMenu topicId={topic.id} canMarkDone={topicCanMarkDone(topic)} />
-			</div>
-		</div>
-	</li>
-{/snippet}
-
-{#snippet representationsSection()}
-	<li>
-		<Card.Root
-			id={`section-${REPRESENTATIONS_SECTION_ID}`}
-			class={[
-				'cursor-default',
-				highlightedId === REPRESENTATIONS_SECTION_ID
-					? 'border-amber-500/70 ring-1 ring-amber-500/40'
-					: ''
-			].join(' ')}
-			data-testid="section-card-representations"
-			data-highlighted={highlightedId === REPRESENTATIONS_SECTION_ID ? 'true' : undefined}
-			data-expanded={isExpanded(REPRESENTATIONS_SECTION_ID) ? 'true' : 'false'}
-			onclick={() => {
-				if (!isExpanded(REPRESENTATIONS_SECTION_ID)) toggleSection(REPRESENTATIONS_SECTION_ID);
-			}}
-		>
-			<Card.Header class="flex-row flex-wrap items-center gap-2 space-y-0 px-4 py-3">
-				<div class="flex min-w-0 flex-1 items-center gap-2">
-					<button
-						type="button"
-						class="inline-flex h-7 w-6 shrink-0 cursor-default items-center justify-center rounded text-muted-foreground hover:bg-muted"
-						aria-expanded={isExpanded(REPRESENTATIONS_SECTION_ID)}
-						aria-label={m.section_representations()}
-						data-testid="section-toggle-representations"
-						onclick={(event) => {
-							event.stopPropagation();
-							toggleSection(REPRESENTATIONS_SECTION_ID);
-						}}
-					>
-						<ChevronRight
-							class={[
-								'h-4 w-4 text-muted-foreground transition-transform duration-200',
-								isExpanded(REPRESENTATIONS_SECTION_ID) ? 'rotate-90' : ''
-							]}
-							aria-hidden="true"
-						/>
-					</button>
-					<a
-						href={resolve('/sections/[sectionId]', { sectionId: REPRESENTATIONS_SECTION_ID })}
-						class="min-w-0 text-base leading-snug font-semibold break-words text-foreground underline-offset-4 hover:underline"
-						data-testid="section-title-representations"
-						onclick={(event) => event.stopPropagation()}
-					>
-						{m.section_representations()}
-					</a>
-				</div>
-			</Card.Header>
-			<div
-				class={[
-					'grid transition-[grid-template-rows] duration-200 ease-out',
-					isExpanded(REPRESENTATIONS_SECTION_ID) ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-				].join(' ')}
-				aria-hidden={!isExpanded(REPRESENTATIONS_SECTION_ID)}
-				inert={!isExpanded(REPRESENTATIONS_SECTION_ID)}
-			>
-				<div class="overflow-hidden">
-					<div class="px-4 pb-4">
-						<ul class="space-y-1.5">
-							{#each visibleCollections as collection (collection.id)}
-								<li
-									id={`topic-${collection.topicId}`}
-									data-testid={`collection-row-${collection.id}`}
-									data-highlighted={collection.topicId === highlightedId ? 'true' : undefined}
-									class={[
-										'cursor-default rounded-lg border px-3 py-2.5 transition-colors',
-										collection.topicId === highlightedId
-											? 'border-amber-500/70 bg-amber-500/10 ring-1 ring-amber-500/40'
-											: 'border-transparent hover:bg-muted/60'
-									].join(' ')}
-								>
-									<div class="flex flex-col gap-2 sm:flex-row sm:items-start">
-										<div class="min-w-0 flex-1">
-											<div class="flex flex-wrap items-center gap-2">
-												<a
-													href={resolve('/topics/[topicId]', { topicId: collection.topicId })}
-													class="min-w-0 text-sm leading-snug font-medium break-words text-foreground underline-offset-4 hover:underline"
-													data-testid={`collection-title-${collection.id}`}
-												>
-													{representationCollectionTitle(collection)}
-												</a>
-												<StatusDot status={collectionProgress(collection).status} />
-											</div>
-											<p class="mt-0.5 text-xs leading-relaxed break-words text-muted-foreground">
-												{m.collection_description()}
-											</p>
-										</div>
-										<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
-											<TreeAction
-												title={m.activity_kind_tutorial()}
-												description={m.collection_tutorial_description({
-													collection: representationCollectionTitle(collection)
-												})}
-												ariaLabel={`${m.activity_kind_tutorial()} · ${representationCollectionTitle(collection)}`}
-												href={resolve('/topics/[topicId]/tutorial', {
-													topicId: collection.topicId
-												})}
-												testId={`collection-tutorial-${collection.id}`}
-												onclick={(event: MouseEvent) => event.stopPropagation()}
-											>
-												{m.activity_kind_tutorial()}
-											</TreeAction>
-											<TreeAction
-												title={m.activity_kind_quiz()}
-												description={m.collection_quiz_description({
-													collection: representationCollectionTitle(collection)
-												})}
-												ariaLabel={`${m.activity_kind_quiz()} · ${representationCollectionTitle(collection)}`}
-												href={resolve('/topics/[topicId]/quiz', {
-													topicId: collection.topicId
-												})}
-												testId={`collection-quiz-${collection.id}`}
-												onclick={(event: MouseEvent) => event.stopPropagation()}
-											>
-												{m.activity_kind_quiz()}
-											</TreeAction>
-										</div>
-									</div>
-								</li>
-							{/each}
-						</ul>
-					</div>
-				</div>
-			</div>
-		</Card.Root>
-	</li>
-{/snippet}
-
-{#snippet sectionNode(section: Section, depth: number)}
-	<li>
-		<Card.Root
-			id={`section-${section.id}`}
-			class={[
-				'cursor-default',
-				depth > 0 ? 'border-border/70 bg-muted/20 shadow-none' : '',
-				highlightedId === section.id ? 'border-amber-500/70 ring-1 ring-amber-500/40' : ''
-			].join(' ')}
-			data-testid={`section-card-${section.id}`}
-			data-highlighted={highlightedId === section.id ? 'true' : undefined}
-			data-expanded={isExpanded(section.id) ? 'true' : 'false'}
-			onclick={() => {
-				if (!isExpanded(section.id)) toggleSection(section.id);
-			}}
-		>
-			<Card.Header class="flex-row flex-wrap items-center gap-2 space-y-0 px-4 py-3">
-				<div class="flex min-w-0 flex-1 items-center gap-2">
-					<button
-						type="button"
-						class="inline-flex h-7 w-6 shrink-0 cursor-default items-center justify-center rounded text-muted-foreground hover:bg-muted"
-						aria-expanded={isExpanded(section.id)}
-						aria-label={sectionTitle(section)}
-						data-testid={`section-toggle-${section.id}`}
-						onclick={(event) => {
-							event.stopPropagation();
-							toggleSection(section.id);
-						}}
-					>
-						<ChevronRight
-							class={[
-								'h-4 w-4 text-muted-foreground transition-transform duration-200',
-								isExpanded(section.id) ? 'rotate-90' : ''
-							]}
-							aria-hidden="true"
-						/>
-					</button>
-					<a
-						href={resolve('/sections/[sectionId]', { sectionId: section.id })}
-						class="min-w-0 text-base leading-snug font-semibold break-words text-foreground underline-offset-4 hover:underline"
-						data-testid={`section-title-${section.id}`}
-						onclick={(event) => event.stopPropagation()}
-					>
-						{sectionTitle(section)}
-					</a>
-				</div>
-				<div
-					class="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:shrink-0 sm:justify-end"
-				>
-					{#if sectionTutorialTarget(section)}
-						<TreeAction
-							title={m.section_tutorial_title()}
-							description={m.section_tutorial_description()}
-							ariaLabel={`${m.section_tutorial_title()} · ${sectionTitle(section)}`}
-							href={resolve('/topics/[topicId]/tutorial', {
-								topicId: sectionTutorialTarget(section)!.id
-							})}
-							testId={`section-tutorial-${section.id}`}
-							onclick={(event: MouseEvent) => event.stopPropagation()}
-						>
-							{m.activity_kind_tutorial()}
-						</TreeAction>
-					{:else if getChildSections(catalog, section.id).length > 0 || getChildTopics(catalog, section.id).length > 0}
-						<TreeAction
-							title={m.section_tutorial_title()}
-							description={m.section_tutorial_description()}
-							ariaLabel={`${m.section_tutorial_title()} · ${sectionTitle(section)}`}
-							disabled
-							testId={`section-tutorial-${section.id}`}
-							onclick={(event: MouseEvent) => event.stopPropagation()}
-						>
-							{m.activity_kind_tutorial()}
-						</TreeAction>
+			{/if}
+			{#if (section.explore ?? []).length > 0}
+				<ExplorerAction
+					explorers={section.explore ?? []}
+					testId={`section-explorer-${section.id}`}
+				/>
+			{/if}
+		{/snippet}
+		{#snippet content()}
+			<ul class="space-y-1.5">
+				{#each getChildSections(catalog, section.id) as child (child.id)}
+					{#if sectionMatches(child)}
+						{@render sectionNode(child, depth + 1)}
 					{/if}
-					{#if section.quiz}
-						<TreeAction
-							title={m.section_quiz_title()}
-							description={m.section_quiz_description()}
-							ariaLabel={`${m.section_quiz_title()} · ${sectionTitle(section)}`}
-							href={resolve('/sections/[sectionId]/quiz', { sectionId: section.id })}
-							testId={`section-quiz-${section.id}`}
-							onclick={(event: MouseEvent) => event.stopPropagation()}
-						>
-							{m.activity_kind_quiz()}
-						</TreeAction>
-					{/if}
-					{#if (section.explore ?? []).length > 0}
-						<ExplorerAction
-							explorers={section.explore ?? []}
-							testId={`section-explorer-${section.id}`}
-						/>
-					{/if}
-				</div>
-			</Card.Header>
-			<div
-				class={[
-					'grid transition-[grid-template-rows] duration-200 ease-out',
-					isExpanded(section.id) ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-				].join(' ')}
-				aria-hidden={!isExpanded(section.id)}
-				inert={!isExpanded(section.id)}
-			>
-				<div class="overflow-hidden">
-					<div class="px-4 pb-4">
-						<ul class="space-y-1.5">
-							{#each getChildSections(catalog, section.id) as child (child.id)}
-								{#if sectionMatches(child)}
-									{@render sectionNode(child, depth + 1)}
-								{/if}
-							{/each}
-							{#each visibleTopics(section.id) as topic (topic.id)}
-								{@render topicRow(topic)}
-							{/each}
-						</ul>
-					</div>
-				</div>
-			</div>
-		</Card.Root>
-	</li>
+				{/each}
+				{#each visibleTopics(section.id) as topic (topic.id)}
+					{@render topicRow(topic)}
+				{/each}
+			</ul>
+		{/snippet}
+	</CollapsibleSectionCard>
 {/snippet}

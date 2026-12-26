@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'note-names',
 	parentId: 'notes',
-	title: 'Note names',
+
 	titleKey: 'topic_note_names',
 	draft: true,
 	activity: {
@@ -12,7 +12,8 @@ export default {
 		descriptionKey: 'pilot_activity_description',
 		layer: 'cultural',
 		tradition: 'western-common-practice',
-		requiresNotation: false
+		requiresNotation: false,
+		keyboardNoteNames: false
 	},
 	steps: [
 		{
@@ -33,14 +34,14 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid'],
+			representations: ['keyboard', 'piano-roll'],
 			representationLessons: [
 				{
 					representation: 'keyboard',
 					mode: 'read'
 				},
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -63,17 +64,17 @@ export default {
 							options: [
 								{
 									id: 'D',
-									text: 'D',
+
 									messageKey: 'content_opt_d_50c9e8d5'
 								},
 								{
 									id: 'E',
-									text: 'E',
+
 									messageKey: 'content_opt_e_e0184ade'
 								},
 								{
 									id: 'F',
-									text: 'F',
+
 									messageKey: 'content_opt_f_e69f20e9'
 								}
 							]
@@ -83,7 +84,7 @@ export default {
 						type: 'choice',
 						value: 'D'
 					},
-					representations: ['keyboard', 'grid'],
+					representations: ['keyboard', 'piano-roll'],
 					parameters: {
 						noteNameOptions: true
 					},
@@ -111,14 +112,14 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid'],
+			representations: ['keyboard', 'piano-roll'],
 			representationLessons: [
 				{
 					representation: 'keyboard',
 					mode: 'manipulate'
 				},
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			]
@@ -143,17 +144,17 @@ export default {
 						options: [
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							}
 						]
@@ -163,7 +164,7 @@ export default {
 					type: 'choice',
 					value: 'D'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				parameters: {
 					noteNameOptions: true
 				},
@@ -185,17 +186,17 @@ export default {
 						options: [
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							}
 						]
@@ -205,7 +206,7 @@ export default {
 					type: 'choice',
 					value: 'B'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				parameters: {
 					noteNameOptions: true
 				},
@@ -227,17 +228,17 @@ export default {
 						options: [
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							}
 						]
@@ -247,7 +248,7 @@ export default {
 					type: 'choice',
 					value: 'F'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				parameters: {
 					noteNameOptions: true
 				},
@@ -269,17 +270,17 @@ export default {
 						options: [
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							}
 						]
@@ -289,7 +290,7 @@ export default {
 					type: 'choice',
 					value: 'C'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				parameters: {
 					noteNameOptions: true
 				},
@@ -306,22 +307,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which note name comes right after C?',
 					payload: {
 						options: [
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							}
 						]
@@ -338,17 +338,17 @@ export default {
 					options: [
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						}
 					],
@@ -364,22 +364,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'On the treble staff, which note sits on the bottom line?',
 					payload: {
 						options: [
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							}
 						]
@@ -396,17 +395,17 @@ export default {
 					options: [
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						}
 					],
@@ -422,22 +421,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'In C major, which scale degree is G?',
 					payload: {
 						options: [
 							{
 								id: '4',
-								text: '4',
+
 								messageKey: 'content_opt_4_1b645389'
 							},
 							{
 								id: '5',
-								text: '5',
+
 								messageKey: 'content_opt_5_ac3478d6'
 							},
 							{
 								id: '6',
-								text: '6',
+
 								messageKey: 'content_opt_6_c1dfd96e'
 							}
 						]
@@ -450,21 +448,22 @@ export default {
 				},
 				representations: ['degrees', 'keyboard', 'staff'],
 				parameters: {
+					noteNameOptions: true,
 					kind: 'choice',
 					options: [
 						{
 							id: '4',
-							text: '4',
+
 							messageKey: 'content_opt_4_1b645389'
 						},
 						{
 							id: '5',
-							text: '5',
+
 							messageKey: 'content_opt_5_ac3478d6'
 						},
 						{
 							id: '6',
-							text: '6',
+
 							messageKey: 'content_opt_6_c1dfd96e'
 						}
 					]
@@ -479,7 +478,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What is the name of the note shown?',
 					payload: {
 						kind: 'identify-note',
 						note: {
@@ -495,37 +493,37 @@ export default {
 						options: [
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							}
 						]
@@ -536,7 +534,7 @@ export default {
 					type: 'choice',
 					value: 'G'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					noteId: 'G4',
 					noteName: 'G',
@@ -546,37 +544,37 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'content_opt_c_32096c2e'
 						},
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						},
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'content_opt_a_6dcd4ce2'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'content_opt_b_ae4f281d'
 						}
 					],
@@ -592,7 +590,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What is the name of the note shown?',
 					payload: {
 						kind: 'identify-note',
 						note: {
@@ -608,37 +605,37 @@ export default {
 						options: [
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							}
 						]
@@ -649,7 +646,7 @@ export default {
 					type: 'choice',
 					value: 'C'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					noteId: 'C4',
 					noteName: 'C',
@@ -659,37 +656,37 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'content_opt_c_32096c2e'
 						},
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						},
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'content_opt_a_6dcd4ce2'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'content_opt_b_ae4f281d'
 						}
 					],
@@ -705,7 +702,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What is the name of the note shown?',
 					payload: {
 						kind: 'identify-note',
 						note: {
@@ -721,37 +717,37 @@ export default {
 						options: [
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							}
 						]
@@ -762,7 +758,7 @@ export default {
 					type: 'choice',
 					value: 'B'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					noteId: 'B4',
 					noteName: 'B',
@@ -772,37 +768,37 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'content_opt_c_32096c2e'
 						},
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						},
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'content_opt_a_6dcd4ce2'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'content_opt_b_ae4f281d'
 						}
 					],
@@ -818,7 +814,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What is the name of the note shown?',
 					payload: {
 						kind: 'identify-note',
 						note: {
@@ -834,37 +829,37 @@ export default {
 						options: [
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							}
 						]
@@ -875,7 +870,7 @@ export default {
 					type: 'choice',
 					value: 'A'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					noteId: 'A4',
 					noteName: 'A',
@@ -885,37 +880,37 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'content_opt_c_32096c2e'
 						},
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						},
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'content_opt_a_6dcd4ce2'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'content_opt_b_ae4f281d'
 						}
 					],
@@ -931,7 +926,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Find and click G4 on the representation.',
 					payload: {
 						kind: 'construct-note',
 						target: {
@@ -1023,7 +1017,7 @@ export default {
 					type: 'choice',
 					value: 'G4'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					targetId: 'G4',
 					noteName: 'G',
@@ -1032,37 +1026,37 @@ export default {
 					options: [
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'F4',
-							text: 'F4',
+
 							messageKey: 'content_opt_f4_d0d65e61'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -1078,7 +1072,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Find and click C4 on the representation.',
 					payload: {
 						kind: 'construct-note',
 						target: {
@@ -1170,7 +1163,7 @@ export default {
 					type: 'choice',
 					value: 'C4'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					targetId: 'C4',
 					noteName: 'C',
@@ -1179,37 +1172,37 @@ export default {
 					options: [
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'F4',
-							text: 'F4',
+
 							messageKey: 'content_opt_f4_d0d65e61'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -1225,7 +1218,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Find and click B4 on the representation.',
 					payload: {
 						kind: 'construct-note',
 						target: {
@@ -1317,7 +1309,7 @@ export default {
 					type: 'choice',
 					value: 'B4'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					targetId: 'B4',
 					noteName: 'B',
@@ -1326,37 +1318,37 @@ export default {
 					options: [
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'F4',
-							text: 'F4',
+
 							messageKey: 'content_opt_f4_d0d65e61'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -1372,7 +1364,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Find and click A4 on the representation.',
 					payload: {
 						kind: 'construct-note',
 						target: {
@@ -1464,7 +1455,7 @@ export default {
 					type: 'choice',
 					value: 'A4'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					targetId: 'A4',
 					noteName: 'A',
@@ -1473,37 +1464,37 @@ export default {
 					options: [
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'F4',
-							text: 'F4',
+
 							messageKey: 'content_opt_f4_d0d65e61'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -1519,7 +1510,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Name this note.',
 					messageKey: 'content_stmt_name_this_note_bbea9810'
 				},
 				expectedAnswer: {
@@ -1529,12 +1519,12 @@ export default {
 						accidental: 0
 					}
 				},
-				representations: ['staff', 'keyboard', 'grid', 'solfege'],
+				representations: ['staff', 'keyboard', 'piano-roll', 'solfege'],
 				hint: {
-					text: 'On the treble staff, the bottom line is E.',
 					messageKey: 'content_hint_on_the_treble_staff_the_bottom_line_is_e_c613d0fc'
 				},
 				parameters: {
+					noteNameOptions: true,
 					kind: 'note',
 					allowAccidentals: false,
 					promptNotes: ['E4']
@@ -1549,7 +1539,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Name this altered note.',
 					messageKey: 'content_stmt_name_this_altered_note_e8700491'
 				},
 				expectedAnswer: {
@@ -1559,12 +1548,12 @@ export default {
 						accidental: 1
 					}
 				},
-				representations: ['staff', 'keyboard', 'grid', 'solfege'],
+				representations: ['staff', 'keyboard', 'piano-roll', 'solfege'],
 				hint: {
-					text: 'The sharp sign raises F by one semitone.',
 					messageKey: 'content_hint_the_sharp_sign_raises_f_by_one_semitone_3c12a833'
 				},
 				parameters: {
+					noteNameOptions: true,
 					kind: 'note',
 					allowAccidentals: true,
 					allowNatural: true,
@@ -1581,7 +1570,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Name this altered note.',
 					messageKey: 'content_stmt_name_this_altered_note_e8700491'
 				},
 				expectedAnswer: {
@@ -1591,12 +1579,12 @@ export default {
 						accidental: -1
 					}
 				},
-				representations: ['staff', 'keyboard', 'grid', 'solfege'],
+				representations: ['staff', 'keyboard', 'piano-roll', 'solfege'],
 				hint: {
-					text: 'The flat sign lowers B by one semitone.',
 					messageKey: 'content_hint_the_flat_sign_lowers_b_by_one_semitone_8cecb496'
 				},
 				parameters: {
+					noteNameOptions: true,
 					kind: 'note',
 					allowAccidentals: true,
 					allowNatural: true,

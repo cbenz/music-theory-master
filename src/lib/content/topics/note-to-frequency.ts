@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'note-to-frequency',
 	parentId: 'notes',
-	title: 'From note to frequency',
+
 	titleKey: 'topic_note_to_frequency',
 	draft: true,
 	activity: {
@@ -33,7 +33,7 @@ export default {
 					showHz: true
 				}
 			],
-			representations: ['keyboard', 'grid', 'audio']
+			representations: ['keyboard', 'piano-roll', 'audio']
 		},
 		{
 			id: 'note-to-frequency-quiz',
@@ -70,7 +70,7 @@ export default {
 						type: 'choice',
 						value: '440'
 					},
-					representations: ['keyboard', 'grid', 'audio'],
+					representations: ['keyboard', 'piano-roll', 'audio'],
 					hint: {
 						messageKey: 'notes_note_to_frequency_hint'
 					},
@@ -81,17 +81,17 @@ export default {
 						options: [
 							{
 								id: '440',
-								text: '440 Hz',
+
 								messageKey: 'content_opt_440_hz_d0066ab9'
 							},
 							{
 								id: '220',
-								text: '220 Hz',
+
 								messageKey: 'content_opt_220_hz_e808f8f5'
 							},
 							{
 								id: '880',
-								text: '880 Hz',
+
 								messageKey: 'content_opt_880_hz_49687687'
 							}
 						]
@@ -119,7 +119,7 @@ export default {
 					type: 'choice',
 					value: '440'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_note_to_frequency_hint'
 				},
@@ -130,17 +130,17 @@ export default {
 					options: [
 						{
 							id: '440',
-							text: '440 Hz',
+
 							messageKey: 'content_opt_440_hz_d0066ab9'
 						},
 						{
 							id: '220',
-							text: '220 Hz',
+
 							messageKey: 'content_opt_220_hz_e808f8f5'
 						},
 						{
 							id: '880',
-							text: '880 Hz',
+
 							messageKey: 'content_opt_880_hz_49687687'
 						}
 					]
@@ -160,7 +160,7 @@ export default {
 					type: 'choice',
 					value: '880'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_note_to_frequency_hint'
 				},
@@ -171,17 +171,17 @@ export default {
 					options: [
 						{
 							id: '880',
-							text: '880 Hz',
+
 							messageKey: 'content_opt_880_hz_49687687'
 						},
 						{
 							id: '220',
-							text: '220 Hz',
+
 							messageKey: 'content_opt_220_hz_e808f8f5'
 						},
 						{
 							id: '440',
-							text: '440 Hz',
+
 							messageKey: 'content_opt_440_hz_d0066ab9'
 						}
 					]
@@ -201,7 +201,7 @@ export default {
 					type: 'choice',
 					value: '392'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_note_to_frequency_hint'
 				},
@@ -212,17 +212,17 @@ export default {
 					options: [
 						{
 							id: '392',
-							text: '392 Hz',
+
 							messageKey: 'content_opt_392_hz_f651bc72'
 						},
 						{
 							id: '220',
-							text: '220 Hz',
+
 							messageKey: 'content_opt_220_hz_e808f8f5'
 						},
 						{
 							id: '440',
-							text: '440 Hz',
+
 							messageKey: 'content_opt_440_hz_d0066ab9'
 						}
 					]
@@ -242,7 +242,7 @@ export default {
 					type: 'choice',
 					value: '493.9'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_note_to_frequency_hint'
 				},
@@ -253,17 +253,17 @@ export default {
 					options: [
 						{
 							id: '493.9',
-							text: '493.9 Hz',
+
 							messageKey: 'content_opt_493_9_hz_2a04742b'
 						},
 						{
 							id: '220',
-							text: '220 Hz',
+
 							messageKey: 'content_opt_220_hz_e808f8f5'
 						},
 						{
 							id: '440',
-							text: '440 Hz',
+
 							messageKey: 'content_opt_440_hz_d0066ab9'
 						}
 					]

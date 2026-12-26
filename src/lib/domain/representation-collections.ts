@@ -9,11 +9,12 @@ import {
 } from './tutorial';
 import {
 	applyQuestionResults,
+	buildQuizSession,
 	countAvailableQuestions,
-	createEmptyQuizStates,
 	drawQuizQuestions,
 	orderQuestionsBySrs,
 	toQuizResultInput,
+	uniqueQuestionsById,
 	type QuizDifficultyOption,
 	type QuizSession
 } from './quiz';
@@ -35,7 +36,8 @@ export type RepresentationCollection = {
 	quizId: string;
 	activityId: string;
 	representation: CanonicalRepresentation;
-	title: string;
+	title?: string;
+	titleKey: string;
 	lessons: RepresentationCollectionLesson[];
 	topicIds: string[];
 };
@@ -52,7 +54,7 @@ type CollectionDefinition = {
 	representation: CanonicalRepresentation;
 	id: string;
 	quizId: string;
-	title: string;
+	titleKey: string;
 };
 
 const COLLECTION_DEFINITIONS: readonly CollectionDefinition[] = [
@@ -60,19 +62,19 @@ const COLLECTION_DEFINITIONS: readonly CollectionDefinition[] = [
 		representation: 'staff',
 		id: 'virtual-sheet-music',
 		quizId: 'quiz-virtual-sheet-music',
-		title: 'Sheet music'
+		titleKey: 'collection_sheet_music'
 	},
 	{
 		representation: 'keyboard',
 		id: 'virtual-keyboard',
 		quizId: 'quiz-virtual-keyboard',
-		title: 'Piano keyboard'
+		titleKey: 'collection_piano_keyboard'
 	},
 	{
-		representation: 'grid',
-		id: 'virtual-note-grid',
-		quizId: 'quiz-virtual-note-grid',
-		title: 'Piano roll'
+		representation: 'piano-roll',
+		id: 'virtual-piano-roll',
+		quizId: 'quiz-virtual-piano-roll',
+		titleKey: 'collection_piano_roll'
 	}
 ];
 
@@ -127,20 +129,14 @@ function questionsForRepresentation(
 	data: UserData,
 	now: string
 ): Question[] {
-	const seen = new Set<string>();
-	const questions: Question[] = [];
-	for (const topic of catalog.topics) {
-		if (isVirtualRepresentationTopic(catalog, topic)) continue;
-		for (const question of topic.activity.pool.questions) {
-			if (seen.has(question.id)) continue;
-			const tagged = question.representations.some(
-				(item) => normalizeRepresentation(item) === representation
-			);
-			if (!tagged) continue;
-			seen.add(question.id);
-			questions.push(question);
-		}
-	}
+	const questions = uniqueQuestionsById(
+		catalog.topics
+			.filter((topic) => !isVirtualRepresentationTopic(catalog, topic))
+			.flatMap((topic) => topic.activity.pool.questions)
+			.filter((question) =>
+				question.representations.some((item) => normalizeRepresentation(item) === representation)
+			)
+	);
 	return orderQuestionsBySrs(questions, data, now);
 }
 
@@ -168,7 +164,7 @@ export function getRepresentationCollections(catalog: ContentCatalog): Represent
 			quizId: definition.quizId,
 			activityId: `activity-${definition.id}`,
 			representation: definition.representation,
-			title: definition.title,
+			titleKey: definition.titleKey,
 			lessons,
 			topicIds
 		});
@@ -342,19 +338,15 @@ export function createRepresentationCollectionQuizSession(
 		difficulty,
 		ordered: true
 	});
-	const states = createEmptyQuizStates(questions);
-	return {
+	return buildQuizSession({
 		scope: 'collection',
 		topicId: collection.topicId,
 		activityId: collection.activityId,
 		topicIds: [...new Set(questions.map((question) => question.topicId))],
 		seed: options.seed ?? 0,
 		questions,
-		currentIndex: 0,
-		states,
-		completed: questions.length === 0,
 		settings: { length: questions.length, difficulty }
-	};
+	});
 }
 
 /** Records a collection quiz in the shared per-Question SRS only, with no per-Topic score or completion. */

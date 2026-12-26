@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	HINT_SCORE_PENALTY,
-	_QUESTION_POINTS,
+	QUESTION_POINTS,
 	canAdvanceQuiz,
 	contentCatalog,
 	createDefaultUserData,
@@ -255,7 +255,7 @@ describe('quiz session and hint scoring', () => {
 		expect(session.states['q-note'].hintUsed).toBe(true);
 
 		session = submitQuizAnswer(session, { name: 'F', accidental: 1 });
-		expect(getQuestionScore(session)).toBe(_QUESTION_POINTS - HINT_SCORE_PENALTY);
+		expect(getQuestionScore(session)).toBe(QUESTION_POINTS - HINT_SCORE_PENALTY);
 		session = goToNextQuestion(session);
 		session = submitQuizAnswer(session, 'perfect-fifth');
 		session = goToNextQuestion(session);

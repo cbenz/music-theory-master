@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'tempo-metronome',
 	parentId: 'rhythm-meter',
-	title: 'rhythm_topic_tempo_metronome',
+
 	titleKey: 'rhythm_topic_tempo_metronome',
 	draft: true,
 	activity: {
@@ -34,10 +34,10 @@ export default {
 					beats: 4
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -67,10 +67,10 @@ export default {
 					beats: 4
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			],
@@ -92,7 +92,7 @@ export default {
 						type: 'number',
 						value: 1
 					},
-					representations: ['grid'],
+					representations: ['piano-roll'],
 					parameters: {
 						kind: 'number',
 						min: 0,
@@ -123,7 +123,7 @@ export default {
 					type: 'number',
 					value: 1
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,
@@ -146,7 +146,7 @@ export default {
 					type: 'number',
 					value: 0.5
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,
@@ -169,23 +169,23 @@ export default {
 					type: 'choice',
 					value: 'one-beat-per-second'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'one-beat-per-second',
-							text: 'One beat per second',
+
 							messageKey: 'rhythm_option_one_beat_per_second'
 						},
 						{
 							id: 'two-beats-per-second',
-							text: 'Two beats per second',
+
 							messageKey: 'rhythm_option_two_beats_per_second'
 						},
 						{
 							id: 'one-beat-per-minute',
-							text: 'One beat per minute',
+
 							messageKey: 'rhythm_option_one_beat_per_minute'
 						}
 					]
@@ -205,7 +205,7 @@ export default {
 					type: 'number',
 					value: 3
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,

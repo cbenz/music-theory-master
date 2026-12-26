@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'rhythmic-notation',
 	parentId: 'rhythm-meter',
-	title: 'rhythm_topic_rhythmic_notation',
+
 	titleKey: 'rhythm_topic_rhythmic_notation',
 	draft: true,
 	activity: {
@@ -47,10 +47,10 @@ export default {
 					showTempo: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -92,10 +92,10 @@ export default {
 					notation: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			],
@@ -117,23 +117,23 @@ export default {
 						type: 'choice',
 						value: 'quarter'
 					},
-					representations: ['grid'],
+					representations: ['piano-roll'],
 					parameters: {
 						kind: 'choice',
 						options: [
 							{
 								id: 'quarter',
-								text: '♩ Quarter note',
+
 								messageKey: 'rhythm_option_symbol_quarter'
 							},
 							{
 								id: 'eighth',
-								text: '♪ Eighth note',
+
 								messageKey: 'rhythm_option_symbol_eighth'
 							},
 							{
 								id: 'half',
-								text: '𝅗𝅥 Half note',
+
 								messageKey: 'rhythm_option_symbol_half'
 							}
 						]
@@ -161,23 +161,23 @@ export default {
 					type: 'choice',
 					value: 'quarter'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'quarter',
-							text: '♩ Quarter note',
+
 							messageKey: 'rhythm_option_symbol_quarter'
 						},
 						{
 							id: 'eighth',
-							text: '♪ Eighth note',
+
 							messageKey: 'rhythm_option_symbol_eighth'
 						},
 						{
 							id: 'half',
-							text: '𝅗𝅥 Half note',
+
 							messageKey: 'rhythm_option_symbol_half'
 						}
 					]
@@ -197,23 +197,23 @@ export default {
 					type: 'choice',
 					value: 'eighth'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'quarter',
-							text: '♩ Quarter note',
+
 							messageKey: 'rhythm_option_symbol_quarter'
 						},
 						{
 							id: 'eighth',
-							text: '♪ Eighth note',
+
 							messageKey: 'rhythm_option_symbol_eighth'
 						},
 						{
 							id: 'half',
-							text: '𝅗𝅥 Half note',
+
 							messageKey: 'rhythm_option_symbol_half'
 						}
 					]
@@ -233,23 +233,23 @@ export default {
 					type: 'choice',
 					value: 'half'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'quarter',
-							text: '♩ Quarter note',
+
 							messageKey: 'rhythm_option_symbol_quarter'
 						},
 						{
 							id: 'eighth',
-							text: '♪ Eighth note',
+
 							messageKey: 'rhythm_option_symbol_eighth'
 						},
 						{
 							id: 'half',
-							text: '𝅗𝅥 Half note',
+
 							messageKey: 'rhythm_option_symbol_half'
 						}
 					]
@@ -269,7 +269,7 @@ export default {
 					type: 'number',
 					value: 4
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,

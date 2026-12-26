@@ -8,7 +8,7 @@ export type Layer = 'physical' | 'psychoacoustic' | 'cultural';
 export type CanonicalRepresentation =
 	| 'staff'
 	| 'keyboard'
-	| 'grid'
+	| 'piano-roll'
 	| 'fretboard'
 	| 'waveform'
 	| 'spectrum'
@@ -18,7 +18,7 @@ export type CanonicalRepresentation =
 	| 'audio';
 
 /** Legacy representation ids still accepted when migrating old user data. */
-export type LegacyRepresentation = 'piano-roll';
+export type LegacyRepresentation = 'grid';
 
 export type Representation = CanonicalRepresentation | LegacyRepresentation;
 
@@ -31,7 +31,7 @@ export type RepresentationSpec = {
 
 export type ChoiceOption = {
 	id: string;
-	text: string;
+	text?: string;
 	messageKey?: string;
 };
 

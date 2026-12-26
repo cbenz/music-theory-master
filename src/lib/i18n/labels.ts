@@ -109,12 +109,12 @@ function statementValue(statement: Statement | undefined): string | undefined {
 	return messageTextWith(statement.messageKey) ?? statement.text;
 }
 
-export function sectionTitle(section: { title: string; titleKey?: string }): string {
-	return messageTextWith(section.titleKey) ?? section.title;
+export function sectionTitle(section: { title?: string; titleKey?: string; id?: string }): string {
+	return messageTextWith(section.titleKey) ?? section.title ?? section.id ?? '';
 }
 
-export function topicTitle(topic: { title: string; titleKey?: string }): string {
-	return messageTextWith(topic.titleKey) ?? topic.title;
+export function topicTitle(topic: { title?: string; titleKey?: string; id?: string }): string {
+	return messageTextWith(topic.titleKey) ?? topic.title ?? topic.id ?? '';
 }
 
 export function activityTitle(activity: { id: string; titleKey?: string }): string {
@@ -128,11 +128,19 @@ export function activityDescription(activity: { descriptionKey?: string }): stri
 const COLLECTION_TITLE_KEYS: Record<string, string> = {
 	'virtual-sheet-music': 'collection_sheet_music',
 	'virtual-keyboard': 'collection_piano_keyboard',
-	'virtual-note-grid': 'collection_note_grid'
+	'virtual-piano-roll': 'collection_piano_roll'
 };
 
-export function representationCollectionTitle(collection: { id: string; title: string }): string {
-	return messageTextWith(COLLECTION_TITLE_KEYS[collection.id]) ?? collection.title;
+export function representationCollectionTitle(collection: {
+	id: string;
+	title?: string;
+	titleKey?: string;
+}): string {
+	return (
+		messageTextWith(collection.titleKey ?? COLLECTION_TITLE_KEYS[collection.id]) ??
+		collection.title ??
+		collection.id
+	);
 }
 
 export function statementText(statement: Statement | undefined): string {
@@ -225,7 +233,8 @@ export function questionOptions(question: Question): ChoiceOption[] {
 				typeof option === 'object' &&
 				option !== null &&
 				typeof (option as ChoiceOption).id === 'string' &&
-				typeof (option as ChoiceOption).text === 'string'
+				(typeof (option as ChoiceOption).text === 'string' ||
+					typeof (option as ChoiceOption).messageKey === 'string')
 		);
 		if (choices.length === payload.options.length) return choices;
 	}
@@ -240,7 +249,7 @@ export function optionText(
 	if (options.question?.parameters?.noteNameOptions === true) {
 		return formatNoteName(option.id, options.noteNaming ?? 'letters');
 	}
-	return messageTextWith(option.messageKey) ?? option.text;
+	return messageTextWith(option.messageKey) ?? option.text ?? option.id;
 }
 
 export function hintText(hint: { text?: string; messageKey?: string } | undefined): string {

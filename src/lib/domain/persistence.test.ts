@@ -42,26 +42,13 @@ describe('user data persistence', () => {
 		expect(loaded).toEqual(createDefaultUserData('en'));
 	});
 
-	it('migrates an unversioned legacy document to the current version', async () => {
+	it('discards an unversioned document from an older schema and starts from defaults', async () => {
 		const adapter = createInMemoryAdapter({
 			locale: 'fr',
 			progress: {}
 		});
-		const loaded = await loadUserData(adapter);
-		expect(loaded).toEqual({
-			version: CURRENT_USER_DATA_VERSION,
-			locale: 'fr',
-			settings: { hideStaff: false, noteNaming: 'solfege', keyboardNoteNames: true },
-			topicProgress: {},
-			sectionQuizProgress: {},
-			topicAwards: {},
-			questionSrs: {},
-			exploreVisits: {},
-			reviewItems: [],
-			miniQuizAnswers: {},
-			favorites: { topicIds: [], customQuizzes: [] },
-			activeQuizSession: null
-		});
+		const loaded = await loadUserData(adapter, { locale: 'fr' });
+		expect(loaded).toEqual(createDefaultUserData('fr'));
 	});
 
 	it('rejects documents from a future schema version', () => {

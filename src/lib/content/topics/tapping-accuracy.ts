@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'tapping-accuracy',
 	parentId: 'rhythm-meter',
-	title: 'rhythm_topic_tapping_accuracy',
+
 	titleKey: 'rhythm_topic_tapping_accuracy',
 	quizKind: 'rhythm-tapping',
 	draft: true,
@@ -35,10 +35,10 @@ export default {
 					metronome: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -68,10 +68,10 @@ export default {
 					metronome: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			],
@@ -93,7 +93,7 @@ export default {
 						type: 'number',
 						value: 250
 					},
-					representations: ['grid'],
+					representations: ['piano-roll'],
 					parameters: {
 						kind: 'number',
 						min: 0,
@@ -124,7 +124,7 @@ export default {
 					type: 'number',
 					value: 250
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,
@@ -147,23 +147,23 @@ export default {
 					type: 'choice',
 					value: 'out-of-window'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'out-of-window',
-							text: 'Out of the tolerance window',
+
 							messageKey: 'rhythm_option_tapping_out'
 						},
 						{
 							id: 'early-hit',
-							text: 'An early hit',
+
 							messageKey: 'rhythm_option_tapping_early_hit'
 						},
 						{
 							id: 'on-time',
-							text: 'On time',
+
 							messageKey: 'rhythm_option_tapping_on_time'
 						}
 					]
@@ -183,23 +183,23 @@ export default {
 					type: 'choice',
 					value: 'closest'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'closest',
-							text: 'Taps closest to the target',
+
 							messageKey: 'rhythm_option_tapping_closest'
 						},
 						{
 							id: 'edge',
-							text: 'Taps at the edge of the tolerance',
+
 							messageKey: 'rhythm_option_tapping_edge'
 						},
 						{
 							id: 'missed',
-							text: 'Missed targets',
+
 							messageKey: 'rhythm_option_tapping_missed'
 						}
 					]
@@ -219,23 +219,23 @@ export default {
 					type: 'choice',
 					value: 'minus-80'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'minus-80',
-							text: '−80 ms',
+
 							messageKey: 'rhythm_option_tapping_minus_80'
 						},
 						{
 							id: 'zero',
-							text: '0 ms',
+
 							messageKey: 'rhythm_option_tapping_zero'
 						},
 						{
 							id: 'plus-80',
-							text: '+80 ms',
+
 							messageKey: 'rhythm_option_tapping_plus_80'
 						}
 					]

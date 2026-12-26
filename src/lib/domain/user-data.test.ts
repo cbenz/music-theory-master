@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	CURRENT_USER_DATA_VERSION,
 	createDefaultUserData,
 	migrateUserData,
 	recordExploreVisit,
@@ -69,7 +70,11 @@ describe('user data defaults and setters', () => {
 
 	it('rejects invalid current-version documents', () => {
 		expect(() =>
-			migrateUserData({ version: 5, locale: 'en', settings: { hideStaff: 'yes' } })
+			migrateUserData({
+				version: CURRENT_USER_DATA_VERSION,
+				locale: 'en',
+				settings: { hideStaff: 'yes' }
+			})
 		).toThrow(/invalid user data/i);
 	});
 });

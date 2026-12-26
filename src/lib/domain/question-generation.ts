@@ -6,6 +6,7 @@ import {
 import {
 	isLayer,
 	isPerception,
+	validateRepresentationList,
 	isProduction,
 	isQuestionDifficulty,
 	isQuestionFormat,
@@ -32,11 +33,7 @@ import {
 } from './object-generators';
 import { stableQuestionId } from './questions';
 import { createSeededRandom, type SeededRandom } from './random';
-import {
-	isCanonicalRepresentation,
-	normalizeRepresentation,
-	normalizeRepresentationList
-} from './representations';
+import { normalizeRepresentationList } from './representations';
 import {
 	RHYTHM_VALUE_LIBRARY,
 	rhythmValueId,
@@ -96,30 +93,23 @@ function issue(code: string, message: string, path?: string): ValidationIssue {
 	return { code, message, ...(path ? { path } : {}) };
 }
 
+const DISCRIMINATE_BY_KIND: Record<
+	GeneratorKind,
+	{ defaultPredicate: DiscriminatePredicate; predicates: readonly DiscriminatePredicate[] }
+> = {
+	note: { defaultPredicate: 'highest', predicates: ['highest', 'lowest'] },
+	frequency: { defaultPredicate: 'highest', predicates: ['highest', 'lowest'] },
+	chord: { defaultPredicate: 'highest', predicates: ['highest', 'lowest'] },
+	interval: { defaultPredicate: 'largest', predicates: ['largest', 'smallest'] },
+	duration: { defaultPredicate: 'longest', predicates: ['longest', 'shortest'] }
+};
+
 function defaultPredicateForKind(kind: GeneratorKind): DiscriminatePredicate {
-	switch (kind) {
-		case 'interval':
-			return 'largest';
-		case 'duration':
-			return 'longest';
-		case 'note':
-		case 'frequency':
-		case 'chord':
-			return 'highest';
-	}
+	return DISCRIMINATE_BY_KIND[kind].defaultPredicate;
 }
 
 function predicateMatchesKind(kind: GeneratorKind, predicate: DiscriminatePredicate): boolean {
-	switch (kind) {
-		case 'note':
-		case 'frequency':
-		case 'chord':
-			return predicate === 'highest' || predicate === 'lowest';
-		case 'interval':
-			return predicate === 'largest' || predicate === 'smallest';
-		case 'duration':
-			return predicate === 'longest' || predicate === 'shortest';
-	}
+	return DISCRIMINATE_BY_KIND[kind].predicates.includes(predicate);
 }
 
 function isAscendingPredicate(predicate: DiscriminatePredicate): boolean {
@@ -141,6 +131,16 @@ function objectMetric(object: MusicalObject): number {
 	}
 }
 
+function extremeMetric(
+	objects: readonly MusicalObject[],
+	predicate: DiscriminatePredicate
+): { metrics: number[]; ascending: boolean; extreme: number } {
+	const metrics = objects.map((object) => objectMetric(object));
+	const ascending = isAscendingPredicate(predicate);
+	const extreme = ascending ? Math.max(...metrics) : Math.min(...metrics);
+	return { metrics, ascending, extreme };
+}
+
 /**
  * Returns every presented object that satisfies the ordering predicate among
  * the given candidates. Discriminate Questions are only valid when this list
@@ -151,53 +151,11 @@ export function findDiscriminateMatches(
 	predicate: DiscriminatePredicate
 ): MusicalObject[] {
 	if (objects.length === 0) return [];
-	const metrics = objects.map((object) => objectMetric(object));
-	const ascending = isAscendingPredicate(predicate);
-	const extreme = ascending ? Math.max(...metrics) : Math.min(...metrics);
+	const { metrics, extreme } = extremeMetric(objects, predicate);
 	return objects.filter((_, index) => metrics[index] === extreme);
 }
 
 const MAX_DISCRIMINATE_CANDIDATES = 8;
-
-function validateTemplateRepresentations(
-	representations: Representation[] | undefined,
-	issues: ValidationIssue[]
-): void {
-	if (!Array.isArray(representations) || representations.length === 0) {
-		issues.push(
-			issue(
-				'invalid-representation-list',
-				'A Question template must allow at least one representation',
-				'representations'
-			)
-		);
-		return;
-	}
-	const seen = new Set<string>();
-	for (const representation of representations) {
-		if (typeof representation !== 'string' || !isCanonicalRepresentation(representation)) {
-			issues.push(
-				issue(
-					'invalid-representation',
-					`Unknown representation ${String(representation)}`,
-					'representations'
-				)
-			);
-			continue;
-		}
-		const normalized = normalizeRepresentation(representation);
-		if (seen.has(normalized)) {
-			issues.push(
-				issue(
-					'duplicate-representation',
-					`Representation ${String(representation)} is listed more than once`,
-					'representations'
-				)
-			);
-		}
-		seen.add(normalized);
-	}
-}
 
 function validateTemplateAnswerControls(
 	answerControls: AnswerControlId[] | undefined,
@@ -268,14 +226,11 @@ function selectDiscriminateSet(
 	}
 	const pool = [...unique.values()];
 	if (pool.length < candidateCount) return undefined;
-	const metrics = new Map(pool.map((object) => [object.id, objectMetric(object)]));
-	const ascending = isAscendingPredicate(predicate);
-	const extreme = ascending
-		? Math.max(...pool.map((object) => metrics.get(object.id)!))
-		: Math.min(...pool.map((object) => metrics.get(object.id)!));
-	const targetPool = pool.filter((object) => metrics.get(object.id) === extreme);
-	const distractors = pool.filter((object) =>
-		ascending ? metrics.get(object.id)! < extreme : metrics.get(object.id)! > extreme
+	const { metrics, ascending, extreme } = extremeMetric(pool, predicate);
+	const metricAt = (index: number) => metrics[index];
+	const targetPool = pool.filter((_, index) => metricAt(index) === extreme);
+	const distractors = pool.filter((_, index) =>
+		ascending ? metricAt(index) < extreme : metricAt(index) > extreme
 	);
 	if (targetPool.length === 0 || distractors.length < candidateCount - 1) return undefined;
 
@@ -371,7 +326,7 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 		}
 	}
 
-	validateTemplateRepresentations(template.representations, issues);
+	validateRepresentationList(template.representations, 'Question template', 'template', issues);
 	const normalizedRepresentations = Array.isArray(template.representations)
 		? normalizeRepresentationList(template.representations)
 		: [];

@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'frequency-to-note',
 	parentId: 'notes',
-	title: 'From frequency to note',
+
 	titleKey: 'topic_frequency_to_note',
 	draft: true,
 	activity: {
@@ -34,7 +34,7 @@ export default {
 					snapped: true
 				}
 			],
-			representations: ['keyboard', 'grid', 'audio']
+			representations: ['keyboard', 'piano-roll', 'audio']
 		},
 		{
 			id: 'frequency-to-note-a4',
@@ -75,7 +75,7 @@ export default {
 						type: 'choice',
 						value: 'A4'
 					},
-					representations: ['keyboard', 'grid', 'audio'],
+					representations: ['keyboard', 'piano-roll', 'audio'],
 					hint: {
 						messageKey: 'notes_frequency_to_note_hint'
 					},
@@ -90,17 +90,17 @@ export default {
 						options: [
 							{
 								id: 'A4',
-								text: 'A4',
+
 								messageKey: 'content_opt_a4_de69a629'
 							},
 							{
 								id: 'G4',
-								text: 'G4',
+
 								messageKey: 'content_opt_g4_57c24c56'
 							},
 							{
 								id: 'B4',
-								text: 'B4',
+
 								messageKey: 'content_opt_b4_c6400eae'
 							}
 						]
@@ -131,7 +131,7 @@ export default {
 					type: 'choice',
 					value: 'A4'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_frequency_to_note_hint'
 				},
@@ -146,17 +146,17 @@ export default {
 					options: [
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					]
@@ -179,7 +179,7 @@ export default {
 					type: 'choice',
 					value: 'D4'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_frequency_to_note_hint'
 				},
@@ -194,17 +194,17 @@ export default {
 					options: [
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						},
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						}
 					]
@@ -227,7 +227,7 @@ export default {
 					type: 'choice',
 					value: 'C4'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_frequency_to_note_hint'
 				},
@@ -242,17 +242,17 @@ export default {
 					options: [
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'A3',
-							text: 'A3',
+
 							messageKey: 'content_opt_a3_842f4ac1'
 						},
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						}
 					]
@@ -275,7 +275,7 @@ export default {
 					type: 'choice',
 					value: 'B4'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_frequency_to_note_hint'
 				},
@@ -290,17 +290,17 @@ export default {
 					options: [
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						}
 					]

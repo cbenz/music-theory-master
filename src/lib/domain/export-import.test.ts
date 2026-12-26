@@ -6,7 +6,6 @@ import {
 	exportUserData,
 	getTopic,
 	importUserData,
-	migrateUserData,
 	recordExploreVisit,
 	recordQuizResult,
 	setHideStaff,
@@ -124,71 +123,8 @@ describe('local data import', () => {
 	});
 });
 
-describe('user data schema migration', () => {
-	it('migrates a version 2 document to the current version with per-step tutorial state', () => {
-		const legacy = {
-			version: 2,
-			locale: 'fr',
-			settings: { hideStaff: true },
-			progress: {
-				'tutorial-vibration-to-pitch': {
-					activityId: 'tutorial-vibration-to-pitch',
-					status: 'in-progress',
-					attempts: 1,
-					successes: 1,
-					lastPracticedAt: '2026-12-20T10:00:00.000Z',
-					recentSessions: [],
-					tutorialStepId: 'vibration'
-				},
-				'quiz-sound-acoustics-compare-1': {
-					activityId: 'quiz-sound-acoustics-compare-1',
-					status: 'done',
-					attempts: 1,
-					successes: 0,
-					lastPracticedAt: '2026-12-20T10:05:00.000Z',
-					recentSessions: [{ at: '2026-12-20T10:05:00.000Z', score: 0, total: 1 }]
-				}
-			},
-			reviewItems: []
-		};
-
-		const migrated = migrateUserData(legacy);
-
-		expect(migrated.version).toBe(CURRENT_USER_DATA_VERSION);
-		expect(migrated.version).toBeGreaterThan(2);
-		expect(migrated.settings).toEqual({
-			hideStaff: true,
-			noteNaming: 'solfege',
-			keyboardNoteNames: true
-		});
-		expect('progress' in migrated).toBe(false);
-		expect(migrated.topicProgress.frequency?.tutorial).toMatchObject({
-			status: 'in-progress',
-			currentStepId: 'vibration',
-			steps: { vibration: { reached: true } }
-		});
-		expect(migrated.topicProgress.frequency?.quiz).toMatchObject({
-			status: 'done',
-			attempts: 1,
-			recentSessions: [{ at: '2026-12-20T10:05:00.000Z', score: 0, total: 1 }]
-		});
-		expect(migrated.locale).toBe('fr');
-	});
-
-	it('migrates a version 1 document all the way to the current version', () => {
-		const migrated = migrateUserData({
-			version: 1,
-			locale: 'en',
-			settings: { hideStaff: false },
-			progress: {},
-			reviewItems: []
-		});
-
-		expect(migrated.version).toBe(CURRENT_USER_DATA_VERSION);
-		expect(migrated).toEqual(createDefaultUserData('en'));
-	});
-
-	it('imports a previous-version export through the migration path', () => {
+describe('user data schema reset', () => {
+	it('rejects a previous-version export instead of migrating it', () => {
 		const legacyExport = JSON.stringify({
 			version: 2,
 			locale: 'en',
@@ -196,9 +132,12 @@ describe('user data schema migration', () => {
 			progress: {},
 			reviewItems: []
 		});
-
-		const imported = importUserData(legacyExport);
-		expect(imported.version).toBe(CURRENT_USER_DATA_VERSION);
-		expect(imported.settings.hideStaff).toBe(true);
+		try {
+			importUserData(legacyExport);
+			throw new Error('expected import to fail');
+		} catch (error) {
+			expect(error).toBeInstanceOf(UserDataImportError);
+			expect((error as UserDataImportError).code).toBe('unsupported-version');
+		}
 	});
 });

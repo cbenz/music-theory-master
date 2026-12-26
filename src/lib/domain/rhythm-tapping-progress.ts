@@ -13,6 +13,8 @@ export type RhythmTappingSessionInput = {
  * count the target taps, bestScore keeps the best run percentage, and a
  * session summary (average score out of 100) feeds recent sessions. Shared
  * per-Question SRS is untouched because tapping attempts are not Questions.
+ * Topic Awards are intentionally not updated either: a tapping run is not a
+ * sequence of first-attempt Answers like the fixed Question-based Topic Quiz.
  */
 export function recordRhythmTappingSession(
 	catalog: ContentCatalog,

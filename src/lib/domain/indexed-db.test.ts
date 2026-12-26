@@ -104,7 +104,7 @@ describe('IndexedDB persistence adapter', () => {
 		expect(loaded).toEqual(createDefaultUserData('en'));
 	});
 
-	it('migrates a legacy v3 document stored in IndexedDB', async () => {
+	it('discards a legacy v3 document stored in IndexedDB and returns defaults', async () => {
 		const adapter = createIndexedDbAdapter(`test-db-${crypto.randomUUID()}`);
 		const legacy = {
 			version: 3,
@@ -118,17 +118,10 @@ describe('IndexedDB persistence adapter', () => {
 		await adapter.save(legacy as never);
 		const loaded = await loadUserData(adapter);
 
-		expect(loaded.version).toBe(CURRENT_USER_DATA_VERSION);
-		expect(loaded.locale).toBe('fr');
-		expect(loaded.settings).toEqual({
-			hideStaff: true,
-			noteNaming: 'solfege',
-			keyboardNoteNames: true
-		});
-		expect(loaded.exploreVisits).toEqual({ 'explore-frequency': { visited: true } });
+		expect(loaded).toEqual(createDefaultUserData('en'));
 	});
 
-	it('drops pinned questions loaded from a version 9 IndexedDB document', async () => {
+	it('discards a version 9 document with removed pinned questions in IndexedDB', async () => {
 		const adapter = createIndexedDbAdapter(`test-db-${crypto.randomUUID()}`);
 		await adapter.save({
 			version: 9,
@@ -148,7 +141,7 @@ describe('IndexedDB persistence adapter', () => {
 
 		const loaded = await loadUserData(adapter);
 
-		expect(loaded.version).toBe(CURRENT_USER_DATA_VERSION);
+		expect(loaded).toEqual(createDefaultUserData('en'));
 		expect(loaded).not.toHaveProperty('pinnedQuestions');
 	});
 });

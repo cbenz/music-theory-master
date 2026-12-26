@@ -12,6 +12,7 @@ import {
 	recordMixedQuizSession as recordMixedQuizSessionInData,
 	recordQuizSession as recordQuizSessionInData,
 	setActiveQuizSession,
+	modifyStarredCustomQuiz as modifyStarredCustomQuizInData,
 	starCustomQuiz as starCustomQuizInData,
 	unstarCustomQuiz as unstarCustomQuizInData,
 	type CustomQuizConfig,
@@ -60,6 +61,11 @@ const store = vi.hoisted(() => ({
 	}),
 	unstarCustomQuiz: vi.fn((id: string) => {
 		void id;
+		return Promise.resolve();
+	}),
+	modifyStarredCustomQuiz: vi.fn((id: string, config: CustomQuizConfig) => {
+		void id;
+		void config;
 		return Promise.resolve();
 	})
 }));
@@ -151,12 +157,19 @@ beforeEach(() => {
 		store.data = unstarCustomQuizInData(store.data!, id);
 		return Promise.resolve();
 	});
+	store.modifyStarredCustomQuiz.mockImplementation((id, config) => {
+		store.data = modifyStarredCustomQuizInData(store.data!, id, config);
+		return Promise.resolve();
+	});
 });
 
 async function completeQuiz(): Promise<void> {
 	for (;;) {
 		const active = store.data?.activeQuizSession;
-		if (!active) throw new Error('expected an active quiz session');
+		if (!active) {
+			await waitFor(() => expect(screen.queryByTestId('quiz-result-score')).toBeTruthy());
+			return;
+		}
 		if (active.completed) return;
 		const expected = String(active.questions[active.currentIndex]?.expectedAnswer.value);
 		const choice = screen.getByTestId<HTMLButtonElement>(`choice-${expected}`);
@@ -260,7 +273,7 @@ describe('QuizFlow', () => {
 	it('restores an active session after reload', async () => {
 		const topic = topicWith([choiceQuestion('q-1', 'Prompt 1'), choiceQuestion('q-2', 'Prompt 2')]);
 		const base = createDefaultUserData('en');
-		let session = createTopicQuizSession(topic, base, { seed: 7, count: 2 });
+		let session = createTopicQuizSession(topic, base, { seed: 7 });
 		session = { ...session, currentIndex: 1 };
 		const secondPrompt = session.questions[1].statement.text!;
 		const data = setActiveQuizSession(base, session);
@@ -303,6 +316,23 @@ describe('QuizFlow Topic Quiz custom conversion', () => {
 
 		await fireEvent.click(screen.getByTestId('quiz-custom-star'));
 		await waitFor(() => expect(store.data?.favorites.customQuizzes).toHaveLength(0));
+	});
+
+	it('clears the star when length changes after starring a Topic-derived Custom quiz', async () => {
+		const topic = topicWith(
+			[choiceQuestion('q-1', 'Prompt 1'), choiceQuestion('q-2', 'Prompt 2')],
+			{ length: 2, difficulty: 'easy' }
+		);
+		renderFlow(topic, createDefaultUserData('en'));
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		await fireEvent.input(screen.getByTestId('quiz-length'), { target: { value: '1' } });
+		await waitFor(() => expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('quiz-custom-star'));
+		await waitFor(() => expect(store.data?.favorites.customQuizzes).toHaveLength(1));
+
+		await fireEvent.input(screen.getByTestId('quiz-length'), { target: { value: '2' } });
+		await waitFor(() => expect(store.data?.favorites.customQuizzes).toHaveLength(0));
+		expect(screen.getByTestId('quiz-custom-star').getAttribute('aria-pressed')).toBe('false');
 	});
 
 	it('enters Custom quiz mode when only difficulty is edited', async () => {
@@ -401,6 +431,7 @@ describe('QuizFlow Topic Quiz custom conversion', () => {
 		await waitFor(() => expect(screen.getByTestId('quiz-result-score')).toBeTruthy());
 		expect(store.recordQuizSession).toHaveBeenCalled();
 		expect(store.recordCustomQuizSession).not.toHaveBeenCalled();
+		expect(store.data?.activeQuizSession).toBeNull();
 		expect(store.data?.topicProgress['note-names']?.quiz.bestScore).toBe(100);
 		expect(store.data?.topicAwards['note-names']?.streak).toBe(2);
 	}, 20_000);

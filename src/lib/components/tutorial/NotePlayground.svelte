@@ -114,11 +114,11 @@
 				/>
 				<p class="mt-2 text-[11px] text-muted-foreground">{m.tutorial_playground_hint()}</p>
 			</section>
-		{:else if representation === 'grid'}
+		{:else if representation === 'piano-roll'}
 			<section
 				class="flex touch-none flex-col gap-2 rounded-lg border bg-card/40 p-3"
-				data-representation="grid"
-				data-testid="tutorial-representation-grid"
+				data-representation="piano-roll"
+				data-testid="tutorial-representation-piano-roll"
 			>
 				<h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 					{representationLabel(representation)}

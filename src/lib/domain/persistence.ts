@@ -41,7 +41,12 @@ export async function loadUserData(
 	if (raw === null || raw === undefined) {
 		return createDefaultUserData(defaults.locale ?? 'en');
 	}
-	return migrateUserData(raw);
+	try {
+		return migrateUserData(raw);
+	} catch {
+		// Development storage resets on schema or key changes instead of migrating.
+		return createDefaultUserData(defaults.locale ?? 'en');
+	}
 }
 
 export async function saveUserData(adapter: PersistenceAdapter, data: UserData): Promise<void> {

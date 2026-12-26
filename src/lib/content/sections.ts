@@ -3,7 +3,7 @@ import type { Section } from '#lib/domain/catalog.ts';
 export const contentSections = [
 	{
 		id: 'sound-acoustics',
-		title: 'Sound & acoustics',
+
 		titleKey: 'topic_sound_acoustics',
 		explore: [
 			{
@@ -199,7 +199,7 @@ export const contentSections = [
 	},
 	{
 		id: 'notes',
-		title: 'Notes',
+
 		titleKey: 'section_notes',
 		quiz: {
 			id: 'quiz-notes-notation-recap',
@@ -221,7 +221,7 @@ export const contentSections = [
 				requiresNotation: false,
 				representations: {
 					default: 'keyboard',
-					allowed: ['keyboard', 'grid', 'staff', 'degrees']
+					allowed: ['keyboard', 'piano-roll', 'staff', 'degrees']
 				}
 			},
 			{
@@ -234,14 +234,14 @@ export const contentSections = [
 				requiresNotation: false,
 				representations: {
 					default: 'keyboard',
-					allowed: ['keyboard', 'staff', 'degrees', 'grid']
+					allowed: ['keyboard', 'staff', 'degrees', 'piano-roll']
 				}
 			}
 		]
 	},
 	{
 		id: 'rhythm-meter',
-		title: 'Rhythm & meter',
+
 		titleKey: 'topic_rhythm_meter',
 		explore: [
 			{
@@ -252,8 +252,8 @@ export const contentSections = [
 				toolId: 'rhythm-lab',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -264,8 +264,8 @@ export const contentSections = [
 				toolId: 'rhythm-tracks',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -276,8 +276,8 @@ export const contentSections = [
 				toolId: 'rhythm-duration',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -288,8 +288,8 @@ export const contentSections = [
 				toolId: 'rhythm-tempo',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -300,8 +300,8 @@ export const contentSections = [
 				toolId: 'rhythm-measure',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -312,8 +312,8 @@ export const contentSections = [
 				toolId: 'rhythm-values',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			}
 		],
@@ -328,7 +328,7 @@ export const contentSections = [
 	},
 	{
 		id: 'intervals-section',
-		title: 'Intervals',
+
 		titleKey: 'topic_intervals',
 		quiz: {
 			id: 'quiz-intervals-recap',
@@ -370,7 +370,7 @@ export const contentSections = [
 	},
 	{
 		id: 'scales-keys',
-		title: 'Scales & keys',
+
 		titleKey: 'topic_scales_keys',
 		explore: [
 			{
@@ -383,7 +383,7 @@ export const contentSections = [
 				requiresNotation: false,
 				representations: {
 					default: 'keyboard',
-					allowed: ['keyboard', 'grid', 'degrees']
+					allowed: ['keyboard', 'piano-roll', 'degrees']
 				}
 			},
 			{
@@ -396,7 +396,7 @@ export const contentSections = [
 				requiresNotation: false,
 				representations: {
 					default: 'keyboard',
-					allowed: ['keyboard', 'grid', 'degrees']
+					allowed: ['keyboard', 'piano-roll', 'degrees']
 				}
 			}
 		],
@@ -410,7 +410,7 @@ export const contentSections = [
 	},
 	{
 		id: 'chords-section',
-		title: 'Chords',
+
 		titleKey: 'topic_chords',
 		quiz: {
 			id: 'quiz-chords-recap',
@@ -439,7 +439,7 @@ export const contentSections = [
 	},
 	{
 		id: 'harmony-progressions',
-		title: 'Harmony & progressions',
+
 		titleKey: 'topic_harmony_progressions',
 		explore: [
 			{

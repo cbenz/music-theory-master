@@ -57,7 +57,7 @@ describe('CustomQuiz builder validation', () => {
 		await fireEvent.click(screen.getByTestId('custom-quiz-representation-keyboard'));
 		await fireEvent.click(screen.getByTestId('custom-quiz-representation-staff'));
 		await fireEvent.click(screen.getByTestId('custom-quiz-representation-audio'));
-		await fireEvent.click(screen.getByTestId('custom-quiz-representation-grid'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-representation-piano-roll'));
 		await fireEvent.click(screen.getByTestId('custom-quiz-start'));
 
 		await waitFor(() => expect(screen.getByTestId('custom-quiz-validation-errors')).toBeTruthy());
@@ -126,6 +126,36 @@ describe('CustomQuiz star lifecycle and preparation screen', () => {
 		expect(screen.getByTestId('custom-quiz-star').getAttribute('aria-pressed')).toBe('false');
 	}, 20_000);
 
+	it('clears the star when editing a starred builder configuration directly', async () => {
+		render(CustomQuiz);
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
+		await fireEvent.input(screen.getByTestId('custom-quiz-length'), { target: { value: '2' } });
+		await fireEvent.click(screen.getByTestId('custom-quiz-star'));
+		await waitFor(() => expect(userDataStore.data?.favorites.customQuizzes).toHaveLength(1));
+
+		await fireEvent.input(screen.getByTestId('custom-quiz-length'), { target: { value: '3' } });
+		await waitFor(() => expect(userDataStore.data?.favorites.customQuizzes).toHaveLength(0));
+		expect(screen.getByTestId('custom-quiz-star').getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('exposes additional Generator constraints in the builder configuration', async () => {
+		render(CustomQuiz);
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('custom-quiz-note-letter-C'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-note-octave-4'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-generator-chord'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-chord-inversion-1'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-star'));
+		await waitFor(() => expect(userDataStore.data?.favorites.customQuizzes).toHaveLength(1));
+		const config = userDataStore.data?.favorites.customQuizzes[0]?.config;
+		expect(config?.generators).toEqual(
+			expect.arrayContaining([
+				{ kind: 'note', constraints: { letters: ['C'], octaves: [4] } },
+				{ kind: 'chord', constraints: { inversions: [1] } }
+			])
+		);
+	});
+
 	it('launches a session without a star, stars during execution and unstars to delete it', async () => {
 		render(CustomQuiz);
 		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
@@ -143,6 +173,27 @@ describe('CustomQuiz star lifecycle and preparation screen', () => {
 		await fireEvent.click(screen.getByTestId('custom-quiz-star'));
 		await waitFor(() => expect(userDataStore.data?.favorites.customQuizzes).toHaveLength(0));
 	}, 20_000);
+});
+
+describe('CustomQuiz reporting', () => {
+	it('shows a prominent flag on question screens and prefills the report context', async () => {
+		render(CustomQuiz);
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
+		await fireEvent.input(screen.getByTestId('custom-quiz-title'), {
+			target: { value: 'Mes accords' }
+		});
+		await fireEvent.input(screen.getByTestId('custom-quiz-length'), { target: { value: '1' } });
+		await fireEvent.click(screen.getByTestId('custom-quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+
+		const prompt = screen.getByTestId('quiz-prompt').textContent ?? '';
+		await fireEvent.click(screen.getByTestId('custom-quiz-report-flag'));
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-report-flag-dialog')).toBeTruthy());
+		const block = screen.getByTestId<HTMLTextAreaElement>('custom-quiz-report-flag-block').value;
+		expect(block).toContain('- Topic: Mes accords');
+		expect(block).toContain('- Activity: Quiz');
+		expect(block).toContain(`- Question: ${prompt}`);
+	});
 });
 
 describe('CustomQuiz isolation from Topic progress', () => {

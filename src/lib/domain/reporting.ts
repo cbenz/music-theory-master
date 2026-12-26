@@ -3,16 +3,6 @@ import type { Locale } from './types';
 /** Public repository where learners report content and interface problems. */
 export const REPORT_REPOSITORY_URL = 'https://github.com/cbenz/music-theory-master';
 
-export type ReportContext = {
-	url: string;
-	locale: Locale;
-	topic?: string;
-	activity?: string;
-	step?: string;
-	question?: string;
-	selectedAnswer?: string;
-};
-
 export type ReportContextInput = {
 	url: string;
 	locale: Locale;
@@ -22,6 +12,8 @@ export type ReportContextInput = {
 	question?: string;
 	selectedAnswer?: string;
 };
+
+export type ReportContext = ReportContextInput;
 
 function clean(value: string | undefined): string | undefined {
 	const trimmed = value?.trim();
@@ -34,16 +26,10 @@ export function createReportContext(input: ReportContextInput): ReportContext {
 		url: input.url.trim(),
 		locale: input.locale
 	};
-	const topic = clean(input.topic);
-	const activity = clean(input.activity);
-	const step = clean(input.step);
-	const question = clean(input.question);
-	const selectedAnswer = clean(input.selectedAnswer);
-	if (topic) context.topic = topic;
-	if (activity) context.activity = activity;
-	if (step) context.step = step;
-	if (question) context.question = question;
-	if (selectedAnswer) context.selectedAnswer = selectedAnswer;
+	for (const field of ['topic', 'activity', 'step', 'question', 'selectedAnswer'] as const) {
+		const value = clean(input[field]);
+		if (value) context[field] = value;
+	}
 	return context;
 }
 

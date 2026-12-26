@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'harmonics',
 	parentId: 'sound-acoustics',
-	title: 'Harmonics inside a sound',
+
 	titleKey: 'harmonics_title',
 	draft: true,
 	activity: {
@@ -52,22 +52,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'What are the harmonics of a periodic sound?',
 						payload: {
 							options: [
 								{
 									id: 'multiples',
-									text: 'Whole-number multiples of the fundamental frequency',
+
 									messageKey: 'content_opt_whole_number_multiples_of_the_fundamenta_24099546'
 								},
 								{
 									id: 'random',
-									text: 'Random frequencies unrelated to the fundamental',
+
 									messageKey: 'content_opt_random_frequencies_unrelated_to_the_fund_855794c4'
 								},
 								{
 									id: 'below',
-									text: 'Frequencies below the fundamental',
+
 									messageKey: 'content_opt_frequencies_below_the_fundamental_402454db'
 								}
 							]
@@ -80,7 +79,6 @@ export default {
 					},
 					representations: ['waveform', 'spectrum'],
 					hint: {
-						text: 'Harmonics sit at 2×, 3×, 4× the fundamental frequency.',
 						messageKey: 'content_hint_harmonics_sit_at_2_3_4_the_fundamental_f_e6ed3299'
 					},
 					parameters: {
@@ -88,17 +86,17 @@ export default {
 						options: [
 							{
 								id: 'multiples',
-								text: 'Whole-number multiples of the fundamental frequency',
+
 								messageKey: 'content_opt_whole_number_multiples_of_the_fundamenta_24099546'
 							},
 							{
 								id: 'random',
-								text: 'Random frequencies unrelated to the fundamental',
+
 								messageKey: 'content_opt_random_frequencies_unrelated_to_the_fund_855794c4'
 							},
 							{
 								id: 'below',
-								text: 'Frequencies below the fundamental',
+
 								messageKey: 'content_opt_frequencies_below_the_fundamental_402454db'
 							}
 						]
@@ -151,22 +149,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Which waveform shows only the fundamental in the spectrum?',
 						payload: {
 							options: [
 								{
 									id: 'sine',
-									text: 'A sine wave',
+
 									messageKey: 'content_opt_a_sine_wave_fbc0a9e8'
 								},
 								{
 									id: 'sawtooth',
-									text: 'A sawtooth wave',
+
 									messageKey: 'content_opt_a_sawtooth_wave_098250da'
 								},
 								{
 									id: 'square',
-									text: 'A square wave',
+
 									messageKey: 'content_opt_a_square_wave_4424e9cb'
 								}
 							]
@@ -179,7 +176,6 @@ export default {
 					},
 					representations: ['waveform', 'spectrum'],
 					hint: {
-						text: 'A sine wave has no overtones; other shapes add harmonic peaks.',
 						messageKey: 'content_hint_a_sine_wave_has_no_overtones_other_shape_8f548367'
 					},
 					parameters: {
@@ -187,17 +183,17 @@ export default {
 						options: [
 							{
 								id: 'sine',
-								text: 'A sine wave',
+
 								messageKey: 'content_opt_a_sine_wave_fbc0a9e8'
 							},
 							{
 								id: 'sawtooth',
-								text: 'A sawtooth wave',
+
 								messageKey: 'content_opt_a_sawtooth_wave_098250da'
 							},
 							{
 								id: 'square',
-								text: 'A square wave',
+
 								messageKey: 'content_opt_a_square_wave_4424e9cb'
 							}
 						]
@@ -219,22 +215,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What are the harmonics of a periodic sound?',
 					payload: {
 						options: [
 							{
 								id: 'multiples',
-								text: 'Whole-number multiples of the fundamental frequency',
+
 								messageKey: 'content_opt_whole_number_multiples_of_the_fundamenta_24099546'
 							},
 							{
 								id: 'random',
-								text: 'Random frequencies unrelated to the fundamental',
+
 								messageKey: 'content_opt_random_frequencies_unrelated_to_the_fund_855794c4'
 							},
 							{
 								id: 'below',
-								text: 'Frequencies below the fundamental',
+
 								messageKey: 'content_opt_frequencies_below_the_fundamental_402454db'
 							}
 						]
@@ -247,7 +242,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'Harmonics sit at 2×, 3×, 4× the fundamental frequency.',
 					messageKey: 'content_hint_harmonics_sit_at_2_3_4_the_fundamental_f_e6ed3299'
 				},
 				parameters: {
@@ -255,17 +249,17 @@ export default {
 					options: [
 						{
 							id: 'multiples',
-							text: 'Whole-number multiples of the fundamental frequency',
+
 							messageKey: 'content_opt_whole_number_multiples_of_the_fundamenta_24099546'
 						},
 						{
 							id: 'random',
-							text: 'Random frequencies unrelated to the fundamental',
+
 							messageKey: 'content_opt_random_frequencies_unrelated_to_the_fund_855794c4'
 						},
 						{
 							id: 'below',
-							text: 'Frequencies below the fundamental',
+
 							messageKey: 'content_opt_frequencies_below_the_fundamental_402454db'
 						}
 					]
@@ -279,22 +273,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which harmonic is one octave above the fundamental?',
 					payload: {
 						options: [
 							{
 								id: 'second',
-								text: 'The second harmonic (2×)',
+
 								messageKey: 'content_opt_the_second_harmonic_2_271cb1d1'
 							},
 							{
 								id: 'third',
-								text: 'The third harmonic (3×)',
+
 								messageKey: 'content_opt_the_third_harmonic_3_bf056aa0'
 							},
 							{
 								id: 'fourth',
-								text: 'The fourth harmonic (4×)',
+
 								messageKey: 'content_opt_the_fourth_harmonic_4_e652314d'
 							}
 						]
@@ -307,7 +300,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'Doubling the frequency is the second harmonic, an octave higher.',
 					messageKey: 'content_hint_doubling_the_frequency_is_the_second_har_d69d0fc0'
 				},
 				parameters: {
@@ -315,17 +307,17 @@ export default {
 					options: [
 						{
 							id: 'second',
-							text: 'The second harmonic (2×)',
+
 							messageKey: 'content_opt_the_second_harmonic_2_271cb1d1'
 						},
 						{
 							id: 'third',
-							text: 'The third harmonic (3×)',
+
 							messageKey: 'content_opt_the_third_harmonic_3_bf056aa0'
 						},
 						{
 							id: 'fourth',
-							text: 'The fourth harmonic (4×)',
+
 							messageKey: 'content_opt_the_fourth_harmonic_4_e652314d'
 						}
 					]
@@ -339,22 +331,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which waveform shows only the fundamental in the spectrum?',
 					payload: {
 						options: [
 							{
 								id: 'sine',
-								text: 'A sine wave',
+
 								messageKey: 'content_opt_a_sine_wave_fbc0a9e8'
 							},
 							{
 								id: 'sawtooth',
-								text: 'A sawtooth wave',
+
 								messageKey: 'content_opt_a_sawtooth_wave_098250da'
 							},
 							{
 								id: 'square',
-								text: 'A square wave',
+
 								messageKey: 'content_opt_a_square_wave_4424e9cb'
 							}
 						]
@@ -367,7 +358,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'A sine wave has no overtones; other shapes add harmonic peaks.',
 					messageKey: 'content_hint_a_sine_wave_has_no_overtones_other_shape_8f548367'
 				},
 				parameters: {
@@ -375,17 +365,17 @@ export default {
 					options: [
 						{
 							id: 'sine',
-							text: 'A sine wave',
+
 							messageKey: 'content_opt_a_sine_wave_fbc0a9e8'
 						},
 						{
 							id: 'sawtooth',
-							text: 'A sawtooth wave',
+
 							messageKey: 'content_opt_a_sawtooth_wave_098250da'
 						},
 						{
 							id: 'square',
-							text: 'A square wave',
+
 							messageKey: 'content_opt_a_square_wave_4424e9cb'
 						}
 					]
@@ -399,22 +389,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What does the balance of harmonics shape?',
 					payload: {
 						options: [
 							{
 								id: 'timbre',
-								text: 'The timbre of the sound',
+
 								messageKey: 'content_opt_the_timbre_of_the_sound_c32a4440'
 							},
 							{
 								id: 'pitch',
-								text: 'Only the pitch',
+
 								messageKey: 'content_opt_only_the_pitch_1f93c12c'
 							},
 							{
 								id: 'duration',
-								text: 'Only the duration',
+
 								messageKey: 'content_opt_only_the_duration_cc8cb270'
 							}
 						]
@@ -427,7 +416,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'Same pitch, different harmonic balance gives a different timbre.',
 					messageKey: 'content_hint_same_pitch_different_harmonic_balance_gi_779c0d14'
 				},
 				parameters: {
@@ -435,17 +423,17 @@ export default {
 					options: [
 						{
 							id: 'timbre',
-							text: 'The timbre of the sound',
+
 							messageKey: 'content_opt_the_timbre_of_the_sound_c32a4440'
 						},
 						{
 							id: 'pitch',
-							text: 'Only the pitch',
+
 							messageKey: 'content_opt_only_the_pitch_1f93c12c'
 						},
 						{
 							id: 'duration',
-							text: 'Only the duration',
+
 							messageKey: 'content_opt_only_the_duration_cc8cb270'
 						}
 					]

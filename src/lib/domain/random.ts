@@ -11,3 +11,13 @@ export function createSeededRandom(seed: number): SeededRandom {
 		return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
 	};
 }
+
+/** Non-deterministic seed used when starting a fresh Quiz session. */
+export function randomSeed(): number {
+	if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+		const buffer = new Uint32Array(1);
+		crypto.getRandomValues(buffer);
+		return buffer[0] ?? 0;
+	}
+	return Math.floor(Math.random() * 0xffffffff);
+}

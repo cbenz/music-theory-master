@@ -26,10 +26,9 @@ async function seedFrequencyTutorialDone(page: Page) {
 				const transaction = database.transaction('documents', 'readwrite');
 				transaction.objectStore('documents').put(
 					{
-						version: 4,
+						version: 10,
 						locale: 'en',
 						settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
-						progress: {},
 						topicProgress: {
 							frequency: {
 								topicId: 'frequency',

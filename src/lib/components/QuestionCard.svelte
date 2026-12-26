@@ -1,11 +1,12 @@
 <script lang="ts">
 	import AnswerButton from './AnswerButton.svelte';
+	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	import NoteSelector from './NoteSelector.svelte';
 	import NumberInput from './NumberInput.svelte';
 	import PromptFigure from './PromptFigure.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import * as Popover from '#lib/components/ui/popover/index.ts';
+	import HelpPopover from './HelpPopover.svelte';
 	import {
 		isAudioOnlyQuestion,
 		isNoteName,
@@ -143,8 +144,8 @@
 		consumedQuestionId = question.id;
 	}
 
-	function choiceLabel(option: { id: string; text: string; messageKey?: string }): string {
-		return optionText(option, { question, noteNaming }) || option.text;
+	function choiceLabel(option: { id: string; text?: string; messageKey?: string }): string {
+		return optionText(option, { question, noteNaming });
 	}
 
 	function choiceTone(optionId: string): AnswerButtonToneValue {
@@ -206,10 +207,6 @@
 	function hintText(question: Question): string {
 		return formatHintText(question.hint);
 	}
-
-	function questionPrompt(question: Question): string {
-		return questionText(question);
-	}
 </script>
 
 <div
@@ -228,28 +225,20 @@
 						{typeLabel}
 					</p>
 					<h2 class="text-xl leading-snug font-semibold tracking-tight" data-testid="quiz-prompt">
-						{questionPrompt(question)}
+						{questionText(question)}
 					</h2>
 				</div>
 				{#if question.hint}
-					<Popover.Root open={hintOpen} onOpenChange={(open: boolean) => onHintOpenChange?.(open)}>
-						<Popover.Trigger
-							class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border bg-card text-xs font-bold text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-							aria-label={m.quiz_hint()}
-							data-testid={`${testIdPrefix}-hint`}
-						>
-							?
-						</Popover.Trigger>
-						<Popover.Content
-							side="bottom"
-							align="start"
-							sideOffset={8}
-							class="z-50 w-72 max-w-[calc(100vw-1.5rem)] p-3 text-sm leading-relaxed"
-							data-testid={`${testIdPrefix}-hint-popover`}
-						>
-							<p>{hintText(question)}</p>
-						</Popover.Content>
-					</Popover.Root>
+					<HelpPopover
+						label={m.quiz_hint()}
+						open={hintOpen}
+						onOpenChange={(open: boolean) => onHintOpenChange?.(open)}
+						triggerTestId={`${testIdPrefix}-hint`}
+						contentTestId={`${testIdPrefix}-hint-popover`}
+						contentClass="z-50 w-72 max-w-[calc(100vw-1.5rem)]"
+					>
+						<p>{hintText(question)}</p>
+					</HelpPopover>
 				{/if}
 			</div>
 			{#if questionState.hintUsed}
@@ -389,10 +378,7 @@
 	{/if}
 	{#if isCorrect || isIncorrect}
 		<div
-			class={[
-				'mt-3 flex flex-col gap-1 text-sm font-medium',
-				isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'
-			]}
+			class={['mt-3 flex flex-col gap-1 text-sm font-medium', answerFeedbackTextClass(isCorrect)]}
 			data-testid="quiz-feedback"
 			data-correct={isCorrect ? 'true' : 'false'}
 		>

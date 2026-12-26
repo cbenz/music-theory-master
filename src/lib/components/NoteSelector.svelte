@@ -99,7 +99,6 @@
 	data-testid={`note-selector-${testIdPrefix}`}
 	data-readonly={readonly ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
-	aria-readonly={representation !== null ? undefined : undefined}
 >
 	{#if !compatible}
 		<p class="text-sm font-medium text-destructive" data-testid="note-selector-incompatible">

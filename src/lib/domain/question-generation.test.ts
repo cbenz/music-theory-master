@@ -100,9 +100,9 @@ describe('Question template validation', () => {
 		expect(codesFor({ answerControls: ['piano-roll-picker' as never] })).toContain(
 			'invalid-answer-control'
 		);
-		expect(codesFor({ representations: ['grid'], answerControls: ['note-selector'] })).toContain(
-			'incompatible-answer-control-representation'
-		);
+		expect(
+			codesFor({ representations: ['piano-roll'], answerControls: ['note-selector'] })
+		).toContain('incompatible-answer-control-representation');
 		expect(
 			codesFor({
 				generator: {

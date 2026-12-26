@@ -1,8 +1,11 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import QuestionCard from '#lib/components/QuestionCard.svelte';
+	import QuizResultRecap from '#lib/components/QuizResultRecap.svelte';
+	import { QuizSessionController } from '#lib/components/quiz-session-controller.svelte.ts';
+	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import FavoriteToggle from '#lib/components/catalog/FavoriteToggle.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -10,50 +13,49 @@
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import {
 		CANONICAL_REPRESENTATIONS,
+		CHORD_ROOTS,
 		CHORD_TYPE_IDS,
+		DURATION_MODIFIERS,
+		INTERVAL_NATURES,
+		NOTE_NAMES,
 		CustomQuizValidationError,
 		PERCEPTIONS,
 		PRODUCTIONS,
 		QUESTION_FORMATS,
 		RHYTHM_NOTE_VALUES,
-		canAdvanceQuiz,
 		createDefaultUserData,
 		createCustomQuizSession,
+		createReportContext,
 		customQuizConfigEquals,
 		customQuizIdFor,
 		defaultCustomQuizConfig,
 		getActiveQuizSession,
-		getCurrentQuestion,
-		getQuestionState,
 		getQuizSessionResults,
 		getQuizSessionScore,
 		getStarredCustomQuiz,
-		goToNextQuestion,
-		goToPreviousQuestion,
+		intervalNatureId,
 		isCustomQuizStarred,
+		randomSeed,
 		resolveNoteNaming,
-		submitQuizAnswer,
-		useHint,
 		validateCustomQuizConfig,
 		type CustomQuizConfig,
 		type CustomQuizValidationIssue,
 		type GeneratorKind,
 		type GeneratorSpec,
-		type Question,
 		type QuizDifficultyOption,
-		type QuizSession,
 		type UserData
 	} from '#lib/domain/index.ts';
 	import {
+		chordInversionLabel,
 		chordTypeLabel,
 		formatScoreOn10,
+		intervalNatureLabel,
 		messageTextWith,
 		perceptionLabel,
 		productionLabel,
 		questionAnswerLabel,
 		questionFormatLabel,
 		questionText,
-		questionTypeLabel,
 		rhythmValueLabel
 	} from '#lib/i18n/labels.ts';
 	import {
@@ -61,12 +63,16 @@
 		customQuizClassificationSummary,
 		customQuizDifficultyLabel,
 		customQuizGeneratorSummary,
+		customQuizIssueMessage,
+		customQuizModifierLabel,
 		customQuizQualityLabel,
 		customQuizRepresentationsSummary,
 		customQuizTitle
 	} from '#lib/i18n/custom-quiz-labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
+	import { reportingContextStore } from '#lib/state/reporting-context.svelte.ts';
+	import { formatDateTime } from '#lib/utils.ts';
 
 	let { data }: { data?: UserData } = $props();
 
@@ -79,51 +85,73 @@
 	let view = $state<'builder' | 'preparation' | 'session'>('builder');
 	let config = $state<CustomQuizConfig>(cloneConfig(defaultCustomQuizConfig()));
 	let editingStarredId = $state<string | null>(null);
-	let editingOriginal = $state<CustomQuizConfig | null>(null);
 	let selectedStarredId = $state<string | null>(null);
-	let session = $state<QuizSession | null>(null);
-	let hintOpen = $state(false);
 	let validationIssues = $state<CustomQuizValidationIssue[]>([]);
 
 	const generatorKinds: GeneratorKind[] = ['note', 'interval', 'chord', 'duration', 'frequency'];
 	const qualityOptions = ['perfect', 'major', 'minor', 'augmented', 'diminished'] as const;
-	const accidentalOptions = [0, 1, -1] as const;
+	const accidentalOptions = [0, 1, -1, 2, -2] as const;
+	const octaveOptions = [2, 3, 4, 5, 6] as const;
+	const intervalNumberOptions = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+	const inversionOptions = [0, 1, 2, 3] as const;
+	const intervalRootOptions = NOTE_NAMES.map((name) => `${name}4`);
+	const intervalNatureOptions = INTERVAL_NATURES.map((nature) => ({
+		nature,
+		id: intervalNatureId(nature)
+	}));
+	const selectedStarredQuiz = $derived(
+		selectedStarredId ? getStarredCustomQuiz(resolvedData, selectedStarredId) : undefined
+	);
+	const controller = new QuizSessionController({
+		setActive: (nextSession) => userDataStore.setActiveQuizSession(nextSession),
+		clearActive: () => userDataStore.clearActiveQuizSession(),
+		onComplete: (nextSession) => userDataStore.recordCustomQuizSession(nextSession),
+		clearOnComplete: true
+	});
+	const session = $derived(controller.session);
 	const displayedConfig = $derived(
 		view === 'session' && session?.customConfig ? session.customConfig : config
 	);
 	const starredActive = $derived(isCustomQuizStarred(resolvedData, displayedConfig));
-	const selectedStarredQuiz = $derived(
-		selectedStarredId ? getStarredCustomQuiz(resolvedData, selectedStarredId) : undefined
-	);
-	const currentQuestion = $derived(session ? getCurrentQuestion(session) : undefined);
-	const currentState = $derived(session ? getQuestionState(session) : undefined);
-	const canAdvance = $derived(session ? canAdvanceQuiz(session) : false);
+	const hintOpen = $derived(controller.hintOpen);
+	const currentQuestion = $derived(controller.currentQuestion);
+	const currentState = $derived(controller.currentState);
+	const canAdvance = $derived(controller.canAdvance);
+	const gateHint = $derived(controller.gateHint());
+	const gateTone = $derived(controller.gateTone());
 	const score = $derived(session ? getQuizSessionScore(session) : null);
 	const results = $derived(session && session.completed ? getQuizSessionResults(session) : []);
-	const isLastQuestion = $derived(
-		session ? session.currentIndex >= session.questions.length - 1 : false
+	const isLastQuestion = $derived(controller.isLastQuestion);
+
+	const reportOwner = Symbol('custom-quiz-report');
+	const reportContext = $derived.by(() =>
+		createReportContext({
+			url: page.url.href,
+			locale: getLocale(),
+			topic: view === 'builder' ? m.custom_quiz_builder_title() : customQuizTitle(displayedConfig),
+			activity: view === 'preparation' ? m.custom_quiz_preparation_title() : m.activity_kind_quiz(),
+			question: currentQuestion ? questionText(currentQuestion) : undefined,
+			selectedAnswer:
+				currentQuestion && currentState && currentState.answer !== undefined
+					? questionAnswerLabel(currentQuestion, currentState.answer, { noteNaming }) || undefined
+					: undefined
+		})
 	);
+
+	$effect(() => {
+		reportingContextStore.set(reportOwner, {
+			topic: reportContext.topic,
+			activity: reportContext.activity,
+			step: reportContext.step,
+			question: reportContext.question,
+			selectedAnswer: reportContext.selectedAnswer
+		});
+	});
+
+	onDestroy(() => reportingContextStore.clear(reportOwner));
 
 	function cloneConfig(value: CustomQuizConfig): CustomQuizConfig {
 		return JSON.parse(JSON.stringify(value)) as CustomQuizConfig;
-	}
-
-	function randomSeed(): number {
-		if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-			const buffer = new Uint32Array(1);
-			crypto.getRandomValues(buffer);
-			return buffer[0] ?? 0;
-		}
-		return Math.floor(Math.random() * 0xffffffff);
-	}
-
-	function formatDate(iso: string): string {
-		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return iso;
-		return new Intl.DateTimeFormat(getLocale(), {
-			dateStyle: 'medium',
-			timeStyle: 'short'
-		}).format(date);
 	}
 
 	onMount(() => {
@@ -147,7 +175,7 @@
 				const favorite = getStarredCustomQuiz(stored, requestedId);
 				if (favorite) {
 					if (activeCustom && activeCustom.customQuizId === requestedId) {
-						session = activeCustom;
+						controller.restore(activeCustom);
 						config = cloneConfig(activeCustom.customConfig ?? favorite.config);
 						view = 'session';
 					} else {
@@ -157,7 +185,7 @@
 					}
 				}
 			} else if (activeCustom && activeCustom.customConfig) {
-				session = activeCustom;
+				controller.restore(activeCustom);
 				config = cloneConfig(activeCustom.customConfig);
 				view = 'session';
 			}
@@ -177,13 +205,16 @@
 	}
 
 	async function setConfig(next: CustomQuizConfig) {
+		const previous = config;
 		config = next;
 		validationIssues = [];
-		if (editingStarredId && editingOriginal && !customQuizConfigEquals(next, editingOriginal)) {
-			const id = editingStarredId;
-			editingStarredId = null;
-			editingOriginal = null;
-			await userDataStore.unstarCustomQuiz(id);
+		if (customQuizConfigEquals(next, previous)) return;
+		const previousId = customQuizIdFor(previous);
+		if (isCustomQuizStarred(resolvedData, previous)) {
+			await userDataStore.modifyStarredCustomQuiz(previousId, next);
+			if (editingStarredId === previousId) {
+				editingStarredId = null;
+			}
 		}
 	}
 
@@ -284,6 +315,49 @@
 		});
 	}
 
+	function constraintText(kind: GeneratorKind, field: string): string {
+		return constraintValues(kind, field).join(', ');
+	}
+
+	function setStringListConstraint(kind: GeneratorKind, field: string, raw: string) {
+		const values = raw
+			.split(',')
+			.map((value) => value.trim())
+			.filter((value) => value.length > 0);
+		updateGeneratorConstraints(kind, (constraints) => {
+			if (values.length === 0) delete constraints[field];
+			else constraints[field] = values;
+			return constraints;
+		});
+	}
+
+	function setNumberListConstraint(kind: GeneratorKind, field: string, raw: string) {
+		const values = raw
+			.split(',')
+			.map((value) => Number(value.trim()))
+			.filter((value) => Number.isFinite(value));
+		updateGeneratorConstraints(kind, (constraints) => {
+			if (values.length === 0) delete constraints[field];
+			else constraints[field] = values;
+			return constraints;
+		});
+	}
+
+	function setFrequencyNumber(bound: 'stepHz', raw: string) {
+		updateGeneratorConstraints('frequency', (constraints) => {
+			if (raw.trim() === '') delete constraints[bound];
+			else constraints[bound] = Number(raw);
+			return constraints;
+		});
+	}
+
+	function frequencyNumber(field: 'stepHz'): string {
+		const constraints = generatorOf('frequency')?.constraints as
+			Record<string, unknown> | undefined;
+		const value = constraints?.[field];
+		return typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
+	}
+
 	function isAxisSelected(axis: 'perception' | 'production' | 'format', value: string): boolean {
 		return (config.classification?.[axis] as string[] | undefined)?.includes(value) ?? false;
 	}
@@ -323,52 +397,8 @@
 		return config.representations.includes(representation);
 	}
 
-	function errorText(issue: CustomQuizValidationIssue): string {
-		switch (issue.code) {
-			case 'invalid-custom-length':
-				return m.custom_quiz_error_length();
-			case 'invalid-custom-representations':
-				return m.custom_quiz_error_representation();
-			case 'insufficient-custom-pool':
-				return m.quiz_pool_insufficient({
-					requested: issue.requested ?? config.length,
-					available: issue.available ?? 0
-				});
-			case 'empty-constraint-list':
-			case 'empty-generator-subset':
-			case 'invalid-custom-generators':
-			case 'invalid-generator-kind':
-			case 'invalid-generator-constraints':
-			case 'invalid-note-letter':
-			case 'invalid-accidental':
-			case 'invalid-octave':
-			case 'invalid-interval-root':
-			case 'invalid-interval-nature':
-			case 'invalid-interval-quality':
-			case 'invalid-interval-number':
-			case 'invalid-chord-root':
-			case 'invalid-chord-type':
-			case 'invalid-chord-inversion':
-			case 'invalid-rhythm-value':
-			case 'invalid-duration-modifier':
-			case 'invalid-tempo':
-			case 'invalid-frequency-note':
-			case 'invalid-frequency-range':
-			case 'invalid-frequency-step':
-				return m.custom_quiz_error_generator();
-			case 'incompatible-custom-quiz':
-			case 'incoherent-classification':
-			case 'incompatible-answer-control-representation':
-			case 'invalid-representation-combination':
-			case 'invalid-custom-classification':
-				return m.custom_quiz_error_incompatible();
-			default:
-				return m.custom_quiz_error_generic();
-		}
-	}
-
 	const validationMessages = $derived([
-		...new Set(validationIssues.map((issue) => errorText(issue)))
+		...new Set(validationIssues.map((issue) => customQuizIssueMessage(issue, config.length)))
 	]);
 
 	const difficultyOptions: QuizDifficultyOption[] = ['all', 'easy', 'medium', 'hard'];
@@ -379,7 +409,7 @@
 		return issues;
 	}
 
-	async function startSession(targetConfig: CustomQuizConfig) {
+	function startSession(targetConfig: CustomQuizConfig) {
 		if (validateAndReport(targetConfig).length > 0) return;
 		try {
 			const currentData = userDataStore.data ?? resolvedData;
@@ -387,11 +417,9 @@
 				seed: randomSeed(),
 				now: new Date().toISOString()
 			});
-			session = nextSession;
+			controller.start(nextSession);
 			config = cloneConfig(nextSession.customConfig ?? targetConfig);
 			view = 'session';
-			hintOpen = false;
-			await userDataStore.setActiveQuizSession(nextSession);
 		} catch (error) {
 			if (error instanceof CustomQuizValidationError) {
 				validationIssues = error.issues;
@@ -409,7 +437,6 @@
 			await userDataStore.unstarCustomQuiz(id);
 			if (editingStarredId === id) {
 				editingStarredId = null;
-				editingOriginal = null;
 			}
 			if (view === 'preparation') {
 				selectedStarredId = null;
@@ -433,69 +460,10 @@
 		if (!selectedStarredQuiz) return;
 		config = cloneConfig(selectedStarredQuiz.config);
 		editingStarredId = selectedStarredQuiz.id;
-		editingOriginal = cloneConfig(selectedStarredQuiz.config);
 		selectedStarredId = null;
 		validationIssues = [];
 		view = 'builder';
 	}
-
-	function answer(value: unknown) {
-		if (!session || !currentQuestion) return;
-		const state = session.states[currentQuestion.id];
-		if (state?.firstEvaluation?.correct === true || state?.evaluation.correct === true) return;
-		const nextSession = submitQuizAnswer(session, value);
-		session = nextSession;
-		void userDataStore.setActiveQuizSession(nextSession);
-	}
-
-	function handleHintOpen(open: boolean) {
-		hintOpen = open;
-		if (open && session) {
-			const nextSession = useHint(session);
-			session = nextSession;
-			void userDataStore.setActiveQuizSession(nextSession);
-		}
-	}
-
-	function previous() {
-		if (!session) return;
-		const nextSession = goToPreviousQuestion(session);
-		session = nextSession;
-		hintOpen = false;
-		void userDataStore.setActiveQuizSession(nextSession);
-	}
-
-	async function next() {
-		if (!session) return;
-		const nextSession = goToNextQuestion(session);
-		session = nextSession;
-		hintOpen = false;
-		if (nextSession.completed) {
-			await userDataStore.recordCustomQuizSession(nextSession);
-			await userDataStore.clearActiveQuizSession();
-		} else {
-			await userDataStore.setActiveQuizSession(nextSession);
-		}
-	}
-
-	function gateHint(): string {
-		if (!currentState) return '';
-		const first = currentState.firstEvaluation;
-		const isCorrect = first?.correct === true;
-		const isIncorrect = first?.correct === false;
-		const kind = currentQuestion ? currentQuestion.expectedAnswer.type : 'choice';
-		if (isCorrect) return isLastQuestion ? m.quiz_gate_finish() : m.quiz_gate_next();
-		if (isIncorrect) return m.quiz_gate_retry();
-		if (kind === 'number' || kind === 'note-set') return m.quiz_gate_validate();
-		return m.quiz_gate_choose();
-	}
-
-	const gateTone = $derived.by(() => {
-		const first = currentState?.firstEvaluation;
-		if (first?.correct === true) return 'text-emerald-700 dark:text-emerald-300';
-		if (first?.correct === false) return 'text-red-700 dark:text-red-300';
-		return 'text-muted-foreground';
-	});
 
 	function backAfterResult() {
 		if (!session) return;
@@ -506,19 +474,15 @@
 		} else {
 			view = 'builder';
 		}
-		session = null;
-		hintOpen = false;
+		controller.session = null;
+		controller.hintOpen = false;
 	}
 
-	async function replay() {
+	function replay() {
 		if (!session) return;
 		const targetConfig = session.customConfig ?? config;
-		session = null;
-		await startSession(targetConfig);
-	}
-
-	function questionPrompt(question: Question): string {
-		return questionText(question);
+		controller.session = null;
+		startSession(targetConfig);
 	}
 </script>
 
@@ -631,6 +595,58 @@
 										</Button>
 									{/each}
 								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_note_letters()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each NOTE_NAMES as letter (letter)}
+										<Button
+											variant={isConstraintSelected('note', 'letters', letter)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('note', 'letters', letter)}
+											onclick={() =>
+												toggleListConstraint(
+													'note',
+													'letters',
+													letter,
+													constraintValues('note', 'letters'),
+													true
+												)}
+											data-testid={`custom-quiz-note-letter-${letter}`}
+										>
+											{letter}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_note_octaves()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each octaveOptions as octave (octave)}
+										<Button
+											variant={isConstraintSelected('note', 'octaves', octave)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('note', 'octaves', octave)}
+											onclick={() =>
+												toggleListConstraint(
+													'note',
+													'octaves',
+													octave,
+													constraintValues('note', 'octaves'),
+													true
+												)}
+											data-testid={`custom-quiz-note-octave-${octave}`}
+										>
+											{octave}
+										</Button>
+									{/each}
+								</div>
 							</div>
 						{/if}
 
@@ -662,11 +678,113 @@
 										</Button>
 									{/each}
 								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_interval_roots()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each intervalRootOptions as root (root)}
+										<Button
+											variant={isConstraintSelected('interval', 'roots', root)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('interval', 'roots', root)}
+											onclick={() =>
+												toggleListConstraint(
+													'interval',
+													'roots',
+													root,
+													constraintValues('interval', 'roots'),
+													true
+												)}
+											data-testid={`custom-quiz-interval-root-${root}`}
+										>
+											{root}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_interval_natures()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each intervalNatureOptions as option (option.id)}
+										<Button
+											variant={isConstraintSelected('interval', 'natures', option.id)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('interval', 'natures', option.id)}
+											onclick={() =>
+												toggleListConstraint(
+													'interval',
+													'natures',
+													option.id,
+													constraintValues('interval', 'natures'),
+													true
+												)}
+											data-testid={`custom-quiz-interval-nature-${option.id}`}
+										>
+											{intervalNatureLabel(option.nature)}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_interval_numbers()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each intervalNumberOptions as number (number)}
+										<Button
+											variant={isConstraintSelected('interval', 'numbers', number)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('interval', 'numbers', number)}
+											onclick={() =>
+												toggleListConstraint(
+													'interval',
+													'numbers',
+													number,
+													constraintValues('interval', 'numbers'),
+													true
+												)}
+											data-testid={`custom-quiz-interval-number-${number}`}
+										>
+											{number}
+										</Button>
+									{/each}
+								</div>
 							</div>
 						{/if}
 
 						{#if generatorOf('chord')}
 							<div class="flex flex-col gap-1.5 rounded-lg border p-3 text-sm">
+								<span class="font-medium">{m.custom_quiz_constraint_chord_roots()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each CHORD_ROOTS as root (root)}
+										<Button
+											variant={isConstraintSelected('chord', 'roots', root) ? 'default' : 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('chord', 'roots', root)}
+											onclick={() =>
+												toggleListConstraint(
+													'chord',
+													'roots',
+													root,
+													constraintValues('chord', 'roots'),
+													true
+												)}
+											data-testid={`custom-quiz-chord-root-${root}`}
+										>
+											{root}
+										</Button>
+									{/each}
+								</div>
 								<span class="font-medium">{m.custom_quiz_constraint_chord_types()}</span>
 								<span class="text-xs text-muted-foreground">
 									{m.custom_quiz_all_unless_selected()}
@@ -688,6 +806,58 @@
 											data-testid={`custom-quiz-chord-type-${type}`}
 										>
 											{chordTypeLabel(type)}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_chord_inversions()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each inversionOptions as inversion (inversion)}
+										<Button
+											variant={isConstraintSelected('chord', 'inversions', inversion)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('chord', 'inversions', inversion)}
+											onclick={() =>
+												toggleListConstraint(
+													'chord',
+													'inversions',
+													inversion,
+													constraintValues('chord', 'inversions'),
+													true
+												)}
+											data-testid={`custom-quiz-chord-inversion-${inversion}`}
+										>
+											{chordInversionLabel(inversion)}
+										</Button>
+									{/each}
+								</div>
+								<span class="font-medium">{m.custom_quiz_constraint_chord_octaves()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.custom_quiz_all_unless_selected()}
+								</span>
+								<div class="flex flex-wrap gap-2">
+									{#each octaveOptions as octave (octave)}
+										<Button
+											variant={isConstraintSelected('chord', 'octaves', octave)
+												? 'default'
+												: 'outline'}
+											size="sm"
+											aria-pressed={isConstraintSelected('chord', 'octaves', octave)}
+											onclick={() =>
+												toggleListConstraint(
+													'chord',
+													'octaves',
+													octave,
+													constraintValues('chord', 'octaves'),
+													true
+												)}
+											data-testid={`custom-quiz-chord-octave-${octave}`}
+										>
+											{octave}
 										</Button>
 									{/each}
 								</div>
@@ -722,6 +892,45 @@
 										</Button>
 									{/each}
 								</div>
+								<span class="font-medium">
+									<span class="font-medium">{m.custom_quiz_constraint_duration_modifiers()}</span>
+									<span class="text-xs text-muted-foreground">
+										{m.custom_quiz_all_unless_selected()}
+									</span>
+									<div class="flex flex-wrap gap-2">
+										{#each DURATION_MODIFIERS as modifier (modifier)}
+											<Button
+												variant={isConstraintSelected('duration', 'modifiers', modifier)
+													? 'default'
+													: 'outline'}
+												size="sm"
+												aria-pressed={isConstraintSelected('duration', 'modifiers', modifier)}
+												onclick={() =>
+													toggleListConstraint(
+														'duration',
+														'modifiers',
+														modifier,
+														constraintValues('duration', 'modifiers'),
+														true
+													)}
+												data-testid={`custom-quiz-duration-modifier-${modifier}`}
+											>
+												{customQuizModifierLabel(modifier)}
+											</Button>
+										{/each}
+									</div>
+									<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+										{m.custom_quiz_constraint_duration_tempos()}
+										<Input
+											type="text"
+											value={constraintText('duration', 'tempos')}
+											placeholder={m.custom_quiz_constraint_list_placeholder()}
+											oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+												setNumberListConstraint('duration', 'tempos', event.currentTarget.value)}
+											data-testid="custom-quiz-duration-tempos"
+										/>
+									</label>
+								</span>
 							</div>
 						{/if}
 
@@ -748,6 +957,28 @@
 										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
 											setFrequencyBound('maxHz', event.currentTarget.value)}
 										data-testid="custom-quiz-frequency-max"
+									/>
+								</label>
+								<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+									{m.custom_quiz_constraint_frequency_step()}
+									<Input
+										type="number"
+										min="1"
+										value={frequencyNumber('stepHz')}
+										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+											setFrequencyNumber('stepHz', event.currentTarget.value)}
+										data-testid="custom-quiz-frequency-step"
+									/>
+								</label>
+								<label class="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+									{m.custom_quiz_constraint_frequency_notes()}
+									<Input
+										type="text"
+										value={constraintText('frequency', 'noteIds')}
+										placeholder={m.custom_quiz_constraint_list_placeholder()}
+										oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+											setStringListConstraint('frequency', 'noteIds', event.currentTarget.value)}
+										data-testid="custom-quiz-frequency-notes"
 									/>
 								</label>
 							</div>
@@ -940,7 +1171,7 @@
 						<dt class="text-muted-foreground">{m.custom_quiz_stat_last_session()}</dt>
 						<dd data-testid="custom-quiz-stat-last-session">
 							{selectedStarredQuiz.stats.lastSessionAt
-								? formatDate(selectedStarredQuiz.stats.lastSessionAt)
+								? formatDateTime(selectedStarredQuiz.stats.lastSessionAt, getLocale())
 								: m.quiz_stat_never()}
 						</dd>
 					</dl>
@@ -954,89 +1185,23 @@
 				{m.custom_quiz_not_validating()}
 			</p>
 			{#if session.completed && score}
-				<header class="flex flex-col gap-2">
-					<h1 class="text-3xl font-semibold tracking-tight">{m.quiz_result_title()}</h1>
-					<div class="flex items-baseline gap-2">
-						<span class="text-sm font-medium text-muted-foreground">
-							{m.quiz_result_score()}
-						</span>
-						<output
-							class="text-4xl font-semibold tracking-tight tabular-nums"
-							data-testid="custom-quiz-result-score"
-						>
-							{score.score} / {score.maxScore}
-						</output>
-					</div>
-					<p class="text-sm text-muted-foreground" data-testid="custom-quiz-result-correct">
-						{m.quiz_result_correct({ correct: score.correct, total: score.total })}
-					</p>
-				</header>
-				<ul class="flex flex-col gap-2">
-					{#each results as result (result.questionId)}
-						<li>
-							<details
-								class="rounded-lg border bg-card px-3 py-2 text-sm"
-								data-testid="custom-result-item"
-							>
-								<summary
-									class="flex cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1"
-									data-testid="custom-result-summary"
-								>
-									<span class="min-w-0 flex-1">{questionPrompt(result.question)}</span>
-									<span class="flex items-center gap-2">
-										<span class="text-xs text-muted-foreground">
-											{questionTypeLabel(result.question)}
-										</span>
-										<span
-											class={[
-												'font-mono font-semibold tabular-nums',
-												result.correct
-													? 'text-emerald-700 dark:text-emerald-300'
-													: 'text-red-700 dark:text-red-300'
-											]}
-											data-testid="result-question-score"
-										>
-											{result.score} / {result.maxScore}
-										</span>
-									</span>
-								</summary>
-								<dl class="mt-2 grid gap-1 border-t pt-2 text-sm">
-									<div>
-										<dt class="inline font-medium text-muted-foreground">
-											{m.quiz_recap_selected()}:
-										</dt>
-										<dd class="inline" data-testid="custom-result-selected">
-											{questionAnswerLabel(result.question, result.selectedAnswer, {
-												noteNaming
-											}) || '—'}
-										</dd>
-									</div>
-									<div>
-										<dt class="inline font-medium text-muted-foreground">
-											{m.quiz_recap_expected()}:
-										</dt>
-										<dd class="inline" data-testid="custom-result-expected">
-											{questionAnswerLabel(result.question, result.expectedAnswer.value, {
-												noteNaming
-											})}
-										</dd>
-									</div>
-								</dl>
-							</details>
-						</li>
-					{/each}
-				</ul>
-				<div class="flex flex-wrap gap-2">
-					<Button onclick={() => void replay()} data-testid="custom-quiz-replay">
-						{m.custom_quiz_replay()}
-					</Button>
-					<Button variant="outline" onclick={backAfterResult} data-testid="custom-quiz-back">
-						{displayedConfig &&
-						isCustomQuizStarred(resolvedData, session.customConfig ?? displayedConfig)
-							? m.custom_quiz_back_to_preparation()
-							: m.custom_quiz_back_to_builder()}
-					</Button>
-				</div>
+				<QuizResultRecap
+					{results}
+					{score}
+					{noteNaming}
+					itemTestIdPrefix="custom-result"
+					scoreTestId="custom-quiz-result-score"
+					correctTestId="custom-quiz-result-correct"
+					showHintPenalty={false}
+					replayLabel={m.custom_quiz_replay()}
+					replayTestId="custom-quiz-replay"
+					onReplay={() => void replay()}
+					backLabel={isCustomQuizStarred(resolvedData, session.customConfig ?? displayedConfig)
+						? m.custom_quiz_back_to_preparation()
+						: m.custom_quiz_back_to_builder()}
+					backTestId="custom-quiz-back"
+					onBack={backAfterResult}
+				/>
 			{:else if currentQuestion && currentState}
 				<header class="flex flex-col gap-2">
 					<span class="text-sm text-muted-foreground" data-testid="custom-quiz-question-counter">
@@ -1055,6 +1220,10 @@
 					</div>
 				</header>
 
+				<div class="flex justify-end">
+					<ReportFlag {reportContext} prominent testId="custom-quiz-report-flag" />
+				</div>
+
 				<QuestionCard
 					question={currentQuestion}
 					questionState={currentState}
@@ -1063,20 +1232,20 @@
 					{globalKeyboardNoteNames}
 					keyboardNoteNamesOverride={null}
 					{hintOpen}
-					onHintOpenChange={handleHintOpen}
-					onAnswer={answer}
+					onHintOpenChange={(open: boolean) => controller.handleHintOpen(open)}
+					onAnswer={(value) => controller.answer(value)}
 				/>
 
 				<div class="flex flex-col gap-2" data-testid="custom-question-navigation">
 					<p class={['text-sm font-medium', gateTone]} data-testid="custom-gate-hint">
-						{gateHint()}
+						{gateHint}
 					</p>
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<Button
 							variant="outline"
 							size="sm"
 							disabled={session.currentIndex === 0}
-							onclick={previous}
+							onclick={() => controller.previous()}
 							data-testid="custom-quiz-previous"
 						>
 							{m.quiz_previous()}
@@ -1084,7 +1253,7 @@
 						<Button
 							size="sm"
 							disabled={!canAdvance}
-							onclick={() => void next()}
+							onclick={() => void controller.next()}
 							data-testid="custom-quiz-next"
 						>
 							{isLastQuestion ? m.quiz_finish() : m.quiz_next()}

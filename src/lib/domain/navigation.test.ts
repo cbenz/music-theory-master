@@ -181,16 +181,17 @@ describe('home navigation targets', () => {
 		expect(getNewQuizTarget(catalog, data)).toEqual({ kind: 'review' });
 	});
 
-	it('excludes virtual representation Topics from home targets', () => {
+	it('follows display order for every Topic in the catalog including virtual Representation Topics', () => {
 		const virtualTopic: Topic = topicWith('virtual-keyboard', 'representations');
 		const catalog: ContentCatalog = {
 			sections: [{ id: 'representations', title: 'Representations' }, ...orderedCatalog().sections],
 			topics: [virtualTopic, ...orderedCatalog().topics]
 		};
 		const data = createDefaultUserData('en');
-		expect(getNextTutorialTopic(catalog, data)?.id).toBe('a');
+		expect(getNextTutorialTopic(catalog, data)?.id).toBe('virtual-keyboard');
 		expect(getNewQuizTarget(catalog, tutorialDone(data, 'virtual-keyboard'))).toEqual({
-			kind: 'review'
+			kind: 'topic',
+			topic: virtualTopic
 		});
 	});
 });
@@ -256,6 +257,6 @@ describe('Section navigation and Explore ownership', () => {
 		expect(section).toMatchObject({ id: 'representations', titleKey: 'section_representations' });
 		const collection = getRepresentationCollection(contentCatalog, 'virtual-keyboard');
 		expect(collection?.topicId).toBe('virtual-keyboard');
-		expect(collection?.title).toBe('Piano keyboard');
+		expect(collection?.titleKey).toBe('collection_piano_keyboard');
 	});
 });

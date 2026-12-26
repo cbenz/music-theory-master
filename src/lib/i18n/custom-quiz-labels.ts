@@ -13,10 +13,11 @@ import {
 	topicTitle
 } from './labels.ts';
 import {
-	CANONICAL_REPRESENTATIONS,
 	contentCatalog,
 	getTopic,
 	type CustomQuizConfig,
+	type CustomQuizValidationError,
+	type CustomQuizValidationIssue,
 	type GeneratorSpec,
 	type QuizDifficultyOption
 } from '#lib/domain/index.ts';
@@ -57,6 +58,7 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 				details.push(constraints.qualities.map(customQuizQualityLabel).join(', '));
 			}
 			if (constraints.natures) details.push(constraints.natures.join(', '));
+			if (constraints.numbers) details.push(constraints.numbers.join(', '));
 			if (constraints.roots) details.push(constraints.roots.join(', '));
 			return details;
 		}
@@ -75,6 +77,7 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 					constraints.inversions.map((inversion) => chordInversionLabel(inversion)).join(', ')
 				);
 			}
+			if (constraints.octaves) details.push(constraints.octaves.join(', '));
 			return details;
 		}
 		case 'duration': {
@@ -97,6 +100,7 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 			if (constraints.minHz !== undefined || constraints.maxHz !== undefined) {
 				details.push(`${constraints.minHz ?? 220}–${constraints.maxHz ?? 880} Hz`);
 			}
+			if (constraints.stepHz !== undefined) details.push(`Step ${constraints.stepHz} Hz`);
 			if (constraints.noteIds) details.push(constraints.noteIds.join(', '));
 			return details;
 		}
@@ -154,4 +158,55 @@ export function customQuizTitle(config: CustomQuizConfig): string {
 	});
 }
 
-export const CUSTOM_QUIZ_REPRESENTATION_OPTIONS = CANONICAL_REPRESENTATIONS;
+/** Localized message for one Custom quiz validation issue, shared by builder and star controls. */
+export function customQuizIssueMessage(
+	issue: CustomQuizValidationIssue,
+	requestedLength = 1
+): string {
+	switch (issue.code) {
+		case 'invalid-custom-length':
+			return m.custom_quiz_error_length();
+		case 'invalid-custom-representations':
+			return m.custom_quiz_error_representation();
+		case 'insufficient-custom-pool':
+			return m.quiz_pool_insufficient({
+				requested: issue.requested ?? requestedLength,
+				available: issue.available ?? 0
+			});
+		case 'empty-constraint-list':
+		case 'empty-generator-subset':
+		case 'invalid-custom-generators':
+		case 'invalid-generator-kind':
+		case 'invalid-generator-constraints':
+		case 'invalid-note-letter':
+		case 'invalid-accidental':
+		case 'invalid-octave':
+		case 'invalid-interval-root':
+		case 'invalid-interval-nature':
+		case 'invalid-interval-quality':
+		case 'invalid-interval-number':
+		case 'invalid-chord-root':
+		case 'invalid-chord-type':
+		case 'invalid-chord-inversion':
+		case 'invalid-rhythm-value':
+		case 'invalid-duration-modifier':
+		case 'invalid-tempo':
+		case 'invalid-frequency-note':
+		case 'invalid-frequency-range':
+		case 'invalid-frequency-step':
+			return m.custom_quiz_error_generator();
+		case 'incompatible-custom-quiz':
+		case 'incoherent-classification':
+		case 'incompatible-answer-control-representation':
+		case 'invalid-representation-combination':
+		case 'invalid-custom-classification':
+			return m.custom_quiz_error_incompatible();
+		default:
+			return m.custom_quiz_error_generic();
+	}
+}
+
+export function customQuizErrorMessage(error: CustomQuizValidationError): string {
+	const first = error.issues[0];
+	return first ? customQuizIssueMessage(first) : m.custom_quiz_error_generic();
+}

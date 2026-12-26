@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'sound-colour',
 	parentId: 'sound-acoustics',
-	title: 'Amplitude, timbre and interference',
+
 	titleKey: 'activity_tutorial_sound_colour',
 	draft: true,
 	activity: {
@@ -17,7 +17,6 @@ export default {
 		{
 			id: 'sound-colour-amplitude-timbre',
 			body: {
-				text: 'Amplitude is how far the air moves back and forth, and we hear it as loudness. Timbre is what makes a piano and a flute sound different even when they play the same pitch: their waveforms have different shapes. Play the oscillator, change its waveform and amplitude, and watch the waveform and spectrum change with the sound.',
 				messageKey: 'tutorial_sound_colour_step_amplitude_text'
 			},
 			blocks: [
@@ -43,23 +42,22 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'What changes when you increase the amplitude of a sound wave?',
 						messageKey: 'mini_quiz_sound_colour_q1',
 						payload: {
 							options: [
 								{
 									id: 'louder',
-									text: 'It sounds louder',
+
 									messageKey: 'mini_quiz_sound_colour_q1_louder'
 								},
 								{
 									id: 'higher',
-									text: 'It sounds higher',
+
 									messageKey: 'mini_quiz_sound_colour_q1_higher'
 								},
 								{
 									id: 'longer',
-									text: 'It lasts longer',
+
 									messageKey: 'mini_quiz_sound_colour_q1_longer'
 								}
 							]
@@ -75,17 +73,17 @@ export default {
 						options: [
 							{
 								id: 'louder',
-								text: 'It sounds louder',
+
 								messageKey: 'mini_quiz_sound_colour_q1_louder'
 							},
 							{
 								id: 'higher',
-								text: 'It sounds higher',
+
 								messageKey: 'mini_quiz_sound_colour_q1_higher'
 							},
 							{
 								id: 'longer',
-								text: 'It lasts longer',
+
 								messageKey: 'mini_quiz_sound_colour_q1_longer'
 							}
 						]
@@ -96,7 +94,6 @@ export default {
 		{
 			id: 'sound-colour-harmonics',
 			body: {
-				text: 'Most musical sounds contain a fundamental frequency plus harmonics at whole-number multiples of it (2x, 3x, 4x...). The spectrum shows those harmonics as separate peaks, and the balance between them shapes the timbre. Compare a sine wave, which has a single peak, with a sawtooth wave, which spreads energy across many harmonics.',
 				messageKey: 'tutorial_sound_colour_step_harmonics_text'
 			},
 			blocks: [
@@ -117,23 +114,22 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'What are the harmonics of a periodic sound?',
 						messageKey: 'mini_quiz_sound_colour_q2',
 						payload: {
 							options: [
 								{
 									id: 'multiples',
-									text: 'Whole-number multiples of the fundamental',
+
 									messageKey: 'mini_quiz_sound_colour_q2_multiples'
 								},
 								{
 									id: 'random',
-									text: 'Random frequencies unrelated to the fundamental',
+
 									messageKey: 'mini_quiz_sound_colour_q2_random'
 								},
 								{
 									id: 'subharmonics',
-									text: 'Only frequencies below the fundamental',
+
 									messageKey: 'mini_quiz_sound_colour_q2_subharmonics'
 								}
 							]
@@ -149,17 +145,17 @@ export default {
 						options: [
 							{
 								id: 'multiples',
-								text: 'Whole-number multiples of the fundamental',
+
 								messageKey: 'mini_quiz_sound_colour_q2_multiples'
 							},
 							{
 								id: 'random',
-								text: 'Random frequencies unrelated to the fundamental',
+
 								messageKey: 'mini_quiz_sound_colour_q2_random'
 							},
 							{
 								id: 'subharmonics',
-								text: 'Only frequencies below the fundamental',
+
 								messageKey: 'mini_quiz_sound_colour_q2_subharmonics'
 							}
 						]
@@ -170,7 +166,6 @@ export default {
 		{
 			id: 'sound-colour-interference',
 			body: {
-				text: 'Play two oscillators at once. When their frequencies are close, the waves drift in and out of phase: they add together and cancel, and you hear slow beating. This interference is the physical reason two mistuned strings sound rough. Move one oscillator slightly and watch the combined waveform and spectrum change.',
 				messageKey: 'tutorial_sound_colour_step_interference_text'
 			},
 			blocks: [
@@ -191,23 +186,22 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Two oscillators at slightly different frequencies play together. What do you hear?',
 						messageKey: 'mini_quiz_sound_colour_q3',
 						payload: {
 							options: [
 								{
 									id: 'beating',
-									text: 'Slow beating from interference',
+
 									messageKey: 'mini_quiz_sound_colour_q3_beating'
 								},
 								{
 									id: 'silence',
-									text: 'Silence',
+
 									messageKey: 'mini_quiz_sound_colour_q3_silence'
 								},
 								{
 									id: 'pure',
-									text: 'One completely steady pitch',
+
 									messageKey: 'mini_quiz_sound_colour_q3_pure'
 								}
 							]
@@ -223,17 +217,17 @@ export default {
 						options: [
 							{
 								id: 'beating',
-								text: 'Slow beating from interference',
+
 								messageKey: 'mini_quiz_sound_colour_q3_beating'
 							},
 							{
 								id: 'silence',
-								text: 'Silence',
+
 								messageKey: 'mini_quiz_sound_colour_q3_silence'
 							},
 							{
 								id: 'pure',
-								text: 'One completely steady pitch',
+
 								messageKey: 'mini_quiz_sound_colour_q3_pure'
 							}
 						]
@@ -255,23 +249,22 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What changes when you increase the amplitude of a sound wave?',
 					messageKey: 'mini_quiz_sound_colour_q1',
 					payload: {
 						options: [
 							{
 								id: 'louder',
-								text: 'It sounds louder',
+
 								messageKey: 'mini_quiz_sound_colour_q1_louder'
 							},
 							{
 								id: 'higher',
-								text: 'It sounds higher',
+
 								messageKey: 'mini_quiz_sound_colour_q1_higher'
 							},
 							{
 								id: 'longer',
-								text: 'It lasts longer',
+
 								messageKey: 'mini_quiz_sound_colour_q1_longer'
 							}
 						]
@@ -287,17 +280,17 @@ export default {
 					options: [
 						{
 							id: 'louder',
-							text: 'It sounds louder',
+
 							messageKey: 'mini_quiz_sound_colour_q1_louder'
 						},
 						{
 							id: 'higher',
-							text: 'It sounds higher',
+
 							messageKey: 'mini_quiz_sound_colour_q1_higher'
 						},
 						{
 							id: 'longer',
-							text: 'It lasts longer',
+
 							messageKey: 'mini_quiz_sound_colour_q1_longer'
 						}
 					]
@@ -311,23 +304,22 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What are the harmonics of a periodic sound?',
 					messageKey: 'mini_quiz_sound_colour_q2',
 					payload: {
 						options: [
 							{
 								id: 'multiples',
-								text: 'Whole-number multiples of the fundamental',
+
 								messageKey: 'mini_quiz_sound_colour_q2_multiples'
 							},
 							{
 								id: 'random',
-								text: 'Random frequencies unrelated to the fundamental',
+
 								messageKey: 'mini_quiz_sound_colour_q2_random'
 							},
 							{
 								id: 'subharmonics',
-								text: 'Only frequencies below the fundamental',
+
 								messageKey: 'mini_quiz_sound_colour_q2_subharmonics'
 							}
 						]
@@ -343,17 +335,17 @@ export default {
 					options: [
 						{
 							id: 'multiples',
-							text: 'Whole-number multiples of the fundamental',
+
 							messageKey: 'mini_quiz_sound_colour_q2_multiples'
 						},
 						{
 							id: 'random',
-							text: 'Random frequencies unrelated to the fundamental',
+
 							messageKey: 'mini_quiz_sound_colour_q2_random'
 						},
 						{
 							id: 'subharmonics',
-							text: 'Only frequencies below the fundamental',
+
 							messageKey: 'mini_quiz_sound_colour_q2_subharmonics'
 						}
 					]
@@ -367,23 +359,22 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Two oscillators at slightly different frequencies play together. What do you hear?',
 					messageKey: 'mini_quiz_sound_colour_q3',
 					payload: {
 						options: [
 							{
 								id: 'beating',
-								text: 'Slow beating from interference',
+
 								messageKey: 'mini_quiz_sound_colour_q3_beating'
 							},
 							{
 								id: 'silence',
-								text: 'Silence',
+
 								messageKey: 'mini_quiz_sound_colour_q3_silence'
 							},
 							{
 								id: 'pure',
-								text: 'One completely steady pitch',
+
 								messageKey: 'mini_quiz_sound_colour_q3_pure'
 							}
 						]
@@ -399,17 +390,17 @@ export default {
 					options: [
 						{
 							id: 'beating',
-							text: 'Slow beating from interference',
+
 							messageKey: 'mini_quiz_sound_colour_q3_beating'
 						},
 						{
 							id: 'silence',
-							text: 'Silence',
+
 							messageKey: 'mini_quiz_sound_colour_q3_silence'
 						},
 						{
 							id: 'pure',
-							text: 'One completely steady pitch',
+
 							messageKey: 'mini_quiz_sound_colour_q3_pure'
 						}
 					]
@@ -423,7 +414,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which view shows how a sound wave changes over time?',
 					messageKey: 'quiz_sound_waveform_time_prompt',
 					payload: {
 						kind: 'concept-choice',
@@ -431,17 +421,17 @@ export default {
 						options: [
 							{
 								id: 'waveform',
-								text: 'The waveform',
+
 								messageKey: 'quiz_sound_waveform_time_option_waveform'
 							},
 							{
 								id: 'spectrum',
-								text: 'The spectrum',
+
 								messageKey: 'quiz_sound_waveform_time_option_spectrum'
 							},
 							{
 								id: 'staff',
-								text: 'The staff',
+
 								messageKey: 'quiz_sound_waveform_time_option_staff'
 							}
 						]
@@ -459,17 +449,17 @@ export default {
 					options: [
 						{
 							id: 'waveform',
-							text: 'The waveform',
+
 							messageKey: 'quiz_sound_waveform_time_option_waveform'
 						},
 						{
 							id: 'spectrum',
-							text: 'The spectrum',
+
 							messageKey: 'quiz_sound_waveform_time_option_spectrum'
 						},
 						{
 							id: 'staff',
-							text: 'The staff',
+
 							messageKey: 'quiz_sound_waveform_time_option_staff'
 						}
 					]
@@ -483,7 +473,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Two instruments play the same frequency. What differs when their waveforms differ?',
 					messageKey: 'quiz_sound_timbre_same_pitch_prompt',
 					payload: {
 						kind: 'concept-choice',
@@ -491,17 +480,17 @@ export default {
 						options: [
 							{
 								id: 'timbre',
-								text: 'Their timbre',
+
 								messageKey: 'quiz_sound_timbre_same_pitch_option_timbre'
 							},
 							{
 								id: 'pitch',
-								text: 'Their pitch',
+
 								messageKey: 'quiz_sound_timbre_same_pitch_option_pitch'
 							},
 							{
 								id: 'duration',
-								text: 'Their duration',
+
 								messageKey: 'quiz_sound_timbre_same_pitch_option_duration'
 							}
 						]
@@ -519,17 +508,17 @@ export default {
 					options: [
 						{
 							id: 'timbre',
-							text: 'Their timbre',
+
 							messageKey: 'quiz_sound_timbre_same_pitch_option_timbre'
 						},
 						{
 							id: 'pitch',
-							text: 'Their pitch',
+
 							messageKey: 'quiz_sound_timbre_same_pitch_option_pitch'
 						},
 						{
 							id: 'duration',
-							text: 'Their duration',
+
 							messageKey: 'quiz_sound_timbre_same_pitch_option_duration'
 						}
 					]
@@ -543,7 +532,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which view shows the frequencies contained in a sound?',
 					messageKey: 'quiz_sound_spectrum_frequency_prompt',
 					payload: {
 						kind: 'concept-choice',
@@ -551,17 +539,17 @@ export default {
 						options: [
 							{
 								id: 'spectrum',
-								text: 'The spectrum',
+
 								messageKey: 'quiz_sound_spectrum_frequency_option_spectrum'
 							},
 							{
 								id: 'waveform',
-								text: 'The waveform',
+
 								messageKey: 'quiz_sound_spectrum_frequency_option_waveform'
 							},
 							{
 								id: 'keyboard',
-								text: 'The keyboard',
+
 								messageKey: 'quiz_sound_spectrum_frequency_option_keyboard'
 							}
 						]
@@ -579,17 +567,17 @@ export default {
 					options: [
 						{
 							id: 'spectrum',
-							text: 'The spectrum',
+
 							messageKey: 'quiz_sound_spectrum_frequency_option_spectrum'
 						},
 						{
 							id: 'waveform',
-							text: 'The waveform',
+
 							messageKey: 'quiz_sound_spectrum_frequency_option_waveform'
 						},
 						{
 							id: 'keyboard',
-							text: 'The keyboard',
+
 							messageKey: 'quiz_sound_spectrum_frequency_option_keyboard'
 						}
 					]
@@ -603,7 +591,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What are the harmonics of a periodic sound?',
 					messageKey: 'quiz_sound_harmonics_multiples_prompt',
 					payload: {
 						kind: 'concept-choice',
@@ -611,17 +598,17 @@ export default {
 						options: [
 							{
 								id: 'multiples',
-								text: 'Whole-number multiples of the fundamental',
+
 								messageKey: 'quiz_sound_harmonics_multiples_option_multiples'
 							},
 							{
 								id: 'random',
-								text: 'Random unrelated frequencies',
+
 								messageKey: 'quiz_sound_harmonics_multiples_option_random'
 							},
 							{
 								id: 'below',
-								text: 'Frequencies below the fundamental',
+
 								messageKey: 'quiz_sound_harmonics_multiples_option_below'
 							}
 						]
@@ -639,17 +626,17 @@ export default {
 					options: [
 						{
 							id: 'multiples',
-							text: 'Whole-number multiples of the fundamental',
+
 							messageKey: 'quiz_sound_harmonics_multiples_option_multiples'
 						},
 						{
 							id: 'random',
-							text: 'Random unrelated frequencies',
+
 							messageKey: 'quiz_sound_harmonics_multiples_option_random'
 						},
 						{
 							id: 'below',
-							text: 'Frequencies below the fundamental',
+
 							messageKey: 'quiz_sound_harmonics_multiples_option_below'
 						}
 					]

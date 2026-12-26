@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'cadences',
 	parentId: 'harmony-progressions',
-	title: 'Cadences',
+
 	titleKey: 'harmony_topic_cadences',
 	draft: true,
 	activity: {
@@ -36,7 +36,7 @@ export default {
 					symbol: 'G7'
 				}
 			],
-			representations: ['keyboard', 'grid', 'degrees'],
+			representations: ['keyboard', 'piano-roll', 'degrees'],
 			checkpoint: {
 				action: {
 					requiredNotes: ['G4'],
@@ -66,17 +66,17 @@ export default {
 						options: [
 							{
 								id: 'c-f-g-c',
-								text: 'C – F – G – C',
+
 								messageKey: 'harmony_option_c_f_g_c'
 							},
 							{
 								id: 'c-g-a-f',
-								text: 'C – G – Am – F',
+
 								messageKey: 'harmony_option_c_g_am_f'
 							},
 							{
 								id: 'c-d-g-c',
-								text: 'C – Dm – G – C',
+
 								messageKey: 'harmony_option_c_dm_g_c'
 							}
 						]
@@ -135,17 +135,17 @@ export default {
 						options: [
 							{
 								id: 'perfect',
-								text: 'Perfect cadence',
+
 								messageKey: 'harmony_option_cadence_perfect'
 							},
 							{
 								id: 'deceptive',
-								text: 'Deceptive cadence',
+
 								messageKey: 'harmony_option_cadence_deceptive'
 							},
 							{
 								id: 'half',
-								text: 'Half cadence',
+
 								messageKey: 'harmony_option_cadence_half'
 							}
 						]
@@ -183,17 +183,17 @@ export default {
 					options: [
 						{
 							id: 'c-f-g-c',
-							text: 'C – F – G – C',
+
 							messageKey: 'harmony_option_c_f_g_c'
 						},
 						{
 							id: 'c-g-a-f',
-							text: 'C – G – Am – F',
+
 							messageKey: 'harmony_option_c_g_am_f'
 						},
 						{
 							id: 'c-d-g-c',
-							text: 'C – Dm – G – C',
+
 							messageKey: 'harmony_option_c_dm_g_c'
 						}
 					]
@@ -223,17 +223,17 @@ export default {
 					options: [
 						{
 							id: 'one',
-							text: 'I',
+
 							messageKey: 'harmony_option_degree_one'
 						},
 						{
 							id: 'six',
-							text: 'vi',
+
 							messageKey: 'harmony_option_degree_six'
 						},
 						{
 							id: 'four',
-							text: 'IV',
+
 							messageKey: 'harmony_option_degree_four'
 						}
 					]
@@ -263,17 +263,17 @@ export default {
 					options: [
 						{
 							id: 'perfect',
-							text: 'Perfect cadence',
+
 							messageKey: 'harmony_option_cadence_perfect'
 						},
 						{
 							id: 'deceptive',
-							text: 'Deceptive cadence',
+
 							messageKey: 'harmony_option_cadence_deceptive'
 						},
 						{
 							id: 'half',
-							text: 'Half cadence',
+
 							messageKey: 'harmony_option_cadence_half'
 						}
 					]
@@ -303,17 +303,17 @@ export default {
 					options: [
 						{
 							id: 'c-major',
-							text: 'C major',
+
 							messageKey: 'harmony_option_c_major'
 						},
 						{
 							id: 'f-major',
-							text: 'F major',
+
 							messageKey: 'harmony_option_f_major'
 						},
 						{
 							id: 'g-major',
-							text: 'G major',
+
 							messageKey: 'harmony_option_g_major'
 						}
 					]

@@ -135,7 +135,7 @@
 				class={[
 					'relative flex flex-1 flex-col items-end justify-end border-r p-2 text-xs font-medium transition-colors last:border-r-0 focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
 					isSelected(key)
-						? 'bg-sky-100 text-sky-950 ring-2 ring-primary ring-inset dark:bg-sky-900/60 dark:text-sky-50'
+						? 'bg-accent text-accent-foreground ring-2 ring-primary ring-inset'
 						: 'bg-background text-muted-foreground',
 					canSelect && key.available && !isSelected(key) ? 'hover:bg-accent' : '',
 					!key.available ? 'opacity-60' : '',
@@ -168,13 +168,13 @@
 			<button
 				type="button"
 				class={[
-					'absolute top-0 z-20 h-24 w-[8%] -translate-x-1/2 rounded-b-md border border-zinc-800 text-[9px] text-zinc-100 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+					'absolute top-0 z-20 h-24 w-[8%] -translate-x-1/2 rounded-b-md border border-background text-[9px] text-background transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
 					isSelected(key)
 						? 'bg-primary text-primary-foreground'
 						: key.available
-							? 'bg-zinc-900 text-zinc-100'
-							: 'key-disabled-hatched cursor-not-allowed bg-zinc-900 opacity-60',
-					canSelect && key.available && !isSelected(key) ? 'hover:bg-zinc-700' : '',
+							? 'bg-foreground text-background'
+							: 'key-disabled-hatched cursor-not-allowed bg-foreground opacity-60',
+					canSelect && key.available && !isSelected(key) ? 'hover:bg-foreground/80' : '',
 					disabled ? 'cursor-not-allowed' : canSelect ? 'cursor-pointer' : 'cursor-default'
 				]}
 				style={`left: ${key.leftPercent}%; width: ${(100 / whiteKeys.length) * 0.56}%`}

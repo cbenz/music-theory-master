@@ -245,12 +245,12 @@
 
 			<Separator />
 
-			<section class="flex flex-col gap-3" data-testid="settings-note-grid-section">
-				<h3 class="text-sm font-semibold">{m.representation_grid()}</h3>
-				<p class="text-xs text-muted-foreground">{m.settings_note_grid_description()}</p>
-				<div class="rounded-lg border bg-card/60 p-3" data-testid="settings-note-grid-preview">
+			<section class="flex flex-col gap-3" data-testid="settings-piano-roll-section">
+				<h3 class="text-sm font-semibold">{m.representation_piano_roll()}</h3>
+				<p class="text-xs text-muted-foreground">{m.settings_piano_roll_description()}</p>
+				<div class="rounded-lg border bg-card/60 p-3" data-testid="settings-piano-roll-preview">
 					<NoteRepresentation
-						representation="grid"
+						representation="piano-roll"
 						notes={notesInOctave(4)}
 						highlightId="C4"
 						showNoteNames

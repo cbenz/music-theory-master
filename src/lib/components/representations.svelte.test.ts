@@ -40,18 +40,18 @@ afterEach(() => {
 describe('synchronized representations', () => {
 	it('keeps keyboard and grid selection synchronized in interactive mode', async () => {
 		render(SynchronizedNoteRepresentations, {
-			representations: ['keyboard', 'grid'],
+			representations: ['keyboard', 'piano-roll'],
 			notes: notesInOctave(4),
 			interactive: true,
 			playable: false
 		});
 
 		await fireEvent.click(screen.getByTestId('note-representation-key-C4'));
-		expect(screen.getByTestId('note-representation-grid-C4').getAttribute('aria-pressed')).toBe(
-			'true'
-		);
+		expect(
+			screen.getByTestId('note-representation-piano-roll-C4').getAttribute('aria-pressed')
+		).toBe('true');
 
-		await fireEvent.click(screen.getByTestId('note-representation-grid-D4'));
+		await fireEvent.click(screen.getByTestId('note-representation-piano-roll-D4'));
 		expect(screen.getByTestId('note-representation-key-D4').getAttribute('aria-pressed')).toBe(
 			'true'
 		);
@@ -76,16 +76,16 @@ describe('synchronized representations', () => {
 	it('removes staff toggles when hide staff is on and reports toggles', async () => {
 		const onchange = vi.fn();
 		render(RepresentationToggles, {
-			spec: { default: 'keyboard', allowed: ['keyboard', 'grid', 'staff'] },
+			spec: { default: 'keyboard', allowed: ['keyboard', 'piano-roll', 'staff'] },
 			value: ['keyboard'],
 			hideStaff: true,
 			onchange
 		});
 
 		expect(screen.queryByTestId('representation-toggle-staff')).toBeNull();
-		expect(screen.getByTestId('representation-toggle-grid')).toBeTruthy();
-		await fireEvent.click(screen.getByTestId('representation-toggle-grid'));
-		expect(onchange).toHaveBeenCalledWith(['keyboard', 'grid']);
+		expect(screen.getByTestId('representation-toggle-piano-roll')).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('representation-toggle-piano-roll'));
+		expect(onchange).toHaveBeenCalledWith(['keyboard', 'piano-roll']);
 	});
 
 	it('renders the notation nudge as a help popover that links to the note-reading tutorial', async () => {
@@ -98,7 +98,7 @@ describe('synchronized representations', () => {
 		await fireEvent.click(trigger);
 		await waitFor(() =>
 			expect(screen.getByTestId('notation-nudge-link').getAttribute('href')).toBe(
-				'/topics/note-names/tutorial'
+				'/topics/staff-reading/tutorial'
 			)
 		);
 
@@ -168,6 +168,28 @@ describe('PianoKeyboard', () => {
 });
 
 describe('PianoRoll', () => {
+	it('renders pitch-by-time events with start and duration geometry', () => {
+		const octave = notesInOctave(4);
+		const c4 = octave.find((note) => note.id === 'C4')!;
+		const e4 = octave.find((note) => note.id === 'E4')!;
+		render(PianoRoll, {
+			notes: octave,
+			bars: [
+				{ note: c4, start: 0, duration: 1 },
+				{ note: e4, start: 1, duration: 3 }
+			],
+			showNoteNames: true
+		});
+		expect(screen.getByTestId('piano-roll')).toBeTruthy();
+		const shortBar = screen.getByTestId('piano-roll-cell-C4');
+		const longBar = screen.getByTestId('piano-roll-cell-E4');
+		expect(shortBar.getAttribute('data-start')).toBe('0');
+		expect(shortBar.getAttribute('data-duration')).toBe('1');
+		expect(longBar.getAttribute('data-duration')).toBe('3');
+		expect(longBar.getAttribute('style')).toContain('width: 75%');
+		expect(shortBar.getAttribute('style')).toContain('left: 0%');
+	});
+
 	it('renders pitch rows and respects readonly and disabled', async () => {
 		const onNoteSelect = vi.fn();
 		const { rerender } = render(PianoRoll, {
@@ -228,7 +250,7 @@ describe('NoteSelector', () => {
 
 	it('rejects an incompatible representation pair', () => {
 		render(NoteSelector, {
-			representation: 'grid',
+			representation: 'piano-roll',
 			onSelect: vi.fn()
 		});
 		expect(screen.getByTestId('note-selector-incompatible')).toBeTruthy();

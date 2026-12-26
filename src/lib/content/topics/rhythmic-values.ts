@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'rhythmic-values',
 	parentId: 'rhythm-meter',
-	title: 'rhythm_topic_rhythmic_values',
+
 	titleKey: 'rhythm_topic_rhythmic_values',
 	draft: true,
 	activity: {
@@ -46,10 +46,10 @@ export default {
 					showTempo: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -106,10 +106,10 @@ export default {
 					showTempo: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			],
@@ -131,7 +131,7 @@ export default {
 						type: 'number',
 						value: 2
 					},
-					representations: ['grid'],
+					representations: ['piano-roll'],
 					parameters: {
 						kind: 'number',
 						min: 0,
@@ -162,7 +162,7 @@ export default {
 					type: 'number',
 					value: 2
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,
@@ -185,7 +185,7 @@ export default {
 					type: 'number',
 					value: 0.5
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,
@@ -208,28 +208,28 @@ export default {
 					type: 'choice',
 					value: 'two'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'one',
-							text: '1',
+
 							messageKey: 'rhythm_option_count_1'
 						},
 						{
 							id: 'two',
-							text: '2',
+
 							messageKey: 'rhythm_option_count_2'
 						},
 						{
 							id: 'three',
-							text: '3',
+
 							messageKey: 'rhythm_option_count_3'
 						},
 						{
 							id: 'four',
-							text: '4',
+
 							messageKey: 'rhythm_option_count_4'
 						}
 					]
@@ -249,23 +249,23 @@ export default {
 					type: 'choice',
 					value: 'four-quarters'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
 						{
 							id: 'four-quarters',
-							text: 'Four quarter notes',
+
 							messageKey: 'rhythm_option_four_quarters'
 						},
 						{
 							id: 'three-quarters',
-							text: 'Three quarter notes',
+
 							messageKey: 'rhythm_option_three_quarters'
 						},
 						{
 							id: 'two-eighths',
-							text: 'Two eighth notes',
+
 							messageKey: 'rhythm_option_two_eighths'
 						}
 					]

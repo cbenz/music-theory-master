@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	CustomQuizValidationError,
-	buildCustomQuizPool,
 	contentCatalog,
 	createCustomQuizSession,
 	createDefaultUserData,
@@ -43,7 +42,7 @@ describe('Custom quiz configuration validation', () => {
 
 	it('rejects incompatible representation and classification combinations clearly', () => {
 		const incompatibleRepresentation = validateCustomQuizConfig(
-			chordConfig({ generators: [{ kind: 'note' }], representations: ['grid'] })
+			chordConfig({ generators: [{ kind: 'note' }], representations: ['piano-roll'] })
 		);
 		expect(incompatibleRepresentation.map((issue) => issue.code)).toContain(
 			'incompatible-custom-quiz'
@@ -124,7 +123,6 @@ describe('Custom quiz session creation', () => {
 		expect(first.questions.map((question) => question.id)).toEqual(
 			second.questions.map((question) => question.id)
 		);
-		expect(buildCustomQuizPool(chordConfig()).length).toBeGreaterThanOrEqual(4);
 	});
 
 	it('throws a validation error when the pool cannot satisfy the length', () => {
@@ -209,7 +207,7 @@ describe('Custom quiz star lifecycle', () => {
 		expect(modifyStarredCustomQuiz(starred, id, changed).favorites.customQuizzes).toEqual([]);
 	});
 
-	it('persists favorites through storage, export/import and migration', async () => {
+	it('persists favorites through storage and export/import', async () => {
 		const config = chordConfig({ title: 'Accords' });
 		const data = starCustomQuiz(createDefaultUserData('fr'), config);
 		const adapter = createInMemoryAdapter();
@@ -219,23 +217,6 @@ describe('Custom quiz star lifecycle', () => {
 
 		const imported = importUserData(exportUserData(data));
 		expect(imported.favorites).toEqual(data.favorites);
-
-		const migrated = migrateUserData({
-			version: 9,
-			locale: 'en',
-			settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
-			topicProgress: {},
-			sectionQuizProgress: {},
-			topicAwards: {},
-			questionSrs: {},
-			exploreVisits: {},
-			reviewItems: [],
-			pinnedQuestions: [],
-			miniQuizAnswers: {},
-			favorites: { topicIds: ['note-names'] },
-			activeQuizSession: null
-		});
-		expect(migrated.favorites).toEqual({ topicIds: ['note-names'], customQuizzes: [] });
 	});
 });
 

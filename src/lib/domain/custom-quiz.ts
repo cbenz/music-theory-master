@@ -9,6 +9,7 @@ import {
 	isPerception,
 	isProduction,
 	isQuestionFormat,
+	validateRepresentationList,
 	type ContentCatalog,
 	type Perception,
 	type Production,
@@ -19,20 +20,16 @@ import {
 } from './catalog';
 import { contentCatalog } from './content';
 import { clone } from './shared';
-import { isCanonicalRepresentation, normalizeRepresentationList } from './representations';
-import {
-	enumerateGeneratorObjects,
-	validateGenerator,
-	type GeneratorSpec
-} from './object-generators';
+import { normalizeRepresentationList } from './representations';
+import { validateGenerator, type GeneratorSpec } from './object-generators';
 import {
 	generateQuestions,
 	validateQuestionTemplate,
 	type QuestionTemplate
 } from './question-generation';
 import {
+	buildQuizSession,
 	countAvailableQuestions,
-	createEmptyQuizStates,
 	drawQuizQuestions,
 	getActivityQuizSettings,
 	getQuizSessionScore,
@@ -317,40 +314,24 @@ function buildCandidateTemplates(
 	return templates;
 }
 
-function validateRepresentations(
+function validateBasicQuizConfig(
 	config: CustomQuizConfig,
 	issues: CustomQuizValidationIssue[]
 ): void {
-	if (!Array.isArray(config.representations) || config.representations.length === 0) {
+	if (!Number.isInteger(config.length) || config.length <= 0) {
+		issues.push(issue('invalid-custom-length', 'Quiz length must be a positive integer', 'length'));
+	}
+	if (config.difficulty !== 'all' && !isQuestionDifficulty(config.difficulty)) {
 		issues.push(
 			issue(
-				'invalid-custom-representations',
-				'Allow at least one representation',
-				'representations'
+				'invalid-custom-difficulty',
+				`Unknown difficulty ${String(config.difficulty)}`,
+				'difficulty'
 			)
 		);
-		return;
 	}
-	const seen = new Set<string>();
-	config.representations.forEach((representation, index) => {
-		if (!isCanonicalRepresentation(representation)) {
-			issues.push(
-				issue(
-					'invalid-custom-representations',
-					`Unknown representation ${String(representation)}`,
-					`representations[${index}]`
-				)
-			);
-		} else if (seen.has(representation)) {
-			issues.push(
-				issue(
-					'invalid-custom-representations',
-					`Representation ${representation} is listed more than once`,
-					`representations[${index}]`
-				)
-			);
-		}
-		seen.add(representation);
+	validateRepresentationList(config.representations, 'Custom quiz', 'customQuiz', issues, {
+		code: 'invalid-custom-representations'
 	});
 }
 
@@ -359,19 +340,7 @@ function validateTopicSourcedConfig(
 	catalog: ContentCatalog,
 	issues: CustomQuizValidationIssue[]
 ): void {
-	if (!Number.isInteger(normalized.length) || normalized.length <= 0) {
-		issues.push(issue('invalid-custom-length', 'Quiz length must be a positive integer', 'length'));
-	}
-	if (normalized.difficulty !== 'all' && !isQuestionDifficulty(normalized.difficulty)) {
-		issues.push(
-			issue(
-				'invalid-custom-difficulty',
-				`Unknown difficulty ${String(normalized.difficulty)}`,
-				'difficulty'
-			)
-		);
-	}
-	validateRepresentations(normalized, issues);
+	validateBasicQuizConfig(normalized, issues);
 	const topic = normalized.sourceTopicId ? getTopic(catalog, normalized.sourceTopicId) : undefined;
 	if (!topic) {
 		issues.push(
@@ -407,20 +376,16 @@ function createCustomSession(
 	questions: Question[],
 	seed: number
 ): QuizSession {
-	const states = createEmptyQuizStates(questions);
-	return {
+	return buildQuizSession({
 		scope: 'custom',
 		topicId: '',
 		activityId: 'custom-quiz',
 		seed,
 		questions,
-		currentIndex: 0,
-		states,
-		completed: questions.length === 0,
 		settings: { length: questions.length, difficulty: config.difficulty },
 		customQuizId: customQuizIdFor(config),
 		customConfig: clone(config)
-	};
+	});
 }
 
 function buildTemplatesForValidation(
@@ -439,20 +404,8 @@ function buildTemplatesForValidation(
 			}
 		});
 	}
-	if (!Number.isInteger(config.length) || config.length <= 0) {
-		issues.push(issue('invalid-custom-length', 'Quiz length must be a positive integer', 'length'));
-	}
-	if (config.difficulty !== 'all' && !isQuestionDifficulty(config.difficulty)) {
-		issues.push(
-			issue(
-				'invalid-custom-difficulty',
-				`Unknown difficulty ${String(config.difficulty)}`,
-				'difficulty'
-			)
-		);
-	}
+	validateBasicQuizConfig(config, issues);
 	validateClassification(config.classification, issues);
-	validateRepresentations(config, issues);
 	const hasGeneratorErrors = issues.some((entry) => entry.path?.startsWith('generators') ?? false);
 	if (hasGeneratorErrors) return [];
 
@@ -501,40 +454,27 @@ function collectPool(config: CustomQuizConfig, templates: QuestionTemplate[]): Q
 	return pool;
 }
 
-export function buildCustomQuizPool(
-	config: CustomQuizConfig,
-	catalog: ContentCatalog = contentCatalog
-): Question[] {
-	const normalized = normalizeCustomQuizConfig(config);
+type PreparedCustomQuiz = {
+	issues: CustomQuizValidationIssue[];
+	pool: Question[];
+};
+
+function prepareCustomQuiz(
+	normalized: CustomQuizConfig,
+	catalog: ContentCatalog
+): PreparedCustomQuiz {
 	const issues: CustomQuizValidationIssue[] = [];
 	if (isTopicSourcedConfig(normalized)) {
 		validateTopicSourcedConfig(normalized, catalog, issues);
-		if (issues.length > 0) {
-			throw new CustomQuizValidationError('Invalid Custom quiz configuration', issues);
-		}
+		if (issues.length > 0) return { issues, pool: [] };
 		const topic = getTopic(catalog, normalized.sourceTopicId);
-		return topic ? topic.activity.pool.questions.map((question) => clone(question)) : [];
+		return {
+			issues,
+			pool: topic ? topic.activity.pool.questions.map((cloneQuestion) => clone(cloneQuestion)) : []
+		};
 	}
 	const templates = buildTemplatesForValidation(normalized, issues);
-	if (issues.length > 0 || templates.length === 0) {
-		throw new CustomQuizValidationError('Invalid Custom quiz configuration', issues);
-	}
-	return collectPool(normalized, templates);
-}
-
-export function validateCustomQuizConfig(
-	config: CustomQuizConfig,
-	catalog: ContentCatalog = contentCatalog
-): CustomQuizValidationIssue[] {
-	const normalized = normalizeCustomQuizConfig(config);
-	if (isTopicSourcedConfig(normalized)) {
-		const issues: CustomQuizValidationIssue[] = [];
-		validateTopicSourcedConfig(normalized, catalog, issues);
-		return issues;
-	}
-	const issues: CustomQuizValidationIssue[] = [];
-	const templates = buildTemplatesForValidation(config, issues);
-	if (issues.length > 0 || templates.length === 0) return issues;
+	if (issues.length > 0 || templates.length === 0) return { issues, pool: [] };
 	const pool = collectPool(normalized, templates);
 	if (pool.length < normalized.length) {
 		issues.push(
@@ -546,7 +486,14 @@ export function validateCustomQuizConfig(
 			)
 		);
 	}
-	return issues;
+	return { issues, pool };
+}
+
+export function validateCustomQuizConfig(
+	config: CustomQuizConfig,
+	catalog: ContentCatalog = contentCatalog
+): CustomQuizValidationIssue[] {
+	return prepareCustomQuiz(normalizeCustomQuizConfig(config), catalog).issues;
 }
 
 export function createCustomQuizSession(
@@ -556,34 +503,19 @@ export function createCustomQuizSession(
 ): QuizSession {
 	const normalized = normalizeCustomQuizConfig(config);
 	const catalog = options.catalog ?? contentCatalog;
-	const issues = validateCustomQuizConfig(normalized, catalog);
+	const { issues, pool } = prepareCustomQuiz(normalized, catalog);
 	if (issues.length > 0) {
 		throw new CustomQuizValidationError('Invalid Custom quiz configuration', issues);
 	}
 	const now = options.now ?? new Date().toISOString();
 	const seed = options.seed ?? 0;
-	if (isTopicSourcedConfig(normalized)) {
-		const topic = getTopic(catalog, normalized.sourceTopicId);
-		if (!topic) {
-			throw new CustomQuizValidationError('Invalid Custom quiz configuration', issues);
-		}
-		const ordered = orderQuestionsBySrs(topic.activity.pool.questions, data, now);
-		const questions = drawQuizQuestions(ordered, {
-			seed,
-			count: normalized.length,
-			difficulty: normalized.difficulty,
-			ordered: true
-		});
-		return createCustomSession(normalized, questions, seed);
-	}
-	const generatorIssues: CustomQuizValidationIssue[] = [];
-	const templates = buildTemplatesForValidation(normalized, generatorIssues);
-	const pool = collectPool(normalized, templates);
 	const ordered = orderQuestionsBySrs(pool, data, now);
+	const topicSourced = isTopicSourcedConfig(normalized);
 	const questions = drawQuizQuestions(ordered, {
 		seed,
 		count: normalized.length,
-		difficulty: normalized.difficulty
+		difficulty: normalized.difficulty,
+		...(topicSourced ? { ordered: true } : {})
 	});
 	return createCustomSession(normalized, questions, seed);
 }
@@ -759,23 +691,18 @@ export function recordCustomQuizSession(
 	return id ? updateCustomQuizStats(next, id, score, at) : next;
 }
 
-// Keeps tree-shaking and type checking honest for helper imports used in tests.
-export const _CUSTOM_QUIZ_DEFAULT_LENGTH = 10;
-export const _CUSTOM_QUIZ_DEFAULT_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
+const CUSTOM_QUIZ_DEFAULT_LENGTH = 10;
+const CUSTOM_QUIZ_DEFAULT_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
 	'keyboard',
 	'staff',
 	'audio'
 ];
 
-export function getGeneratorObjectCount(generator: GeneratorSpec): number {
-	return enumerateGeneratorObjects(generator).length;
-}
-
 export function defaultCustomQuizConfig(): CustomQuizConfig {
 	return {
 		generators: [{ kind: 'note' }],
-		representations: [..._CUSTOM_QUIZ_DEFAULT_REPRESENTATIONS],
-		length: _CUSTOM_QUIZ_DEFAULT_LENGTH,
+		representations: [...CUSTOM_QUIZ_DEFAULT_REPRESENTATIONS],
+		length: CUSTOM_QUIZ_DEFAULT_LENGTH,
 		difficulty: 'medium'
 	};
 }

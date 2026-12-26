@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'major-scale',
 	parentId: 'scales-keys',
-	title: 'Major scale',
+
 	titleKey: 'scales_topic_major_scale',
 	draft: true,
 	activity: {
@@ -32,7 +32,7 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid', 'degrees'],
+			representations: ['keyboard', 'piano-roll', 'degrees'],
 			checkpoint: {
 				action: {
 					requiredNotes: ['C4'],
@@ -62,17 +62,17 @@ export default {
 						options: [
 							{
 								id: '2',
-								text: '2',
+
 								messageKey: 'scales_option_degree_2'
 							},
 							{
 								id: '3',
-								text: '3',
+
 								messageKey: 'scales_option_degree_3'
 							},
 							{
 								id: '4',
-								text: '4',
+
 								messageKey: 'scales_option_degree_4'
 							}
 						]
@@ -127,17 +127,17 @@ export default {
 						options: [
 							{
 								id: 'ttsttts',
-								text: 'Tone, tone, semitone, tone, tone, tone, semitone',
+
 								messageKey: 'scales_option_major_pattern'
 							},
 							{
 								id: 'tststst',
-								text: 'Tone, semitone, tone, semitone, tone, semitone, tone',
+
 								messageKey: 'scales_option_alternating_pattern'
 							},
 							{
 								id: 'tttttts',
-								text: 'Six tones then a semitone',
+
 								messageKey: 'scales_option_six_tones_pattern'
 							}
 						]
@@ -175,17 +175,17 @@ export default {
 					options: [
 						{
 							id: '2',
-							text: '2',
+
 							messageKey: 'scales_option_degree_2'
 						},
 						{
 							id: '3',
-							text: '3',
+
 							messageKey: 'scales_option_degree_3'
 						},
 						{
 							id: '4',
-							text: '4',
+
 							messageKey: 'scales_option_degree_4'
 						}
 					]
@@ -215,17 +215,17 @@ export default {
 					options: [
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'scales_option_note_f'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'scales_option_note_g'
 						},
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'scales_option_note_a'
 						}
 					]
@@ -255,17 +255,17 @@ export default {
 					options: [
 						{
 							id: 'ttsttts',
-							text: 'Tone, tone, semitone, tone, tone, tone, semitone',
+
 							messageKey: 'scales_option_major_pattern'
 						},
 						{
 							id: 'tststst',
-							text: 'Tone, semitone, tone, semitone, tone, semitone, tone',
+
 							messageKey: 'scales_option_alternating_pattern'
 						},
 						{
 							id: 'tttttts',
-							text: 'Six tones then a semitone',
+
 							messageKey: 'scales_option_six_tones_pattern'
 						}
 					]
@@ -295,17 +295,17 @@ export default {
 					options: [
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'scales_option_note_a'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'scales_option_note_b'
 						},
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'scales_option_note_c'
 						}
 					]

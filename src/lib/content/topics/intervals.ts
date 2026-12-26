@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'intervals',
 	parentId: 'intervals-section',
-	title: 'Intervals',
+
 	titleKey: 'activity_tutorial_intervals',
 	draft: true,
 	activity: {
@@ -18,7 +18,6 @@ export default {
 		{
 			id: 'intervals-step-1',
 			body: {
-				text: 'An interval is the distance between two notes. Its generic size counts letter names from the first note to the second: C to D is a second, C to E is a third, C to G is a fifth. Click two notes on the representation below to see their interval.',
 				messageKey: 'tutorial_intervals_step_1_text'
 			},
 			blocks: [
@@ -38,22 +37,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'How many letter names does a third span, counting both ends?',
 						payload: {
 							options: [
 								{
 									id: '2',
-									text: '2',
+
 									messageKey: 'content_opt_2_da4b9237'
 								},
 								{
 									id: '3',
-									text: '3',
+
 									messageKey: 'content_opt_3_77de68da'
 								},
 								{
 									id: '4',
-									text: '4',
+
 									messageKey: 'content_opt_4_1b645389'
 								}
 							]
@@ -70,17 +68,17 @@ export default {
 						options: [
 							{
 								id: '2',
-								text: '2',
+
 								messageKey: 'content_opt_2_da4b9237'
 							},
 							{
 								id: '3',
-								text: '3',
+
 								messageKey: 'content_opt_3_77de68da'
 							},
 							{
 								id: '4',
-								text: '4',
+
 								messageKey: 'content_opt_4_1b645389'
 							}
 						]
@@ -91,7 +89,6 @@ export default {
 		{
 			id: 'intervals-step-2',
 			body: {
-				text: 'Quality says how wide that distance is inside its size. On C, a third can be minor (E flat) or major (E natural); a fifth is perfect when it spans seven semitones. Switch the representation to compare the same interval on the staff, the keyboard, the degrees, solfège or the chromatic circle.',
 				messageKey: 'tutorial_intervals_step_2_text'
 			},
 			blocks: [
@@ -113,22 +110,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Which interval is C to E?',
 						payload: {
 							options: [
 								{
 									id: 'major-third',
-									text: 'Major third',
+
 									messageKey: 'interval_label_major_third'
 								},
 								{
 									id: 'minor-third',
-									text: 'Minor third',
+
 									messageKey: 'interval_label_minor_third'
 								},
 								{
 									id: 'perfect-fourth',
-									text: 'Perfect fourth',
+
 									messageKey: 'interval_label_perfect_fourth'
 								}
 							]
@@ -145,17 +141,17 @@ export default {
 						options: [
 							{
 								id: 'major-third',
-								text: 'Major third',
+
 								messageKey: 'interval_label_major_third'
 							},
 							{
 								id: 'minor-third',
-								text: 'Minor third',
+
 								messageKey: 'interval_label_minor_third'
 							},
 							{
 								id: 'perfect-fourth',
-								text: 'Perfect fourth',
+
 								messageKey: 'interval_label_perfect_fourth'
 							}
 						]
@@ -166,7 +162,6 @@ export default {
 		{
 			id: 'intervals-step-3',
 			body: {
-				text: 'Spelling matters: the minor third above C is E flat, never D sharp, even though they sound the same on a piano. Build a few intervals from a starting note below and listen to the two notes in order.',
 				messageKey: 'tutorial_intervals_step_3_text'
 			},
 			blocks: [
@@ -188,22 +183,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'A major third inverted becomes which interval?',
 						payload: {
 							options: [
 								{
 									id: 'minor-sixth',
-									text: 'Minor sixth',
+
 									messageKey: 'interval_label_minor_sixth'
 								},
 								{
 									id: 'major-sixth',
-									text: 'Major sixth',
+
 									messageKey: 'interval_label_major_sixth'
 								},
 								{
 									id: 'minor-third',
-									text: 'Minor third',
+
 									messageKey: 'interval_label_minor_third'
 								}
 							]
@@ -220,17 +214,17 @@ export default {
 						options: [
 							{
 								id: 'minor-sixth',
-								text: 'Minor sixth',
+
 								messageKey: 'interval_label_minor_sixth'
 							},
 							{
 								id: 'major-sixth',
-								text: 'Major sixth',
+
 								messageKey: 'interval_label_major_sixth'
 							},
 							{
 								id: 'minor-third',
-								text: 'Minor third',
+
 								messageKey: 'interval_label_minor_third'
 							}
 						]
@@ -241,7 +235,6 @@ export default {
 		{
 			id: 'intervals-step-4',
 			body: {
-				text: 'You can now read an interval from two notes and rebuild it from its name and a starting note. Keep exploring intervals freely, across every representation.',
 				messageKey: 'tutorial_intervals_step_4_text'
 			},
 			blocks: [
@@ -267,7 +260,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which interval separates these two notes?',
 					messageKey: 'content_stmt_which_interval_separates_these_two_notes_4b425e81'
 				},
 				expectedAnswer: {
@@ -276,7 +268,6 @@ export default {
 				},
 				representations: ['keyboard', 'staff', 'degrees'],
 				hint: {
-					text: 'Count the letter names from the first note to the second, both included.',
 					messageKey: 'content_hint_count_the_letter_names_from_the_first_no_eb858be9'
 				},
 				parameters: {
@@ -285,17 +276,17 @@ export default {
 					options: [
 						{
 							id: 'perfect-fifth',
-							text: 'Perfect fifth',
+
 							messageKey: 'interval_label_perfect_fifth'
 						},
 						{
 							id: 'major-third',
-							text: 'Major third',
+
 							messageKey: 'interval_label_major_third'
 						},
 						{
 							id: 'perfect-fourth',
-							text: 'Perfect fourth',
+
 							messageKey: 'interval_label_perfect_fourth'
 						}
 					]
@@ -310,7 +301,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'How many semitones are in this interval?',
 					messageKey: 'content_stmt_how_many_semitones_are_in_this_interval_49281c34'
 				},
 				expectedAnswer: {
@@ -319,7 +309,6 @@ export default {
 				},
 				representations: ['keyboard', 'staff', 'degrees'],
 				hint: {
-					text: 'A perfect fifth spans seven semitones.',
 					messageKey: 'content_hint_a_perfect_fifth_spans_seven_semitones_bf04b1c0'
 				},
 				parameters: {
@@ -338,22 +327,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'How many letter names does a third span, counting both ends?',
 					payload: {
 						options: [
 							{
 								id: '2',
-								text: '2',
+
 								messageKey: 'content_opt_2_da4b9237'
 							},
 							{
 								id: '3',
-								text: '3',
+
 								messageKey: 'content_opt_3_77de68da'
 							},
 							{
 								id: '4',
-								text: '4',
+
 								messageKey: 'content_opt_4_1b645389'
 							}
 						]
@@ -370,17 +358,17 @@ export default {
 					options: [
 						{
 							id: '2',
-							text: '2',
+
 							messageKey: 'content_opt_2_da4b9237'
 						},
 						{
 							id: '3',
-							text: '3',
+
 							messageKey: 'content_opt_3_77de68da'
 						},
 						{
 							id: '4',
-							text: '4',
+
 							messageKey: 'content_opt_4_1b645389'
 						}
 					]
@@ -395,22 +383,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which interval is C to E?',
 					payload: {
 						options: [
 							{
 								id: 'major-third',
-								text: 'Major third',
+
 								messageKey: 'interval_label_major_third'
 							},
 							{
 								id: 'minor-third',
-								text: 'Minor third',
+
 								messageKey: 'interval_label_minor_third'
 							},
 							{
 								id: 'perfect-fourth',
-								text: 'Perfect fourth',
+
 								messageKey: 'interval_label_perfect_fourth'
 							}
 						]
@@ -427,17 +414,17 @@ export default {
 					options: [
 						{
 							id: 'major-third',
-							text: 'Major third',
+
 							messageKey: 'interval_label_major_third'
 						},
 						{
 							id: 'minor-third',
-							text: 'Minor third',
+
 							messageKey: 'interval_label_minor_third'
 						},
 						{
 							id: 'perfect-fourth',
-							text: 'Perfect fourth',
+
 							messageKey: 'interval_label_perfect_fourth'
 						}
 					]
@@ -452,22 +439,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'A major third inverted becomes which interval?',
 					payload: {
 						options: [
 							{
 								id: 'minor-sixth',
-								text: 'Minor sixth',
+
 								messageKey: 'interval_label_minor_sixth'
 							},
 							{
 								id: 'major-sixth',
-								text: 'Major sixth',
+
 								messageKey: 'interval_label_major_sixth'
 							},
 							{
 								id: 'minor-third',
-								text: 'Minor third',
+
 								messageKey: 'interval_label_minor_third'
 							}
 						]
@@ -484,17 +470,17 @@ export default {
 					options: [
 						{
 							id: 'minor-sixth',
-							text: 'Minor sixth',
+
 							messageKey: 'interval_label_minor_sixth'
 						},
 						{
 							id: 'major-sixth',
-							text: 'Major sixth',
+
 							messageKey: 'interval_label_major_sixth'
 						},
 						{
 							id: 'minor-third',
-							text: 'Minor third',
+
 							messageKey: 'interval_label_minor_third'
 						}
 					]
@@ -509,7 +495,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between C4 and E4.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -541,22 +526,22 @@ export default {
 						options: [
 							{
 								id: 'perfect-fourth',
-								text: 'perfect fourth',
+
 								messageKey: 'interval_label_perfect_fourth'
 							},
 							{
 								id: 'major-sixth',
-								text: 'major sixth',
+
 								messageKey: 'interval_label_major_sixth'
 							},
 							{
 								id: 'major-third',
-								text: 'major third',
+
 								messageKey: 'interval_label_major_third'
 							},
 							{
 								id: 'minor-third',
-								text: 'minor third',
+
 								messageKey: 'interval_label_minor_third'
 							}
 						]
@@ -578,22 +563,22 @@ export default {
 					options: [
 						{
 							id: 'perfect-fourth',
-							text: 'perfect fourth',
+
 							messageKey: 'interval_label_perfect_fourth'
 						},
 						{
 							id: 'major-sixth',
-							text: 'major sixth',
+
 							messageKey: 'interval_label_major_sixth'
 						},
 						{
 							id: 'major-third',
-							text: 'major third',
+
 							messageKey: 'interval_label_major_third'
 						},
 						{
 							id: 'minor-third',
-							text: 'minor third',
+
 							messageKey: 'interval_label_minor_third'
 						}
 					]
@@ -608,7 +593,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between E4 and G4.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -640,22 +624,22 @@ export default {
 						options: [
 							{
 								id: 'minor-seventh',
-								text: 'minor seventh',
+
 								messageKey: 'interval_label_minor_seventh'
 							},
 							{
 								id: 'major-third',
-								text: 'major third',
+
 								messageKey: 'interval_label_major_third'
 							},
 							{
 								id: 'minor-third',
-								text: 'minor third',
+
 								messageKey: 'interval_label_minor_third'
 							},
 							{
 								id: 'augmented-fourth',
-								text: 'augmented fourth',
+
 								messageKey: 'interval_label_augmented_fourth'
 							}
 						]
@@ -677,22 +661,22 @@ export default {
 					options: [
 						{
 							id: 'minor-seventh',
-							text: 'minor seventh',
+
 							messageKey: 'interval_label_minor_seventh'
 						},
 						{
 							id: 'major-third',
-							text: 'major third',
+
 							messageKey: 'interval_label_major_third'
 						},
 						{
 							id: 'minor-third',
-							text: 'minor third',
+
 							messageKey: 'interval_label_minor_third'
 						},
 						{
 							id: 'augmented-fourth',
-							text: 'augmented fourth',
+
 							messageKey: 'interval_label_augmented_fourth'
 						}
 					]
@@ -707,7 +691,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between E4 and G#4.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -739,22 +722,22 @@ export default {
 						options: [
 							{
 								id: 'major-third',
-								text: 'major third',
+
 								messageKey: 'interval_label_major_third'
 							},
 							{
 								id: 'diminished-fifth',
-								text: 'diminished fifth',
+
 								messageKey: 'interval_label_diminished_fifth'
 							},
 							{
 								id: 'major-sixth',
-								text: 'major sixth',
+
 								messageKey: 'interval_label_major_sixth'
 							},
 							{
 								id: 'minor-third',
-								text: 'minor third',
+
 								messageKey: 'interval_label_minor_third'
 							}
 						]
@@ -776,22 +759,22 @@ export default {
 					options: [
 						{
 							id: 'major-third',
-							text: 'major third',
+
 							messageKey: 'interval_label_major_third'
 						},
 						{
 							id: 'diminished-fifth',
-							text: 'diminished fifth',
+
 							messageKey: 'interval_label_diminished_fifth'
 						},
 						{
 							id: 'major-sixth',
-							text: 'major sixth',
+
 							messageKey: 'interval_label_major_sixth'
 						},
 						{
 							id: 'minor-third',
-							text: 'minor third',
+
 							messageKey: 'interval_label_minor_third'
 						}
 					]
@@ -806,7 +789,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between G4 and Bb4.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -838,22 +820,22 @@ export default {
 						options: [
 							{
 								id: 'major-third',
-								text: 'major third',
+
 								messageKey: 'interval_label_major_third'
 							},
 							{
 								id: 'minor-sixth',
-								text: 'minor sixth',
+
 								messageKey: 'interval_label_minor_sixth'
 							},
 							{
 								id: 'perfect-octave',
-								text: 'perfect octave',
+
 								messageKey: 'interval_label_perfect_octave'
 							},
 							{
 								id: 'minor-third',
-								text: 'minor third',
+
 								messageKey: 'interval_label_minor_third'
 							}
 						]
@@ -875,22 +857,22 @@ export default {
 					options: [
 						{
 							id: 'major-third',
-							text: 'major third',
+
 							messageKey: 'interval_label_major_third'
 						},
 						{
 							id: 'minor-sixth',
-							text: 'minor sixth',
+
 							messageKey: 'interval_label_minor_sixth'
 						},
 						{
 							id: 'perfect-octave',
-							text: 'perfect octave',
+
 							messageKey: 'interval_label_perfect_octave'
 						},
 						{
 							id: 'minor-third',
-							text: 'minor third',
+
 							messageKey: 'interval_label_minor_third'
 						}
 					]
@@ -905,7 +887,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between C4 and G4.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -937,22 +918,22 @@ export default {
 						options: [
 							{
 								id: 'perfect-fifth',
-								text: 'perfect fifth',
+
 								messageKey: 'interval_label_perfect_fifth'
 							},
 							{
 								id: 'perfect-fourth',
-								text: 'perfect fourth',
+
 								messageKey: 'interval_label_perfect_fourth'
 							},
 							{
 								id: 'perfect-octave',
-								text: 'perfect octave',
+
 								messageKey: 'interval_label_perfect_octave'
 							},
 							{
 								id: 'perfect-unison',
-								text: 'perfect unison',
+
 								messageKey: 'interval_label_perfect_unison'
 							}
 						]
@@ -974,22 +955,22 @@ export default {
 					options: [
 						{
 							id: 'perfect-fifth',
-							text: 'perfect fifth',
+
 							messageKey: 'interval_label_perfect_fifth'
 						},
 						{
 							id: 'perfect-fourth',
-							text: 'perfect fourth',
+
 							messageKey: 'interval_label_perfect_fourth'
 						},
 						{
 							id: 'perfect-octave',
-							text: 'perfect octave',
+
 							messageKey: 'interval_label_perfect_octave'
 						},
 						{
 							id: 'perfect-unison',
-							text: 'perfect unison',
+
 							messageKey: 'interval_label_perfect_unison'
 						}
 					]
@@ -1004,7 +985,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between B4 and E5.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -1036,22 +1016,22 @@ export default {
 						options: [
 							{
 								id: 'perfect-octave',
-								text: 'perfect octave',
+
 								messageKey: 'interval_label_perfect_octave'
 							},
 							{
 								id: 'perfect-unison',
-								text: 'perfect unison',
+
 								messageKey: 'interval_label_perfect_unison'
 							},
 							{
 								id: 'perfect-fourth',
-								text: 'perfect fourth',
+
 								messageKey: 'interval_label_perfect_fourth'
 							},
 							{
 								id: 'perfect-fifth',
-								text: 'perfect fifth',
+
 								messageKey: 'interval_label_perfect_fifth'
 							}
 						]
@@ -1073,22 +1053,22 @@ export default {
 					options: [
 						{
 							id: 'perfect-octave',
-							text: 'perfect octave',
+
 							messageKey: 'interval_label_perfect_octave'
 						},
 						{
 							id: 'perfect-unison',
-							text: 'perfect unison',
+
 							messageKey: 'interval_label_perfect_unison'
 						},
 						{
 							id: 'perfect-fourth',
-							text: 'perfect fourth',
+
 							messageKey: 'interval_label_perfect_fourth'
 						},
 						{
 							id: 'perfect-fifth',
-							text: 'perfect fifth',
+
 							messageKey: 'interval_label_perfect_fifth'
 						}
 					]
@@ -1103,7 +1083,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between A4 and E5.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -1135,22 +1114,22 @@ export default {
 						options: [
 							{
 								id: 'perfect-fifth',
-								text: 'perfect fifth',
+
 								messageKey: 'interval_label_perfect_fifth'
 							},
 							{
 								id: 'perfect-unison',
-								text: 'perfect unison',
+
 								messageKey: 'interval_label_perfect_unison'
 							},
 							{
 								id: 'perfect-fourth',
-								text: 'perfect fourth',
+
 								messageKey: 'interval_label_perfect_fourth'
 							},
 							{
 								id: 'perfect-octave',
-								text: 'perfect octave',
+
 								messageKey: 'interval_label_perfect_octave'
 							}
 						]
@@ -1172,22 +1151,22 @@ export default {
 					options: [
 						{
 							id: 'perfect-fifth',
-							text: 'perfect fifth',
+
 							messageKey: 'interval_label_perfect_fifth'
 						},
 						{
 							id: 'perfect-unison',
-							text: 'perfect unison',
+
 							messageKey: 'interval_label_perfect_unison'
 						},
 						{
 							id: 'perfect-fourth',
-							text: 'perfect fourth',
+
 							messageKey: 'interval_label_perfect_fourth'
 						},
 						{
 							id: 'perfect-octave',
-							text: 'perfect octave',
+
 							messageKey: 'interval_label_perfect_octave'
 						}
 					]
@@ -1202,7 +1181,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between D4 and D4.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -1234,22 +1212,22 @@ export default {
 						options: [
 							{
 								id: 'perfect-octave',
-								text: 'perfect octave',
+
 								messageKey: 'interval_label_perfect_octave'
 							},
 							{
 								id: 'perfect-fifth',
-								text: 'perfect fifth',
+
 								messageKey: 'interval_label_perfect_fifth'
 							},
 							{
 								id: 'perfect-fourth',
-								text: 'perfect fourth',
+
 								messageKey: 'interval_label_perfect_fourth'
 							},
 							{
 								id: 'perfect-unison',
-								text: 'perfect unison',
+
 								messageKey: 'interval_label_perfect_unison'
 							}
 						]
@@ -1271,22 +1249,22 @@ export default {
 					options: [
 						{
 							id: 'perfect-octave',
-							text: 'perfect octave',
+
 							messageKey: 'interval_label_perfect_octave'
 						},
 						{
 							id: 'perfect-fifth',
-							text: 'perfect fifth',
+
 							messageKey: 'interval_label_perfect_fifth'
 						},
 						{
 							id: 'perfect-fourth',
-							text: 'perfect fourth',
+
 							messageKey: 'interval_label_perfect_fourth'
 						},
 						{
 							id: 'perfect-unison',
-							text: 'perfect unison',
+
 							messageKey: 'interval_label_perfect_unison'
 						}
 					]
@@ -1301,7 +1279,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between C4 and G4.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -1333,22 +1310,22 @@ export default {
 						options: [
 							{
 								id: 'perfect-octave',
-								text: 'perfect octave',
+
 								messageKey: 'interval_label_perfect_octave'
 							},
 							{
 								id: 'minor-second',
-								text: 'minor second',
+
 								messageKey: 'interval_label_minor_second'
 							},
 							{
 								id: 'major-third',
-								text: 'major third',
+
 								messageKey: 'interval_label_major_third'
 							},
 							{
 								id: 'perfect-fifth',
-								text: 'perfect fifth',
+
 								messageKey: 'interval_label_perfect_fifth'
 							}
 						]
@@ -1370,22 +1347,22 @@ export default {
 					options: [
 						{
 							id: 'perfect-octave',
-							text: 'perfect octave',
+
 							messageKey: 'interval_label_perfect_octave'
 						},
 						{
 							id: 'minor-second',
-							text: 'minor second',
+
 							messageKey: 'interval_label_minor_second'
 						},
 						{
 							id: 'major-third',
-							text: 'major third',
+
 							messageKey: 'interval_label_major_third'
 						},
 						{
 							id: 'perfect-fifth',
-							text: 'perfect fifth',
+
 							messageKey: 'interval_label_perfect_fifth'
 						}
 					]
@@ -1400,7 +1377,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between A4 and D5.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -1432,22 +1408,22 @@ export default {
 						options: [
 							{
 								id: 'perfect-fourth',
-								text: 'perfect fourth',
+
 								messageKey: 'interval_label_perfect_fourth'
 							},
 							{
 								id: 'minor-seventh',
-								text: 'minor seventh',
+
 								messageKey: 'interval_label_minor_seventh'
 							},
 							{
 								id: 'augmented-fourth',
-								text: 'augmented fourth',
+
 								messageKey: 'interval_label_augmented_fourth'
 							},
 							{
 								id: 'major-sixth',
-								text: 'major sixth',
+
 								messageKey: 'interval_label_major_sixth'
 							}
 						]
@@ -1469,22 +1445,22 @@ export default {
 					options: [
 						{
 							id: 'perfect-fourth',
-							text: 'perfect fourth',
+
 							messageKey: 'interval_label_perfect_fourth'
 						},
 						{
 							id: 'minor-seventh',
-							text: 'minor seventh',
+
 							messageKey: 'interval_label_minor_seventh'
 						},
 						{
 							id: 'augmented-fourth',
-							text: 'augmented fourth',
+
 							messageKey: 'interval_label_augmented_fourth'
 						},
 						{
 							id: 'major-sixth',
-							text: 'major sixth',
+
 							messageKey: 'interval_label_major_sixth'
 						}
 					]
@@ -1499,7 +1475,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between A4 and C5.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -1531,22 +1506,22 @@ export default {
 						options: [
 							{
 								id: 'perfect-fourth',
-								text: 'perfect fourth',
+
 								messageKey: 'interval_label_perfect_fourth'
 							},
 							{
 								id: 'minor-third',
-								text: 'minor third',
+
 								messageKey: 'interval_label_minor_third'
 							},
 							{
 								id: 'diminished-fifth',
-								text: 'diminished fifth',
+
 								messageKey: 'interval_label_diminished_fifth'
 							},
 							{
 								id: 'major-sixth',
-								text: 'major sixth',
+
 								messageKey: 'interval_label_major_sixth'
 							}
 						]
@@ -1568,22 +1543,22 @@ export default {
 					options: [
 						{
 							id: 'perfect-fourth',
-							text: 'perfect fourth',
+
 							messageKey: 'interval_label_perfect_fourth'
 						},
 						{
 							id: 'minor-third',
-							text: 'minor third',
+
 							messageKey: 'interval_label_minor_third'
 						},
 						{
 							id: 'diminished-fifth',
-							text: 'diminished fifth',
+
 							messageKey: 'interval_label_diminished_fifth'
 						},
 						{
 							id: 'major-sixth',
-							text: 'major sixth',
+
 							messageKey: 'interval_label_major_sixth'
 						}
 					]
@@ -1598,7 +1573,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify the interval between G4 and B4.',
 					payload: {
 						kind: 'identify-interval',
 						notes: [
@@ -1630,22 +1604,22 @@ export default {
 						options: [
 							{
 								id: 'minor-third',
-								text: 'minor third',
+
 								messageKey: 'interval_label_minor_third'
 							},
 							{
 								id: 'augmented-fourth',
-								text: 'augmented fourth',
+
 								messageKey: 'interval_label_augmented_fourth'
 							},
 							{
 								id: 'major-third',
-								text: 'major third',
+
 								messageKey: 'interval_label_major_third'
 							},
 							{
 								id: 'major-second',
-								text: 'major second',
+
 								messageKey: 'interval_label_major_second'
 							}
 						]
@@ -1667,22 +1641,22 @@ export default {
 					options: [
 						{
 							id: 'minor-third',
-							text: 'minor third',
+
 							messageKey: 'interval_label_minor_third'
 						},
 						{
 							id: 'augmented-fourth',
-							text: 'augmented fourth',
+
 							messageKey: 'interval_label_augmented_fourth'
 						},
 						{
 							id: 'major-third',
-							text: 'major third',
+
 							messageKey: 'interval_label_major_third'
 						},
 						{
 							id: 'major-second',
-							text: 'major second',
+
 							messageKey: 'interval_label_major_second'
 						}
 					]
@@ -1697,7 +1671,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build major third above C4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -1793,22 +1766,22 @@ export default {
 					options: [
 						{
 							id: 'Db4',
-							text: 'Db4',
+
 							messageKey: 'content_opt_db4_88462547'
 						},
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						}
 					],
@@ -1824,7 +1797,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build minor third above A4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -1920,22 +1892,22 @@ export default {
 					options: [
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						},
 						{
 							id: 'G5',
-							text: 'G5',
+
 							messageKey: 'content_opt_g5_75cc572d'
 						},
 						{
 							id: 'D#5',
-							text: 'D#5',
+
 							messageKey: 'content_opt_d_5_811db6bd'
 						},
 						{
 							id: 'F#5',
-							text: 'F#5',
+
 							messageKey: 'content_opt_f_5_4b75e429'
 						}
 					],
@@ -1951,7 +1923,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build major third above A4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -2047,22 +2018,22 @@ export default {
 					options: [
 						{
 							id: 'D5',
-							text: 'D5',
+
 							messageKey: 'content_opt_d5_d5183bf9'
 						},
 						{
 							id: 'C#5',
-							text: 'C#5',
+
 							messageKey: 'content_opt_c_5_e3849a02'
 						},
 						{
 							id: 'Eb5',
-							text: 'Eb5',
+
 							messageKey: 'content_opt_eb5_c674e75c'
 						},
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						}
 					],
@@ -2078,7 +2049,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build minor third above G4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -2174,22 +2144,22 @@ export default {
 					options: [
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						},
 						{
 							id: 'C#5',
-							text: 'C#5',
+
 							messageKey: 'content_opt_c_5_e3849a02'
 						},
 						{
 							id: 'Bb4',
-							text: 'Bb4',
+
 							messageKey: 'content_opt_bb4_677df539'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						}
 					],
@@ -2205,7 +2175,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build perfect fifth above C4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -2301,22 +2270,22 @@ export default {
 					options: [
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						},
 						{
 							id: 'Db4',
-							text: 'Db4',
+
 							messageKey: 'content_opt_db4_88462547'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						}
 					],
@@ -2332,7 +2301,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build perfect fourth above A4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -2428,22 +2396,22 @@ export default {
 					options: [
 						{
 							id: 'D5',
-							text: 'D5',
+
 							messageKey: 'content_opt_d5_d5183bf9'
 						},
 						{
 							id: 'G5',
-							text: 'G5',
+
 							messageKey: 'content_opt_g5_75cc572d'
 						},
 						{
 							id: 'D#5',
-							text: 'D#5',
+
 							messageKey: 'content_opt_d_5_811db6bd'
 						},
 						{
 							id: 'F#5',
-							text: 'F#5',
+
 							messageKey: 'content_opt_f_5_4b75e429'
 						}
 					],
@@ -2459,7 +2427,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build perfect unison above A4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -2555,22 +2522,22 @@ export default {
 					options: [
 						{
 							id: 'D5',
-							text: 'D5',
+
 							messageKey: 'content_opt_d5_d5183bf9'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'Eb5',
-							text: 'Eb5',
+
 							messageKey: 'content_opt_eb5_c674e75c'
 						},
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						}
 					],
@@ -2586,7 +2553,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build perfect fourth above G4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -2682,22 +2648,22 @@ export default {
 					options: [
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						},
 						{
 							id: 'C#5',
-							text: 'C#5',
+
 							messageKey: 'content_opt_c_5_e3849a02'
 						},
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						}
 					],
@@ -2713,7 +2679,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build perfect fifth above C4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -2809,22 +2774,22 @@ export default {
 					options: [
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						},
 						{
 							id: 'Db4',
-							text: 'Db4',
+
 							messageKey: 'content_opt_db4_88462547'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						}
 					],
@@ -2840,7 +2805,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build perfect fourth above A4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -2936,22 +2900,22 @@ export default {
 					options: [
 						{
 							id: 'D5',
-							text: 'D5',
+
 							messageKey: 'content_opt_d5_d5183bf9'
 						},
 						{
 							id: 'G5',
-							text: 'G5',
+
 							messageKey: 'content_opt_g5_75cc572d'
 						},
 						{
 							id: 'D#5',
-							text: 'D#5',
+
 							messageKey: 'content_opt_d_5_811db6bd'
 						},
 						{
 							id: 'F#5',
-							text: 'F#5',
+
 							messageKey: 'content_opt_f_5_4b75e429'
 						}
 					],
@@ -2967,7 +2931,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build minor third above A4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -3063,22 +3026,22 @@ export default {
 					options: [
 						{
 							id: 'D5',
-							text: 'D5',
+
 							messageKey: 'content_opt_d5_d5183bf9'
 						},
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						},
 						{
 							id: 'Eb5',
-							text: 'Eb5',
+
 							messageKey: 'content_opt_eb5_c674e75c'
 						},
 						{
 							id: 'F#5',
-							text: 'F#5',
+
 							messageKey: 'content_opt_f_5_4b75e429'
 						}
 					],
@@ -3094,7 +3057,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build major third above G4.',
 					payload: {
 						kind: 'construct-interval',
 						root: {
@@ -3190,22 +3152,22 @@ export default {
 					options: [
 						{
 							id: 'Bb4',
-							text: 'Bb4',
+
 							messageKey: 'content_opt_bb4_677df539'
 						},
 						{
 							id: 'C#5',
-							text: 'C#5',
+
 							messageKey: 'content_opt_c_5_e3849a02'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						}
 					],
@@ -3221,7 +3183,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -3283,17 +3244,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -3314,17 +3275,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -3339,7 +3300,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -3401,17 +3361,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -3432,17 +3392,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -3457,7 +3417,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -3519,17 +3478,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -3550,17 +3509,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -3575,7 +3534,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -3637,17 +3595,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -3668,17 +3626,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -3693,7 +3651,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -3755,17 +3712,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -3786,17 +3743,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -3811,7 +3768,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -3873,17 +3829,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -3904,17 +3860,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -3929,7 +3885,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -3991,17 +3946,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -4022,17 +3977,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -4047,7 +4002,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -4109,17 +4063,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -4140,17 +4094,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -4165,7 +4119,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -4227,17 +4180,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -4258,17 +4211,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -4283,7 +4236,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -4345,17 +4297,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -4376,17 +4328,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -4401,7 +4353,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -4463,17 +4414,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -4494,17 +4445,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -4519,7 +4470,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Compare the second interval with the first.',
 					payload: {
 						kind: 'compare-interval',
 						first: {
@@ -4581,17 +4531,17 @@ export default {
 						options: [
 							{
 								id: 'larger',
-								text: 'Larger',
+
 								messageKey: 'content_opt_larger_84ed5875'
 							},
 							{
 								id: 'smaller',
-								text: 'Smaller',
+
 								messageKey: 'content_opt_smaller_30219022'
 							},
 							{
 								id: 'equal',
-								text: 'Equal',
+
 								messageKey: 'content_opt_equal_a472ce8d'
 							}
 						]
@@ -4612,17 +4562,17 @@ export default {
 					options: [
 						{
 							id: 'larger',
-							text: 'Larger',
+
 							messageKey: 'content_opt_larger_84ed5875'
 						},
 						{
 							id: 'smaller',
-							text: 'Smaller',
+
 							messageKey: 'content_opt_smaller_30219022'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
