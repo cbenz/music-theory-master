@@ -65,7 +65,7 @@ describe('home Section list filters', () => {
 
 		await fireEvent.click(screen.getByTestId('tree-filter-favorites'));
 		await waitFor(() =>
-			expect(screen.getByTestId('tree-filter-favorites').getAttribute('aria-pressed')).toBe('true')
+			expect(screen.getByTestId('tree-filter-favorites').getAttribute('aria-checked')).toBe('true')
 		);
 		expect(screen.getByTestId('topic-row-note-names')).toBeTruthy();
 		expect(screen.queryByTestId('topic-row-frequency')).toBeNull();

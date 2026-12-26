@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
 		contentCatalog,
 		createDefaultUserData,
@@ -201,25 +202,28 @@
 			</Button>
 		</div>
 		<div
-			class="flex flex-wrap items-center gap-2"
+			class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-secondary/50 px-3 py-2"
 			role="group"
 			aria-label={m.tree_filter_label()}
 			data-testid="tree-filter"
 		>
-			<Button
-				variant={favoritesOnly ? 'default' : 'outline'}
-				size="sm"
-				aria-pressed={favoritesOnly}
-				onclick={() => (favoritesOnly = !favoritesOnly)}
-				data-testid="tree-filter-favorites"
+			<label
+				for="tree-filter-favorites-switch"
+				class="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground"
 			>
-				{m.tree_filter_favorites()}
-			</Button>
+				<Switch
+					id="tree-filter-favorites-switch"
+					bind:checked={favoritesOnly}
+					data-testid="tree-filter-favorites"
+				/>
+				<span>{m.tree_filter_favorites()}</span>
+			</label>
+			<span class="hidden h-4 w-px bg-border sm:block" aria-hidden="true"></span>
 			<label class="flex items-center gap-2 text-sm text-muted-foreground">
 				<span>{m.tree_filter_status()}</span>
 				<NativeSelect.Root
 					bind:value={statusFilter}
-					class="h-8 w-auto"
+					class="h-8 w-auto bg-card"
 					aria-label={m.tree_filter_status()}
 					data-testid="tree-filter-status"
 				>
