@@ -1,6 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
+vi.mock('$app/paths', () => ({
+	resolve: (path: string, params: Record<string, string> = {}) =>
+		path.replace(/\[(\w+)\]/g, (_, key: string) => params[key] ?? '')
+}));
 vi.mock('#lib/audio/note-player.ts', () => ({
 	playNoteInfo: vi.fn(),
 	playFrequencyHz: vi.fn(),
@@ -85,12 +88,34 @@ describe('synchronized representations', () => {
 		expect(onchange).toHaveBeenCalledWith(['keyboard', 'grid']);
 	});
 
-	it('renders the notation nudge link only when visible', () => {
+	it('renders the notation nudge as a help popover that links to the note-reading tutorial', async () => {
 		const { unmount } = render(NotationNudge, { visible: true });
-		expect(screen.getByTestId('notation-nudge-link')).toBeTruthy();
+		const trigger = screen.getByTestId('notation-nudge-trigger');
+		expect(trigger.tagName).toBe('BUTTON');
+		expect(trigger.querySelector('svg.lucide-circle-help')).toBeTruthy();
+		expect(screen.queryByTestId('notation-nudge-link')).toBeNull();
+
+		await fireEvent.click(trigger);
+		await waitFor(() =>
+			expect(screen.getByTestId('notation-nudge-link').getAttribute('href')).toBe(
+				'/topics/note-names/tutorial'
+			)
+		);
+
+		await fireEvent.keyDown(document, { key: 'Escape' });
+		await waitFor(() => expect(screen.queryByTestId('notation-nudge-link')).toBeNull());
 		unmount();
+
 		render(NotationNudge, { visible: false });
 		expect(screen.queryByTestId('notation-nudge')).toBeNull();
+	});
+
+	it('opens the notation nudge popover from the keyboard', async () => {
+		render(NotationNudge, { visible: true });
+		const trigger = screen.getByTestId('notation-nudge-trigger');
+		trigger.focus();
+		await fireEvent.keyDown(trigger, { key: 'Enter' });
+		await waitFor(() => expect(screen.getByTestId('notation-nudge-link')).toBeTruthy());
 	});
 });
 

@@ -1934,5 +1934,6 @@
 	"content_preview_back_to_bench": "Back to the bench",
 	"bench_content_preview_title": "Topic content preview",
 	"bench_content_preview_description": "Inspect Topic Steps, Questions and quiz configuration from its content module.",
-	"preview_open_topic": "Open preview"
+	"preview_open_topic": "Open preview",
+	"notation_nudge_label": "Help: reading notes"
 }

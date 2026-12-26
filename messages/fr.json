@@ -1934,5 +1934,6 @@
 	"content_preview_back_to_bench": "Retour au banc",
 	"bench_content_preview_title": "Aperçu du contenu du Topic",
 	"bench_content_preview_description": "Inspecter les étapes, les questions et la configuration du quiz d'un Topic depuis son module de contenu.",
-	"preview_open_topic": "Ouvrir l'aperçu"
+	"preview_open_topic": "Ouvrir l'aperçu",
+	"notation_nudge_label": "Aide : lecture des notes"
 }
