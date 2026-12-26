@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import BrandIcon from '#lib/components/BrandIcon.svelte';
 	import LanguageDropdown from '#lib/components/LanguageDropdown.svelte';
 	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import UserMenu from '#lib/components/UserMenu.svelte';
@@ -85,13 +86,7 @@
 			class="flex min-w-0 items-center gap-2.5 text-foreground no-underline"
 			aria-label={m.app_title()}
 		>
-			<img
-				src="/icons/icon.svg"
-				alt=""
-				width="32"
-				height="32"
-				class="h-8 w-8 shrink-0 rounded-lg"
-			/>
+			<BrandIcon class="h-8 w-8" />
 			<span class="truncate text-base font-semibold tracking-tight sm:text-lg">
 				{m.app_title()}
 			</span>

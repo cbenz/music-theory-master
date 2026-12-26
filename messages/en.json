@@ -1923,6 +1923,7 @@
 	"bench_content_preview_title": "Topic content preview",
 	"bench_content_preview_description": "Inspect Topic Steps, Questions and quiz configuration from its content module.",
 	"preview_open_topic": "Open preview",
+	"notation_nudge_label": "Help: reading notes",
 	"report_flag_label": "Report a problem",
 	"report_title": "Report a problem",
 	"report_description": "Copy this prefilled context into a GitHub issue so the maintainers can reproduce the problem.",

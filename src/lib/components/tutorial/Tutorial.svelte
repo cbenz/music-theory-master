@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { ArrowLeft, ChevronRight, Trophy } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ReportFlag from '#lib/components/ReportFlag.svelte';
@@ -459,21 +460,7 @@
 				aria-hidden="true"
 				data-testid="success-trophy"
 			>
-				<svg
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					class="h-8 w-8"
-				>
-					<path d="M8 21h8" />
-					<path d="M12 17v4" />
-					<path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" />
-					<path d="M7 6H4v1a4 4 0 0 0 4 4" />
-					<path d="M17 6h3v1a4 4 0 0 1-4 4" />
-				</svg>
+				<Trophy class="h-8 w-8" strokeWidth={1.8} aria-hidden="true" />
 			</div>
 			<h1 class="text-2xl font-semibold tracking-tight">{m.tutorial_success_title()}</h1>
 			<p class="mt-2 text-sm text-muted-foreground">{m.tutorial_success_body()}</p>
@@ -511,7 +498,7 @@
 				>
 					{m.nav_topics()}
 				</a>
-				<span aria-hidden="true">›</span>
+				<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
 				{#if collection}
 					<span class="px-1 py-0.5 font-medium text-foreground">{heading}</span>
 				{:else if topic}
@@ -521,7 +508,7 @@
 					>
 						{topicTitle(topic)}
 					</a>
-					<span aria-hidden="true">›</span>
+					<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
 					<span class="px-1 py-0.5 font-medium text-foreground">{heading}</span>
 				{/if}
 			</nav>
@@ -851,7 +838,8 @@
 					onclick={goPrevious}
 					data-testid="tutorial-previous"
 				>
-					← {m.tutorial_previous()}
+					<ArrowLeft class="h-4 w-4" aria-hidden="true" />
+					{m.tutorial_previous()}
 				</Button>
 				<div class="flex min-w-0 flex-wrap items-center justify-end gap-2">
 					{#if showSkip}

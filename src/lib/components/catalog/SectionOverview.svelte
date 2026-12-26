@@ -99,7 +99,7 @@
 							<Card.Title class="text-base">
 								<a
 									href={resolve('/sections/[sectionId]', { sectionId: child.id })}
-									class="underline-offset-4 hover:underline"
+									class="break-words underline-offset-4 hover:underline"
 									data-testid={`section-child-link-${child.id}`}
 								>
 									{sectionTitle(child)}
@@ -119,23 +119,23 @@
 					data-testid={`section-topic-row-${topic.id}`}
 					class="rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:bg-muted/60"
 				>
-					<div class="flex flex-wrap items-center gap-2">
+					<div class="flex flex-col gap-2 sm:flex-row sm:items-start">
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-2">
 								<a
 									href={resolve('/topics/[topicId]', { topicId: topic.id })}
-									class="truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
+									class="min-w-0 text-sm leading-snug font-medium break-words text-foreground underline-offset-4 hover:underline"
 									data-testid={`section-topic-link-${topic.id}`}
 								>
 									{topicTitle(topic)}
 								</a>
 								<TopicProgressIndicators data={resolvedData} topicId={topic.id} />
 							</div>
-							<p class="mt-0.5 text-xs text-muted-foreground">
+							<p class="mt-0.5 text-xs leading-relaxed break-words text-muted-foreground">
 								{activityDescription(topic.activity)}
 							</p>
 						</div>
-						<div class="flex flex-wrap items-center gap-1.5">
+						<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
 							<FavoriteToggle
 								active={isFavoriteTopic(resolvedData, topic.id)}
 								label={isFavoriteTopic(resolvedData, topic.id)
@@ -180,12 +180,12 @@
 					data-testid={`section-topic-row-${collection.topicId}`}
 					class="rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:bg-muted/60"
 				>
-					<div class="flex flex-wrap items-center gap-2">
+					<div class="flex flex-col gap-2 sm:flex-row sm:items-start">
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-2">
 								<a
 									href={resolve('/topics/[topicId]', { topicId: collection.topicId })}
-									class="truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
+									class="min-w-0 text-sm leading-snug font-medium break-words text-foreground underline-offset-4 hover:underline"
 									data-testid={`section-topic-link-${collection.topicId}`}
 								>
 									{representationCollectionTitle(collection)}
@@ -195,9 +195,11 @@
 									{statusLabel(progressFor(collection.id).status)}
 								</span>
 							</div>
-							<p class="mt-0.5 text-xs text-muted-foreground">{m.collection_description()}</p>
+							<p class="mt-0.5 text-xs leading-relaxed break-words text-muted-foreground">
+								{m.collection_description()}
+							</p>
 						</div>
-						<div class="flex flex-wrap items-center gap-1.5">
+						<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
 							<TreeAction
 								title={m.activity_kind_tutorial()}
 								description={m.collection_tutorial_description({

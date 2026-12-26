@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ChevronDown } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import TreeAction from './TreeAction.svelte';
@@ -49,7 +50,7 @@
 					}}
 				>
 					{m.activity_kind_explore()}
-					<span class="text-[0.6rem]" aria-hidden="true">▾</span>
+					<ChevronDown class="h-3.5 w-3.5" aria-hidden="true" />
 				</Button>
 			{/snippet}
 		</DropdownMenu.Trigger>

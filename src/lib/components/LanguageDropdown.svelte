@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Check, Languages } from '@lucide/svelte';
 	import { getLocale, type Locale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
@@ -13,9 +14,9 @@
 		alwaysShowLabel?: boolean;
 	} = $props();
 
-	const options: { locale: Locale; flag: string; label: string }[] = [
-		{ locale: 'en', flag: '🇬🇧', label: 'English' },
-		{ locale: 'fr', flag: '🇫🇷', label: 'Français' }
+	const options: { locale: Locale; label: string }[] = [
+		{ locale: 'en', label: 'English' },
+		{ locale: 'fr', label: 'Français' }
 	];
 
 	let locale = $state<Locale>(getLocale());
@@ -47,7 +48,7 @@
 		disabled={switching !== null}
 		data-testid="language-menu-trigger"
 	>
-		<span aria-hidden="true">{current.flag}</span>
+		<Languages class="h-4 w-4" aria-hidden="true" />
 		<span class={alwaysShowLabel ? '' : 'hidden sm:inline'}>{current.label}</span>
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end" class="w-44" data-testid="language-menu-content">
@@ -57,11 +58,10 @@
 				disabled={switching !== null}
 				data-testid={`language-option-${option.locale}`}
 			>
-				<span aria-hidden="true">{option.flag}</span>
 				<span>{option.label}</span>
-				<span class="ml-auto text-xs" aria-hidden="true">
-					{option.locale === locale ? '✓' : ''}
-				</span>
+				{#if option.locale === locale}
+					<Check class="ml-auto h-4 w-4" aria-hidden="true" />
+				{/if}
 			</DropdownMenu.Item>
 		{/each}
 	</DropdownMenu.Content>

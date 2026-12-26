@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Ellipsis } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import type { ProgressStatus } from '#lib/domain/index.ts';
@@ -33,7 +34,7 @@
 					(props as { onclick?: (event: MouseEvent) => void }).onclick?.(event);
 				}}
 			>
-				<span aria-hidden="true">⋯</span>
+				<Ellipsis class="h-4 w-4" aria-hidden="true" />
 			</Button>
 		{/snippet}
 	</DropdownMenu.Trigger>

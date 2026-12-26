@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CircleHelp } from '@lucide/svelte';
 	import * as Popover from '#lib/components/ui/popover/index.ts';
 	import type { Snippet } from 'svelte';
 
@@ -17,11 +18,11 @@
 
 <Popover.Root>
 	<Popover.Trigger
-		class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border bg-background text-xs font-semibold text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+		class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 		aria-label={label}
 		data-testid={`${testId}-trigger`}
 	>
-		?
+		<CircleHelp class="h-4 w-4" aria-hidden="true" />
 	</Popover.Trigger>
 	<Popover.Content
 		align="start"

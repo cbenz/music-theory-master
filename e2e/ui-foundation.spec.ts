@@ -8,8 +8,13 @@ const ICONS = [
 ];
 
 test.describe('UI kit foundation', () => {
-	test('app icons and favicon render the waveform visibly at declared sizes', async ({ page }) => {
+	test('app icons and favicon render the brand mark visibly at declared sizes', async ({
+		page
+	}) => {
 		await page.goto('/');
+		const brandIcon = page.getByTestId('brand-icon');
+		await expect(brandIcon).toBeVisible();
+		await expect(brandIcon.locator('svg.lucide-icon')).toBeVisible();
 
 		const results = await page.evaluate(async (icons) => {
 			async function render(url: string, expectedSize?: number) {
@@ -69,13 +74,14 @@ test.describe('UI kit foundation', () => {
 			expect(rendered.naturalWidth).toBe(icon.size);
 			expect(rendered.naturalHeight).toBe(icon.size);
 			const area = rendered.width * rendered.height;
-			expect(rendered.brightPixels, `${icon.path} should show a visible waveform`).toBeGreaterThan(
-				area * 0.015
-			);
+			expect(
+				rendered.brightPixels,
+				`${icon.path} should show a visible brand mark`
+			).toBeGreaterThan(area * 0.015);
 		}
 
 		const favicon = results[results.length - 1];
-		expect(favicon.brightPixels, 'favicon should show a visible waveform').toBeGreaterThan(
+		expect(favicon.brightPixels, 'favicon should show a visible brand mark').toBeGreaterThan(
 			favicon.width * favicon.height * 0.015
 		);
 	});

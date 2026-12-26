@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Play } from '@lucide/svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
 	import PianoRoll from '#lib/components/representations/PianoRoll.svelte';
@@ -153,12 +154,13 @@
 		<div>
 			<button
 				type="button"
-				class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+				class="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
 				data-testid="chord-representation-play"
 				{disabled}
 				onclick={play}
 			>
-				▶ {playLabel ?? m.explore_chords_play_chord()}
+				<Play class="h-4 w-4" aria-hidden="true" />
+				{playLabel ?? m.explore_chords_play_chord()}
 			</button>
 		</div>
 	{/if}

@@ -1,15 +1,15 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('browser smoke', () => {
-	test('switches locale twice through the flag dropdown and keeps it usable', async ({ page }) => {
+	test('switches locale twice through the language dropdown and keeps it usable', async ({
+		page
+	}) => {
 		await page.goto('/');
 		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 		await expect(page.getByRole('link', { name: 'Music Theory Master' })).toBeVisible();
 
 		await page.getByTestId('language-menu-trigger').click();
-		await expect(page.getByTestId('language-option-en')).toContainText('🇬🇧');
 		await expect(page.getByTestId('language-option-en')).toContainText('English');
-		await expect(page.getByTestId('language-option-fr')).toContainText('🇫🇷');
 		await expect(page.getByTestId('language-option-fr')).toContainText('Français');
 		await page.getByTestId('language-option-fr').click();
 

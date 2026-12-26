@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { X } from '@lucide/svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import SoundScope from '#lib/components/SoundScope.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -431,7 +432,7 @@
 								aria-label={m.sound_lab_remove_oscillator()}
 								onclick={() => removeOscillator(oscillator.id)}
 							>
-								×
+								<X class="h-4 w-4" aria-hidden="true" />
 							</Button>
 						{/if}
 					</div>

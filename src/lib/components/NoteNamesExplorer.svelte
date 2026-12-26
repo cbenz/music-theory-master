@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Play } from '@lucide/svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
@@ -93,11 +94,12 @@
 	<div class="flex flex-wrap items-center gap-4 rounded-lg border bg-muted/40 p-4">
 		<button
 			type="button"
-			class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
+			class="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
 			data-testid="explore-note-play"
 			onclick={() => audio.playNote(selectedNote)}
 		>
-			▶ {m.representation_play_note()}
+			<Play class="h-4 w-4" aria-hidden="true" />
+			{m.representation_play_note()}
 		</button>
 		<dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
 			<div class="flex items-baseline gap-2">
