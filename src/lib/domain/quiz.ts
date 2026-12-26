@@ -345,7 +345,10 @@ function uniqueQuestions(questions: readonly Question[]): Question[] {
 }
 
 function matchesDifficulty(question: Question, difficulty: QuizDifficultyOption): boolean {
-	return difficulty === 'all' || question.difficulty === difficulty;
+	// Legacy/draft Questions carry their difficulty at the Topic quiz level.
+	return (
+		difficulty === 'all' || question.difficulty === undefined || question.difficulty === difficulty
+	);
 }
 
 /** Number of distinct Questions available for the requested difficulty. */
