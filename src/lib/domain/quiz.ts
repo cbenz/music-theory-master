@@ -72,7 +72,7 @@ export class QuizSessionDrawError extends Error {
 	}
 }
 
-export type QuizSessionScope = 'topic' | 'mixed' | 'section' | 'collection';
+export type QuizSessionScope = 'topic' | 'mixed' | 'section' | 'collection' | 'custom';
 
 export type QuizSession = {
 	scope: QuizSessionScope;
@@ -89,6 +89,10 @@ export type QuizSession = {
 	completed: boolean;
 	/** Settings used to draw the session. */
 	settings?: QuizSettings;
+	/** Stable id of the Custom quiz configuration, when this is a Custom quiz. */
+	customQuizId?: string;
+	/** Snapshot of the Custom quiz configuration, when this is a Custom quiz. */
+	customConfig?: import('./custom-quiz').CustomQuizConfig;
 };
 
 export type QuizQuestionScore = {

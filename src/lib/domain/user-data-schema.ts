@@ -1,7 +1,15 @@
 import { isAwardTier } from './awards';
 import { defaultNoteNaming } from './note-naming';
 import { clone, emptyQuizState, emptyTutorialState } from './shared';
-import { isLayer, type Question } from './catalog';
+import {
+	isLayer,
+	isPerception,
+	isProduction,
+	isQuestionFormat,
+	isQuestionDifficulty,
+	type Question
+} from './catalog';
+import { isGeneratorKind, validateGenerator } from './object-generators';
 import { isRepresentation, normalizeRepresentation } from './representations';
 import type {
 	Answer,
@@ -17,8 +25,9 @@ import type {
 	UserData,
 	UserSettings
 } from './types';
+import type { CustomQuizConfig, CustomQuizStats, StarredCustomQuiz } from './custom-quiz';
 
-export const CURRENT_USER_DATA_VERSION = 9;
+export const CURRENT_USER_DATA_VERSION = 10;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -159,6 +168,12 @@ const MIGRATIONS: Record<number, Migration> = {
 		...document,
 		version: 9,
 		topicAwards: isRecord(document.topicAwards) ? document.topicAwards : {}
+	}),
+	// Version 9 -> 10: store starred Custom quizzes beside starred Topics.
+	9: (document) => ({
+		...document,
+		version: 10,
+		favorites: normalizeFavorites(document.favorites)
 	})
 };
 
@@ -626,6 +641,10 @@ function normalizeActiveQuizSession(value: unknown): unknown {
 							typeof value.settings.difficulty === 'string' ? value.settings.difficulty : 'all'
 					}
 				}
+			: {}),
+		...(typeof value.customQuizId === 'string' ? { customQuizId: value.customQuizId } : {}),
+		...(isRecord(value.customConfig)
+			? { customConfig: normalizeCustomQuizConfig(value.customConfig) }
 			: {})
 	};
 }
@@ -638,7 +657,8 @@ function validateActiveQuizSession(value: unknown): void {
 		value.scope !== 'topic' &&
 		value.scope !== 'mixed' &&
 		value.scope !== 'section' &&
-		value.scope !== 'collection'
+		value.scope !== 'collection' &&
+		value.scope !== 'custom'
 	) {
 		invalid(`${path}.scope`, 'must be a valid quiz scope');
 	}
@@ -661,16 +681,161 @@ function validateActiveQuizSession(value: unknown): void {
 	}
 	if (!isRecord(value.states)) invalid(`${path}.states`, 'must be an object');
 	if (typeof value.completed !== 'boolean') invalid(`${path}.completed`, 'must be a boolean');
+	if (value.customQuizId !== undefined && typeof value.customQuizId !== 'string') {
+		invalid(`${path}.customQuizId`, 'must be a string');
+	}
+	if (value.customConfig !== undefined) {
+		validateCustomQuizConfigShape(value.customConfig, `${path}.customConfig`);
+	}
+}
+
+function normalizeCustomQuizConfig(value: unknown): CustomQuizConfig {
+	const record = isRecord(value) ? value : {};
+	const title = typeof record.title === 'string' ? record.title.trim() : '';
+	const classification = isRecord(record.classification) ? record.classification : {};
+	const normalizeAxis = (axis: unknown): string[] | undefined =>
+		Array.isArray(axis) && axis.length > 0
+			? [...new Set(axis.filter((entry): entry is string => typeof entry === 'string'))].sort()
+			: undefined;
+	const perception = normalizeAxis(classification.perception);
+	const production = normalizeAxis(classification.production);
+	const format = normalizeAxis(classification.format);
+	return {
+		...(title ? { title } : {}),
+		generators: Array.isArray(record.generators)
+			? (clone(record.generators) as CustomQuizConfig['generators'])
+			: [],
+		...(perception || production || format
+			? {
+					classification: {
+						...(perception
+							? {
+									perception: perception as unknown as NonNullable<
+										CustomQuizConfig['classification']
+									>['perception']
+								}
+							: {}),
+						...(production
+							? {
+									production: production as unknown as NonNullable<
+										CustomQuizConfig['classification']
+									>['production']
+								}
+							: {}),
+						...(format
+							? {
+									format: format as unknown as NonNullable<
+										CustomQuizConfig['classification']
+									>['format']
+								}
+							: {})
+					}
+				}
+			: {}),
+		representations: Array.isArray(record.representations)
+			? ([...new Set(record.representations)].sort() as CustomQuizConfig['representations'])
+			: [],
+		length: typeof record.length === 'number' ? record.length : 0,
+		difficulty:
+			typeof record.difficulty === 'string'
+				? (record.difficulty as CustomQuizConfig['difficulty'])
+				: 'all'
+	};
+}
+
+function normalizeCustomQuizStats(value: unknown): CustomQuizStats {
+	if (!isRecord(value)) return { attempts: 0 };
+	const attempts =
+		typeof value.attempts === 'number' && Number.isFinite(value.attempts) && value.attempts >= 0
+			? value.attempts
+			: 0;
+	return {
+		attempts,
+		...(typeof value.bestScore === 'number' && Number.isFinite(value.bestScore)
+			? { bestScore: value.bestScore }
+			: {}),
+		...(typeof value.lastSessionAt === 'string' ? { lastSessionAt: value.lastSessionAt } : {})
+	};
+}
+
+function normalizeStarredCustomQuiz(value: unknown): StarredCustomQuiz | undefined {
+	if (!isRecord(value) || typeof value.id !== 'string' || value.id.trim().length === 0) {
+		return undefined;
+	}
+	return {
+		id: value.id,
+		config: normalizeCustomQuizConfig(value.config),
+		stats: normalizeCustomQuizStats(value.stats)
+	};
 }
 
 function normalizeFavorites(value: unknown): Favorites {
-	if (!isRecord(value) || !Array.isArray(value.topicIds)) return { topicIds: [] };
+	if (!isRecord(value)) return { topicIds: [], customQuizzes: [] };
 	const topicIds: string[] = [];
-	for (const topicId of value.topicIds) {
+	const rawTopicIds = Array.isArray(value.topicIds) ? value.topicIds : [];
+	for (const topicId of rawTopicIds) {
 		if (typeof topicId !== 'string' || topicId.trim().length === 0) continue;
 		if (!topicIds.includes(topicId)) topicIds.push(topicId);
 	}
-	return { topicIds };
+	const customQuizzes: StarredCustomQuiz[] = [];
+	const rawCustomQuizzes = Array.isArray(value.customQuizzes) ? value.customQuizzes : [];
+	for (const rawQuiz of rawCustomQuizzes) {
+		const quiz = normalizeStarredCustomQuiz(rawQuiz);
+		if (!quiz || customQuizzes.some((entry) => entry.id === quiz.id)) continue;
+		customQuizzes.push(quiz);
+	}
+	return { topicIds, customQuizzes };
+}
+
+function validateCustomQuizConfigShape(value: unknown, path: string): void {
+	if (!isRecord(value)) invalid(path, 'must be an object');
+	if (value.title !== undefined && typeof value.title !== 'string') {
+		invalid(`${path}.title`, 'must be a string');
+	}
+	if (!Array.isArray(value.generators) || value.generators.length === 0) {
+		invalid(`${path}.generators`, 'must be a non-empty array');
+	}
+	value.generators.forEach((generator, index) => {
+		if (!isRecord(generator) || !isGeneratorKind(generator.kind)) {
+			invalid(`${path}.generators[${index}].kind`, 'must be a valid generator kind');
+		}
+		if (generator.constraints !== undefined && !isRecord(generator.constraints)) {
+			invalid(`${path}.generators[${index}].constraints`, 'must be an object');
+		}
+		if (validateGenerator(generator as never).length > 0) {
+			invalid(`${path}.generators[${index}]`, 'must be a valid generator');
+		}
+	});
+	if (value.classification !== undefined) {
+		if (!isRecord(value.classification)) invalid(`${path}.classification`, 'must be an object');
+		for (const [axis, validator] of [
+			['perception', isPerception],
+			['production', isProduction],
+			['format', isQuestionFormat]
+		] as const) {
+			const entries = value.classification[axis];
+			if (entries === undefined) continue;
+			if (!Array.isArray(entries) || !entries.every((entry) => validator(entry))) {
+				invalid(`${path}.classification.${axis}`, `must be an array of valid ${axis} values`);
+			}
+		}
+	}
+	if (
+		!Array.isArray(value.representations) ||
+		value.representations.length === 0 ||
+		!value.representations.every((entry) => typeof entry === 'string' && isRepresentation(entry))
+	) {
+		invalid(`${path}.representations`, 'must be a non-empty array of representations');
+	}
+	if (!Number.isInteger(value.length) || (value.length as number) <= 0) {
+		invalid(`${path}.length`, 'must be a positive integer');
+	}
+	if (
+		value.difficulty !== 'all' &&
+		(value.difficulty === undefined || !isQuestionDifficulty(value.difficulty))
+	) {
+		invalid(`${path}.difficulty`, 'must be a valid difficulty');
+	}
 }
 
 function validateFavorites(value: unknown): void {
@@ -684,6 +849,44 @@ function validateFavorites(value: unknown): void {
 		}
 		if (seen.has(topicId)) invalid(path, 'must not repeat a Topic id');
 		seen.add(topicId);
+	});
+	if (!Array.isArray(value.customQuizzes)) {
+		invalid('favorites.customQuizzes', 'must be an array');
+	}
+	const seenQuizzes = new Set<string>();
+	value.customQuizzes.forEach((quiz, index) => {
+		const path = `favorites.customQuizzes[${index}]`;
+		if (!isRecord(quiz)) invalid(path, 'must be an object');
+		if (typeof quiz.id !== 'string' || quiz.id.trim().length === 0) {
+			invalid(`${path}.id`, 'must be a non-empty string');
+		}
+		if (seenQuizzes.has(quiz.id)) invalid(`${path}.id`, 'must not repeat a Custom quiz id');
+		seenQuizzes.add(quiz.id);
+		validateCustomQuizConfigShape(quiz.config, `${path}.config`);
+		if (!isRecord(quiz.stats)) invalid(`${path}.stats`, 'must be an object');
+		if (
+			typeof quiz.stats.attempts !== 'number' ||
+			!Number.isInteger(quiz.stats.attempts) ||
+			quiz.stats.attempts < 0
+		) {
+			invalid(`${path}.stats.attempts`, 'must be a non-negative integer');
+		}
+		if (
+			quiz.stats.bestScore !== undefined &&
+			(typeof quiz.stats.bestScore !== 'number' ||
+				!Number.isFinite(quiz.stats.bestScore) ||
+				quiz.stats.bestScore < 0 ||
+				quiz.stats.bestScore > 10)
+		) {
+			invalid(`${path}.stats.bestScore`, 'must be a number between 0 and 10');
+		}
+		if (
+			quiz.stats.lastSessionAt !== undefined &&
+			(typeof quiz.stats.lastSessionAt !== 'string' ||
+				Number.isNaN(Date.parse(quiz.stats.lastSessionAt)))
+		) {
+			invalid(`${path}.stats.lastSessionAt`, 'must be a valid date string');
+		}
 	});
 }
 
@@ -1015,7 +1218,7 @@ export function createDefaultUserData(locale: Locale = 'en'): UserData {
 		reviewItems: [],
 		pinnedQuestions: [],
 		miniQuizAnswers: {},
-		favorites: { topicIds: [] },
+		favorites: { topicIds: [], customQuizzes: [] },
 		activeQuizSession: null
 	};
 }

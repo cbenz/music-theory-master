@@ -60,7 +60,7 @@ describe('user data persistence', () => {
 			reviewItems: [],
 			pinnedQuestions: [],
 			miniQuizAnswers: {},
-			favorites: { topicIds: [] },
+			favorites: { topicIds: [], customQuizzes: [] },
 			activeQuizSession: null
 		});
 	});

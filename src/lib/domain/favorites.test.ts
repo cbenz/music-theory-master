@@ -53,7 +53,7 @@ describe('topic favorites', () => {
 		data = starFavoriteTopic(data, 'note-names');
 		data = {
 			...data,
-			favorites: { topicIds: [...data.favorites.topicIds, 'missing-topic'] }
+			favorites: { ...data.favorites, topicIds: [...data.favorites.topicIds, 'missing-topic'] }
 		};
 
 		expect(listFavoriteTopics(contentCatalog, data).map((topic) => topic.id)).toEqual([
@@ -109,7 +109,7 @@ describe('topic favorites', () => {
 	it('includes favorites in export and import', () => {
 		const data = starFavoriteTopic(createDefaultUserData('fr'), 'frequency');
 		const imported = importUserData(exportUserData(data));
-		expect(imported.favorites).toEqual({ topicIds: ['frequency'] });
+		expect(imported.favorites).toEqual({ topicIds: ['frequency'], customQuizzes: [] });
 	});
 
 	it('defaults favorites when migrating a previous schema version', () => {
@@ -125,6 +125,6 @@ describe('topic favorites', () => {
 			pinnedQuestions: [],
 			miniQuizAnswers: {}
 		});
-		expect(migrated.favorites).toEqual({ topicIds: [] });
+		expect(migrated.favorites).toEqual({ topicIds: [], customQuizzes: [] });
 	});
 });

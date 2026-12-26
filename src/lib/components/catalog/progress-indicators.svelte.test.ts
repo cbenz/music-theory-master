@@ -96,7 +96,7 @@ describe('Topic progress indicators in lists', () => {
 		const data = completedTopicData();
 		const starred = {
 			...data,
-			favorites: { topicIds: ['note-names'] }
+			favorites: { topicIds: ['note-names'], customQuizzes: [] }
 		};
 		const { unmount } = render(SectionOverview, { sectionId: 'notes', data: starred });
 		await waitFor(() => expect(screen.getByTestId('section-page')).toBeTruthy());

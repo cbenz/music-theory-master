@@ -91,6 +91,7 @@
 	}
 
 	function topicNameFor(question: Question): string {
+		if (question.topicId === 'custom') return m.nav_custom_quiz();
 		const topic = getTopic(contentCatalog, question.topicId);
 		return topic ? topicTitle(topic) : question.topicId;
 	}

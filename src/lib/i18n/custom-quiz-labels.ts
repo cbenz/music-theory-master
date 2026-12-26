@@ -1,0 +1,150 @@
+import { m } from '#lib/paraglide/messages.js';
+import {
+	chordInversionLabel,
+	chordTypeLabel,
+	difficultyLabel,
+	messageTextWith,
+	musicalObjectKindLabel,
+	perceptionLabel,
+	productionLabel,
+	questionFormatLabel,
+	representationLabel,
+	rhythmValueLabel
+} from './labels.ts';
+import {
+	CANONICAL_REPRESENTATIONS,
+	type CustomQuizConfig,
+	type GeneratorSpec,
+	type QuizDifficultyOption
+} from '#lib/domain/index.ts';
+
+export function customQuizAccidentalLabel(accidental: number): string {
+	if (accidental === 0) return messageTextWith('accidental_natural') ?? '♮';
+	if (accidental === 1) return messageTextWith('accidental_sharp') ?? '♯';
+	if (accidental === -1) return messageTextWith('accidental_flat') ?? '♭';
+	return accidental > 0 ? '♯'.repeat(accidental) : '♭'.repeat(-accidental);
+}
+
+export function customQuizQualityLabel(quality: string): string {
+	return messageTextWith(`custom_quiz_quality_${quality}`) ?? quality;
+}
+
+export function customQuizModifierLabel(modifier: string): string {
+	return messageTextWith(`custom_quiz_modifier_${modifier}`) ?? modifier;
+}
+
+function generatorConstraintDetails(generator: GeneratorSpec): string[] {
+	switch (generator.kind) {
+		case 'note': {
+			const constraints = generator.constraints;
+			if (!constraints) return [];
+			const details: string[] = [];
+			if (constraints.accidentals) {
+				details.push(constraints.accidentals.map(customQuizAccidentalLabel).join(' '));
+			}
+			if (constraints.letters) details.push(constraints.letters.join(' '));
+			if (constraints.octaves) details.push(constraints.octaves.join(', '));
+			return details;
+		}
+		case 'interval': {
+			const constraints = generator.constraints;
+			if (!constraints) return [];
+			const details: string[] = [];
+			if (constraints.qualities) {
+				details.push(constraints.qualities.map(customQuizQualityLabel).join(', '));
+			}
+			if (constraints.natures) details.push(constraints.natures.join(', '));
+			if (constraints.roots) details.push(constraints.roots.join(', '));
+			return details;
+		}
+		case 'chord': {
+			const constraints = generator.constraints;
+			if (!constraints) return [];
+			const details: string[] = [];
+			if (constraints.roots && constraints.roots.length < 12) {
+				details.push(constraints.roots.join(', '));
+			}
+			if (constraints.types) {
+				details.push(constraints.types.map((type) => chordTypeLabel(type as never)).join(', '));
+			}
+			if (constraints.inversions) {
+				details.push(
+					constraints.inversions.map((inversion) => chordInversionLabel(inversion)).join(', ')
+				);
+			}
+			return details;
+		}
+		case 'duration': {
+			const constraints = generator.constraints;
+			if (!constraints) return [];
+			const details: string[] = [];
+			if (constraints.values) {
+				details.push(constraints.values.map((value) => rhythmValueLabel({ value })).join(', '));
+			}
+			if (constraints.modifiers) {
+				details.push(constraints.modifiers.map(customQuizModifierLabel).join(', '));
+			}
+			if (constraints.tempos) details.push(`${constraints.tempos.join(', ')} BPM`);
+			return details;
+		}
+		case 'frequency': {
+			const constraints = generator.constraints;
+			if (!constraints) return [];
+			const details: string[] = [];
+			if (constraints.minHz !== undefined || constraints.maxHz !== undefined) {
+				details.push(`${constraints.minHz ?? 220}–${constraints.maxHz ?? 880} Hz`);
+			}
+			if (constraints.noteIds) details.push(constraints.noteIds.join(', '));
+			return details;
+		}
+	}
+}
+
+export function generatorDescription(generator: GeneratorSpec): string {
+	const details = generatorConstraintDetails(generator);
+	const kind = musicalObjectKindLabel(generator.kind);
+	return details.length > 0 ? `${kind} (${details.join(' · ')})` : kind;
+}
+
+export function customQuizGeneratorSummary(config: CustomQuizConfig): string {
+	return (config.generators ?? []).map(generatorDescription).join(', ');
+}
+
+export function customQuizClassificationSummary(config: CustomQuizConfig): string {
+	const classification = config.classification;
+	if (!classification) return m.custom_quiz_all_classification();
+	const parts: string[] = [];
+	if (classification.perception?.length) {
+		parts.push(classification.perception.map(perceptionLabel).join(', '));
+	}
+	if (classification.production?.length) {
+		parts.push(classification.production.map(productionLabel).join(', '));
+	}
+	if (classification.format?.length) {
+		parts.push(classification.format.map(questionFormatLabel).join(', '));
+	}
+	return parts.length > 0 ? parts.join(' · ') : m.custom_quiz_all_classification();
+}
+
+export function customQuizRepresentationsSummary(config: CustomQuizConfig): string {
+	return (config.representations ?? []).map(representationLabel).join(', ');
+}
+
+export function customQuizDifficultyLabel(difficulty: QuizDifficultyOption): string {
+	if (difficulty === 'all') return m.difficulty_all();
+	return difficultyLabel(difficulty);
+}
+
+export function customQuizTitle(config: CustomQuizConfig): string {
+	const title = config.title?.trim();
+	if (title) return title;
+	const generators = customQuizGeneratorSummary(config);
+	const difficulty = customQuizDifficultyLabel(config.difficulty);
+	return m.custom_quiz_auto_title({
+		generators,
+		length: config.length,
+		difficulty
+	});
+}
+
+export const CUSTOM_QUIZ_REPRESENTATION_OPTIONS = CANONICAL_REPRESENTATIONS;

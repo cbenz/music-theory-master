@@ -1,6 +1,7 @@
 import type { AcousticWaveform, EnvelopePresetId, LabPresetId, LabWaveformView } from './acoustics';
 import type { Question } from './catalog';
 import type { QuizSession } from './quiz';
+import type { StarredCustomQuiz } from './custom-quiz';
 
 export type Layer = 'physical' | 'psychoacoustic' | 'cultural';
 
@@ -191,6 +192,8 @@ export type ExploreVisit = {
 export type Favorites = {
 	/** Starred Topic ids in the order they were starred. */
 	topicIds: string[];
+	/** Starred Custom quiz configurations with lightweight stats. */
+	customQuizzes: StarredCustomQuiz[];
 };
 
 export type UserData = {
