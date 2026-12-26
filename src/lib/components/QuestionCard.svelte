@@ -10,6 +10,7 @@
 	import {
 		isAudioOnlyQuestion,
 		isNoteName,
+		parseSpelledNoteName,
 		type ChordType,
 		type NoteName,
 		type NoteNaming,
@@ -46,6 +47,7 @@
 		hintOpen = false,
 		disabled = false,
 		testIdPrefix = 'quiz',
+		mode = 'quiz',
 		onHintOpenChange,
 		onAnswer
 	}: {
@@ -58,6 +60,8 @@
 		hintOpen?: boolean;
 		disabled?: boolean;
 		testIdPrefix?: string;
+		/** Quiz answers can be passed after a wrong attempt; the tutorial mini-quiz asks to retry. */
+		mode?: 'quiz' | 'mini-quiz';
 		onHintOpenChange?: (open: boolean) => void;
 		onAnswer: (answer: unknown) => void;
 	} = $props();
@@ -75,9 +79,51 @@
 	const isIncorrect = $derived(evaluation.correct === false);
 	const firstAttemptWrong = $derived(questionState.firstEvaluation?.correct === false);
 	const typeLabel = $derived(questionTypeLabel(question));
+	type ExpectedNote = { name: NoteName; accidental: number };
+
+	function parseExpectedNote(value: unknown): ExpectedNote | null {
+		if (typeof value === 'string') {
+			const parsed = parseSpelledNoteName(value.trim());
+			return parsed ? { name: parsed.letter, accidental: parsed.accidental } : null;
+		}
+		if (value && typeof value === 'object' && !Array.isArray(value)) {
+			const record = value as Record<string, unknown>;
+			if (typeof record.name === 'string' && isNoteName(record.name)) {
+				const accidental =
+					typeof record.accidental === 'number' && Number.isInteger(record.accidental)
+						? record.accidental
+						: 0;
+				return { name: record.name, accidental };
+			}
+		}
+		return null;
+	}
+
 	const expectedAnswerText = $derived(
 		questionAnswerLabel(question, question.expectedAnswer.value, { noteNaming })
 	);
+	const expectedNote = $derived(
+		kind === 'note' ? parseExpectedNote(question.expectedAnswer.value) : null
+	);
+	const expectedChord = $derived.by(() => {
+		if (kind !== 'chord') return null;
+		const value = question.expectedAnswer.value;
+		if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+		const record = value as Record<string, unknown>;
+		return {
+			root: parseExpectedNote(record.root),
+			quality: typeof record.quality === 'string' ? record.quality : null
+		};
+	});
+	const expectedChoiceId = $derived(
+		kind === 'choice' || kind === 'interval' || kind === 'pitch-comparison'
+			? String(question.expectedAnswer.value)
+			: null
+	);
+	const expectedNoteSetIds = $derived(
+		Array.isArray(question.expectedAnswer.value) ? question.expectedAnswer.value.map(String) : []
+	);
+	const showCorrectAnswer = $derived(mode === 'quiz' && isIncorrect);
 	const audioOnly = $derived(isAudioOnlyQuestion(question));
 	let consumedQuestionId = $state<string | null>(null);
 	const audioConsumed = $derived(consumedQuestionId === question.id);
@@ -149,18 +195,24 @@
 	}
 
 	function choiceTone(optionId: string): AnswerButtonToneValue {
-		if (selectedChoice !== optionId) return 'default';
-		if (isCorrect) return 'correct';
-		if (isIncorrect) return 'incorrect';
-		return 'selected';
+		if (selectedChoice === optionId) {
+			if (isCorrect) return 'correct';
+			if (isIncorrect) return 'incorrect';
+			return 'selected';
+		}
+		if (showCorrectAnswer && expectedChoiceId === optionId) return 'correct';
+		return 'default';
 	}
 
 	function qualityTone(quality: string): AnswerButtonToneValue {
-		if (chordDraft.quality !== quality) return 'default';
-		const verdict = partVerdict('quality');
-		if (verdict === true) return 'correct';
-		if (verdict === false) return 'incorrect';
-		return 'selected';
+		if (chordDraft.quality === quality) {
+			const verdict = partVerdict('quality');
+			if (verdict === true) return 'correct';
+			if (verdict === false) return 'incorrect';
+			return 'selected';
+		}
+		if (showCorrectAnswer && expectedChord?.quality === quality) return 'correct';
+		return 'default';
 	}
 
 	let noteSetDraft = $state<string[] | null>(null);
@@ -198,10 +250,16 @@
 	}
 
 	function noteSetTone(id: string): AnswerButtonToneValue {
-		if (!noteSetSelection.includes(id)) return 'default';
-		if (isCorrect) return 'correct';
-		if (isIncorrect) return 'incorrect';
-		return 'selected';
+		const selected = noteSetSelection.includes(id);
+		if (selected) {
+			if (isCorrect) return 'correct';
+			if (isIncorrect) {
+				return mode === 'quiz' && expectedNoteSetIds.includes(id) ? 'correct' : 'incorrect';
+			}
+			return 'selected';
+		}
+		if (showCorrectAnswer && expectedNoteSetIds.includes(id)) return 'correct';
+		return 'default';
 	}
 
 	function hintText(question: Question): string {
@@ -275,6 +333,8 @@
 				{noteNaming}
 				noteVerdict={partVerdict('note-name')}
 				accidentalVerdict={partVerdict('accidental')}
+				correctNoteName={showCorrectAnswer ? (expectedNote?.name ?? null) : null}
+				correctAccidental={showCorrectAnswer ? (expectedNote?.accidental ?? null) : null}
 				disabled={answerDisabled}
 				testIdPrefix="note"
 				onSelect={(value) => answer(value)}
@@ -293,6 +353,8 @@
 						{noteNaming}
 						noteVerdict={partVerdict('root-note')}
 						accidentalVerdict={partVerdict('root-accidental')}
+						correctNoteName={showCorrectAnswer ? (expectedChord?.root?.name ?? null) : null}
+						correctAccidental={showCorrectAnswer ? (expectedChord?.root?.accidental ?? null) : null}
 						disabled={answerDisabled}
 						testIdPrefix="chord-root"
 						onSelect={(root: { name: NoteName; accidental?: number }) =>
@@ -382,8 +444,16 @@
 			data-testid="quiz-feedback"
 			data-correct={isCorrect ? 'true' : 'false'}
 		>
-			<p>{isCorrect ? m.question_feedback_correct() : m.question_feedback_incorrect()}</p>
-			{#if isIncorrect || firstAttemptWrong}
+			<p>
+				{isCorrect
+					? mode === 'quiz'
+						? m.quiz_feedback_correct()
+						: m.question_feedback_correct()
+					: mode === 'quiz'
+						? m.quiz_feedback_incorrect()
+						: m.question_feedback_incorrect()}
+			</p>
+			{#if mode === 'mini-quiz' && (isIncorrect || firstAttemptWrong)}
 				<p class="text-foreground" data-testid="quiz-feedback-expected">
 					{m.quiz_feedback_expected()}
 					<span class="font-semibold">{expectedAnswerText}</span>

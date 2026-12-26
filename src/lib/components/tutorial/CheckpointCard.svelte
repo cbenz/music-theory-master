@@ -117,6 +117,7 @@
 								{keyboardNoteNamesOverride}
 								disabled={locked || correct}
 								testIdPrefix={`step-checkpoint-${question.id}`}
+								mode="mini-quiz"
 								onAnswer={(value) => onanswer(value)}
 							/>
 						{:else}

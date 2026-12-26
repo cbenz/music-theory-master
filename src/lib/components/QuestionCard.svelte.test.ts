@@ -152,7 +152,7 @@ describe('QuestionCard', () => {
 		});
 	});
 
-	it('shows an expected answer after a wrong first attempt and its readable type label', () => {
+	it('shows the readable type label and highlights the expected answer buttons after a wrong quiz attempt', () => {
 		const question = {
 			...noteQuestion(),
 			typeLabel: {
@@ -170,7 +170,27 @@ describe('QuestionCard', () => {
 		});
 
 		expect(screen.getByTestId('question-type-label').textContent).toContain('Note');
-		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('false');
+		const feedback = screen.getByTestId('quiz-feedback');
+		expect(feedback.getAttribute('data-correct')).toBe('false');
+		expect(feedback.textContent).toContain('Not quite.');
+		expect(feedback.textContent).not.toMatch(/try again/i);
+		expect(screen.queryByTestId('quiz-feedback-expected')).toBeNull();
+		expect(screen.getByTestId('note-note-F').className).toContain('border-emerald-600');
+		expect(screen.getByTestId('note-note-G').className).toContain('border-red-600');
+		expect(screen.getByTestId('accidental-note-sharp').className).toContain('border-emerald-600');
+	});
+
+	it('keeps the retry wording and expected answer in the tutorial mini-quiz', () => {
+		const question = noteQuestion();
+		render(QuestionCard, {
+			question,
+			questionState: stateFor(question, { name: 'G', accidental: 1 }),
+			noteNaming: 'letters',
+			mode: 'mini-quiz',
+			onAnswer: vi.fn()
+		});
+
+		expect(screen.getByTestId('quiz-feedback').textContent).toContain('try again');
 		expect(screen.getByTestId('quiz-feedback-expected').textContent).toContain('F♯');
 	});
 

@@ -223,7 +223,10 @@ describe('QuizFlow', () => {
 		await fireEvent.click(screen.getByTestId('choice-no'));
 		await waitFor(() => expect(screen.getByTestId('quiz-feedback')).toBeTruthy());
 		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('false');
-		expect(screen.getByTestId('quiz-feedback-expected')).toBeTruthy();
+		expect(screen.getByTestId('quiz-feedback').textContent).not.toMatch(/try again/i);
+		expect(screen.queryByTestId('quiz-feedback-expected')).toBeNull();
+		expect(screen.getByTestId('choice-yes').className).toContain('border-emerald-600');
+		expect(screen.getByTestId('choice-no').className).toContain('border-red-600');
 		expect(next.disabled).toBe(false);
 
 		// Retry is still possible after a wrong first attempt.

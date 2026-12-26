@@ -22,6 +22,8 @@
 		noteNaming = 'letters',
 		noteVerdict,
 		accidentalVerdict,
+		correctNoteName = null,
+		correctAccidental = null,
 		disabled = false,
 		readonly = false,
 		representation = null,
@@ -35,6 +37,9 @@
 		noteNaming?: NoteNaming;
 		noteVerdict?: boolean;
 		accidentalVerdict?: boolean;
+		/** Expected answer highlighted on a wrong quiz attempt. */
+		correctNoteName?: NoteName | null;
+		correctAccidental?: number | null;
 		disabled?: boolean;
 		readonly?: boolean;
 		representation?: Representation | null;
@@ -58,17 +63,23 @@
 	});
 
 	function toneForNote(name: NoteName): AnswerButtonTone {
-		if (selected?.name !== name) return 'default';
-		if (noteVerdict === true) return 'correct';
-		if (noteVerdict === false) return 'incorrect';
-		return 'selected';
+		if (selected?.name === name) {
+			if (noteVerdict === true) return 'correct';
+			if (noteVerdict === false) return 'incorrect';
+			return 'selected';
+		}
+		if (noteVerdict === false && correctNoteName === name) return 'correct';
+		return 'default';
 	}
 
 	function toneForAccidental(value: number): AnswerButtonTone {
-		if (activeAccidental !== value) return 'default';
-		if (selected?.name !== undefined && accidentalVerdict === true) return 'correct';
-		if (selected?.name !== undefined && accidentalVerdict === false) return 'incorrect';
-		return 'selected';
+		if (selected?.name !== undefined && activeAccidental === value) {
+			if (accidentalVerdict === true) return 'correct';
+			if (accidentalVerdict === false) return 'incorrect';
+			return 'selected';
+		}
+		if (accidentalVerdict === false && correctAccidental === value) return 'correct';
+		return 'default';
 	}
 
 	const compatible = $derived(
