@@ -221,7 +221,7 @@ export const contentSections = [
 				requiresNotation: false,
 				representations: {
 					default: 'keyboard',
-					allowed: ['keyboard', 'grid', 'staff', 'degrees']
+					allowed: ['keyboard', 'piano-roll', 'staff', 'degrees']
 				}
 			},
 			{
@@ -234,7 +234,7 @@ export const contentSections = [
 				requiresNotation: false,
 				representations: {
 					default: 'keyboard',
-					allowed: ['keyboard', 'staff', 'degrees', 'grid']
+					allowed: ['keyboard', 'staff', 'degrees', 'piano-roll']
 				}
 			}
 		]
@@ -252,8 +252,8 @@ export const contentSections = [
 				toolId: 'rhythm-lab',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -264,8 +264,8 @@ export const contentSections = [
 				toolId: 'rhythm-tracks',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -276,8 +276,8 @@ export const contentSections = [
 				toolId: 'rhythm-duration',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -288,8 +288,8 @@ export const contentSections = [
 				toolId: 'rhythm-tempo',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -300,8 +300,8 @@ export const contentSections = [
 				toolId: 'rhythm-measure',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			},
 			{
@@ -312,8 +312,8 @@ export const contentSections = [
 				toolId: 'rhythm-values',
 				requiresNotation: false,
 				representations: {
-					default: 'grid',
-					allowed: ['grid']
+					default: 'piano-roll',
+					allowed: ['piano-roll']
 				}
 			}
 		],
@@ -383,7 +383,7 @@ export const contentSections = [
 				requiresNotation: false,
 				representations: {
 					default: 'keyboard',
-					allowed: ['keyboard', 'grid', 'degrees']
+					allowed: ['keyboard', 'piano-roll', 'degrees']
 				}
 			},
 			{
@@ -396,7 +396,7 @@ export const contentSections = [
 				requiresNotation: false,
 				representations: {
 					default: 'keyboard',
-					allowed: ['keyboard', 'grid', 'degrees']
+					allowed: ['keyboard', 'piano-roll', 'degrees']
 				}
 			}
 		],

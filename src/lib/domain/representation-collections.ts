@@ -35,7 +35,8 @@ export type RepresentationCollection = {
 	quizId: string;
 	activityId: string;
 	representation: CanonicalRepresentation;
-	title: string;
+	title?: string;
+	titleKey: string;
 	lessons: RepresentationCollectionLesson[];
 	topicIds: string[];
 };
@@ -52,7 +53,7 @@ type CollectionDefinition = {
 	representation: CanonicalRepresentation;
 	id: string;
 	quizId: string;
-	title: string;
+	titleKey: string;
 };
 
 const COLLECTION_DEFINITIONS: readonly CollectionDefinition[] = [
@@ -60,19 +61,19 @@ const COLLECTION_DEFINITIONS: readonly CollectionDefinition[] = [
 		representation: 'staff',
 		id: 'virtual-sheet-music',
 		quizId: 'quiz-virtual-sheet-music',
-		title: 'Sheet music'
+		titleKey: 'collection_sheet_music'
 	},
 	{
 		representation: 'keyboard',
 		id: 'virtual-keyboard',
 		quizId: 'quiz-virtual-keyboard',
-		title: 'Piano keyboard'
+		titleKey: 'collection_piano_keyboard'
 	},
 	{
-		representation: 'grid',
-		id: 'virtual-note-grid',
-		quizId: 'quiz-virtual-note-grid',
-		title: 'Piano roll'
+		representation: 'piano-roll',
+		id: 'virtual-piano-roll',
+		quizId: 'quiz-virtual-piano-roll',
+		titleKey: 'collection_piano_roll'
 	}
 ];
 
@@ -168,7 +169,7 @@ export function getRepresentationCollections(catalog: ContentCatalog): Represent
 			quizId: definition.quizId,
 			activityId: `activity-${definition.id}`,
 			representation: definition.representation,
-			title: definition.title,
+			titleKey: definition.titleKey,
 			lessons,
 			topicIds
 		});

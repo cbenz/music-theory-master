@@ -106,7 +106,7 @@
 				{/each}
 			</div>
 		</div>
-	{:else if canonical === 'grid'}
+	{:else if canonical === 'piano-roll'}
 		<PianoRoll
 			notes={representedNotes}
 			{selectedIds}

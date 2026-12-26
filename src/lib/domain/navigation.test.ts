@@ -256,6 +256,6 @@ describe('Section navigation and Explore ownership', () => {
 		expect(section).toMatchObject({ id: 'representations', titleKey: 'section_representations' });
 		const collection = getRepresentationCollection(contentCatalog, 'virtual-keyboard');
 		expect(collection?.topicId).toBe('virtual-keyboard');
-		expect(collection?.title).toBe('Piano keyboard');
+		expect(collection?.titleKey).toBe('collection_piano_keyboard');
 	});
 });

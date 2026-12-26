@@ -29,7 +29,7 @@ export default {
 			representations: [
 				'staff',
 				'keyboard',
-				'grid',
+				'piano-roll',
 				'fretboard',
 				'degrees',
 				'chromatic-circle',
@@ -115,7 +115,7 @@ export default {
 			representations: [
 				'staff',
 				'keyboard',
-				'grid',
+				'piano-roll',
 				'fretboard',
 				'degrees',
 				'chromatic-circle',
@@ -200,7 +200,7 @@ export default {
 			representations: [
 				'staff',
 				'keyboard',
-				'grid',
+				'piano-roll',
 				'fretboard',
 				'degrees',
 				'chromatic-circle',

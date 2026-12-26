@@ -50,7 +50,7 @@ function activity(overrides: Partial<MixedActivity> = {}): MixedActivity {
 				{
 					id: 'step-1',
 					blocks: [{ kind: 'text', content: 'Play a note' }],
-					representations: ['keyboard', 'grid'],
+					representations: ['keyboard', 'piano-roll'],
 					checkpoint: { question: question({ id: 'checkpoint-q', topicId }) }
 				}
 			]
@@ -82,27 +82,27 @@ function catalog(overrides: Partial<ContentCatalog> = {}): ContentCatalog {
 }
 
 describe('representation registry', () => {
-	it('uses grid as the canonical representation id and display key', () => {
-		expect(CANONICAL_REPRESENTATIONS).toContain('grid');
-		expect(CANONICAL_REPRESENTATIONS).not.toContain('piano-roll');
-		const grid = REPRESENTATION_REGISTRY.grid;
-		expect(grid).toMatchObject({
-			id: 'grid',
-			messageKey: 'representation_grid'
+	it('uses piano-roll as the canonical representation id and display key', () => {
+		expect(CANONICAL_REPRESENTATIONS).toContain('piano-roll');
+		expect(CANONICAL_REPRESENTATIONS).not.toContain('grid');
+		const roll = REPRESENTATION_REGISTRY['piano-roll'];
+		expect(roll).toMatchObject({
+			id: 'piano-roll',
+			messageKey: 'representation_piano_roll'
 		});
 	});
 
-	it('normalises the legacy piano-roll id to grid while still recognising it', () => {
-		expect(normalizeRepresentation('piano-roll')).toBe('grid');
-		expect(normalizeRepresentation('grid')).toBe('grid');
+	it('normalises the legacy grid id to piano-roll while still recognising it', () => {
+		expect(normalizeRepresentation('grid')).toBe('piano-roll');
+		expect(normalizeRepresentation('piano-roll')).toBe('piano-roll');
 		expect(isRepresentation('grid')).toBe(true);
 		expect(isRepresentation('piano-roll')).toBe(true);
 		expect(isRepresentation('theremin')).toBe(false);
-		expect(getRepresentationDefinition('grid').id).toBe('grid');
-		expect(getRepresentationDefinition('piano-roll').id).toBe('grid');
+		expect(getRepresentationDefinition('grid').id).toBe('piano-roll');
+		expect(getRepresentationDefinition('piano-roll').id).toBe('piano-roll');
 	});
 
-	it('rejects legacy piano-roll in new catalogue data while still normalising old snapshots', () => {
+	it('rejects legacy grid in new catalogue data while still normalising old snapshots', () => {
 		const legacy = catalog({
 			topics: [
 				topic({
@@ -112,7 +112,7 @@ describe('representation registry', () => {
 								{
 									id: 'step-1',
 									blocks: [],
-									representations: ['piano-roll']
+									representations: ['grid']
 								}
 							]
 						},
@@ -120,7 +120,7 @@ describe('representation registry', () => {
 							questions: [
 								question({
 									id: 'q2',
-									representations: ['piano-roll'],
+									representations: ['grid'],
 									production: 'play'
 								})
 							]
@@ -132,7 +132,7 @@ describe('representation registry', () => {
 
 		const codes = validateCatalog(legacy).map((issue) => issue.code);
 		expect(codes).toContain('invalid-representation');
-		expect(normalizeRepresentation('piano-roll')).toBe('grid');
+		expect(normalizeRepresentation('grid')).toBe('piano-roll');
 	});
 });
 
@@ -152,7 +152,7 @@ describe('catalog model and validation', () => {
 							requiresNotation: false,
 							representations: {
 								default: 'keyboard',
-								allowed: ['keyboard', 'grid', 'audio']
+								allowed: ['keyboard', 'piano-roll', 'audio']
 							}
 						}
 					],
@@ -707,7 +707,7 @@ describe('representation combinations and lessons', () => {
 			topics: [
 				activityWithRepresentations({
 					stepRepresentations: ['keyboard'],
-					representationLessons: [{ representation: 'grid', mode: 'read' }]
+					representationLessons: [{ representation: 'piano-roll', mode: 'read' }]
 				}),
 				topic({
 					id: 'other',

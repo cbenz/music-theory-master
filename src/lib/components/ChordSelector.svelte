@@ -110,7 +110,7 @@
 			containerTestId={`${testIdPrefix}-keyboard`}
 			onNoteSelect={(note: RepresentationNote) => toggle(note.id)}
 		/>
-	{:else if canonical === 'grid'}
+	{:else if canonical === 'piano-roll'}
 		<PianoRoll
 			{notes}
 			selectedIds={localSelected}

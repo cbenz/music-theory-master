@@ -45,10 +45,10 @@ export default {
 					tempo: 60
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -90,10 +90,10 @@ export default {
 					showTempo: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			],
@@ -115,7 +115,7 @@ export default {
 						type: 'choice',
 						value: 'half'
 					},
-					representations: ['grid'],
+					representations: ['piano-roll'],
 					hint: {
 						messageKey: 'rhythm_q_duration_longer_hint'
 					},
@@ -157,7 +157,7 @@ export default {
 					type: 'choice',
 					value: 'half'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				hint: {
 					messageKey: 'rhythm_q_duration_longer_hint'
 				},
@@ -191,7 +191,7 @@ export default {
 					type: 'number',
 					value: 1
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,
@@ -214,7 +214,7 @@ export default {
 					type: 'choice',
 					value: 'second'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
@@ -245,7 +245,7 @@ export default {
 					type: 'number',
 					value: 0.5
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,

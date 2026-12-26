@@ -32,14 +32,14 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid'],
+			representations: ['keyboard', 'piano-roll'],
 			representationLessons: [
 				{
 					representation: 'keyboard',
 					mode: 'read'
 				},
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -68,14 +68,14 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid'],
+			representations: ['keyboard', 'piano-roll'],
 			representationLessons: [
 				{
 					representation: 'keyboard',
 					mode: 'manipulate'
 				},
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			],
@@ -94,7 +94,7 @@ export default {
 						type: 'choice',
 						value: 'D'
 					},
-					representations: ['keyboard', 'grid'],
+					representations: ['keyboard', 'piano-roll'],
 					hint: {
 						messageKey: 'notes_representations_keyboard_hint'
 					},
@@ -142,7 +142,7 @@ export default {
 					type: 'choice',
 					value: 'D'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				hint: {
 					messageKey: 'notes_representations_keyboard_hint'
 				},
@@ -169,22 +169,22 @@ export default {
 				}
 			},
 			{
-				id: 'note-representations-grid-rows',
+				id: 'note-representations-piano-roll-rows',
 				topicId: 'note-representations',
 				layer: 'cultural',
 				perception: 'read',
 				production: 'name',
 				format: 'identify',
 				statement: {
-					messageKey: 'notes_representations_grid_rows_prompt'
+					messageKey: 'notes_representations_piano_roll_rows_prompt'
 				},
 				expectedAnswer: {
 					type: 'choice',
 					value: 'pitch'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				hint: {
-					messageKey: 'notes_representations_grid_rows_hint'
+					messageKey: 'notes_representations_piano_roll_rows_hint'
 				},
 				parameters: {
 					kind: 'choice',
@@ -209,22 +209,22 @@ export default {
 				}
 			},
 			{
-				id: 'note-representations-grid-columns',
+				id: 'note-representations-piano-roll-columns',
 				topicId: 'note-representations',
 				layer: 'cultural',
 				perception: 'read',
 				production: 'name',
 				format: 'identify',
 				statement: {
-					messageKey: 'notes_representations_grid_columns_prompt'
+					messageKey: 'notes_representations_piano_roll_columns_prompt'
 				},
 				expectedAnswer: {
 					type: 'choice',
 					value: 'duration'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				hint: {
-					messageKey: 'notes_representations_grid_columns_hint'
+					messageKey: 'notes_representations_piano_roll_columns_hint'
 				},
 				parameters: {
 					kind: 'choice',
@@ -262,7 +262,7 @@ export default {
 					type: 'choice',
 					value: 'sync'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				hint: {
 					messageKey: 'notes_representations_sync_hint'
 				},

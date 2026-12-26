@@ -164,7 +164,7 @@
 			containerTestId="interval-representation-keyboard"
 			onNoteSelect={(note) => selectNote(note as SpelledNote)}
 		/>
-	{:else if canonical === 'grid'}
+	{:else if canonical === 'piano-roll'}
 		<PianoRoll
 			{notes}
 			{selectedIds}
@@ -173,8 +173,8 @@
 			{interactive}
 			{showNoteNames}
 			{noteNaming}
-			testIdPrefix="interval-grid"
-			containerTestId="interval-representation-grid"
+			testIdPrefix="interval-piano-roll"
+			containerTestId="interval-representation-piano-roll"
 			onNoteSelect={(note) => selectNote(note as SpelledNote)}
 		/>
 	{:else if canonical === 'fretboard'}

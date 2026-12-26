@@ -146,14 +146,14 @@ describe('rhythm block validation in the catalogue', () => {
 					targetBeats: [0, 1, 1.5, 2.5, 3]
 				}
 			],
-			representations: ['grid']
+			representations: ['piano-roll']
 		});
 		expect(validateCatalog(valid)).toEqual([]);
 
 		const invalidPattern = catalogWithStep({
 			id: 'bad-pattern',
 			blocks: [{ kind: 'rhythm-pattern', values: [], tempo: 80 }],
-			representations: ['grid']
+			representations: ['piano-roll']
 		});
 		expect(validateCatalog(invalidPattern).map((issue) => issue.code)).toContain(
 			'empty-rhythm-pattern'
@@ -168,7 +168,7 @@ describe('rhythm block validation in the catalogue', () => {
 					values: [{ value: 'quarter' }]
 				}
 			],
-			representations: ['grid']
+			representations: ['piano-roll']
 		});
 		expect(validateCatalog(invalidMeasure).map((issue) => issue.code)).toContain(
 			'invalid-time-signature'
@@ -177,14 +177,14 @@ describe('rhythm block validation in the catalogue', () => {
 		const invalidTempo = catalogWithStep({
 			id: 'bad-tempo',
 			blocks: [{ kind: 'rhythm-metronome', tempo: 1000, minTempo: 40, maxTempo: 200 }],
-			representations: ['grid']
+			representations: ['piano-roll']
 		});
 		expect(validateCatalog(invalidTempo).map((issue) => issue.code)).toContain('invalid-tempo');
 
 		const invalidTapping = catalogWithStep({
 			id: 'bad-tapping',
 			blocks: [{ kind: 'rhythm-tapping', tempo: 120, tolerance: 'normal', attempts: 9 }],
-			representations: ['grid']
+			representations: ['piano-roll']
 		});
 		expect(validateCatalog(invalidTapping).map((issue) => issue.code)).toContain(
 			'invalid-rhythm-tapping'
@@ -193,7 +193,7 @@ describe('rhythm block validation in the catalogue', () => {
 		const invalidGate = catalogWithStep({
 			id: 'bad-gate',
 			blocks: [{ kind: 'rhythm-pattern', values: [{ value: 'quarter' }] }],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			checkpoint: { action: { minInteractions: 0 } }
 		});
 		expect(validateCatalog(invalidGate).map((issue) => issue.code)).toContain(

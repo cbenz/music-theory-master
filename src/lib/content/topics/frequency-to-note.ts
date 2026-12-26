@@ -34,7 +34,7 @@ export default {
 					snapped: true
 				}
 			],
-			representations: ['keyboard', 'grid', 'audio']
+			representations: ['keyboard', 'piano-roll', 'audio']
 		},
 		{
 			id: 'frequency-to-note-a4',
@@ -75,7 +75,7 @@ export default {
 						type: 'choice',
 						value: 'A4'
 					},
-					representations: ['keyboard', 'grid', 'audio'],
+					representations: ['keyboard', 'piano-roll', 'audio'],
 					hint: {
 						messageKey: 'notes_frequency_to_note_hint'
 					},
@@ -131,7 +131,7 @@ export default {
 					type: 'choice',
 					value: 'A4'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_frequency_to_note_hint'
 				},
@@ -179,7 +179,7 @@ export default {
 					type: 'choice',
 					value: 'D4'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_frequency_to_note_hint'
 				},
@@ -227,7 +227,7 @@ export default {
 					type: 'choice',
 					value: 'C4'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_frequency_to_note_hint'
 				},
@@ -275,7 +275,7 @@ export default {
 					type: 'choice',
 					value: 'B4'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_frequency_to_note_hint'
 				},

@@ -33,7 +33,7 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid', 'solfege']
+			representations: ['keyboard', 'piano-roll', 'solfege']
 		},
 		{
 			id: 'note-names-world-practice',
@@ -53,7 +53,7 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid', 'solfege'],
+			representations: ['keyboard', 'piano-roll', 'solfege'],
 			checkpoint: {
 				question: {
 					topicId: 'note-names-world',
@@ -62,7 +62,7 @@ export default {
 					perception: 'read',
 					production: 'name',
 					format: 'identify',
-					representations: ['keyboard', 'grid', 'solfege'],
+					representations: ['keyboard', 'piano-roll', 'solfege'],
 					id: 'note-names-world-practice-checkpoint',
 					statement: {
 						messageKey: 'notes_world_d_re_prompt'
@@ -115,7 +115,7 @@ export default {
 				perception: 'read',
 				production: 'name',
 				format: 'identify',
-				representations: ['keyboard', 'grid', 'solfege'],
+				representations: ['keyboard', 'piano-roll', 'solfege'],
 				id: 'note-names-world-d-re',
 				statement: {
 					messageKey: 'notes_world_d_re_prompt'
@@ -160,7 +160,7 @@ export default {
 				perception: 'read',
 				production: 'name',
 				format: 'identify',
-				representations: ['keyboard', 'grid', 'solfege'],
+				representations: ['keyboard', 'piano-roll', 'solfege'],
 				id: 'note-names-world-sol-g',
 				statement: {
 					messageKey: 'notes_world_sol_g_prompt'
@@ -205,7 +205,7 @@ export default {
 				perception: 'read',
 				production: 'name',
 				format: 'identify',
-				representations: ['keyboard', 'grid', 'solfege'],
+				representations: ['keyboard', 'piano-roll', 'solfege'],
 				id: 'note-names-world-do-c',
 				statement: {
 					messageKey: 'notes_world_do_c_prompt'
@@ -250,7 +250,7 @@ export default {
 				perception: 'read',
 				production: 'name',
 				format: 'identify',
-				representations: ['keyboard', 'grid', 'solfege'],
+				representations: ['keyboard', 'piano-roll', 'solfege'],
 				id: 'note-names-world-si-b',
 				statement: {
 					messageKey: 'notes_world_si_b_prompt'

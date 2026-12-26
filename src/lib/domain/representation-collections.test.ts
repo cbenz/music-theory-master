@@ -25,6 +25,7 @@ import {
 	type Step,
 	type Topic
 } from './index';
+import { representationCollectionTitle } from '#lib/i18n/labels.ts';
 
 const T0 = '2026-12-21T10:00:00.000Z';
 const T1 = '2026-12-22T10:00:00.000Z';
@@ -154,14 +155,14 @@ describe('virtual representation collection derivation', () => {
 		expect(collections.map((collection) => collection.representation)).toEqual([
 			'staff',
 			'keyboard',
-			'grid'
+			'piano-roll'
 		]);
 		expect(collections.map((collection) => collection.id)).toEqual([
 			'virtual-sheet-music',
 			'virtual-keyboard',
-			'virtual-note-grid'
+			'virtual-piano-roll'
 		]);
-		expect(collections.map((collection) => collection.title)).toEqual([
+		expect(collections.map((collection) => representationCollectionTitle(collection))).toEqual([
 			'Sheet music',
 			'Piano keyboard',
 			'Piano roll'
@@ -422,7 +423,7 @@ describe('virtual representation collection quiz', () => {
 	});
 
 	it('finds a collection by its quiz id', () => {
-		const collection = getRepresentationCollection(contentCatalog, 'virtual-note-grid');
+		const collection = getRepresentationCollection(contentCatalog, 'virtual-piano-roll');
 		expect(collection).toBeDefined();
 		expect(getRepresentationCollectionByQuizId(contentCatalog, collection?.quizId ?? '')).toEqual(
 			collection

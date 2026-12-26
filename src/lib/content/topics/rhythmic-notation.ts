@@ -47,10 +47,10 @@ export default {
 					showTempo: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -92,10 +92,10 @@ export default {
 					notation: true
 				}
 			],
-			representations: ['grid'],
+			representations: ['piano-roll'],
 			representationLessons: [
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			],
@@ -117,7 +117,7 @@ export default {
 						type: 'choice',
 						value: 'quarter'
 					},
-					representations: ['grid'],
+					representations: ['piano-roll'],
 					parameters: {
 						kind: 'choice',
 						options: [
@@ -161,7 +161,7 @@ export default {
 					type: 'choice',
 					value: 'quarter'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
@@ -197,7 +197,7 @@ export default {
 					type: 'choice',
 					value: 'eighth'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
@@ -233,7 +233,7 @@ export default {
 					type: 'choice',
 					value: 'half'
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'choice',
 					options: [
@@ -269,7 +269,7 @@ export default {
 					type: 'number',
 					value: 4
 				},
-				representations: ['grid'],
+				representations: ['piano-roll'],
 				parameters: {
 					kind: 'number',
 					min: 0,

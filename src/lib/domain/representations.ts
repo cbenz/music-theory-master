@@ -8,7 +8,7 @@ import type {
 export const CANONICAL_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
 	'staff',
 	'keyboard',
-	'grid',
+	'piano-roll',
 	'fretboard',
 	'waveform',
 	'spectrum',
@@ -18,12 +18,12 @@ export const CANONICAL_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
 	'audio'
 ];
 
-/** Canonical Representation ids. Legacy ids such as `piano-roll` are normalised to these. */
+/** Canonical Representation ids. The legacy `grid` id is normalised to `piano-roll`. */
 export const REPRESENTATIONS: readonly Representation[] = CANONICAL_REPRESENTATIONS;
 
 export const LEGACY_REPRESENTATION_ALIASES: Record<LegacyRepresentation, CanonicalRepresentation> =
 	{
-		'piano-roll': 'grid'
+		grid: 'piano-roll'
 	};
 
 export function normalizeRepresentation(representation: Representation): CanonicalRepresentation {
@@ -66,9 +66,9 @@ export type RepresentationDefinition = {
 
 /**
  * Central description of every canonical Representation known to the domain.
- * The legacy `piano-roll` id is an alias for `grid` and is resolved by
+ * The legacy `grid` id is an alias for `piano-roll` and is resolved by
  * `getRepresentationDefinition`, so existing data keeps working while new
- * content uses `grid`.
+ * content uses `piano-roll`.
  */
 export const REPRESENTATION_REGISTRY: Record<CanonicalRepresentation, RepresentationDefinition> = {
 	staff: { id: 'staff', kind: 'notation', showsPitch: true, messageKey: 'representation_staff' },
@@ -78,11 +78,11 @@ export const REPRESENTATION_REGISTRY: Record<CanonicalRepresentation, Representa
 		showsPitch: true,
 		messageKey: 'representation_keyboard'
 	},
-	grid: {
-		id: 'grid',
+	'piano-roll': {
+		id: 'piano-roll',
 		kind: 'visual',
 		showsPitch: true,
-		messageKey: 'representation_grid'
+		messageKey: 'representation_piano_roll'
 	},
 	fretboard: {
 		id: 'fretboard',

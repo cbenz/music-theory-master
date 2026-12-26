@@ -128,7 +128,7 @@ export function activityDescription(activity: { descriptionKey?: string }): stri
 const COLLECTION_TITLE_KEYS: Record<string, string> = {
 	'virtual-sheet-music': 'collection_sheet_music',
 	'virtual-keyboard': 'collection_piano_keyboard',
-	'virtual-note-grid': 'collection_note_grid'
+	'virtual-piano-roll': 'collection_piano_roll'
 };
 
 export function representationCollectionTitle(collection: {

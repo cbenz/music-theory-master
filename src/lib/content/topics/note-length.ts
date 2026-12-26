@@ -54,7 +54,7 @@ export default {
 					initialSeconds: 2
 				}
 			],
-			representations: ['keyboard', 'grid', 'audio'],
+			representations: ['keyboard', 'piano-roll', 'audio'],
 			checkpoint: {
 				question: {
 					id: 'note-length-seconds-checkpoint',

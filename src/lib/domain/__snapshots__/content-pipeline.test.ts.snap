@@ -6863,7 +6863,7 @@ exports[`Topic content snapshots > locks the generated Questions of dotted-tripl
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_dotted_half_beats",
@@ -6888,7 +6888,7 @@ exports[`Topic content snapshots > locks the generated Questions of dotted-tripl
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_dotted_quarter_beats",
@@ -6923,7 +6923,7 @@ exports[`Topic content snapshots > locks the generated Questions of dotted-tripl
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_triplet_eighths_per_quarter",
@@ -6958,7 +6958,7 @@ exports[`Topic content snapshots > locks the generated Questions of dotted-tripl
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_dotted_quarter_equals",
@@ -7514,7 +7514,7 @@ exports[`Topic content snapshots > locks the generated Questions of frequency-to
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "audio",
     ],
     "statement": {
@@ -7563,7 +7563,7 @@ exports[`Topic content snapshots > locks the generated Questions of frequency-to
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "audio",
     ],
     "statement": {
@@ -7612,7 +7612,7 @@ exports[`Topic content snapshots > locks the generated Questions of frequency-to
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "audio",
     ],
     "statement": {
@@ -7661,7 +7661,7 @@ exports[`Topic content snapshots > locks the generated Questions of frequency-to
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "audio",
     ],
     "statement": {
@@ -13751,7 +13751,7 @@ exports[`Topic content snapshots > locks the generated Questions of measures 1`]
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_measure_3_4",
@@ -13776,7 +13776,7 @@ exports[`Topic content snapshots > locks the generated Questions of measures 1`]
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_measure_4_4",
@@ -13811,7 +13811,7 @@ exports[`Topic content snapshots > locks the generated Questions of measures 1`]
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_measure_fill_3_4",
@@ -13846,7 +13846,7 @@ exports[`Topic content snapshots > locks the generated Questions of measures 1`]
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_measure_complete_4_4",
@@ -13885,7 +13885,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-duratio
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_duration_longer",
@@ -13910,7 +13910,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-duratio
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_duration_quarter_seconds",
@@ -13941,7 +13941,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-duratio
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_duration_compare",
@@ -13966,7 +13966,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-duratio
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_duration_eighth_seconds",
@@ -14237,7 +14237,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "pilot_q1",
@@ -14279,7 +14279,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "pilot_q2",
@@ -14321,7 +14321,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "pilot_q3",
@@ -14363,7 +14363,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "pilot_q4",
@@ -14605,7 +14605,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "keyboard",
       "staff",
       "degrees",
-      "grid",
+      "piano-roll",
       "fretboard",
     ],
     "statement": {
@@ -14711,7 +14711,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "keyboard",
       "staff",
       "degrees",
-      "grid",
+      "piano-roll",
       "fretboard",
     ],
     "statement": {
@@ -14817,7 +14817,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "keyboard",
       "staff",
       "degrees",
-      "grid",
+      "piano-roll",
       "fretboard",
     ],
     "statement": {
@@ -14923,7 +14923,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "keyboard",
       "staff",
       "degrees",
-      "grid",
+      "piano-roll",
       "fretboard",
     ],
     "statement": {
@@ -15026,7 +15026,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "keyboard",
       "staff",
       "degrees",
-      "grid",
+      "piano-roll",
       "fretboard",
     ],
     "statement": {
@@ -15171,7 +15171,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "keyboard",
       "staff",
       "degrees",
-      "grid",
+      "piano-roll",
       "fretboard",
     ],
     "statement": {
@@ -15316,7 +15316,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "keyboard",
       "staff",
       "degrees",
-      "grid",
+      "piano-roll",
       "fretboard",
     ],
     "statement": {
@@ -15461,7 +15461,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
       "keyboard",
       "staff",
       "degrees",
-      "grid",
+      "piano-roll",
       "fretboard",
     ],
     "statement": {
@@ -15581,7 +15581,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
     "representations": [
       "staff",
       "keyboard",
-      "grid",
+      "piano-roll",
       "solfege",
     ],
     "statement": {
@@ -15618,7 +15618,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
     "representations": [
       "staff",
       "keyboard",
-      "grid",
+      "piano-roll",
       "solfege",
     ],
     "statement": {
@@ -15655,7 +15655,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names 1
     "representations": [
       "staff",
       "keyboard",
-      "grid",
+      "piano-roll",
       "solfege",
     ],
     "statement": {
@@ -15705,7 +15705,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names-w
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "solfege",
     ],
     "statement": {
@@ -15750,7 +15750,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names-w
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "solfege",
     ],
     "statement": {
@@ -15795,7 +15795,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names-w
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "solfege",
     ],
     "statement": {
@@ -15840,7 +15840,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names-w
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "solfege",
     ],
     "statement": {
@@ -15887,7 +15887,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-represe
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "notes_representations_keyboard_prompt",
@@ -15901,9 +15901,9 @@ exports[`Topic content snapshots > locks the generated Questions of note-represe
     },
     "format": "identify",
     "hint": {
-      "messageKey": "notes_representations_grid_rows_hint",
+      "messageKey": "notes_representations_piano_roll_rows_hint",
     },
-    "id": "note-representations-grid-rows",
+    "id": "note-representations-piano-roll-rows",
     "layer": "cultural",
     "parameters": {
       "kind": "choice",
@@ -15930,10 +15930,10 @@ exports[`Topic content snapshots > locks the generated Questions of note-represe
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
     ],
     "statement": {
-      "messageKey": "notes_representations_grid_rows_prompt",
+      "messageKey": "notes_representations_piano_roll_rows_prompt",
     },
     "topicId": "note-representations",
   },
@@ -15944,9 +15944,9 @@ exports[`Topic content snapshots > locks the generated Questions of note-represe
     },
     "format": "identify",
     "hint": {
-      "messageKey": "notes_representations_grid_columns_hint",
+      "messageKey": "notes_representations_piano_roll_columns_hint",
     },
-    "id": "note-representations-grid-columns",
+    "id": "note-representations-piano-roll-columns",
     "layer": "cultural",
     "parameters": {
       "kind": "choice",
@@ -15973,10 +15973,10 @@ exports[`Topic content snapshots > locks the generated Questions of note-represe
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
     ],
     "statement": {
-      "messageKey": "notes_representations_grid_columns_prompt",
+      "messageKey": "notes_representations_piano_roll_columns_prompt",
     },
     "topicId": "note-representations",
   },
@@ -16012,7 +16012,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-represe
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "notes_representations_sync_prompt",
@@ -16060,7 +16060,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-to-freq
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "audio",
     ],
     "statement": {
@@ -16104,7 +16104,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-to-freq
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "audio",
     ],
     "statement": {
@@ -16148,7 +16148,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-to-freq
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "audio",
     ],
     "statement": {
@@ -16192,7 +16192,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-to-freq
     "production": "name",
     "representations": [
       "keyboard",
-      "grid",
+      "piano-roll",
       "audio",
     ],
     "statement": {
@@ -16233,7 +16233,7 @@ exports[`Topic content snapshots > locks the generated Questions of rhythmic-not
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_notation_quarter_symbol",
@@ -16268,7 +16268,7 @@ exports[`Topic content snapshots > locks the generated Questions of rhythmic-not
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_notation_eighth_symbol",
@@ -16303,7 +16303,7 @@ exports[`Topic content snapshots > locks the generated Questions of rhythmic-not
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_notation_half_symbol",
@@ -16328,7 +16328,7 @@ exports[`Topic content snapshots > locks the generated Questions of rhythmic-not
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_notation_whole_beats",
@@ -16358,7 +16358,7 @@ exports[`Topic content snapshots > locks the generated Questions of rhythmic-val
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_value_half_beats",
@@ -16383,7 +16383,7 @@ exports[`Topic content snapshots > locks the generated Questions of rhythmic-val
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_value_eighth_beats",
@@ -16422,7 +16422,7 @@ exports[`Topic content snapshots > locks the generated Questions of rhythmic-val
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_value_eighths_in_quarter",
@@ -16457,7 +16457,7 @@ exports[`Topic content snapshots > locks the generated Questions of rhythmic-val
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_value_four_beats",
@@ -18130,7 +18130,7 @@ exports[`Topic content snapshots > locks the generated Questions of tapping-accu
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_tapping_tolerance_ms",
@@ -18165,7 +18165,7 @@ exports[`Topic content snapshots > locks the generated Questions of tapping-accu
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_tapping_outside_window",
@@ -18200,7 +18200,7 @@ exports[`Topic content snapshots > locks the generated Questions of tapping-accu
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_tapping_gaussian_peak",
@@ -18235,7 +18235,7 @@ exports[`Topic content snapshots > locks the generated Questions of tapping-accu
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_tapping_early_tap",
@@ -18265,7 +18265,7 @@ exports[`Topic content snapshots > locks the generated Questions of tempo-metron
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_tempo_60_seconds",
@@ -18290,7 +18290,7 @@ exports[`Topic content snapshots > locks the generated Questions of tempo-metron
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_tempo_120_seconds",
@@ -18325,7 +18325,7 @@ exports[`Topic content snapshots > locks the generated Questions of tempo-metron
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_tempo_meaning",
@@ -18350,7 +18350,7 @@ exports[`Topic content snapshots > locks the generated Questions of tempo-metron
     "perception": "read",
     "production": "name",
     "representations": [
-      "grid",
+      "piano-roll",
     ],
     "statement": {
       "messageKey": "rhythm_q_tempo_90_beats_in_2s",

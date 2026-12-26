@@ -18,6 +18,11 @@
 		octave: note.octave
 	}));
 	const noop = () => {};
+	const rollEvents = [
+		{ note: notes.find((note) => note.id === 'C4')!, start: 0, duration: 1 },
+		{ note: notes.find((note) => note.id === 'E4')!, start: 1, duration: 2 },
+		{ note: notes.find((note) => note.id === 'G4')!, start: 2, duration: 1 }
+	];
 </script>
 
 <div class="flex flex-col gap-8" data-testid="visual-bench">
@@ -49,7 +54,8 @@
 		<h2 class="text-lg font-semibold">{m.bench_piano_roll_title()}</h2>
 		<PianoRoll
 			{notes}
-			selectedIds={['D4']}
+			bars={rollEvents}
+			selectedIds={['E4']}
 			showNoteNames
 			testIdPrefix="bench-roll-cell"
 			onNoteSelect={noop}
@@ -124,7 +130,7 @@
 		/>
 		<ChordSelector
 			{notes}
-			representation="grid"
+			representation="piano-roll"
 			selectedIds={['C4']}
 			disabled
 			testIdPrefix="bench-chord-roll"

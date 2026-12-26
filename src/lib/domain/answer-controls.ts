@@ -36,7 +36,7 @@ export const ANSWER_CONTROL_REGISTRY: Record<AnswerControlId, AnswerControlDefin
 	'chord-selector': {
 		id: 'chord-selector',
 		selection: 'multi',
-		representations: ['keyboard', 'staff', 'grid', 'degrees', 'solfege'],
+		representations: ['keyboard', 'staff', 'piano-roll', 'degrees', 'solfege'],
 		messageKey: 'answer_control_chord_selector'
 	}
 };

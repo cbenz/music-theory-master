@@ -51,7 +51,7 @@ describe('effective representation resolution', () => {
 		const optional: { representations: RepresentationSpec; requiresNotation: boolean } = {
 			representations: {
 				default: 'staff',
-				allowed: ['staff', 'keyboard', 'degrees', 'grid']
+				allowed: ['staff', 'keyboard', 'degrees', 'piano-roll']
 			},
 			requiresNotation: false
 		};
@@ -64,12 +64,12 @@ describe('effective representation resolution', () => {
 			'staff',
 			'keyboard',
 			'degrees',
-			'grid'
+			'piano-roll'
 		]);
 		expect(getEffectiveAllowedRepresentationsForActivity(optional, { hideStaff: true })).toEqual([
 			'keyboard',
 			'degrees',
-			'grid'
+			'piano-roll'
 		]);
 		expect(resolveActivityRepresentation(optional, { hideStaff: true })).toBe('keyboard');
 		expect(resolveActivityRepresentation(optional, { hideStaff: true, preferred: 'degrees' })).toBe(

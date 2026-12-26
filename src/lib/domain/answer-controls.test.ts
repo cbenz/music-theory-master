@@ -23,7 +23,7 @@ describe('Answer control capability matrix', () => {
 	it('keeps the note picker off the piano roll and audio off the output controls', () => {
 		expect(isAnswerControlCompatible('note-selector', 'keyboard')).toBe(true);
 		expect(isAnswerControlCompatible('note-selector', 'staff')).toBe(true);
-		expect(isAnswerControlCompatible('note-selector', 'grid')).toBe(false);
+		expect(isAnswerControlCompatible('note-selector', 'piano-roll')).toBe(false);
 		expect(isAnswerControlCompatible('chord-selector', 'keyboard')).toBe(true);
 		expect(isAnswerControlCompatible('chord-selector', 'staff')).toBe(true);
 		expect(isAnswerControlCompatible('chord-selector', 'audio')).toBe(false);
@@ -31,16 +31,16 @@ describe('Answer control capability matrix', () => {
 
 	it('derives compatible controls and representations from the same matrix', () => {
 		expect(getCompatibleAnswerControls('keyboard')).toEqual(['note-selector', 'chord-selector']);
-		expect(getCompatibleAnswerControls('grid')).toEqual(['chord-selector']);
+		expect(getCompatibleAnswerControls('piano-roll')).toEqual(['chord-selector']);
 		expect(getCompatibleRepresentations('note-selector')).toContain('keyboard');
-		expect(getCompatibleRepresentations('note-selector')).not.toContain('grid');
+		expect(getCompatibleRepresentations('note-selector')).not.toContain('piano-roll');
 		expect(resolveAnswerControlRepresentation('chord-selector', ['audio', 'staff'])).toBe('staff');
-		expect(resolveAnswerControlRepresentation('note-selector', ['grid', 'audio'])).toBe('audio');
-		expect(resolveAnswerControlRepresentation('note-selector', ['grid'])).toBeUndefined();
+		expect(resolveAnswerControlRepresentation('note-selector', ['piano-roll', 'audio'])).toBe('audio');
+		expect(resolveAnswerControlRepresentation('note-selector', ['piano-roll'])).toBeUndefined();
 	});
 
 	it('reports incompatible Answer control and Representation pairs', () => {
-		expect(validateAnswerControlPair('note-selector', 'grid')).toHaveLength(1);
+		expect(validateAnswerControlPair('note-selector', 'piano-roll')).toHaveLength(1);
 		expect(validateAnswerControlPair('note-selector', 'keyboard')).toEqual([]);
 		const issues = validateAnswerControlPair('chord-selector', 'audio');
 		expect(issues).toHaveLength(1);
@@ -94,7 +94,7 @@ describe('Question Answer control validation', () => {
 	it('rejects a Question whose representations do not support its Answer control', async () => {
 		const { validateCatalog } = await import('./index');
 		const catalog = await catalogWithQuestion(
-			noteQuestion({ representations: ['grid'], answerControl: 'note-selector' })
+			noteQuestion({ representations: ['piano-roll'], answerControl: 'note-selector' })
 		);
 		const codes = validateCatalog(catalog).map((issue) => issue.code);
 		expect(codes).toContain('incompatible-answer-control-representation');

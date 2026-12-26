@@ -173,7 +173,7 @@
 			containerTestId="note-representation-keyboard"
 			onNoteSelect={(note) => select(note as NoteInfo, { allowUnavailable: true })}
 		/>
-	{:else if canonical === 'grid'}
+	{:else if canonical === 'piano-roll'}
 		<PianoRoll
 			{notes}
 			{selectedIds}
@@ -182,8 +182,8 @@
 			interactive={interactive || playable ? true : interactive}
 			{showNoteNames}
 			{noteNaming}
-			testIdPrefix="note-representation-grid"
-			containerTestId="note-representation-grid"
+			testIdPrefix="note-representation-piano-roll"
+			containerTestId="note-representation-piano-roll"
 			onNoteSelect={(note) => select(note as NoteInfo)}
 		/>
 	{:else if canonical === 'fretboard'}

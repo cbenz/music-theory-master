@@ -18,14 +18,14 @@ import {
 } from './index';
 
 describe('Piano roll representation id', () => {
-	it('uses the canonical grid id in shipped content', () => {
-		expect(REPRESENTATIONS).toContain('grid');
-		expect(REPRESENTATIONS).not.toContain('piano-roll');
-		expect(getRepresentationDefinition('grid').messageKey).toBe('representation_grid');
+	it('uses the canonical piano-roll id in shipped content', () => {
+		expect(REPRESENTATIONS).toContain('piano-roll');
+		expect(REPRESENTATIONS).not.toContain('grid');
+		expect(getRepresentationDefinition('piano-roll').messageKey).toBe('representation_piano_roll');
 
 		const usesLegacy = contentCatalog.topics.some((topic) =>
 			[...topic.activity.tutorial.steps, ...topic.activity.pool.questions].some((item) =>
-				item.representations.includes('piano-roll')
+				item.representations.includes('grid')
 			)
 		);
 		expect(usesLegacy).toBe(false);
@@ -34,26 +34,26 @@ describe('Piano roll representation id', () => {
 
 describe('effective synchronized representation lists', () => {
 	it('normalizes legacy ids, removes duplicates and keeps content order', () => {
-		expect(getEffectiveRepresentations(['piano-roll', 'keyboard', 'grid', 'piano-roll'])).toEqual([
-			'grid',
+		expect(getEffectiveRepresentations(['grid', 'keyboard', 'piano-roll', 'piano-roll'])).toEqual([
+			'piano-roll',
 			'keyboard'
 		]);
 		expect(resolveRepresentations(['staff', 'keyboard', 'grid'])).toEqual([
 			'staff',
 			'keyboard',
-			'grid'
+			'piano-roll'
 		]);
 	});
 
 	it('hides optional staff only when another surface exists and notation is not required', () => {
-		const representations = ['staff', 'keyboard', 'grid'] as const;
+		const representations = ['staff', 'keyboard', 'piano-roll'] as const;
 		expect(getEffectiveRepresentations(representations, { hideStaff: true })).toEqual([
 			'keyboard',
-			'grid'
+			'piano-roll'
 		]);
 		expect(
 			getEffectiveRepresentations(representations, { hideStaff: true, requiresNotation: true })
-		).toEqual(['staff', 'keyboard', 'grid']);
+		).toEqual(['staff', 'keyboard', 'piano-roll']);
 		expect(getEffectiveRepresentations(['staff', 'keyboard'] as const)).toEqual([
 			'staff',
 			'keyboard'
@@ -66,8 +66,8 @@ describe('effective synchronized representation lists', () => {
 				{ default: 'keyboard', allowed: ['piano-roll', 'keyboard', 'staff'] },
 				{ hideStaff: true }
 			)
-		).toEqual(['grid', 'keyboard']);
-		expect(normalizeRepresentation('grid')).toBe('grid');
+		).toEqual(['piano-roll', 'keyboard']);
+		expect(normalizeRepresentation('grid')).toBe('piano-roll');
 	});
 
 	it('resolves step and question declarations with hideStaff applied', () => {
@@ -77,20 +77,20 @@ describe('effective synchronized representation lists', () => {
 		const [question] = topic.activity.pool.questions;
 		if (!step || !question) throw new Error('expected step and question');
 
-		expect(getStepRepresentations(step)).toEqual(['keyboard', 'grid']);
+		expect(getStepRepresentations(step)).toEqual(['keyboard', 'piano-roll']);
 		expect(getQuestionRepresentations(question)).toEqual(question.representations);
 		expect(
 			getStepRepresentations(
-				{ ...step, representations: ['staff', 'keyboard', 'grid'] },
+				{ ...step, representations: ['staff', 'keyboard', 'piano-roll'] },
 				{ hideStaff: true }
 			)
-		).toEqual(['keyboard', 'grid']);
+		).toEqual(['keyboard', 'piano-roll']);
 		expect(
 			getQuestionRepresentations(
-				{ ...question, representations: ['staff', 'keyboard', 'grid'] },
+				{ ...question, representations: ['staff', 'keyboard', 'piano-roll'] },
 				{ hideStaff: true }
 			)
-		).toEqual(['keyboard', 'grid']);
+		).toEqual(['keyboard', 'piano-roll']);
 	});
 });
 
@@ -105,7 +105,7 @@ describe('multi-representation validation', () => {
 			format: 'identify',
 			statement: { text: 'Name this note' },
 			expectedAnswer: { type: 'choice', value: 'C' },
-			representations: ['keyboard', 'grid'],
+			representations: ['keyboard', 'piano-roll'],
 			...overrides
 		};
 	}
@@ -132,7 +132,7 @@ describe('multi-representation validation', () => {
 				{
 					id: 'step-1',
 					blocks: [{ kind: 'text', content: 'Play' }],
-					representations: ['keyboard', 'grid']
+					representations: ['keyboard', 'piano-roll']
 				},
 				question()
 			)

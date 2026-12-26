@@ -197,7 +197,7 @@ function blocksCatalog(block: Step['blocks'][number]): ContentCatalog {
 				{
 					id: 'step-1',
 					blocks: [block],
-					representations: ['keyboard', 'grid']
+					representations: ['keyboard', 'piano-roll']
 				}
 			]
 		},
@@ -340,7 +340,7 @@ describe('shipped Notes Section content', () => {
 			(step) => step.representationLessons ?? []
 		);
 		expect(lessons.map((lesson) => lesson.representation)).toEqual(
-			expect.arrayContaining(['keyboard', 'grid'])
+			expect.arrayContaining(['keyboard', 'piano-roll'])
 		);
 		const notesSection = contentCatalog.sections.find((section) => section.id === 'notes');
 		expect(

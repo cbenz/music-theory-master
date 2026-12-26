@@ -33,7 +33,7 @@ export default {
 					showHz: true
 				}
 			],
-			representations: ['keyboard', 'grid', 'audio']
+			representations: ['keyboard', 'piano-roll', 'audio']
 		},
 		{
 			id: 'note-to-frequency-quiz',
@@ -70,7 +70,7 @@ export default {
 						type: 'choice',
 						value: '440'
 					},
-					representations: ['keyboard', 'grid', 'audio'],
+					representations: ['keyboard', 'piano-roll', 'audio'],
 					hint: {
 						messageKey: 'notes_note_to_frequency_hint'
 					},
@@ -119,7 +119,7 @@ export default {
 					type: 'choice',
 					value: '440'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_note_to_frequency_hint'
 				},
@@ -160,7 +160,7 @@ export default {
 					type: 'choice',
 					value: '880'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_note_to_frequency_hint'
 				},
@@ -201,7 +201,7 @@ export default {
 					type: 'choice',
 					value: '392'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_note_to_frequency_hint'
 				},
@@ -242,7 +242,7 @@ export default {
 					type: 'choice',
 					value: '493.9'
 				},
-				representations: ['keyboard', 'grid', 'audio'],
+				representations: ['keyboard', 'piano-roll', 'audio'],
 				hint: {
 					messageKey: 'notes_note_to_frequency_hint'
 				},

@@ -33,14 +33,14 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid'],
+			representations: ['keyboard', 'piano-roll'],
 			representationLessons: [
 				{
 					representation: 'keyboard',
 					mode: 'read'
 				},
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'read'
 				}
 			],
@@ -83,7 +83,7 @@ export default {
 						type: 'choice',
 						value: 'D'
 					},
-					representations: ['keyboard', 'grid'],
+					representations: ['keyboard', 'piano-roll'],
 					parameters: {
 						noteNameOptions: true
 					},
@@ -111,14 +111,14 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid'],
+			representations: ['keyboard', 'piano-roll'],
 			representationLessons: [
 				{
 					representation: 'keyboard',
 					mode: 'manipulate'
 				},
 				{
-					representation: 'grid',
+					representation: 'piano-roll',
 					mode: 'manipulate'
 				}
 			]
@@ -163,7 +163,7 @@ export default {
 					type: 'choice',
 					value: 'D'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				parameters: {
 					noteNameOptions: true
 				},
@@ -205,7 +205,7 @@ export default {
 					type: 'choice',
 					value: 'B'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				parameters: {
 					noteNameOptions: true
 				},
@@ -247,7 +247,7 @@ export default {
 					type: 'choice',
 					value: 'F'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				parameters: {
 					noteNameOptions: true
 				},
@@ -289,7 +289,7 @@ export default {
 					type: 'choice',
 					value: 'C'
 				},
-				representations: ['keyboard', 'grid'],
+				representations: ['keyboard', 'piano-roll'],
 				parameters: {
 					noteNameOptions: true
 				},
@@ -532,7 +532,7 @@ export default {
 					type: 'choice',
 					value: 'G'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					noteId: 'G4',
 					noteName: 'G',
@@ -644,7 +644,7 @@ export default {
 					type: 'choice',
 					value: 'C'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					noteId: 'C4',
 					noteName: 'C',
@@ -756,7 +756,7 @@ export default {
 					type: 'choice',
 					value: 'B'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					noteId: 'B4',
 					noteName: 'B',
@@ -868,7 +868,7 @@ export default {
 					type: 'choice',
 					value: 'A'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					noteId: 'A4',
 					noteName: 'A',
@@ -1015,7 +1015,7 @@ export default {
 					type: 'choice',
 					value: 'G4'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					targetId: 'G4',
 					noteName: 'G',
@@ -1161,7 +1161,7 @@ export default {
 					type: 'choice',
 					value: 'C4'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					targetId: 'C4',
 					noteName: 'C',
@@ -1307,7 +1307,7 @@ export default {
 					type: 'choice',
 					value: 'B4'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					targetId: 'B4',
 					noteName: 'B',
@@ -1453,7 +1453,7 @@ export default {
 					type: 'choice',
 					value: 'A4'
 				},
-				representations: ['keyboard', 'staff', 'degrees', 'grid', 'fretboard'],
+				representations: ['keyboard', 'staff', 'degrees', 'piano-roll', 'fretboard'],
 				parameters: {
 					targetId: 'A4',
 					noteName: 'A',
@@ -1517,7 +1517,7 @@ export default {
 						accidental: 0
 					}
 				},
-				representations: ['staff', 'keyboard', 'grid', 'solfege'],
+				representations: ['staff', 'keyboard', 'piano-roll', 'solfege'],
 				hint: {
 					messageKey: 'content_hint_on_the_treble_staff_the_bottom_line_is_e_c613d0fc'
 				},
@@ -1545,7 +1545,7 @@ export default {
 						accidental: 1
 					}
 				},
-				representations: ['staff', 'keyboard', 'grid', 'solfege'],
+				representations: ['staff', 'keyboard', 'piano-roll', 'solfege'],
 				hint: {
 					messageKey: 'content_hint_the_sharp_sign_raises_f_by_one_semitone_3c12a833'
 				},
@@ -1575,7 +1575,7 @@ export default {
 						accidental: -1
 					}
 				},
-				representations: ['staff', 'keyboard', 'grid', 'solfege'],
+				representations: ['staff', 'keyboard', 'piano-roll', 'solfege'],
 				hint: {
 					messageKey: 'content_hint_the_flat_sign_lowers_b_by_one_semitone_8cecb496'
 				},

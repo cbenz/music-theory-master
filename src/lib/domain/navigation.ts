@@ -11,7 +11,6 @@ export function getRepresentationsSection(catalog: ContentCatalog): Section | un
 	if (getRepresentationCollections(catalog).length === 0) return undefined;
 	return {
 		id: REPRESENTATIONS_SECTION_ID,
-		title: 'Representations',
 		titleKey: 'section_representations'
 	};
 }

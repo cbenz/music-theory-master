@@ -36,7 +36,7 @@ export default {
 					symbol: 'C'
 				}
 			],
-			representations: ['keyboard', 'grid', 'degrees'],
+			representations: ['keyboard', 'piano-roll', 'degrees'],
 			checkpoint: {
 				action: {
 					requiredNotes: ['C4'],

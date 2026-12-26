@@ -43,7 +43,7 @@ describe('Custom quiz configuration validation', () => {
 
 	it('rejects incompatible representation and classification combinations clearly', () => {
 		const incompatibleRepresentation = validateCustomQuizConfig(
-			chordConfig({ generators: [{ kind: 'note' }], representations: ['grid'] })
+			chordConfig({ generators: [{ kind: 'note' }], representations: ['piano-roll'] })
 		);
 		expect(incompatibleRepresentation.map((issue) => issue.code)).toContain(
 			'incompatible-custom-quiz'

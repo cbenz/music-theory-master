@@ -36,7 +36,7 @@ export default {
 					symbol: 'G7'
 				}
 			],
-			representations: ['keyboard', 'grid', 'degrees'],
+			representations: ['keyboard', 'piano-roll', 'degrees'],
 			checkpoint: {
 				action: {
 					requiredNotes: ['G4'],

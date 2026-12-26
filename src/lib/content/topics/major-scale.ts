@@ -32,7 +32,7 @@ export default {
 					notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
 				}
 			],
-			representations: ['keyboard', 'grid', 'degrees'],
+			representations: ['keyboard', 'piano-roll', 'degrees'],
 			checkpoint: {
 				action: {
 					requiredNotes: ['C4'],
