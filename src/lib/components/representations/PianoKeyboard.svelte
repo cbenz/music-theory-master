@@ -177,10 +177,12 @@
 						: index === whiteKeys.length - 1
 							? 'rounded-r-lg rounded-bl-md'
 							: 'rounded-b-md',
-					isKeyDisabled(key) ? 'key-disabled-hatched' : '',
-					isSelected(key)
-						? 'key-selected bg-background text-foreground'
-						: 'bg-background text-muted-foreground',
+					isKeyDisabled(key)
+						? 'key-disabled-white text-muted-foreground'
+						: isSelected(key)
+							? 'bg-background text-foreground'
+							: 'bg-background text-muted-foreground',
+					isSelected(key) ? 'key-selected' : '',
 					isHighlighted(key) ? 'key-highlighted' : '',
 					canSelect && !isKeyDisabled(key) ? 'hover:bg-muted' : '',
 					isKeyDisabled(key)
@@ -221,7 +223,7 @@
 				class={[
 					'absolute top-0 z-20 flex h-24 w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border-x border-b border-background text-center text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 					isKeyDisabled(key)
-						? 'key-disabled-hatched bg-foreground text-background'
+						? 'key-disabled-black text-background'
 						: 'bg-foreground text-background',
 					canSelect && !isKeyDisabled(key) ? 'hover:bg-muted-foreground' : '',
 					isSelected(key) ? 'key-selected' : '',
@@ -288,11 +290,21 @@
 </div>
 
 <style>
-	.key-disabled-hatched {
+	.key-disabled-white {
+		background-color: color-mix(in oklab, var(--color-muted) 60%, var(--color-background));
 		background-image: repeating-linear-gradient(
 			135deg,
-			color-mix(in oklab, var(--color-muted-foreground) 55%, transparent) 0 2px,
-			transparent 2px 7px
+			color-mix(in oklab, var(--color-muted-foreground) 14%, transparent) 0 1px,
+			transparent 1px 9px
+		);
+	}
+
+	.key-disabled-black {
+		background-color: var(--color-foreground);
+		background-image: repeating-linear-gradient(
+			135deg,
+			color-mix(in oklab, var(--color-background) 18%, transparent) 0 1px,
+			transparent 1px 9px
 		);
 	}
 

@@ -425,6 +425,15 @@ describe('VisualBench', () => {
 			'bench-keyboard',
 			'bench-keyboard-readonly',
 			'bench-keyboard-disabled',
+			'bench-keyboard-selected-white',
+			'bench-keyboard-selected-black',
+			'bench-keyboard-selected-combo',
+			'bench-keyboard-highlight-white',
+			'bench-keyboard-highlight-black',
+			'bench-keyboard-highlight-combo',
+			'bench-keyboard-disable-black',
+			'bench-keyboard-disable-white',
+			'bench-keyboard-disable-combo',
 			'bench-piano-roll',
 			'bench-staff',
 			'bench-note-selector',
@@ -458,8 +467,13 @@ describe('VisualBench', () => {
 		await fireEvent.click(titleTrigger);
 		expect(screen.getByTestId('bench-keyboard').getAttribute('data-expanded')).toBe('true');
 
+		expect(screen.getByTestId('bench-key-readonly-E4').getAttribute('data-highlighted')).toBe(
+			'true'
+		);
 		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(false);
-		await fireEvent.click(screen.getByTestId('bench-key-disable-black-switch'));
+		await fireEvent.click(screen.getByTestId('bench-key-highlight-C4'));
+		expect(screen.getByTestId('bench-key-C4').getAttribute('data-highlighted')).toBe('true');
+		await fireEvent.click(screen.getByTestId('bench-key-disable-C#4'));
 		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(true);
 		expect(screen.getByTestId('bench-key-C4').hasAttribute('disabled')).toBe(false);
 	});

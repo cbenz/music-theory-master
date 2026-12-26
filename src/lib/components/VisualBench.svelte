@@ -110,26 +110,28 @@
 	let keyboardShowNoteNames = $state(true);
 	let keyboardSelectionOrder = $state(false);
 	let keyboardNaming = $state<NoteNaming>('letters');
-	let disableBlackKeys = $state(false);
-	let disableWhiteKeys = $state(false);
-	let highlightWhite = $state(false);
-	let highlightBlack = $state(false);
-	let highlightCombo = $state(false);
+	let keyboardHighlighted = $state<string[]>([]);
+	let keyboardDisabledKeys = $state<string[]>([]);
 
-	const keyboardDisabledIds = $derived([
-		...(disableBlackKeys ? blackKeyIds : []),
-		...(disableWhiteKeys ? whiteKeyIds : [])
-	]);
-	const keyboardHighlightedIds = $derived([
-		...(highlightWhite ? ['C4'] : []),
-		...(highlightBlack ? ['C#4'] : []),
-		...(highlightCombo ? ['C4', 'E4', 'G4'] : [])
-	]);
+	const keyboardHighlightedIds = $derived(keyboardHighlighted);
+	const keyboardDisabledIds = $derived(keyboardDisabledKeys);
 
 	function toggleKeyboardSelected(id: string) {
 		keyboardSelected = keyboardSelected.includes(id)
 			? keyboardSelected.filter((candidate) => candidate !== id)
 			: [...keyboardSelected, id];
+	}
+
+	function toggleKeyboardHighlighted(id: string) {
+		keyboardHighlighted = keyboardHighlighted.includes(id)
+			? keyboardHighlighted.filter((candidate) => candidate !== id)
+			: [...keyboardHighlighted, id];
+	}
+
+	function toggleKeyboardDisabled(id: string) {
+		keyboardDisabledKeys = keyboardDisabledKeys.includes(id)
+			? keyboardDisabledKeys.filter((candidate) => candidate !== id)
+			: [...keyboardDisabledKeys, id];
 	}
 
 	let rollSelected = $state<string[]>(['E4']);
@@ -260,27 +262,49 @@
 						</ButtonGroup.Root>
 					</div>
 				</div>
-				<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-					<label class="flex items-center gap-2 text-sm">
-						<Switch bind:checked={disableBlackKeys} data-testid="bench-key-disable-black-switch" />
-						<span>{m.bench_disable_black_keys()}</span>
-					</label>
-					<label class="flex items-center gap-2 text-sm">
-						<Switch bind:checked={disableWhiteKeys} data-testid="bench-key-disable-white-switch" />
-						<span>{m.bench_disable_white_keys()}</span>
-					</label>
-					<label class="flex items-center gap-2 text-sm">
-						<Switch bind:checked={highlightWhite} data-testid="bench-key-highlight-white-switch" />
-						<span>{m.bench_highlight_white()}</span>
-					</label>
-					<label class="flex items-center gap-2 text-sm">
-						<Switch bind:checked={highlightBlack} data-testid="bench-key-highlight-black-switch" />
-						<span>{m.bench_highlight_black()}</span>
-					</label>
-					<label class="flex items-center gap-2 text-sm">
-						<Switch bind:checked={highlightCombo} data-testid="bench-key-highlight-combo-switch" />
-						<span>{m.bench_highlight_combo()}</span>
-					</label>
+				<div class="flex flex-col gap-2" data-testid="bench-key-highlighted-picker">
+					<span class="text-xs text-muted-foreground">{m.bench_highlighted_keys()}</span>
+					<div class="flex flex-wrap gap-1" role="group" aria-label={m.bench_highlighted_keys()}>
+						{#each chromaticNotes as note (note.id)}
+							<Button
+								variant="outline"
+								size="sm"
+								class={[
+									'h-8 min-w-10 px-2 text-xs',
+									keyboardHighlighted.includes(note.id)
+										? 'border-amber-500 bg-amber-500/10 text-foreground ring-1 ring-amber-500/40'
+										: ''
+								]}
+								aria-pressed={keyboardHighlighted.includes(note.id)}
+								onclick={() => toggleKeyboardHighlighted(note.id)}
+								data-testid={`bench-key-highlight-${note.id}`}
+							>
+								<NoteName note={note.name} naming={keyboardNaming} />
+							</Button>
+						{/each}
+					</div>
+				</div>
+				<div class="flex flex-col gap-2" data-testid="bench-key-disabled-picker">
+					<span class="text-xs text-muted-foreground">{m.bench_disabled_keys()}</span>
+					<div class="flex flex-wrap gap-1" role="group" aria-label={m.bench_disabled_keys()}>
+						{#each chromaticNotes as note (note.id)}
+							<Button
+								variant="outline"
+								size="sm"
+								class={[
+									'h-8 min-w-10 px-2 text-xs',
+									keyboardDisabledKeys.includes(note.id)
+										? 'border-foreground/40 bg-muted text-muted-foreground'
+										: ''
+								]}
+								aria-pressed={keyboardDisabledKeys.includes(note.id)}
+								onclick={() => toggleKeyboardDisabled(note.id)}
+								data-testid={`bench-key-disable-${note.id}`}
+							>
+								<NoteName note={note.name} naming={keyboardNaming} />
+							</Button>
+						{/each}
+					</div>
 				</div>
 			</Card.Content>
 		</Card.Root>
@@ -303,16 +327,151 @@
 				onNoteSelect={(note: RepresentationNote) => toggleKeyboardSelected(note.id)}
 			/>
 		</div>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_readonly()}</h3>
-			<div data-testid="bench-keyboard-readonly">
-				<PianoKeyboard {notes} selectedIds={['E4']} readonly testIdPrefix="bench-key-readonly" />
+		<div class="grid gap-4 lg:grid-cols-2">
+			<div class="flex flex-col gap-2">
+				<h3 class="text-sm font-medium text-muted-foreground">{m.bench_readonly()}</h3>
+				<div data-testid="bench-keyboard-readonly">
+					<PianoKeyboard
+						{notes}
+						highlightedIds={['E4']}
+						readonly
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-readonly"
+						containerTestId="bench-keyboard-readonly-piano"
+					/>
+				</div>
+			</div>
+			<div class="flex flex-col gap-2">
+				<h3 class="text-sm font-medium text-muted-foreground">{m.bench_disabled()}</h3>
+				<div data-testid="bench-keyboard-disabled">
+					<PianoKeyboard
+						{notes}
+						disabled
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-disabled"
+						containerTestId="bench-keyboard-disabled-piano"
+					/>
+				</div>
 			</div>
 		</div>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_disabled()}</h3>
-			<div data-testid="bench-keyboard-disabled">
-				<PianoKeyboard {notes} selectedIds={['G4']} disabled testIdPrefix="bench-key-disabled" />
+
+		<div class="flex flex-col gap-3">
+			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_states_title()}</h3>
+			<div class="grid gap-4 lg:grid-cols-2">
+				<div class="flex flex-col gap-2">
+					<h4 class="text-xs font-medium text-muted-foreground">{m.bench_selected_white()}</h4>
+					<PianoKeyboard
+						{notes}
+						allowAllKeys
+						selectedIds={['C4']}
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-selected-white"
+						containerTestId="bench-keyboard-selected-white"
+					/>
+				</div>
+				<div class="flex flex-col gap-2">
+					<h4 class="text-xs font-medium text-muted-foreground">{m.bench_selected_black()}</h4>
+					<PianoKeyboard
+						{notes}
+						allowAllKeys
+						selectedIds={['C#4']}
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-selected-black"
+						containerTestId="bench-keyboard-selected-black"
+					/>
+				</div>
+				<div class="flex flex-col gap-2">
+					<h4 class="text-xs font-medium text-muted-foreground">{m.bench_selected_combo()}</h4>
+					<PianoKeyboard
+						{notes}
+						allowAllKeys
+						selectedIds={['C4', 'C#4', 'E4']}
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-selected-combo"
+						containerTestId="bench-keyboard-selected-combo"
+					/>
+				</div>
+				<div class="flex flex-col gap-2">
+					<h4 class="text-xs font-medium text-muted-foreground">{m.bench_highlight_white()}</h4>
+					<PianoKeyboard
+						{notes}
+						allowAllKeys
+						highlightedIds={['C4']}
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-highlight-white"
+						containerTestId="bench-keyboard-highlight-white"
+					/>
+				</div>
+				<div class="flex flex-col gap-2">
+					<h4 class="text-xs font-medium text-muted-foreground">{m.bench_highlight_black()}</h4>
+					<PianoKeyboard
+						{notes}
+						allowAllKeys
+						highlightedIds={['C#4']}
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-highlight-black"
+						containerTestId="bench-keyboard-highlight-black"
+					/>
+				</div>
+				<div class="flex flex-col gap-2">
+					<h4 class="text-xs font-medium text-muted-foreground">{m.bench_highlight_combo()}</h4>
+					<PianoKeyboard
+						{notes}
+						allowAllKeys
+						highlightedIds={['C4', 'E4', 'G4']}
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-highlight-combo"
+						containerTestId="bench-keyboard-highlight-combo"
+					/>
+				</div>
+				<div class="flex flex-col gap-2">
+					<h4 class="text-xs font-medium text-muted-foreground">
+						{m.bench_disable_black_keys()}
+					</h4>
+					<PianoKeyboard
+						{notes}
+						allowAllKeys
+						disabledIds={blackKeyIds}
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-disable-black"
+						containerTestId="bench-keyboard-disable-black"
+					/>
+				</div>
+				<div class="flex flex-col gap-2">
+					<h4 class="text-xs font-medium text-muted-foreground">
+						{m.bench_disable_white_keys()}
+					</h4>
+					<PianoKeyboard
+						{notes}
+						allowAllKeys
+						disabledIds={whiteKeyIds}
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-disable-white"
+						containerTestId="bench-keyboard-disable-white"
+					/>
+				</div>
+				<div class="flex flex-col gap-2">
+					<h4 class="text-xs font-medium text-muted-foreground">{m.bench_disable_combo()}</h4>
+					<PianoKeyboard
+						{notes}
+						allowAllKeys
+						disabledIds={['C#4', 'D#4', 'E4', 'G4']}
+						showNoteNames={keyboardShowNoteNames}
+						noteNaming={keyboardNaming}
+						testIdPrefix="bench-key-disable-combo"
+						containerTestId="bench-keyboard-disable-combo"
+					/>
+				</div>
 			</div>
 		</div>
 	</BenchSection>
