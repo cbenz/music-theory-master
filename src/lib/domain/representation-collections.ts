@@ -70,7 +70,7 @@ const COLLECTION_DEFINITIONS: readonly CollectionDefinition[] = [
 		representation: 'grid',
 		id: 'virtual-note-grid',
 		quizId: 'quiz-virtual-note-grid',
-		title: 'Note grid'
+		title: 'Piano roll'
 	}
 ];
 

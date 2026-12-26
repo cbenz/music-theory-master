@@ -1,0 +1,146 @@
+<script lang="ts">
+	import AnswerButton from './AnswerButton.svelte';
+	import ChordSelector from './ChordSelector.svelte';
+	import NoteSelector from './NoteSelector.svelte';
+	import PianoKeyboard from './representations/PianoKeyboard.svelte';
+	import PianoRoll from './representations/PianoRoll.svelte';
+	import StaffNotation from './representations/StaffNotation.svelte';
+	import { notesInOctave } from '#lib/domain/index.ts';
+	import { m } from '#lib/paraglide/messages.js';
+
+	const notes = notesInOctave(4);
+	const staffNotes = notes.map((note) => ({
+		id: note.id,
+		name: note.name,
+		octave: note.octave
+	}));
+	const noop = () => {};
+</script>
+
+<div class="flex flex-col gap-8" data-testid="visual-bench">
+	<header class="flex flex-col gap-2">
+		<h1 class="text-2xl font-semibold tracking-tight">{m.bench_title()}</h1>
+		<p class="text-sm text-muted-foreground">{m.bench_description()}</p>
+	</header>
+
+	<section class="flex flex-col gap-3 rounded-xl border bg-card p-4" data-testid="bench-keyboard">
+		<h2 class="text-lg font-semibold">{m.bench_keyboard_title()}</h2>
+		<PianoKeyboard
+			{notes}
+			selectedIds={['C4']}
+			testIdPrefix="bench-key"
+			containerTestId="bench-keyboard-live"
+			onNoteSelect={noop}
+		/>
+		<h3 class="text-sm font-medium text-muted-foreground">{m.bench_readonly()}</h3>
+		<div data-testid="bench-keyboard-readonly">
+			<PianoKeyboard {notes} selectedIds={['E4']} readonly testIdPrefix="bench-key-readonly" />
+		</div>
+		<h3 class="text-sm font-medium text-muted-foreground">{m.bench_disabled()}</h3>
+		<div data-testid="bench-keyboard-disabled">
+			<PianoKeyboard {notes} selectedIds={['G4']} disabled testIdPrefix="bench-key-disabled" />
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-3 rounded-xl border bg-card p-4" data-testid="bench-piano-roll">
+		<h2 class="text-lg font-semibold">{m.bench_piano_roll_title()}</h2>
+		<PianoRoll
+			{notes}
+			selectedIds={['D4']}
+			showNoteNames
+			testIdPrefix="bench-roll-cell"
+			onNoteSelect={noop}
+		/>
+		<PianoRoll
+			{notes}
+			selectedIds={['D4']}
+			readonly
+			showNoteNames
+			testIdPrefix="bench-roll-readonly"
+		/>
+		<PianoRoll
+			{notes}
+			selectedIds={['D4']}
+			disabled
+			showNoteNames
+			testIdPrefix="bench-roll-disabled"
+		/>
+	</section>
+
+	<section class="flex flex-col gap-3 rounded-xl border bg-card p-4" data-testid="bench-staff">
+		<h2 class="text-lg font-semibold">{m.bench_staff_title()}</h2>
+		<StaffNotation
+			notes={staffNotes}
+			selectedIds={['C4']}
+			containerTestId="bench-staff-live"
+			onNoteSelect={noop}
+		/>
+		<StaffNotation
+			notes={staffNotes}
+			selectedIds={['E4']}
+			readonly
+			containerTestId="bench-staff-readonly"
+		/>
+	</section>
+
+	<section
+		class="flex flex-col gap-3 rounded-xl border bg-card p-4"
+		data-testid="bench-note-selector"
+	>
+		<h2 class="text-lg font-semibold">{m.answer_control_note_selector()}</h2>
+		<NoteSelector allowAccidentals selected={{ name: 'C', accidental: 1 }} onSelect={noop} />
+		<NoteSelector
+			allowAccidentals
+			readonly
+			selected={{ name: 'D', accidental: 0 }}
+			onSelect={noop}
+			testIdPrefix="readonly"
+		/>
+		<NoteSelector allowAccidentals disabled onSelect={noop} testIdPrefix="disabled" />
+	</section>
+
+	<section
+		class="flex flex-col gap-3 rounded-xl border bg-card p-4"
+		data-testid="bench-chord-selector"
+	>
+		<h2 class="text-lg font-semibold">{m.answer_control_chord_selector()}</h2>
+		<ChordSelector
+			{notes}
+			representation="keyboard"
+			selectedIds={['C4', 'E4']}
+			expectedIds={['C4', 'E4', 'G4']}
+			testIdPrefix="bench-chord"
+			onSelect={noop}
+		/>
+		<ChordSelector
+			{notes}
+			representation="staff"
+			selectedIds={['C4']}
+			readonly
+			testIdPrefix="bench-chord-staff"
+		/>
+		<ChordSelector
+			{notes}
+			representation="grid"
+			selectedIds={['C4']}
+			disabled
+			testIdPrefix="bench-chord-roll"
+		/>
+	</section>
+
+	<section
+		class="flex flex-col gap-3 rounded-xl border bg-card p-4"
+		data-testid="bench-answer-buttons"
+	>
+		<h2 class="text-lg font-semibold">{m.bench_answer_buttons_title()}</h2>
+		<div class="flex flex-wrap gap-2">
+			<AnswerButton tone="default">Default</AnswerButton>
+			<AnswerButton tone="selected">Selected</AnswerButton>
+			<AnswerButton tone="correct" data-testid="bench-answer-button-correct">Correct</AnswerButton>
+			<AnswerButton tone="incorrect" data-testid="bench-answer-button-incorrect">
+				Incorrect
+			</AnswerButton>
+			<AnswerButton disabled>Disabled</AnswerButton>
+		</div>
+	</section>
+</div>

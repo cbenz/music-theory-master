@@ -17,7 +17,7 @@ import {
 	type Topic
 } from './index';
 
-describe('Note grid representation id', () => {
+describe('Piano roll representation id', () => {
 	it('uses the canonical grid id in shipped content', () => {
 		expect(REPRESENTATIONS).toContain('grid');
 		expect(REPRESENTATIONS).not.toContain('piano-roll');
@@ -126,7 +126,7 @@ describe('multi-representation validation', () => {
 		return { sections: [{ id: 'notes', title: 'Notes' }], topics: [topicItem] };
 	}
 
-	it('accepts synchronized keyboard and note grid on a Step and a Question', () => {
+	it('accepts synchronized keyboard and piano roll on a Step and a Question', () => {
 		const valid = catalog(
 			topic(
 				{

@@ -16,6 +16,7 @@ import {
 	type RhythmValueSpec,
 	type TimeSignature
 } from './rhythm';
+import { validateQuestionAnswerControl } from './answer-controls';
 import {
 	getEffectiveRepresentations,
 	isCanonicalRepresentation,
@@ -92,6 +93,7 @@ export type Question = {
 	statement: Statement;
 	expectedAnswer: Answer;
 	representations: Representation[];
+	answerControl?: 'note-selector' | 'chord-selector';
 	hint?: Hint;
 	parameters?: Record<string, unknown>;
 };
@@ -685,6 +687,7 @@ function validateQuestion(
 	}
 
 	validateRepresentationList(question.representations, `Question ${question.id}`, path, issues);
+	issues.push(...validateQuestionAnswerControl(question, `${path}.answerControl`));
 	if (Array.isArray(question.representations)) {
 		const normalized = question.representations
 			.filter(isCanonicalRepresentation)

@@ -5,7 +5,12 @@
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
 	import { noteNamesForNaming } from '#lib/i18n/question-labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { NoteName, NoteNaming } from '#lib/domain/index.ts';
+	import {
+		isAnswerControlCompatible,
+		type NoteName,
+		type NoteNaming,
+		type Representation
+	} from '#lib/domain/index.ts';
 
 	type NoteSelectorAnswer = { name: NoteName; accidental?: number };
 
@@ -18,6 +23,8 @@
 		noteVerdict,
 		accidentalVerdict,
 		disabled = false,
+		readonly = false,
+		representation = null,
 		testIdPrefix = 'note',
 		onSelect
 	}: {
@@ -29,6 +36,8 @@
 		noteVerdict?: boolean;
 		accidentalVerdict?: boolean;
 		disabled?: boolean;
+		readonly?: boolean;
+		representation?: Representation | null;
 		testIdPrefix?: string;
 		onSelect: (answer: NoteSelectorAnswer) => void;
 	} = $props();
@@ -62,8 +71,12 @@
 		return 'selected';
 	}
 
+	const compatible = $derived(
+		representation === null || isAnswerControlCompatible('note-selector', representation)
+	);
+
 	function selectNote(name: NoteName) {
-		if (disabled) return;
+		if (disabled || readonly) return;
 		if (!allowAccidentals) {
 			onSelect({ name, accidental: 0 });
 			return;
@@ -73,7 +86,7 @@
 	}
 
 	function selectAccidental(value: number) {
-		if (disabled || !allowAccidentals) return;
+		if (disabled || readonly || !allowAccidentals) return;
 		chosenAccidental = value;
 		if (selected?.name) {
 			onSelect({ name: selected.name, accidental: value });
@@ -84,35 +97,44 @@
 <ButtonGroup.Root
 	class="flex flex-wrap items-center gap-10"
 	data-testid={`note-selector-${testIdPrefix}`}
+	data-readonly={readonly ? 'true' : 'false'}
+	data-disabled={disabled ? 'true' : 'false'}
+	aria-readonly={representation !== null ? undefined : undefined}
 >
-	<ButtonGroup.Root class="flex flex-wrap gap-1.5" aria-label={m.note_selector_note_name()}>
-		{#each noteNames as note (note.name)}
-			<AnswerButton
-				tone={toneForNote(note.name)}
-				aria-pressed={selected?.name === note.name}
-				aria-label={note.label}
-				{disabled}
-				data-testid={`note-${testIdPrefix}-${note.name}`}
-				onclick={() => selectNote(note.name)}
-			>
-				{note.label}
-			</AnswerButton>
-		{/each}
-	</ButtonGroup.Root>
-	{#if allowAccidentals}
-		<ButtonGroup.Root class="flex flex-wrap gap-1.5" aria-label={m.note_selector_accidental()}>
-			{#each accidentals as item (item.id)}
+	{#if !compatible}
+		<p class="text-sm font-medium text-destructive" data-testid="note-selector-incompatible">
+			{m.answer_control_incompatible()}
+		</p>
+	{:else}
+		<ButtonGroup.Root class="flex flex-wrap gap-1.5" aria-label={m.note_selector_note_name()}>
+			{#each noteNames as note (note.name)}
 				<AnswerButton
-					tone={toneForAccidental(item.value)}
-					aria-pressed={activeAccidental === item.value}
-					aria-label={item.full}
+					tone={toneForNote(note.name)}
+					aria-pressed={selected?.name === note.name}
+					aria-label={note.label}
 					{disabled}
-					data-testid={`accidental-${testIdPrefix}-${item.id}`}
-					onclick={() => selectAccidental(item.value)}
+					data-testid={`note-${testIdPrefix}-${note.name}`}
+					onclick={() => selectNote(note.name)}
 				>
-					{accidentalDisplay === 'full' ? item.full : item.symbol}
+					{note.label}
 				</AnswerButton>
 			{/each}
 		</ButtonGroup.Root>
+		{#if allowAccidentals}
+			<ButtonGroup.Root class="flex flex-wrap gap-1.5" aria-label={m.note_selector_accidental()}>
+				{#each accidentals as item (item.id)}
+					<AnswerButton
+						tone={toneForAccidental(item.value)}
+						aria-pressed={activeAccidental === item.value}
+						aria-label={item.full}
+						{disabled}
+						data-testid={`accidental-${testIdPrefix}-${item.id}`}
+						onclick={() => selectAccidental(item.value)}
+					>
+						{accidentalDisplay === 'full' ? item.full : item.symbol}
+					</AnswerButton>
+				{/each}
+			</ButtonGroup.Root>
+		{/if}
 	{/if}
 </ButtonGroup.Root>

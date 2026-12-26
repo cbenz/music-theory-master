@@ -24,7 +24,6 @@
 		promptNotes as questionPromptNotes,
 		questionKind
 	} from '#lib/i18n/question-labels.ts';
-	import { renderStaff } from '#lib/representation/staff-adapter.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -41,7 +40,6 @@
 		keyboardNoteNamesOverride?: boolean | null;
 	} = $props();
 
-	let staffContainer = $state<HTMLDivElement | null>(null);
 	let selectedNoteId = $state<string | null>(null);
 
 	const kind = $derived(questionKind(question));
@@ -64,29 +62,11 @@
 	);
 	const activeNoteId = $derived(selectedNoteId ?? naturalPromptNote?.id ?? null);
 	const representations = $derived(getQuestionRepresentations(question, { hideStaff }));
-	const staffNotes = $derived(
-		spelledNotes.map((note) => ({
-			id: note.id,
-			name: note.letter,
-			accidental: note.accidental,
-			octave: note.octave
-		}))
-	);
 	const sequenceNotes = $derived(
 		kind === 'chord'
 			? [...spelledNotes].sort((left, right) => left.midi - right.midi)
 			: spelledNotes
 	);
-
-	$effect(() => {
-		if (kind !== 'note' || !staffContainer || !representations.includes('staff')) return;
-		const handle = renderStaff(staffContainer, {
-			notes: staffNotes,
-			width: 300,
-			height: 150
-		});
-		return () => handle.destroy();
-	});
 
 	function playPrompt() {
 		if (audioPrompt) {
@@ -126,14 +106,7 @@
 					<h3 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 						{representationLabel(representation)}
 					</h3>
-					{#if representation === 'staff'}
-						<div
-							class="inline-flex flex-col items-center gap-1 rounded-lg border bg-white p-2"
-							aria-label={m.quiz_prompt_note()}
-						>
-							<div bind:this={staffContainer}></div>
-						</div>
-					{:else if representation === 'audio'}
+					{#if representation === 'audio'}
 						<div
 							class="flex items-center justify-center rounded-lg border border-dashed bg-muted/40 p-4 text-sm text-muted-foreground"
 						>
