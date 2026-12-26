@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { ArrowLeft, ChevronRight, Trophy } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -30,6 +32,7 @@
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import {
 		contentCatalog,
+		createReportContext,
 		getEffectiveRepresentations,
 		getNextSectionTutorialAfterTopic,
 		getMiniQuizAnswers,
@@ -62,6 +65,7 @@
 		noteDisplayName,
 		activityDescription,
 		activityTitle,
+		questionAnswerLabel,
 		representationCollectionTitle,
 		statementText,
 		topicTitle,
@@ -70,6 +74,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
+	import { reportingContextStore } from '#lib/state/reporting-context.svelte.ts';
 
 	let {
 		topic,
@@ -271,6 +276,35 @@
 		if (helpRepresentation === 'staff') return m.tutorial_help_body_staff();
 		return m.tutorial_help_body();
 	});
+
+	const reportOwner = Symbol('tutorial-report');
+	const reportContext = $derived.by(() => {
+		const stepLabel = currentStep ? statementText(currentStep.title) || currentStep.id : undefined;
+		return createReportContext({
+			url: page.url.href,
+			locale: getLocale(),
+			topic: sourceTopic ? topicTitle(sourceTopic) : undefined,
+			activity: heading || undefined,
+			step: stepLabel,
+			selectedAnswer:
+				checkpointQuestion && checkpointAnswer !== undefined
+					? questionAnswerLabel(checkpointQuestion, checkpointAnswer, { noteNaming: naming }) ||
+						undefined
+					: undefined
+		});
+	});
+
+	$effect(() => {
+		reportingContextStore.set(reportOwner, {
+			topic: reportContext.topic,
+			activity: reportContext.activity,
+			step: reportContext.step,
+			question: reportContext.question,
+			selectedAnswer: reportContext.selectedAnswer
+		});
+	});
+
+	onDestroy(() => reportingContextStore.clear(reportOwner));
 
 	onMount(() => {
 		let cancelled = false;
@@ -521,6 +555,10 @@
 		</div>
 
 		<NotationNudge visible={notationNudgeVisible} />
+
+		<div class="flex justify-end">
+			<ReportFlag {reportContext} prominent testId="tutorial-report-flag" />
+		</div>
 
 		<div
 			class="min-w-0 rounded-2xl border bg-card p-4 shadow-sm"

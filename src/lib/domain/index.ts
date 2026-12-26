@@ -25,6 +25,7 @@ export * from './tutorial';
 export * from './completion';
 export * from './awards';
 export * from './navigation';
+export * from './reporting';
 export * from './content';
 export * from './quiz';
 export * from './representation-collections';

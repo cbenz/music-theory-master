@@ -21,7 +21,6 @@ describe('UserMenu', () => {
 		expect(
 			screen.getByTestId('user-menu-settings').querySelector('svg.lucide-settings')
 		).toBeTruthy();
-		expect(screen.queryByTestId('user-menu-pinned')).toBeNull();
 		expect(screen.queryByTestId('user-menu-data')).toBeNull();
 	});
 });

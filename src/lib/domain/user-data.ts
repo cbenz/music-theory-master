@@ -1,13 +1,10 @@
 import { contentCatalog } from './content';
 import { defaultNoteNaming } from './note-naming';
 import { clone, emptyTopicProgress } from './shared';
-import { evaluateAnswer } from './quiz';
-import { findExplore, type Question } from './catalog';
+import { findExplore } from './catalog';
 import type {
-	Answer,
 	Locale,
 	NoteNaming,
-	PinnedQuestion,
 	ProgressStatus,
 	QuestionSrsState,
 	TopicProgressState,
@@ -63,74 +60,6 @@ export function setTopicStatus(data: UserData, topicId: string, status: Progress
 
 export function getQuestionSrs(data: UserData, questionId: string): QuestionSrsState | undefined {
 	return data.questionSrs[questionId];
-}
-
-export function listPinnedQuestions(data: UserData): PinnedQuestion[] {
-	return data.pinnedQuestions.map((item) => clone(item));
-}
-
-export function getPinnedQuestion(data: UserData, pinnedId: string): PinnedQuestion | undefined {
-	const found = data.pinnedQuestions.find((item) => item.id === pinnedId);
-	return found ? clone(found) : undefined;
-}
-
-export function isQuestionPinned(data: UserData, questionId: string): boolean {
-	return data.pinnedQuestions.some((item) => item.id === questionId);
-}
-
-export function pinQuestion(
-	data: UserData,
-	question: Question,
-	at: string = new Date().toISOString()
-): UserData {
-	const snapshot: PinnedQuestion = {
-		id: question.id,
-		question: clone(question),
-		pinnedAt: at
-	};
-	const pinnedQuestions = data.pinnedQuestions.map((item) => clone(item));
-	const existingIndex = pinnedQuestions.findIndex((item) => item.id === snapshot.id);
-	if (existingIndex === -1) {
-		pinnedQuestions.push(snapshot);
-	} else {
-		pinnedQuestions[existingIndex] = snapshot;
-	}
-	return { ...clone(data), pinnedQuestions };
-}
-
-export function unpinQuestion(data: UserData, pinnedId: string): UserData {
-	if (!data.pinnedQuestions.some((item) => item.id === pinnedId)) {
-		throw new Error(`Unknown pinned question: ${pinnedId}`);
-	}
-	return {
-		...clone(data),
-		pinnedQuestions: data.pinnedQuestions
-			.filter((item) => item.id !== pinnedId)
-			.map((item) => clone(item))
-	};
-}
-
-export type PinnedReplayResult = {
-	correct: boolean;
-	expectedAnswer: Answer;
-	data: UserData;
-};
-
-export function replayPinnedQuestion(
-	data: UserData,
-	pinnedId: string,
-	answer: unknown
-): PinnedReplayResult {
-	const pinned = data.pinnedQuestions.find((item) => item.id === pinnedId);
-	if (!pinned) {
-		throw new Error(`Unknown pinned question: ${pinnedId}`);
-	}
-	// Replaying a pinned question is unscored: the same document is returned untouched.
-	return {
-		correct: evaluateAnswer(pinned.question, answer).status === 'correct',
-		expectedAnswer: clone(pinned.question.expectedAnswer),
-		data
-	};
 }
 
 export function recordExploreVisit(data: UserData, exploreId: string): UserData {

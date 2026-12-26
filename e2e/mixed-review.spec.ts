@@ -45,8 +45,7 @@ async function seedFrequencyTutorialDone(page: Page) {
 						},
 						questionSrs: {},
 						exploreVisits: {},
-						reviewItems: [],
-						pinnedQuestions: []
+						reviewItems: []
 					},
 					'user-data-v3'
 				);

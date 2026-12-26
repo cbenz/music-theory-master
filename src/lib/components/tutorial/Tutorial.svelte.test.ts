@@ -121,6 +121,39 @@ describe('Tutorial block flow', () => {
 		expect(screen.queryByText('Pool prompt')).toBeNull();
 	});
 
+	it('prefills the report context with the current Step and selected answer', async () => {
+		vi.spyOn(userDataStore, 'visitTutorialStep').mockResolvedValue();
+		const checkpointQuestion = choiceQuestion('report-checkpoint', 'Which note is this?');
+		const topic = syntheticTopic([
+			{
+				id: 'report-step',
+				title: { text: 'Read the staff' },
+				blocks: [{ kind: 'text', content: 'Read this.' }],
+				representations: ['keyboard'],
+				checkpoint: { question: checkpointQuestion }
+			}
+		]);
+		render(Tutorial, { topic });
+		await waitFor(() => expect(screen.getByTestId('tutorial-current-step')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('step-checkpoint-option-report-checkpoint-yes'));
+		await waitFor(() =>
+			expect(
+				screen
+					.getByTestId('step-checkpoint-option-report-checkpoint-yes')
+					.getAttribute('aria-pressed')
+			).toBe('true')
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-report-flag'));
+		await waitFor(() => expect(screen.getByTestId('tutorial-report-flag-dialog')).toBeTruthy());
+
+		const block = screen.getByTestId<HTMLTextAreaElement>('tutorial-report-flag-block').value;
+		expect(block).toContain('- URL: http://localhost/');
+		expect(block).toContain('- Locale: en');
+		expect(block).toContain('- Topic: Tutorial test');
+		expect(block).toContain('- Step: Read the staff');
+		expect(block).toContain('- Selected answer: Yes');
+	});
+
 	it('renders a link to another Tutorial when a Step has no relevant manipulation', async () => {
 		vi.spyOn(userDataStore, 'visitTutorialStep').mockResolvedValue();
 		const topic = syntheticTopic([

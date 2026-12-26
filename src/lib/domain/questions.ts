@@ -5,7 +5,7 @@ function idPart(value: string | number): string {
 /**
  * Builds a stable, semantic Question id that does not depend on the session
  * seed or the question's index: the same logical question always gets the same
- * id so Review items update and Pinned questions dedupe across sessions.
+ * id so Review items update across sessions.
  */
 export function stableQuestionId(prefix: string, ...parts: Array<string | number>): string {
 	const suffix = parts.map(idPart).join('-');
