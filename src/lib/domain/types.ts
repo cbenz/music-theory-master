@@ -1,5 +1,6 @@
 import type { AcousticWaveform, EnvelopePresetId, LabPresetId, LabWaveformView } from './acoustics';
 import type { Question } from './catalog';
+import type { QuizSession } from './quiz';
 
 export type Layer = 'physical' | 'psychoacoustic' | 'cultural';
 
@@ -201,4 +202,6 @@ export type UserData = {
 	miniQuizAnswers: Record<string, Record<string, Record<string, unknown>>>;
 	/** Starred Topics and future Custom quiz favorites. */
 	favorites: Favorites;
+	/** Active Quiz session persisted for reload. */
+	activeQuizSession?: QuizSession | null;
 };

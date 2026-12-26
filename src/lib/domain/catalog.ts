@@ -165,6 +165,16 @@ export function getQuestionRepresentations(
 	});
 }
 
+/** True when a Question can only be answered after hearing its audio prompt. */
+export function isAudioOnlyQuestion(question: Pick<Question, 'representations'>): boolean {
+	return (
+		question.representations.length > 0 &&
+		question.representations.every(
+			(representation) => normalizeRepresentation(representation) === 'audio'
+		)
+	);
+}
+
 /** True when a Topic belongs to the virtual Representations branch. */
 export function isVirtualRepresentationTopic(catalog: ContentCatalog, topic: Topic): boolean {
 	if (topic.id.startsWith('virtual-')) return true;
@@ -289,6 +299,13 @@ export type Tutorial = {
 	steps: Step[];
 };
 
+export type QuizConfig = {
+	/** Authored length of the fixed Topic Quiz. */
+	length: number;
+	/** Authored difficulty of the fixed Topic Quiz; all questions when omitted. */
+	difficulty?: QuestionDifficulty;
+};
+
 export type MixedActivity = {
 	id: string;
 	topicId: string;
@@ -300,6 +317,8 @@ export type MixedActivity = {
 	keyboardNoteNames?: boolean;
 	tutorial: Tutorial;
 	pool: QuestionPool;
+	/** Authored settings of the fixed Topic Quiz. */
+	quizConfig?: QuizConfig;
 };
 
 export type Explore = {
@@ -1689,6 +1708,32 @@ export function validateCatalog(catalog: ContentCatalog): ValidationIssue[] {
 					`${activityPath}.topicId`
 				)
 			);
+		}
+		if (activity.quizConfig !== undefined) {
+			const config = activity.quizConfig;
+			if (
+				!config ||
+				typeof config !== 'object' ||
+				!Number.isInteger(config.length) ||
+				config.length < 1
+			) {
+				issues.push(
+					issue(
+						'invalid-quiz-config',
+						`Activity ${activity.id} quizConfig length must be a positive integer`,
+						`${activityPath}.quizConfig.length`
+					)
+				);
+			}
+			if (config && config.difficulty !== undefined && !isQuestionDifficulty(config.difficulty)) {
+				issues.push(
+					issue(
+						'invalid-quiz-config',
+						`Activity ${activity.id} quizConfig difficulty ${String(config.difficulty)} is invalid`,
+						`${activityPath}.quizConfig.difficulty`
+					)
+				);
+			}
 		}
 
 		const poolQuestions = activity.pool?.questions;

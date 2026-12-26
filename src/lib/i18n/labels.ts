@@ -1,5 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
 import {
+	accidentalSuffix,
 	formatNoteName,
 	intervalNatureFromId,
 	intervalNatureId,
@@ -283,4 +284,61 @@ export function quizAnswerLabel(value: unknown, options: { noteNaming?: NoteNami
 		return String(value);
 	}
 	return '';
+}
+
+function answerNoteLabel(
+	value: { name?: unknown; accidental?: unknown },
+	options: { noteNaming?: NoteNaming }
+): string | undefined {
+	if (typeof value.name !== 'string') return undefined;
+	const accidental = typeof value.accidental === 'number' ? value.accidental : 0;
+	return formatNoteName(
+		`${value.name}${accidentalSuffix(accidental)}`,
+		options.noteNaming ?? 'letters'
+	);
+}
+
+/** Formats a learner's or expected answer for correction and recap display. */
+export function questionAnswerLabel(
+	question: Question,
+	value: unknown,
+	options: { noteNaming?: NoteNaming } = {}
+): string {
+	if (value === undefined || value === null || value === '') return '';
+	if (Array.isArray(value)) {
+		return value
+			.map((item) => questionAnswerLabel(question, item, options))
+			.filter(Boolean)
+			.join(' · ');
+	}
+	if (typeof value === 'object') {
+		const record = value as Record<string, unknown>;
+		if ('name' in record && 'quality' in record) {
+			const root = answerNoteLabel(record, options) ?? '';
+			const quality =
+				typeof record.quality === 'string' ? chordTypeLabel(record.quality as ChordType) : '';
+			return [root, quality].filter(Boolean).join(' ');
+		}
+		if (typeof record.name === 'string') {
+			return answerNoteLabel(record, options) ?? record.name;
+		}
+		if (typeof record.root === 'string' && typeof record.quality === 'string') {
+			return `${formatNoteName(record.root, options.noteNaming ?? 'letters')} ${chordTypeLabel(record.quality as ChordType)}`;
+		}
+		if (typeof record.root === 'object' && record.root !== null) {
+			const root = answerNoteLabel(record.root, options) ?? '';
+			const quality =
+				typeof record.quality === 'string' ? chordTypeLabel(record.quality as ChordType) : '';
+			return [root, quality].filter(Boolean).join(' ');
+		}
+	}
+	if (typeof value === 'string') {
+		const choice = questionOptions(question).find((option) => option.id === value);
+		if (choice) return optionText(choice, { ...options, question });
+		if (question.expectedAnswer.type === 'note') {
+			return formatNoteName(value, options.noteNaming ?? 'letters');
+		}
+		return quizAnswerLabel(value, options);
+	}
+	return quizAnswerLabel(value, options);
 }

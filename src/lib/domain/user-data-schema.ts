@@ -17,7 +17,7 @@ import type {
 	UserSettings
 } from './types';
 
-export const CURRENT_USER_DATA_VERSION = 7;
+export const CURRENT_USER_DATA_VERSION = 8;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -146,6 +146,12 @@ const MIGRATIONS: Record<number, Migration> = {
 		...document,
 		version: 7,
 		favorites: normalizeFavorites(document.favorites)
+	}),
+	// Version 7 -> 8: persist the active Quiz session for reload.
+	7: (document) => ({
+		...document,
+		version: 8,
+		activeQuizSession: document.activeQuizSession ?? null
 	})
 };
 
@@ -575,6 +581,81 @@ function normalizePinnedQuestion(value: unknown): unknown {
 	};
 }
 
+function normalizeActiveQuizSession(value: unknown): unknown {
+	if (value === null || value === undefined) return null;
+	if (!isRecord(value)) return null;
+	const rawQuestions = Array.isArray(value.questions) ? value.questions : [];
+	const questions = rawQuestions.map((question) => normalizeQuestionSnapshot(question));
+	const rawStates = isRecord(value.states) ? value.states : {};
+	const states: Record<string, unknown> = {};
+	for (const [questionId, state] of Object.entries(rawStates)) {
+		if (!isRecord(state)) continue;
+		states[questionId] = clone(state);
+	}
+	return {
+		scope: value.scope,
+		topicId: typeof value.topicId === 'string' ? value.topicId : '',
+		...(typeof value.sectionId === 'string' ? { sectionId: value.sectionId } : {}),
+		activityId: typeof value.activityId === 'string' ? value.activityId : '',
+		...(Array.isArray(value.topicIds)
+			? { topicIds: value.topicIds.filter((id): id is string => typeof id === 'string') }
+			: {}),
+		seed: typeof value.seed === 'number' && Number.isFinite(value.seed) ? value.seed : 0,
+		questions,
+		currentIndex:
+			typeof value.currentIndex === 'number' && Number.isInteger(value.currentIndex)
+				? value.currentIndex
+				: 0,
+		states,
+		completed: value.completed === true,
+		...(isRecord(value.settings)
+			? {
+					settings: {
+						length:
+							typeof value.settings.length === 'number' && Number.isFinite(value.settings.length)
+								? value.settings.length
+								: questions.length,
+						difficulty:
+							typeof value.settings.difficulty === 'string' ? value.settings.difficulty : 'all'
+					}
+				}
+			: {})
+	};
+}
+
+function validateActiveQuizSession(value: unknown): void {
+	if (value === null || value === undefined) return;
+	const path = 'activeQuizSession';
+	if (!isRecord(value)) invalid(path, 'must be an object or null');
+	if (
+		value.scope !== 'topic' &&
+		value.scope !== 'mixed' &&
+		value.scope !== 'section' &&
+		value.scope !== 'collection'
+	) {
+		invalid(`${path}.scope`, 'must be a valid quiz scope');
+	}
+	if (typeof value.topicId !== 'string') invalid(`${path}.topicId`, 'must be a string');
+	if (typeof value.activityId !== 'string') invalid(`${path}.activityId`, 'must be a string');
+	if (typeof value.seed !== 'number' || !Number.isFinite(value.seed)) {
+		invalid(`${path}.seed`, 'must be a number');
+	}
+	if (!Array.isArray(value.questions)) invalid(`${path}.questions`, 'must be an array');
+	value.questions.forEach((question, index) =>
+		validateQuestionSnapshot(question, `${path}.questions[${index}]`)
+	);
+	if (
+		typeof value.currentIndex !== 'number' ||
+		!Number.isInteger(value.currentIndex) ||
+		value.currentIndex < 0 ||
+		(value.questions.length > 0 && value.currentIndex > value.questions.length)
+	) {
+		invalid(`${path}.currentIndex`, 'must be a valid question index');
+	}
+	if (!isRecord(value.states)) invalid(`${path}.states`, 'must be an object');
+	if (typeof value.completed !== 'boolean') invalid(`${path}.completed`, 'must be a boolean');
+}
+
 function normalizeFavorites(value: unknown): Favorites {
 	if (!isRecord(value) || !Array.isArray(value.topicIds)) return { topicIds: [] };
 	const topicIds: string[] = [];
@@ -860,6 +941,7 @@ function normalizeUserData(document: JsonRecord): UserData {
 	if (document.pinnedQuestions !== undefined) validatePinnedQuestions(document.pinnedQuestions);
 	if (document.miniQuizAnswers !== undefined) validateMiniQuizAnswers(document.miniQuizAnswers);
 	if (document.favorites !== undefined) validateFavorites(document.favorites);
+	validateActiveQuizSession(document.activeQuizSession);
 	const rawSettings = isRecord(document.settings) ? document.settings : {};
 	const settings: UserSettings = {
 		hideStaff: rawSettings.hideStaff === true,
@@ -884,7 +966,8 @@ function normalizeUserData(document: JsonRecord): UserData {
 		reviewItems: Array.isArray(document.reviewItems) ? document.reviewItems : [],
 		pinnedQuestions: Array.isArray(document.pinnedQuestions) ? document.pinnedQuestions : [],
 		miniQuizAnswers: isRecord(document.miniQuizAnswers) ? document.miniQuizAnswers : {},
-		favorites: normalizeFavorites(document.favorites)
+		favorites: normalizeFavorites(document.favorites),
+		activeQuizSession: normalizeActiveQuizSession(document.activeQuizSession)
 	}) as UserData;
 }
 
@@ -904,7 +987,8 @@ export function createDefaultUserData(locale: Locale = 'en'): UserData {
 		reviewItems: [],
 		pinnedQuestions: [],
 		miniQuizAnswers: {},
-		favorites: { topicIds: [] }
+		favorites: { topicIds: [] },
+		activeQuizSession: null
 	};
 }
 

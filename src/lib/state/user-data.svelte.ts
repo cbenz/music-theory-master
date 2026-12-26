@@ -16,6 +16,8 @@ import {
 	recordRepresentationCollectionQuizSession as recordRepresentationCollectionQuizSessionInData,
 	recordQuizSession as recordQuizSessionInData,
 	recordMixedQuizSession as recordMixedQuizSessionInData,
+	setActiveQuizSession as setActiveQuizSessionInData,
+	clearActiveQuizSession as clearActiveQuizSessionInData,
 	saveUserData,
 	setHideStaff as setHideStaffInData,
 	setKeyboardNoteNames as setKeyboardNoteNamesInData,
@@ -168,6 +170,20 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordMixedQuizSessionInData(this.data, session);
+		await this.#persist();
+	}
+
+	async setActiveQuizSession(session: QuizSession): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = setActiveQuizSessionInData(this.data, session);
+		await this.#persist();
+	}
+
+	async clearActiveQuizSession(): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = clearActiveQuizSessionInData(this.data);
 		await this.#persist();
 	}
 

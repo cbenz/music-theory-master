@@ -213,20 +213,21 @@ describe('answer evaluation', () => {
 });
 
 describe('quiz session and hint scoring', () => {
-	it('requires a correct answer before advancing and keeps navigation separate', () => {
+	it('records the first attempt and keeps Next enabled after a wrong answer', () => {
 		const activity = activityWith([noteQuestion(), intervalQuestion()]);
 		let session = createQuizSession(activity, { seed: 1, questions: activity.pool.questions });
 		expect(session.completed).toBe(false);
 		expect(canAdvanceQuiz(session)).toBe(false);
-		expect(() => goToNextQuestion(session)).toThrow(/answered correctly/i);
+		expect(() => goToNextQuestion(session)).toThrow(/answered before advancing/i);
 
 		session = submitQuizAnswer(session, { name: 'F', accidental: 0 });
 		expect(getQuestionScore(session)).toBe(0);
-		expect(canAdvanceQuiz(session)).toBe(false);
-
-		session = submitQuizAnswer(session, { name: 'F', accidental: 1 });
 		expect(canAdvanceQuiz(session)).toBe(true);
-		expect(getQuestionScore(session)).toBe(_QUESTION_POINTS);
+
+		// A retry can still find the right answer, but the first attempt stays authoritative.
+		session = submitQuizAnswer(session, { name: 'F', accidental: 1 });
+		expect(getQuestionScore(session)).toBe(0);
+		expect(canAdvanceQuiz(session)).toBe(true);
 
 		session = goToNextQuestion(session);
 		expect(getCurrentQuestion(session)?.id).toBe('q-interval');
@@ -238,9 +239,9 @@ describe('quiz session and hint scoring', () => {
 		session = goToNextQuestion(session);
 		expect(session.completed).toBe(true);
 		expect(getQuizSessionScore(session)).toMatchObject({
-			score: 200,
-			maxScore: 200,
-			correct: 2,
+			score: 5,
+			maxScore: 10,
+			correct: 1,
 			total: 2
 		});
 	});
@@ -260,8 +261,8 @@ describe('quiz session and hint scoring', () => {
 		session = goToNextQuestion(session);
 
 		expect(getQuizSessionScore(session)).toEqual({
-			score: 190,
-			maxScore: 200,
+			score: 9.5,
+			maxScore: 10,
 			correct: 2,
 			total: 2,
 			answered: 2

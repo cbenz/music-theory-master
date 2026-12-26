@@ -614,7 +614,7 @@
 	"question_feedback_incorrect": "Pas tout à fait — réessayez",
 	"quiz_gate_choose": "Choisissez une réponse.",
 	"quiz_gate_validate": "Saisissez une valeur, puis validez.",
-	"quiz_gate_retry": "Réponse incorrecte — réessayez.",
+	"quiz_gate_retry": "Réponse incorrecte — réessayez ou continuez.",
 	"quiz_gate_next": "Correct — passez à la question suivante.",
 	"quiz_gate_finish": "Correct — terminez le quiz.",
 	"quiz_result_correct": "{correct} sur {total} correctes",
@@ -1885,5 +1885,16 @@
 	"tree_filter_empty": "Aucun sujet ne correspond à ces filtres.",
 	"favorites_topics_section": "Sujets favoris",
 	"favorites_custom_quizzes_section": "Quiz personnalisés",
-	"favorites_custom_quizzes_placeholder": "Les quiz personnalisés étoilés apparaîtront ici."
+	"favorites_custom_quizzes_placeholder": "Les quiz personnalisés étoilés apparaîtront ici.",
+	"difficulty_all": "Tous les niveaux",
+	"quiz_settings_title": "Réglages du quiz",
+	"quiz_settings_description": "Choisissez le nombre de questions et la difficulté avant de commencer.",
+	"quiz_settings_length": "Nombre de questions",
+	"quiz_settings_difficulty": "Difficulté",
+	"quiz_audio_listen_first": "Écoutez l’énoncé pour débloquer la réponse.",
+	"quiz_play_note": "Jouer {note}",
+	"quiz_play_all_notes": "Réécouter toutes les notes",
+	"quiz_pool_insufficient": "Ce quiz ne peut pas tirer {requested} questions : seulement {available} sont disponibles pour ces réglages.",
+	"quiz_recap_selected": "Votre réponse",
+	"quiz_recap_expected": "Réponse attendue"
 }
