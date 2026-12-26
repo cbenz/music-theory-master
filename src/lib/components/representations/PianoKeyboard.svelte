@@ -153,7 +153,7 @@
 		return [
 			'absolute top-0 z-20 flex w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border-x border-b border-background text-center text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 			compact ? 'h-12' : 'h-24',
-			isKeyDisabled(key) ? 'key-disabled-black text-background' : 'bg-foreground text-background',
+			'bg-foreground text-background',
 			canSelect && !isKeyDisabled(key) ? 'hover:bg-muted-foreground' : '',
 			isSelected(key) ? 'key-selected' : '',
 			isHighlighted(key) ? 'key-highlighted' : '',
@@ -189,7 +189,10 @@
 {#snippet whiteKeyContent(key: PianoKeyState)}
 	{#if isKeyDisabled(key)}
 		<X
-			class={['pointer-events-none absolute top-1.5 left-1.5', compact ? 'h-2.5 w-2.5' : 'h-3 w-3']}
+			class={[
+				'pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
+				compact ? 'h-3 w-3' : 'h-4 w-4'
+			]}
 			aria-hidden="true"
 		/>
 	{/if}
@@ -200,7 +203,7 @@
 			{selectedOrder(key)}
 		</span>
 	{/if}
-	{#if showNoteNames}
+	{#if showNoteNames && !isKeyDisabled(key)}
 		<NoteName class="text-center leading-none" note={key.note.name} naming={noteNaming} />
 	{/if}
 {/snippet}
@@ -209,8 +212,8 @@
 	{#if isKeyDisabled(key)}
 		<X
 			class={[
-				'pointer-events-none absolute top-1 left-1/2 -translate-x-1/2',
-				compact ? 'h-2.5 w-2.5' : 'h-3 w-3'
+				'pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
+				compact ? 'h-3 w-3' : 'h-4 w-4'
 			]}
 			aria-hidden="true"
 		/>
@@ -222,7 +225,7 @@
 			{selectedOrder(key)}
 		</span>
 	{/if}
-	{#if showNoteNames}
+	{#if showNoteNames && !isKeyDisabled(key)}
 		<NoteName class="leading-none font-semibold" note={key.note.name} naming={noteNaming} />
 	{/if}
 {/snippet}
