@@ -87,3 +87,43 @@ test.describe('browser smoke', () => {
 		expect(overflow).toBeLessThanOrEqual(1);
 	});
 });
+
+test.describe('Custom quiz smoke', () => {
+	test('builds, stars, lists and launches a Custom quiz on mobile', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/custom-quiz');
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'Custom quiz builder' })
+		).toBeVisible();
+
+		await page.getByTestId('custom-quiz-title').fill('Mes accords');
+		await page.getByTestId('custom-quiz-generator-note').click();
+		await page.getByTestId('custom-quiz-generator-chord').click();
+		await page.getByTestId('custom-quiz-chord-type-major').click();
+		await page.getByTestId('custom-quiz-chord-type-major7').click();
+		await page.getByTestId('custom-quiz-length').fill('2');
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - window.innerWidth
+		);
+		expect(overflow).toBeLessThanOrEqual(1);
+
+		await page.getByTestId('custom-quiz-star').click();
+		await expect(page.getByTestId('custom-quiz-star')).toHaveAttribute('aria-pressed', 'true');
+		await page.waitForTimeout(150);
+
+		await page.goto('/favorites');
+		await expect(page.getByTestId('favorites-custom-quizzes-list')).toBeVisible();
+		const favoriteLink = page.locator('[data-testid^="favorite-custom-quiz-link-"]').first();
+		await expect(favoriteLink).toContainText('Mes accords');
+		await favoriteLink.click();
+
+		await expect(page).toHaveURL(/\/custom-quiz\?quiz=/);
+		await expect(page.getByTestId('custom-quiz-preparation')).toBeVisible();
+		await expect(page.getByTestId('custom-quiz-heading')).toContainText('Mes accords');
+		await expect(page.getByTestId('custom-quiz-summary-length')).toHaveText('2');
+
+		await page.getByTestId('custom-quiz-launch').click();
+		await expect(page.getByTestId('question-card')).toBeVisible();
+		await expect(page.getByTestId('custom-quiz-isolation-notice')).toBeVisible();
+	});
+});

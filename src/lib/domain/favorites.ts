@@ -29,7 +29,10 @@ export function starFavoriteTopic(data: UserData, topicId: string): UserData {
 	if (isFavoriteTopic(data, id)) return clone(data);
 	return {
 		...clone(data),
-		favorites: { topicIds: [...data.favorites.topicIds, id] }
+		favorites: {
+			topicIds: [...data.favorites.topicIds, id],
+			customQuizzes: data.favorites.customQuizzes.map((quiz) => clone(quiz))
+		}
 	};
 }
 
@@ -38,7 +41,10 @@ export function unstarFavoriteTopic(data: UserData, topicId: string): UserData {
 	if (id.length === 0) throw new Error('Topic id is required');
 	return {
 		...clone(data),
-		favorites: { topicIds: data.favorites.topicIds.filter((item) => item !== id) }
+		favorites: {
+			topicIds: data.favorites.topicIds.filter((item) => item !== id),
+			customQuizzes: data.favorites.customQuizzes.map((quiz) => clone(quiz))
+		}
 	};
 }
 

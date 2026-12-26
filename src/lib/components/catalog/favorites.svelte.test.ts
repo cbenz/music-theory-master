@@ -13,7 +13,9 @@ import {
 	createDefaultUserData,
 	isFavoriteTopic,
 	setTopicStatus,
-	starFavoriteTopic
+	starCustomQuiz,
+	starFavoriteTopic,
+	type CustomQuizConfig
 } from '#lib/domain/index.ts';
 import { userDataStore } from '#lib/state/user-data.svelte.ts';
 import Favorites from './Favorites.svelte';
@@ -113,5 +115,56 @@ describe('Favorites page content', () => {
 
 		expect(screen.getByTestId('favorites-empty')).toBeTruthy();
 		expect(screen.getByTestId('favorites-custom-quizzes-section')).toBeTruthy();
+	}, 20_000);
+});
+
+describe('Favorites Custom quizzes section', () => {
+	it('lists starred Custom quizzes with a preparation link and unstars to delete them', async () => {
+		const config: CustomQuizConfig = {
+			title: 'Accords majeurs',
+			generators: [
+				{
+					kind: 'chord',
+					constraints: { roots: ['C', 'D'], types: ['major', 'minor'], inversions: [0] }
+				}
+			],
+			classification: {
+				perception: ['read'],
+				production: ['designate'],
+				format: ['discriminate']
+			},
+			representations: ['keyboard'],
+			length: 2,
+			difficulty: 'medium'
+		};
+		let data = starCustomQuiz(createDefaultUserData('en'), config);
+		const id = data.favorites.customQuizzes[0].id;
+		data = {
+			...data,
+			favorites: {
+				...data.favorites,
+				customQuizzes: data.favorites.customQuizzes.map((quiz) => ({
+					...quiz,
+					stats: { attempts: 2, bestScore: 8, lastSessionAt: '2026-12-24T10:00:00.000Z' }
+				}))
+			}
+		};
+		userDataStore.data = data;
+		render(Favorites);
+		await waitFor(() => expect(screen.getByTestId('favorites-custom-quizzes-list')).toBeTruthy());
+
+		expect(screen.getByTestId(`favorite-custom-quiz-link-${id}`).getAttribute('href')).toBe(
+			`/custom-quiz?quiz=${id}`
+		);
+		expect(screen.getByTestId(`favorite-custom-quiz-${id}`).textContent).toContain(
+			'Accords majeurs'
+		);
+		expect(screen.getByTestId(`favorite-custom-quiz-${id}`).textContent).toContain('8 / 10');
+
+		await fireEvent.click(screen.getByTestId(`custom-quiz-favorite-toggle-${id}`));
+		await waitFor(() =>
+			expect(screen.getByTestId('favorites-custom-quizzes-placeholder')).toBeTruthy()
+		);
+		expect(userDataStore.data?.favorites.customQuizzes).toEqual([]);
 	}, 20_000);
 });

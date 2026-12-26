@@ -270,7 +270,7 @@ describe('legacy user data migration', () => {
 
 		expect(migrated.version).toBe(CURRENT_USER_DATA_VERSION);
 		expect(migrated).not.toHaveProperty('pinnedQuestions');
-		expect(migrated.favorites).toEqual({ topicIds: ['frequency'] });
+		expect(migrated.favorites).toEqual({ topicIds: ['frequency'], customQuizzes: [] });
 	});
 
 	it('seeds one shared spaced-repetition record per Question from legacy Review items', () => {

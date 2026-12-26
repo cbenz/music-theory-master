@@ -29,6 +29,7 @@ export * from './reporting';
 export * from './content';
 export * from './quiz';
 export * from './representation-collections';
+export * from './custom-quiz';
 
 export * from './rhythm-explorer';
 export * from './explore-tools';

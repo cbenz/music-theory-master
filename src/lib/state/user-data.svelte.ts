@@ -15,6 +15,10 @@ import {
 	recordRepresentationCollectionQuizSession as recordRepresentationCollectionQuizSessionInData,
 	recordQuizSession as recordQuizSessionInData,
 	recordMixedQuizSession as recordMixedQuizSessionInData,
+	recordCustomQuizSession as recordCustomQuizSessionInData,
+	starCustomQuiz as starCustomQuizInData,
+	unstarCustomQuiz as unstarCustomQuizInData,
+	modifyStarredCustomQuiz as modifyStarredCustomQuizInData,
 	setActiveQuizSession as setActiveQuizSessionInData,
 	clearActiveQuizSession as clearActiveQuizSessionInData,
 	saveUserData,
@@ -36,6 +40,7 @@ import {
 	type UserData,
 	type CompleteStepOptions,
 	type ContentCatalog,
+	type CustomQuizConfig,
 	type QuizSession
 } from '#lib/domain/index.ts';
 
@@ -167,6 +172,34 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordMixedQuizSessionInData(this.data, session);
+		await this.#persist();
+	}
+
+	async recordCustomQuizSession(session: QuizSession): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = recordCustomQuizSessionInData(this.data, session);
+		await this.#persist();
+	}
+
+	async starCustomQuiz(config: CustomQuizConfig): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = starCustomQuizInData(this.data, config);
+		await this.#persist();
+	}
+
+	async unstarCustomQuiz(id: string): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = unstarCustomQuizInData(this.data, id);
+		await this.#persist();
+	}
+
+	async modifyStarredCustomQuiz(id: string, config: CustomQuizConfig): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = modifyStarredCustomQuizInData(this.data, id, config);
 		await this.#persist();
 	}
 
