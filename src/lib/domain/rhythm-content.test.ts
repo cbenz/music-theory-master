@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-	contentCatalogV2,
+	contentCatalog,
 	createDefaultUserData,
-	getV2ChildTopics,
-	getV2Section,
-	getV2Topic,
-	recordV2ExploreVisit,
-	validateCatalogV2,
-	type V2ContentCatalog,
-	type V2Step,
-	type V2Topic
+	getChildTopics,
+	getSection,
+	getTopic,
+	recordExploreVisit,
+	validateCatalog,
+	type ContentCatalog,
+	type Step,
+	type Topic
 } from './index';
 
 const RHYTHM_TOPIC_IDS = [
@@ -22,17 +22,17 @@ const RHYTHM_TOPIC_IDS = [
 	'tapping-accuracy'
 ];
 
-function rhythmTopic(id: string): V2Topic {
-	const topic = getV2Topic(contentCatalogV2, id);
+function rhythmTopic(id: string): Topic {
+	const topic = getTopic(contentCatalog, id);
 	if (!topic) throw new Error(`missing rhythm topic ${id}`);
 	return topic;
 }
 
 describe('Rhythm & meter content', () => {
 	it('exposes all rhythm Topics under the Rhythm & meter Section with mixed Activities and Explore entries', () => {
-		const section = getV2Section(contentCatalogV2, 'rhythm-meter');
+		const section = getSection(contentCatalog, 'rhythm-meter');
 		expect(section).toBeDefined();
-		const topics = getV2ChildTopics(contentCatalogV2, 'rhythm-meter');
+		const topics = getChildTopics(contentCatalog, 'rhythm-meter');
 		expect(topics.map((topic) => topic.id)).toEqual(RHYTHM_TOPIC_IDS);
 		for (const topic of topics) {
 			expect(topic.activity.pool.questions.length).toBeGreaterThan(0);
@@ -76,10 +76,10 @@ describe('Rhythm & meter content', () => {
 	});
 
 	it('has a valid catalogue including the rhythm Section quiz and Explore tools', () => {
-		expect(validateCatalogV2(contentCatalogV2)).toEqual([]);
+		expect(validateCatalog(contentCatalog)).toEqual([]);
 		const exploreIds = new Set([
-			...contentCatalogV2.sections.flatMap((section) => (section.explore ?? []).map((e) => e.id)),
-			...contentCatalogV2.topics.flatMap((topic) => (topic.explore ?? []).map((e) => e.id))
+			...contentCatalog.sections.flatMap((section) => (section.explore ?? []).map((e) => e.id)),
+			...contentCatalog.topics.flatMap((topic) => (topic.explore ?? []).map((e) => e.id))
 		]);
 		for (const id of [
 			'explore-rhythm-duration',
@@ -91,18 +91,15 @@ describe('Rhythm & meter content', () => {
 		]) {
 			expect(exploreIds.has(id)).toBe(true);
 		}
-		const visited = recordV2ExploreVisit(createDefaultUserData('en'), 'explore-rhythm-lab');
+		const visited = recordExploreVisit(createDefaultUserData('en'), 'explore-rhythm-lab');
 		expect(visited.exploreVisits['explore-rhythm-lab']).toEqual({ visited: true });
-		const tracksVisited = recordV2ExploreVisit(
-			createDefaultUserData('en'),
-			'explore-rhythm-tracks'
-		);
+		const tracksVisited = recordExploreVisit(createDefaultUserData('en'), 'explore-rhythm-tracks');
 		expect(tracksVisited.exploreVisits['explore-rhythm-tracks']).toEqual({ visited: true });
 	});
 });
 
-describe('rhythm block validation in the v2 catalogue', () => {
-	function catalogWithStep(step: V2Step): V2ContentCatalog {
+describe('rhythm block validation in the catalogue', () => {
+	function catalogWithStep(step: Step): ContentCatalog {
 		return {
 			sections: [{ id: 'rhythm-meter', title: 'Rhythm & meter' }],
 			topics: [
@@ -152,14 +149,14 @@ describe('rhythm block validation in the v2 catalogue', () => {
 			],
 			representations: ['grid']
 		});
-		expect(validateCatalogV2(valid)).toEqual([]);
+		expect(validateCatalog(valid)).toEqual([]);
 
 		const invalidPattern = catalogWithStep({
 			id: 'bad-pattern',
 			blocks: [{ kind: 'rhythm-pattern', values: [], tempo: 80 }],
 			representations: ['grid']
 		});
-		expect(validateCatalogV2(invalidPattern).map((issue) => issue.code)).toContain(
+		expect(validateCatalog(invalidPattern).map((issue) => issue.code)).toContain(
 			'empty-rhythm-pattern'
 		);
 
@@ -174,7 +171,7 @@ describe('rhythm block validation in the v2 catalogue', () => {
 			],
 			representations: ['grid']
 		});
-		expect(validateCatalogV2(invalidMeasure).map((issue) => issue.code)).toContain(
+		expect(validateCatalog(invalidMeasure).map((issue) => issue.code)).toContain(
 			'invalid-time-signature'
 		);
 
@@ -183,14 +180,14 @@ describe('rhythm block validation in the v2 catalogue', () => {
 			blocks: [{ kind: 'rhythm-metronome', tempo: 1000, minTempo: 40, maxTempo: 200 }],
 			representations: ['grid']
 		});
-		expect(validateCatalogV2(invalidTempo).map((issue) => issue.code)).toContain('invalid-tempo');
+		expect(validateCatalog(invalidTempo).map((issue) => issue.code)).toContain('invalid-tempo');
 
 		const invalidTapping = catalogWithStep({
 			id: 'bad-tapping',
 			blocks: [{ kind: 'rhythm-tapping', tempo: 120, tolerance: 'normal', attempts: 9 }],
 			representations: ['grid']
 		});
-		expect(validateCatalogV2(invalidTapping).map((issue) => issue.code)).toContain(
+		expect(validateCatalog(invalidTapping).map((issue) => issue.code)).toContain(
 			'invalid-rhythm-tapping'
 		);
 
@@ -200,7 +197,7 @@ describe('rhythm block validation in the v2 catalogue', () => {
 			representations: ['grid'],
 			manipulationGate: { minInteractions: 0 }
 		});
-		expect(validateCatalogV2(invalidGate).map((issue) => issue.code)).toContain(
+		expect(validateCatalog(invalidGate).map((issue) => issue.code)).toContain(
 			'invalid-manipulation-gate'
 		);
 	});

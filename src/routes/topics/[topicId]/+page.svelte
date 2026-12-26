@@ -6,31 +6,26 @@
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Timeline from '#lib/components/ui/timeline/index.ts';
-	import ExplorerAction from '#lib/components/v2/ExplorerAction.svelte';
-	import StatusDot from '#lib/components/v2/StatusDot.svelte';
-	import TreeAction from '#lib/components/v2/TreeAction.svelte';
+	import ExplorerAction from '#lib/components/catalog/ExplorerAction.svelte';
+	import StatusDot from '#lib/components/catalog/StatusDot.svelte';
+	import TreeAction from '#lib/components/catalog/TreeAction.svelte';
 	import {
-		contentCatalogV2,
+		contentCatalog,
 		createDefaultUserData,
-		deriveV2TopicCompletion,
-		getV2Topic,
-		getV2TopicPath,
+		deriveTopicCompletion,
+		getTopic,
+		getTopicPath,
 		type Section
 	} from '#lib/domain/index.ts';
-	import {
-		v2ActivityDescription,
-		v2SectionTitle,
-		v2StatusLabel,
-		v2TopicTitle
-	} from '#lib/i18n/labels.ts';
+	import { activityDescription, sectionTitle, statusLabel, topicTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
-	const topic = $derived(getV2Topic(contentCatalogV2, page.params.topicId ?? ''));
-	const path = $derived(topic ? getV2TopicPath(contentCatalogV2, topic.id) : []);
+	const topic = $derived(getTopic(contentCatalog, page.params.topicId ?? ''));
+	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
 	const sections = $derived(path.filter((node): node is Section => !('activity' in node)));
 	const data = $derived(userDataStore.data ?? createDefaultUserData());
-	const completion = $derived(topic ? deriveV2TopicCompletion(data, topic.id) : undefined);
+	const completion = $derived(topic ? deriveTopicCompletion(data, topic.id) : undefined);
 	const progress = $derived(topic ? data.topicProgress[topic.id] : undefined);
 	const bestScore = $derived(completion?.bestScore);
 
@@ -50,7 +45,7 @@
 				id: `quiz-${index}-${session.at}`,
 				at: session.at,
 				kind: m.activity_kind_quiz(),
-				result: m.v2_session_quiz_result({
+				result: m.session_quiz_result({
 					score: session.score,
 					total: session.total,
 					percent
@@ -62,7 +57,7 @@
 				id: `tutorial-${progress.tutorial.completedAt}`,
 				at: progress.tutorial.completedAt,
 				kind: m.activity_kind_tutorial(),
-				result: m.v2_session_tutorial_title()
+				result: m.session_tutorial_title()
 			});
 		}
 		return entries.sort((left, right) => Date.parse(right.at) - Date.parse(left.at));
@@ -90,7 +85,7 @@
 
 <svelte:head>
 	<title>
-		{topic ? `${v2TopicTitle(topic)} · ${m.app_title()}` : m.app_title()}
+		{topic ? `${topicTitle(topic)} · ${m.app_title()}` : m.app_title()}
 	</title>
 </svelte:head>
 
@@ -106,7 +101,7 @@
 		</Card.Content>
 	</Card.Root>
 {:else}
-	<div class="flex flex-col gap-6 pb-16" data-testid="v2-topic-page">
+	<div class="flex flex-col gap-6 pb-16" data-testid="topic-page">
 		<div class="flex flex-wrap items-center gap-3">
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
@@ -114,7 +109,7 @@
 				class={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' no-underline'}
 				data-testid="topic-back"
 			>
-				← {m.v2_back_to_tree()}
+				← {m.back_to_tree()}
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			<Breadcrumb.Root aria-label={m.nav_breadcrumb()}>
@@ -125,12 +120,12 @@
 					{#each sections as section (section.id)}
 						<Breadcrumb.Separator />
 						<Breadcrumb.Item>
-							<span class="text-muted-foreground">{v2SectionTitle(section)}</span>
+							<span class="text-muted-foreground">{sectionTitle(section)}</span>
 						</Breadcrumb.Item>
 					{/each}
 					<Breadcrumb.Separator />
 					<Breadcrumb.Item>
-						<Breadcrumb.Page>{v2TopicTitle(topic)}</Breadcrumb.Page>
+						<Breadcrumb.Page>{topicTitle(topic)}</Breadcrumb.Page>
 					</Breadcrumb.Item>
 				</Breadcrumb.List>
 			</Breadcrumb.Root>
@@ -138,7 +133,7 @@
 
 		<header class="flex flex-col gap-3">
 			<div class="flex flex-wrap items-center gap-2">
-				<h1 class="text-3xl font-semibold tracking-tight">{v2TopicTitle(topic)}</h1>
+				<h1 class="text-3xl font-semibold tracking-tight">{topicTitle(topic)}</h1>
 				<span
 					class={[
 						'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
@@ -148,11 +143,11 @@
 					data-status={completion.status}
 				>
 					<StatusDot status={completion.status} />
-					{v2StatusLabel(completion.status)}
+					{statusLabel(completion.status)}
 				</span>
 			</div>
 			<p class="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-				{v2ActivityDescription(topic.activity)}
+				{activityDescription(topic.activity)}
 			</p>
 		</header>
 
@@ -162,25 +157,25 @@
 				data-testid="topic-best-score"
 			>
 				<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-					{m.v2_best_score()}
+					{m.best_score()}
 				</span>
 				<span class="text-xl font-semibold tracking-tight tabular-nums">
 					{#if bestScore !== undefined}
 						{bestScore} %
 					{:else}
-						{m.v2_best_score_none()}
+						{m.best_score_none()}
 					{/if}
 				</span>
 			</div>
 			<div
 				class="flex flex-wrap items-center gap-2"
 				role="group"
-				aria-label={m.v2_topic_actions_label()}
+				aria-label={m.topic_actions_label()}
 			>
 				<TreeAction
 					title={m.activity_kind_tutorial()}
-					description={m.v2_topic_tutorial_description({ topic: v2TopicTitle(topic) })}
-					ariaLabel={`${m.activity_kind_tutorial()} · ${v2TopicTitle(topic)}`}
+					description={m.topic_tutorial_description({ topic: topicTitle(topic) })}
+					ariaLabel={`${m.activity_kind_tutorial()} · ${topicTitle(topic)}`}
 					href={resolve('/tutorials/[activityId]', { activityId: topic.id })}
 					testId="topic-page-tutorial"
 				>
@@ -188,8 +183,8 @@
 				</TreeAction>
 				<TreeAction
 					title={m.activity_kind_quiz()}
-					description={m.v2_topic_quiz_description({ topic: v2TopicTitle(topic) })}
-					ariaLabel={`${m.activity_kind_quiz()} · ${v2TopicTitle(topic)}`}
+					description={m.topic_quiz_description({ topic: topicTitle(topic) })}
+					ariaLabel={`${m.activity_kind_quiz()} · ${topicTitle(topic)}`}
 					href={resolve('/topics/[topicId]/quiz', { topicId: topic.id })}
 					testId="topic-page-quiz"
 				>
@@ -201,7 +196,7 @@
 
 		<Card.Root class="max-w-2xl" data-testid="topic-sessions">
 			<Card.Header class="gap-1">
-				<Card.Title>{m.v2_sessions_heading()}</Card.Title>
+				<Card.Title>{m.sessions_heading()}</Card.Title>
 			</Card.Header>
 			<Card.Content>
 				{#if sessions.length === 0}

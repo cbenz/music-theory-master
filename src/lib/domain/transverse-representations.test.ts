@@ -1,34 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import {
 	REPRESENTATIONS,
-	contentCatalogV2,
+	contentCatalog,
 	getEffectiveRepresentations,
 	getRepresentationDefinition,
-	getV2QuestionRepresentations,
-	getV2StepRepresentations,
-	getV2Topic,
+	getQuestionRepresentations,
+	getStepRepresentations,
+	getTopic,
 	normalizeRepresentation,
 	resolveRepresentations,
-	validateCatalogV2,
+	validateCatalog,
 	type MixedActivity,
-	type V2ContentCatalog,
-	type V2Question,
-	type V2Step,
-	type V2Topic
+	type ContentCatalog,
+	type Question,
+	type Step,
+	type Topic
 } from './index';
 
 describe('Note grid representation id', () => {
-	it('uses the canonical grid id in shipped v1 and v2 content', () => {
+	it('uses the canonical grid id in shipped content', () => {
 		expect(REPRESENTATIONS).toContain('grid');
 		expect(REPRESENTATIONS).not.toContain('piano-roll');
 		expect(getRepresentationDefinition('grid').messageKey).toBe('representation_grid');
 
-		const v2UsesLegacy = contentCatalogV2.topics.some((topic) =>
+		const usesLegacy = contentCatalog.topics.some((topic) =>
 			[...topic.activity.tutorial.steps, ...topic.activity.pool.questions].some((item) =>
 				item.representations.includes('piano-roll')
 			)
 		);
-		expect(v2UsesLegacy).toBe(false);
+		expect(usesLegacy).toBe(false);
 	});
 });
 
@@ -71,22 +71,22 @@ describe('effective synchronized representation lists', () => {
 	});
 
 	it('resolves step and question declarations with hideStaff applied', () => {
-		const topic = getV2Topic(contentCatalogV2, 'note-names');
+		const topic = getTopic(contentCatalog, 'note-names');
 		if (!topic) throw new Error('expected note-names topic');
 		const [step] = topic.activity.tutorial.steps;
 		const [question] = topic.activity.pool.questions;
 		if (!step || !question) throw new Error('expected step and question');
 
-		expect(getV2StepRepresentations(step)).toEqual(['keyboard', 'grid']);
-		expect(getV2QuestionRepresentations(question)).toEqual(question.representations);
+		expect(getStepRepresentations(step)).toEqual(['keyboard', 'grid']);
+		expect(getQuestionRepresentations(question)).toEqual(question.representations);
 		expect(
-			getV2StepRepresentations(
+			getStepRepresentations(
 				{ ...step, representations: ['staff', 'keyboard', 'grid'] },
 				{ hideStaff: true }
 			)
 		).toEqual(['keyboard', 'grid']);
 		expect(
-			getV2QuestionRepresentations(
+			getQuestionRepresentations(
 				{ ...question, representations: ['staff', 'keyboard', 'grid'] },
 				{ hideStaff: true }
 			)
@@ -95,7 +95,7 @@ describe('effective synchronized representation lists', () => {
 });
 
 describe('multi-representation validation', () => {
-	function question(overrides: Partial<V2Question> = {}): V2Question {
+	function question(overrides: Partial<Question> = {}): Question {
 		return {
 			id: 'q1',
 			topicId: 'note-names',
@@ -110,7 +110,7 @@ describe('multi-representation validation', () => {
 		};
 	}
 
-	function topic(step: V2Step, q: V2Question = question()): V2Topic {
+	function topic(step: Step, q: Question = question()): Topic {
 		const activity: MixedActivity = {
 			id: 'activity-test',
 			topicId: 'note-names',
@@ -122,7 +122,7 @@ describe('multi-representation validation', () => {
 		return { id: 'note-names', parentId: 'notes', title: 'Note names', activity };
 	}
 
-	function catalog(topicItem: V2Topic): V2ContentCatalog {
+	function catalog(topicItem: Topic): ContentCatalog {
 		return { sections: [{ id: 'notes', title: 'Notes' }], topics: [topicItem] };
 	}
 
@@ -137,7 +137,7 @@ describe('multi-representation validation', () => {
 				question()
 			)
 		);
-		expect(validateCatalogV2(valid)).toEqual([]);
+		expect(validateCatalog(valid)).toEqual([]);
 	});
 
 	it('still rejects non-notation content that offers only staff', () => {
@@ -147,7 +147,7 @@ describe('multi-representation validation', () => {
 				question({ representations: ['staff'] })
 			)
 		);
-		const codes = validateCatalogV2(invalid).map((issue) => issue.code);
+		const codes = validateCatalog(invalid).map((issue) => issue.code);
 		expect(codes.filter((code) => code === 'missing-non-staff-representation').length).toBe(2);
 	});
 });

@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
-	contentCatalogV2,
+	contentCatalog,
 	createDefaultUserData,
-	createV2SectionQuizSession,
-	deriveV2SectionCompletion,
-	getNextV2SectionTutorial,
-	getV2SectionQuizQuestions,
-	goToNextV2Question,
-	recordV2QuizSession,
-	recordV2SectionQuizSession,
-	submitV2QuizAnswer,
+	createSectionQuizSession,
+	deriveSectionCompletion,
+	getNextSectionTutorial,
+	getSectionQuizQuestions,
+	goToNextQuestion,
+	recordQuizSession,
+	recordSectionQuizSession,
+	submitQuizAnswer,
 	type UserData,
-	type V2ContentCatalog,
-	type V2Question,
-	type V2Topic
+	type ContentCatalog,
+	type Question,
+	type Topic
 } from './index';
 
 const AT = '2026-12-24T10:00:00.000Z';
 
-function choiceQuestion(id: string, topicId: string): V2Question {
+function choiceQuestion(id: string, topicId: string): Question {
 	return {
 		id,
 		topicId,
@@ -39,7 +39,7 @@ function choiceQuestion(id: string, topicId: string): V2Question {
 	};
 }
 
-function topicWith(id: string, parentId: string, questions: V2Question[]): V2Topic {
+function topicWith(id: string, parentId: string, questions: Question[]): Topic {
 	return {
 		id,
 		parentId,
@@ -63,7 +63,7 @@ function topicWith(id: string, parentId: string, questions: V2Question[]): V2Top
 	};
 }
 
-function nestedCatalog(): V2ContentCatalog {
+function nestedCatalog(): ContentCatalog {
 	const qA = choiceQuestion('q-a', 'a');
 	const qB = choiceQuestion('q-b', 'b');
 	const qC = choiceQuestion('q-c', 'c');
@@ -120,18 +120,18 @@ function markTopicDone<T extends UserData>(data: T, topicId: string): T {
 	};
 }
 
-describe('v2 Section quiz scope and sampling', () => {
+describe('Section quiz scope and sampling', () => {
 	it('collects only Questions from descendant Topic pools, never from Section quizzes', () => {
 		const catalog = nestedCatalog();
-		expect(getV2SectionQuizQuestions(catalog, 'parent').map((question) => question.id)).toEqual([
+		expect(getSectionQuizQuestions(catalog, 'parent').map((question) => question.id)).toEqual([
 			'q-a',
 			'q-b'
 		]);
-		expect(getV2SectionQuizQuestions(catalog, 'child').map((question) => question.id)).toEqual([
+		expect(getSectionQuizQuestions(catalog, 'child').map((question) => question.id)).toEqual([
 			'q-a'
 		]);
 		const realIds = new Set(
-			getV2SectionQuizQuestions(contentCatalogV2, 'notes').map((question) => question.topicId)
+			getSectionQuizQuestions(contentCatalog, 'notes').map((question) => question.topicId)
 		);
 		expect(realIds.has('note-names')).toBe(true);
 		expect(realIds.has('staff-reading')).toBe(true);
@@ -140,7 +140,7 @@ describe('v2 Section quiz scope and sampling', () => {
 	it('samples a Section quiz session from descendant Topics', () => {
 		const catalog = nestedCatalog();
 		const data = createDefaultUserData('en');
-		const session = createV2SectionQuizSession(catalog, 'parent', data, {
+		const session = createSectionQuizSession(catalog, 'parent', data, {
 			seed: 7,
 			count: 1,
 			now: AT
@@ -155,7 +155,7 @@ describe('v2 Section quiz scope and sampling', () => {
 	it('records Section quiz completion and shared SRS without touching Topic quiz stats', () => {
 		const catalog = nestedCatalog();
 		let data = createDefaultUserData('en');
-		let session = createV2SectionQuizSession(catalog, 'parent', data, {
+		let session = createSectionQuizSession(catalog, 'parent', data, {
 			seed: 1,
 			count: 2,
 			now: AT
@@ -163,13 +163,13 @@ describe('v2 Section quiz scope and sampling', () => {
 		const first = session.questions[0];
 		const second = session.questions[1];
 		if (!first || !second) throw new Error('expected two Section quiz questions');
-		session = submitV2QuizAnswer(session, 'no', first.id);
-		session = submitV2QuizAnswer(session, 'yes', first.id);
-		session = goToNextV2Question(session);
-		session = submitV2QuizAnswer(session, 'yes', second.id);
-		session = goToNextV2Question(session);
+		session = submitQuizAnswer(session, 'no', first.id);
+		session = submitQuizAnswer(session, 'yes', first.id);
+		session = goToNextQuestion(session);
+		session = submitQuizAnswer(session, 'yes', second.id);
+		session = goToNextQuestion(session);
 
-		data = recordV2SectionQuizSession(catalog, data, session, AT);
+		data = recordSectionQuizSession(catalog, data, session, AT);
 		expect(data.sectionQuizProgress['quiz-parent']).toMatchObject({
 			status: 'done',
 			attempts: 2,
@@ -181,8 +181,8 @@ describe('v2 Section quiz scope and sampling', () => {
 		expect(data.questionSrs[second.id]?.lastResult).toBe('pass');
 		expect(data.reviewItems.some((item) => item.question.id === first.id)).toBe(true);
 
-		// recordV2QuizSession dispatches section sessions to the same recorder.
-		const viaDispatcher = recordV2QuizSession(catalog, createDefaultUserData('en'), session, AT);
+		// recordQuizSession dispatches section sessions to the same recorder.
+		const viaDispatcher = recordQuizSession(catalog, createDefaultUserData('en'), session, AT);
 		expect(viaDispatcher.sectionQuizProgress['quiz-parent']?.status).toBe('done');
 	});
 
@@ -191,21 +191,21 @@ describe('v2 Section quiz scope and sampling', () => {
 		let data = createDefaultUserData('en');
 		data = markTopicDone(data, 'a');
 		data = markTopicDone(data, 'b');
-		expect(deriveV2SectionCompletion(catalog, data, 'parent')).toMatchObject({
+		expect(deriveSectionCompletion(catalog, data, 'parent')).toMatchObject({
 			allTopicsDone: true,
 			sectionQuizDone: false,
 			done: false
 		});
-		const session = createV2SectionQuizSession(catalog, 'parent', data, {
+		const session = createSectionQuizSession(catalog, 'parent', data, {
 			seed: 1,
 			count: 1,
 			now: AT
 		});
 		const question = session.questions[0];
 		if (!question) throw new Error('expected a Section quiz question');
-		const completed = goToNextV2Question(submitV2QuizAnswer(session, 'yes', question.id));
-		const recorded = recordV2SectionQuizSession(catalog, data, completed, AT);
-		expect(deriveV2SectionCompletion(catalog, recorded, 'parent')).toMatchObject({
+		const completed = goToNextQuestion(submitQuizAnswer(session, 'yes', question.id));
+		const recorded = recordSectionQuizSession(catalog, data, completed, AT);
+		expect(deriveSectionCompletion(catalog, recorded, 'parent')).toMatchObject({
 			allTopicsDone: true,
 			sectionQuizDone: true,
 			done: true,
@@ -214,14 +214,14 @@ describe('v2 Section quiz scope and sampling', () => {
 	});
 });
 
-describe('v2 Section tutorial target', () => {
+describe('Section tutorial target', () => {
 	it('recurses through child Sections and skips done Tutorials', () => {
 		const catalog = nestedCatalog();
 		let data = createDefaultUserData('en');
-		expect(getNextV2SectionTutorial(catalog, data, 'parent')?.id).toBe('b');
+		expect(getNextSectionTutorial(catalog, data, 'parent')?.id).toBe('b');
 		data = markTopicDone(data, 'b');
-		expect(getNextV2SectionTutorial(catalog, data, 'parent')?.id).toBe('a');
+		expect(getNextSectionTutorial(catalog, data, 'parent')?.id).toBe('a');
 		data = markTopicDone(data, 'a');
-		expect(getNextV2SectionTutorial(catalog, data, 'parent')).toBeUndefined();
+		expect(getNextSectionTutorial(catalog, data, 'parent')).toBeUndefined();
 	});
 });

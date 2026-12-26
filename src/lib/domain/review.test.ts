@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
-	contentCatalogV2,
+	contentCatalog,
 	createDefaultUserData,
 	createInMemoryAdapter,
 	failReviewItem,
 	getDueReviewItems,
-	getV2Topic,
+	getTopic,
 	loadUserData,
 	passReviewItem,
-	recordV2QuizResult,
+	recordQuizResult,
 	REVIEW_INTERVALS_DAYS,
 	saveUserData,
 	type ReviewItem,
-	type V2Question
+	type Question
 } from './index';
 
-function missedQuestion(): V2Question {
-	const topic = getV2Topic(contentCatalogV2, 'frequency');
+function missedQuestion(): Question {
+	const topic = getTopic(contentCatalog, 'frequency');
 	const question = topic?.activity.pool.questions[0];
 	if (!question) throw new Error('expected frequency question');
 	return question;
@@ -24,7 +24,7 @@ function missedQuestion(): V2Question {
 
 function reviewBase(): { data: ReturnType<typeof createDefaultUserData>; item: ReviewItem } {
 	const question = missedQuestion();
-	const data = recordV2QuizResult(contentCatalogV2, createDefaultUserData('en'), 'frequency', {
+	const data = recordQuizResult(contentCatalog, createDefaultUserData('en'), 'frequency', {
 		at: '2026-12-21T10:00:00.000Z',
 		questionResults: [{ question, correct: false }]
 	});

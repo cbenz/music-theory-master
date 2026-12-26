@@ -3,21 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { createIndexedDbAdapter } from '#lib/persistence/indexed-db.ts';
 import {
 	CURRENT_USER_DATA_VERSION,
-	contentCatalogV2,
+	contentCatalog,
 	createDefaultUserData,
-	getV2Topic,
+	getTopic,
 	loadUserData,
-	recordV2ExploreVisit,
-	recordV2QuizResult,
+	recordExploreVisit,
+	recordQuizResult,
 	saveUserData,
 	setKeyboardNoteNames,
 	setNoteNaming,
 	setTopicStatus,
-	type V2Question
+	type Question
 } from './index';
 
-function shippedQuestion(): V2Question {
-	const topic = getV2Topic(contentCatalogV2, 'frequency');
+function shippedQuestion(): Question {
+	const topic = getTopic(contentCatalog, 'frequency');
 	const found = topic?.activity.pool.questions[0];
 	if (!found) throw new Error('expected question');
 	return found;
@@ -26,7 +26,7 @@ function shippedQuestion(): V2Question {
 describe('IndexedDB persistence adapter', () => {
 	it('round-trips the versioned document through IndexedDB', async () => {
 		const adapter = createIndexedDbAdapter(`test-db-${crypto.randomUUID()}`);
-		const data = recordV2ExploreVisit(createDefaultUserData('en'), 'explore-frequency');
+		const data = recordExploreVisit(createDefaultUserData('en'), 'explore-frequency');
 
 		await saveUserData(adapter, data);
 		const loaded = await loadUserData(adapter);
@@ -41,13 +41,13 @@ describe('IndexedDB persistence adapter', () => {
 		expect(loaded).toEqual(createDefaultUserData('en'));
 	});
 
-	it('round-trips v2 settings, Topic progress and per-Question SRS through IndexedDB', async () => {
+	it('round-trips settings, Topic progress and per-Question SRS through IndexedDB', async () => {
 		const adapter = createIndexedDbAdapter(`test-db-${crypto.randomUUID()}`);
 		const question = shippedQuestion();
 		let data = createDefaultUserData('fr');
 		data = setNoteNaming(data, 'letters');
 		data = setKeyboardNoteNames(data, false);
-		data = recordV2QuizResult(contentCatalogV2, data, 'frequency', {
+		data = recordQuizResult(contentCatalog, data, 'frequency', {
 			at: '2026-12-21T10:00:00.000Z',
 			questionResults: [{ question, correct: false }]
 		});
@@ -61,6 +61,48 @@ describe('IndexedDB persistence adapter', () => {
 		expect(loaded.settings.keyboardNoteNames).toBe(false);
 		expect(loaded.topicProgress['frequency']?.status).toBe('in-progress');
 		expect(loaded.questionSrs[question.id]).toEqual(data.questionSrs[question.id]);
+	});
+
+	it('ignores data stored under the previous development storage key', async () => {
+		await new Promise<void>((resolve, reject) => {
+			const request = indexedDB.open('music-theory-master', 1);
+			request.onupgradeneeded = () => {
+				const database = request.result;
+				if (!database.objectStoreNames.contains('documents')) {
+					database.createObjectStore('documents');
+				}
+			};
+			request.onerror = () => reject(request.error ?? new Error('open failed'));
+			request.onsuccess = () => {
+				const database = request.result;
+				const transaction = database.transaction('documents', 'readwrite');
+				transaction.objectStore('documents').put(
+					{
+						version: CURRENT_USER_DATA_VERSION,
+						locale: 'fr',
+						settings: { hideStaff: true, noteNaming: 'solfege', keyboardNoteNames: false },
+						topicProgress: {},
+						sectionQuizProgress: {},
+						questionSrs: {},
+						exploreVisits: { 'explore-frequency': { visited: true } },
+						reviewItems: [],
+						pinnedQuestions: [],
+						miniQuizAnswers: {}
+					},
+					'user-data'
+				);
+				transaction.oncomplete = () => {
+					database.close();
+					resolve();
+				};
+				transaction.onerror = () => reject(transaction.error ?? new Error('write failed'));
+			};
+		});
+
+		const adapter = createIndexedDbAdapter();
+		const loaded = await loadUserData(adapter);
+
+		expect(loaded).toEqual(createDefaultUserData('en'));
 	});
 
 	it('migrates a legacy v3 document stored in IndexedDB', async () => {

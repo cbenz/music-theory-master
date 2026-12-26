@@ -1,5 +1,5 @@
 import type { AcousticWaveform, EnvelopePresetId, LabPresetId, LabWaveformView } from './acoustics';
-import type { V2Question } from './v2';
+import type { Question } from './catalog';
 
 export type Layer = 'physical' | 'psychoacoustic' | 'cultural';
 
@@ -118,7 +118,7 @@ export type TutorialStepProgress = {
 
 export type ReviewItem = {
 	id: string;
-	question: V2Question;
+	question: Question;
 	intervalIndex: number;
 	dueAt: string;
 	lastResult?: 'pass' | 'fail';
@@ -126,7 +126,7 @@ export type ReviewItem = {
 
 export type PinnedQuestion = {
 	id: string;
-	question: V2Question;
+	question: Question;
 	pinnedAt: string;
 };
 

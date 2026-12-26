@@ -3,7 +3,7 @@
 	import type { ComponentProps } from 'svelte';
 	type AnswerButtonTone = ComponentProps<typeof AnswerButton>['tone'];
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
-	import { noteNamesForNaming } from '#lib/i18n/v2-labels.ts';
+	import { noteNamesForNaming } from '#lib/i18n/question-labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { NoteName, NoteNaming } from '#lib/domain/index.ts';
 

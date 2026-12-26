@@ -1,4 +1,4 @@
-import { deriveV2TopicCompletion } from './completion-v2';
+import { deriveTopicCompletion } from './completion';
 import type { Representation, UserData } from './types';
 
 export const NOTE_READING_TOPIC_ID = 'note-names';
@@ -11,7 +11,7 @@ export const EXPLORE_NOTE_NAMES_ID = 'explore-note-names';
  * at least once.
  */
 export function isNoteReadingComplete(data: UserData): boolean {
-	const completion = deriveV2TopicCompletion(data, NOTE_READING_TOPIC_ID);
+	const completion = deriveTopicCompletion(data, NOTE_READING_TOPIC_ID);
 	return completion.tutorialDone && completion.quizDone;
 }
 

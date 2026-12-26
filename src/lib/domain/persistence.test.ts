@@ -5,7 +5,7 @@ import {
 	createInMemoryAdapter,
 	loadUserData,
 	migrateUserData,
-	recordV2ExploreVisit,
+	recordExploreVisit,
 	saveUserData,
 	setHideStaff,
 	setUserDataLocale
@@ -14,7 +14,7 @@ import {
 describe('user data persistence', () => {
 	it('round-trips a visit and locale through the persistence port', async () => {
 		const adapter = createInMemoryAdapter();
-		const data = recordV2ExploreVisit(
+		const data = recordExploreVisit(
 			setUserDataLocale(createDefaultUserData('en'), 'fr'),
 			'explore-frequency'
 		);

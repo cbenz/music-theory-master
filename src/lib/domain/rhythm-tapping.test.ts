@@ -6,7 +6,7 @@ import {
 	RHYTHM_TAPPING_TARGET_BEATS,
 	RHYTHM_TAPPING_TOLERANCES,
 	classifyTappingError,
-	contentCatalogV2,
+	contentCatalog,
 	createDefaultUserData,
 	createTappingAttempts,
 	evaluateTappingHit,
@@ -216,7 +216,7 @@ describe('rhythm tapping progress persistence', () => {
 			[]
 		);
 		const at = '2026-01-02T10:00:00.000Z';
-		const updated = recordRhythmTappingSession(contentCatalogV2, data, 'tapping-accuracy', {
+		const updated = recordRhythmTappingSession(contentCatalog, data, 'tapping-accuracy', {
 			runs: [first, second],
 			at
 		});
@@ -251,11 +251,11 @@ describe('rhythm tapping progress persistence', () => {
 			[attempt(0, 0.2), attempt(1, null), attempt(1.5, null), attempt(2.5, null), attempt(3, null)],
 			[]
 		);
-		const withBest = recordRhythmTappingSession(contentCatalogV2, data, 'tapping-accuracy', {
+		const withBest = recordRhythmTappingSession(contentCatalog, data, 'tapping-accuracy', {
 			runs: [best],
 			at: '2026-01-02T10:00:00.000Z'
 		});
-		const afterWeaker = recordRhythmTappingSession(contentCatalogV2, withBest, 'tapping-accuracy', {
+		const afterWeaker = recordRhythmTappingSession(contentCatalog, withBest, 'tapping-accuracy', {
 			runs: [weaker],
 			at: '2026-01-03T10:00:00.000Z'
 		});
@@ -265,10 +265,10 @@ describe('rhythm tapping progress persistence', () => {
 		expect(quiz.attempts).toBe(10);
 		expect(quiz.successes).toBe(6);
 		expect(() =>
-			recordRhythmTappingSession(contentCatalogV2, data, 'missing-topic', { runs: [best] })
+			recordRhythmTappingSession(contentCatalog, data, 'missing-topic', { runs: [best] })
 		).toThrow();
 		expect(() =>
-			recordRhythmTappingSession(contentCatalogV2, data, 'tapping-accuracy', { runs: [] })
+			recordRhythmTappingSession(contentCatalog, data, 'tapping-accuracy', { runs: [] })
 		).toThrow();
 	});
 });

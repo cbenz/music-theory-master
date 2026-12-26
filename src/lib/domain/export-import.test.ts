@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
 	CURRENT_USER_DATA_VERSION,
-	contentCatalogV2,
+	contentCatalog,
 	createDefaultUserData,
 	exportUserData,
-	getV2Topic,
+	getTopic,
 	importUserData,
 	migrateUserData,
 	pinQuestion,
-	recordV2ExploreVisit,
-	recordV2QuizResult,
+	recordExploreVisit,
+	recordQuizResult,
 	setHideStaff,
 	UserDataImportError,
 	type UserData,
-	type V2Question
+	type Question
 } from './index';
 
-function shippedQuestion(): V2Question {
-	const topic = getV2Topic(contentCatalogV2, 'frequency');
+function shippedQuestion(): Question {
+	const topic = getTopic(contentCatalog, 'frequency');
 	const found = topic?.activity.pool.questions.find(
 		(question) => question.expectedAnswer.type === 'choice'
 	);
@@ -28,8 +28,8 @@ function shippedQuestion(): V2Question {
 function buildRichUserData(): UserData {
 	let data = createDefaultUserData('fr');
 	data = setHideStaff(data, true);
-	data = recordV2ExploreVisit(data, 'explore-frequency');
-	data = recordV2QuizResult(contentCatalogV2, data, 'frequency', {
+	data = recordExploreVisit(data, 'explore-frequency');
+	data = recordQuizResult(contentCatalog, data, 'frequency', {
 		at: '2026-12-21T10:00:00.000Z',
 		questionResults: [{ question: shippedQuestion(), correct: false }]
 	});

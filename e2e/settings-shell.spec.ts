@@ -8,7 +8,7 @@ test.describe('app shell', () => {
 
 		await page.evaluate(async () => {
 			await new Promise<void>((resolve, reject) => {
-				const request = indexedDB.open('music-theory-master', 1);
+				const request = indexedDB.open('music-theory-master-v3', 1);
 				request.onupgradeneeded = () => {
 					const database = request.result;
 					if (!database.objectStoreNames.contains('documents')) {
@@ -46,7 +46,7 @@ test.describe('app shell', () => {
 							],
 							pinnedQuestions: []
 						},
-						'user-data'
+						'user-data-v3'
 					);
 					transaction.oncomplete = () => resolve();
 					transaction.onerror = () => reject(transaction.error ?? new Error('write failed'));

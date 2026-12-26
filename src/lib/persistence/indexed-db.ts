@@ -1,9 +1,9 @@
 import type { PersistenceAdapter } from '../domain/persistence';
 import type { UserData } from '../domain/types';
 
-export const INDEXED_DB_NAME = 'music-theory-master';
+export const INDEXED_DB_NAME = 'music-theory-master-v3';
 export const INDEXED_DB_STORE = 'documents';
-export const INDEXED_DB_DOCUMENT_KEY = 'user-data';
+export const INDEXED_DB_DOCUMENT_KEY = 'user-data-v3';
 
 export function createIndexedDbAdapter(databaseName: string = INDEXED_DB_NAME): PersistenceAdapter {
 	let databasePromise: Promise<IDBDatabase> | undefined;

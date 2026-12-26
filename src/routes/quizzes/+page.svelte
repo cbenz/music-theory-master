@@ -5,17 +5,17 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import ReviewQueue from '#lib/components/ReviewQueue.svelte';
 	import {
-		contentCatalogV2,
+		contentCatalog,
 		createDefaultUserData,
 		getDueReviewItems,
-		isV2MixedQuizAvailable
+		isMixedQuizAvailable
 	} from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	const data = $derived(userDataStore.data ?? createDefaultUserData());
 	const mixedAvailable = $derived(
-		isV2MixedQuizAvailable(contentCatalogV2, data, new Date().toISOString())
+		isMixedQuizAvailable(contentCatalog, data, new Date().toISOString())
 	);
 	const dueCount = $derived(
 		userDataStore.data ? getDueReviewItems(userDataStore.data, new Date().toISOString()).length : 0
@@ -40,8 +40,8 @@
 
 	<Card.Root data-testid="mixed-quiz-card">
 		<Card.Header class="gap-2">
-			<Card.Title class="text-xl">{m.v2_quiz_mixed_title()}</Card.Title>
-			<Card.Description>{m.v2_quiz_mixed_intro()}</Card.Description>
+			<Card.Title class="text-xl">{m.quiz_mixed_title()}</Card.Title>
+			<Card.Description>{m.quiz_mixed_intro()}</Card.Description>
 		</Card.Header>
 		<Card.Content class="flex flex-wrap items-center gap-3">
 			{#if mixedAvailable}
@@ -50,7 +50,7 @@
 				</Button>
 			{:else}
 				<p class="text-sm text-muted-foreground" data-testid="quizzes-mixed-empty">
-					{m.v2_quiz_mixed_empty()}
+					{m.quiz_mixed_empty()}
 				</p>
 			{/if}
 			{#if dueCount > 0}

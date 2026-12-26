@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-	contentCatalogV2,
+	contentCatalog,
 	createDefaultUserData,
 	createInMemoryAdapter,
 	getPinnedQuestion,
-	getV2Topic,
+	getTopic,
 	listPinnedQuestions,
 	loadUserData,
 	pinQuestion,
@@ -12,10 +12,10 @@ import {
 	saveUserData,
 	unpinQuestion,
 	type UserData,
-	type V2Question
+	type Question
 } from './index';
 
-function question(id: string, topicId = 'frequency'): V2Question {
+function question(id: string, topicId = 'frequency'): Question {
 	return {
 		id,
 		topicId,
@@ -36,8 +36,8 @@ function question(id: string, topicId = 'frequency'): V2Question {
 	};
 }
 
-function shippedQuestion(): V2Question {
-	const topic = getV2Topic(contentCatalogV2, 'frequency');
+function shippedQuestion(): Question {
+	const topic = getTopic(contentCatalog, 'frequency');
 	const found = topic?.activity.pool.questions.find(
 		(candidate) => candidate.expectedAnswer.type === 'choice'
 	);

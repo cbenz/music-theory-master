@@ -10,11 +10,11 @@
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
-		contentCatalogV2,
-		findV2Explore,
+		contentCatalog,
+		findExplore,
 		resolveNoteNaming,
 		getEffectiveAllowedRepresentationsForActivity,
-		getV2TopicPath,
+		getTopicPath,
 		isNotationNudgeVisible,
 		isSupportedExploreTool,
 		normalizeRepresentation,
@@ -22,29 +22,24 @@
 		type Explore,
 		type Representation
 	} from '#lib/domain/index.ts';
-	import {
-		v2ExploreDescription,
-		v2ExploreLabel,
-		v2SectionTitle,
-		v2TopicTitle
-	} from '#lib/i18n/labels.ts';
+	import { exploreDescription, exploreLabel, sectionTitle, topicTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	const activityId = $derived(page.params.activityId ?? '');
-	const location = $derived(findV2Explore(contentCatalogV2, activityId));
+	const location = $derived(findExplore(contentCatalog, activityId));
 	const explore = $derived<Explore | undefined>(location?.explore);
-	const v2Topic = $derived(location?.topic);
-	const v2Path = $derived(v2Topic ? getV2TopicPath(contentCatalogV2, v2Topic.id) : []);
+	const topic = $derived(location?.topic);
+	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
 	const crumbs = $derived(
-		v2Path.map((node) => ({
+		path.map((node) => ({
 			id: node.id,
-			label: 'activity' in node ? v2TopicTitle(node) : v2SectionTitle(node),
+			label: 'activity' in node ? topicTitle(node) : sectionTitle(node),
 			...(('activity' in node ? { topicId: node.id } : {}) as { topicId?: string })
 		}))
 	);
-	const backTopicId = $derived(v2Topic?.id);
-	const backLabel = $derived(v2Topic ? v2TopicTitle(v2Topic) : m.nav_topics());
+	const backTopicId = $derived(topic?.id);
+	const backLabel = $derived(topic ? topicTitle(topic) : m.nav_topics());
 
 	const supported = $derived(explore ? isSupportedExploreTool(explore.toolId) : false);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
@@ -87,16 +82,14 @@
 
 	$effect(() => {
 		if (explore && supported) {
-			void userDataStore.recordV2ExploreVisit(explore.id);
+			void userDataStore.recordExploreVisit(explore.id);
 		}
 	});
 </script>
 
 <svelte:head>
 	<title>
-		{explore && supported
-			? `${v2ExploreLabel(explore)} · ${m.app_title()}`
-			: m.activity_not_found()}
+		{explore && supported ? `${exploreLabel(explore)} · ${m.app_title()}` : m.activity_not_found()}
 	</title>
 </svelte:head>
 
@@ -137,7 +130,7 @@
 				{/if}
 			{/each}
 			<span aria-hidden="true">/</span>
-			<span class="px-1 py-0.5 font-medium text-foreground">{v2ExploreLabel(explore)}</span>
+			<span class="px-1 py-0.5 font-medium text-foreground">{exploreLabel(explore)}</span>
 		</nav>
 
 		<header class="flex flex-col gap-2">
@@ -152,9 +145,9 @@
 					<TraditionBadge tradition={explore.tradition} />
 				{/if}
 			</div>
-			<h1 class="text-3xl font-semibold tracking-tight">{v2ExploreLabel(explore)}</h1>
+			<h1 class="text-3xl font-semibold tracking-tight">{exploreLabel(explore)}</h1>
 			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
-				{v2ExploreDescription(explore)}
+				{exploreDescription(explore)}
 			</p>
 			<RepresentationToggles
 				spec={explore.representations}

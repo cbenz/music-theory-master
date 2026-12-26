@@ -1,42 +1,42 @@
 import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 import { createIndexedDbAdapter } from '#lib/persistence/indexed-db.ts';
 import {
-	completeV2RepresentationCollectionStep as completeV2RepresentationCollectionStepInData,
-	completeV2TutorialStep as completeV2TutorialStepInData,
-	contentCatalogV2,
+	completeRepresentationCollectionStep as completeRepresentationCollectionStepInData,
+	completeTutorialStep as completeTutorialStepInData,
+	contentCatalog,
 	createInMemoryAdapter,
 	failReviewItem as failReviewItemInData,
 	loadUserData,
 	importUserData as parseImportedUserData,
 	passReviewItem as passReviewItemInData,
 	pinQuestion as pinQuestionInData,
-	getV2MiniQuizAnswers,
-	recordV2ExploreVisit as recordV2ExploreVisitInData,
+	getMiniQuizAnswers,
+	recordExploreVisit as recordExploreVisitInData,
 	recordRhythmTappingSession as recordRhythmTappingSessionInData,
-	recordV2RepresentationCollectionQuizSession as recordV2RepresentationCollectionQuizSessionInData,
-	recordV2QuizSession as recordV2QuizSessionInData,
-	recordV2MixedQuizSession as recordV2MixedQuizSessionInData,
+	recordRepresentationCollectionQuizSession as recordRepresentationCollectionQuizSessionInData,
+	recordQuizSession as recordQuizSessionInData,
+	recordMixedQuizSession as recordMixedQuizSessionInData,
 	saveUserData,
 	setHideStaff as setHideStaffInData,
 	setKeyboardNoteNames as setKeyboardNoteNamesInData,
 	setNoteNaming as setNoteNamingInData,
 	setTopicStatus as setTopicStatusInData,
-	setV2MiniQuizAnswer as setV2MiniQuizAnswerInData,
+	setMiniQuizAnswer as setMiniQuizAnswerInData,
 	setUserDataLocale,
-	skipV2RepresentationCollectionStep as skipV2RepresentationCollectionStepInData,
-	skipV2TutorialStep as skipV2TutorialStepInData,
-	visitV2RepresentationCollectionStep as visitV2RepresentationCollectionStepInData,
-	visitV2TutorialStep as visitV2TutorialStepInData,
+	skipRepresentationCollectionStep as skipRepresentationCollectionStepInData,
+	skipTutorialStep as skipTutorialStepInData,
+	visitRepresentationCollectionStep as visitRepresentationCollectionStepInData,
+	visitTutorialStep as visitTutorialStepInData,
 	unpinQuestion as unpinQuestionInData,
 	type Locale,
 	type NoteNaming,
 	type PersistenceAdapter,
 	type RhythmTappingSessionInput,
 	type UserData,
-	type V2CompleteStepOptions,
-	type V2ContentCatalog,
-	type V2Question,
-	type V2QuizSession
+	type CompleteStepOptions,
+	type ContentCatalog,
+	type Question,
+	type QuizSession
 } from '#lib/domain/index.ts';
 
 class UserDataStore {
@@ -76,43 +76,43 @@ class UserDataStore {
 		}
 	}
 
-	async recordV2ExploreVisit(exploreId: string): Promise<void> {
+	async recordExploreVisit(exploreId: string): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = recordV2ExploreVisitInData(this.data, exploreId);
+		this.data = recordExploreVisitInData(this.data, exploreId);
 		await this.#persist();
 	}
 
-	async visitV2TutorialStep(topicId: string, stepId: string): Promise<void> {
+	async visitTutorialStep(topicId: string, stepId: string): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = visitV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId);
+		this.data = visitTutorialStepInData(contentCatalog, this.data, topicId, stepId);
 		await this.#persist();
 	}
 
-	async completeV2TutorialStep(
+	async completeTutorialStep(
 		topicId: string,
 		stepId: string,
-		options: V2CompleteStepOptions = {}
+		options: CompleteStepOptions = {}
 	): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = completeV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId, options);
+		this.data = completeTutorialStepInData(contentCatalog, this.data, topicId, stepId, options);
 		await this.#persist();
 	}
 
-	async skipV2TutorialStep(topicId: string, stepId: string): Promise<void> {
+	async skipTutorialStep(topicId: string, stepId: string): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = skipV2TutorialStepInData(contentCatalogV2, this.data, topicId, stepId);
+		this.data = skipTutorialStepInData(contentCatalog, this.data, topicId, stepId);
 		await this.#persist();
 	}
 
-	async visitV2RepresentationCollectionStep(collectionId: string, stepId: string): Promise<void> {
+	async visitRepresentationCollectionStep(collectionId: string, stepId: string): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = visitV2RepresentationCollectionStepInData(
-			contentCatalogV2,
+		this.data = visitRepresentationCollectionStepInData(
+			contentCatalog,
 			this.data,
 			collectionId,
 			stepId
@@ -120,15 +120,15 @@ class UserDataStore {
 		await this.#persist();
 	}
 
-	async completeV2RepresentationCollectionStep(
+	async completeRepresentationCollectionStep(
 		collectionId: string,
 		stepId: string,
-		options: V2CompleteStepOptions = {}
+		options: CompleteStepOptions = {}
 	): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = completeV2RepresentationCollectionStepInData(
-			contentCatalogV2,
+		this.data = completeRepresentationCollectionStepInData(
+			contentCatalog,
 			this.data,
 			collectionId,
 			stepId,
@@ -137,11 +137,11 @@ class UserDataStore {
 		await this.#persist();
 	}
 
-	async skipV2RepresentationCollectionStep(collectionId: string, stepId: string): Promise<void> {
+	async skipRepresentationCollectionStep(collectionId: string, stepId: string): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = skipV2RepresentationCollectionStepInData(
-			contentCatalogV2,
+		this.data = skipRepresentationCollectionStepInData(
+			contentCatalog,
 			this.data,
 			collectionId,
 			stepId
@@ -149,32 +149,32 @@ class UserDataStore {
 		await this.#persist();
 	}
 
-	async recordV2RepresentationCollectionQuizSession(session: V2QuizSession): Promise<void> {
+	async recordRepresentationCollectionQuizSession(session: QuizSession): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = recordV2RepresentationCollectionQuizSessionInData(this.data, session);
+		this.data = recordRepresentationCollectionQuizSessionInData(this.data, session);
 		await this.#persist();
 	}
 
-	async recordV2QuizSession(catalog: V2ContentCatalog, session: V2QuizSession): Promise<void> {
+	async recordQuizSession(catalog: ContentCatalog, session: QuizSession): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = recordV2QuizSessionInData(catalog, this.data, session);
+		this.data = recordQuizSessionInData(catalog, this.data, session);
 		await this.#persist();
 	}
 
-	async recordV2MixedQuizSession(session: V2QuizSession): Promise<void> {
+	async recordMixedQuizSession(session: QuizSession): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = recordV2MixedQuizSessionInData(this.data, session);
+		this.data = recordMixedQuizSessionInData(this.data, session);
 		await this.#persist();
 	}
 
-	getV2MiniQuizAnswers(scopeId: string, stepId: string): Record<string, unknown> {
-		return this.data ? getV2MiniQuizAnswers(this.data, scopeId, stepId) : {};
+	getMiniQuizAnswers(scopeId: string, stepId: string): Record<string, unknown> {
+		return this.data ? getMiniQuizAnswers(this.data, scopeId, stepId) : {};
 	}
 
-	async setV2MiniQuizAnswer(
+	async setMiniQuizAnswer(
 		scopeId: string,
 		stepId: string,
 		questionId: string,
@@ -182,7 +182,7 @@ class UserDataStore {
 	): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = setV2MiniQuizAnswerInData(this.data, scopeId, stepId, questionId, answer);
+		this.data = setMiniQuizAnswerInData(this.data, scopeId, stepId, questionId, answer);
 		await this.#persist();
 	}
 
@@ -192,11 +192,11 @@ class UserDataStore {
 	): Promise<void> {
 		await this.init();
 		if (!this.data) return;
-		this.data = recordRhythmTappingSessionInData(contentCatalogV2, this.data, topicId, result);
+		this.data = recordRhythmTappingSessionInData(contentCatalog, this.data, topicId, result);
 		await this.#persist();
 	}
 
-	async pinQuestion(question: V2Question): Promise<void> {
+	async pinQuestion(question: Question): Promise<void> {
 		await this.init();
 		if (!this.data) return;
 		this.data = pinQuestionInData(this.data, question);

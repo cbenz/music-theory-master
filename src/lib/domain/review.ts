@@ -1,6 +1,6 @@
 import { clone } from './shared';
 import type { QuestionSrsState, ReviewItem, UserData } from './types';
-import type { V2Question } from './v2';
+import type { Question } from './catalog';
 
 // Fixed spaced-repetition intervals, in days, indexed by ReviewItem.intervalIndex.
 export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30] as const;
@@ -27,7 +27,7 @@ export function reviewIntervalDays(intervalIndex: number): number {
 	return intervalDaysAt(intervalIndex);
 }
 
-export function createReviewItem(question: V2Question, now: string): ReviewItem {
+export function createReviewItem(question: Question, now: string): ReviewItem {
 	return {
 		id: `review-${question.id}`,
 		question: clone(question),
@@ -86,7 +86,7 @@ export function recordQuestionSrsResult(
 
 export function upsertMissedQuestionReview(
 	data: UserData,
-	question: V2Question,
+	question: Question,
 	now: string
 ): UserData {
 	const next = clone(data);

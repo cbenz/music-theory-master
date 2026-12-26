@@ -19,8 +19,8 @@ import {
 	type ProgressStatus,
 	type Representation,
 	type RhythmValueSpec,
-	type V2Question,
-	type V2Statement
+	type Question,
+	type Statement
 } from '#lib/domain/index.ts';
 
 export function messageTextWith(
@@ -97,42 +97,42 @@ export function intervalNatureLabel(nature: IntervalNature): string {
 	return messageTextWith(`interval_label_${keySuffix(id)}`) ?? fallbackIntervalNatureLabel(nature);
 }
 
-function v2StatementValue(statement: V2Statement | undefined): string | undefined {
+function statementValue(statement: Statement | undefined): string | undefined {
 	if (!statement) return undefined;
 	return messageTextWith(statement.messageKey) ?? statement.text;
 }
 
-export function v2SectionTitle(section: { title: string; titleKey?: string }): string {
+export function sectionTitle(section: { title: string; titleKey?: string }): string {
 	return messageTextWith(section.titleKey) ?? section.title;
 }
 
-export function v2TopicTitle(topic: { title: string; titleKey?: string }): string {
+export function topicTitle(topic: { title: string; titleKey?: string }): string {
 	return messageTextWith(topic.titleKey) ?? topic.title;
 }
 
-export function v2ActivityTitle(activity: { id: string; titleKey?: string }): string {
+export function activityTitle(activity: { id: string; titleKey?: string }): string {
 	return messageTextWith(activity.titleKey) ?? activity.id;
 }
 
-export function v2ActivityDescription(activity: { descriptionKey?: string }): string {
+export function activityDescription(activity: { descriptionKey?: string }): string {
 	return messageTextWith(activity.descriptionKey) ?? '';
 }
 
 const COLLECTION_TITLE_KEYS: Record<string, string> = {
-	'virtual-sheet-music': 'v2_collection_sheet_music',
-	'virtual-keyboard': 'v2_collection_piano_keyboard',
-	'virtual-note-grid': 'v2_collection_note_grid'
+	'virtual-sheet-music': 'collection_sheet_music',
+	'virtual-keyboard': 'collection_piano_keyboard',
+	'virtual-note-grid': 'collection_note_grid'
 };
 
-export function v2RepresentationCollectionTitle(collection: { id: string; title: string }): string {
+export function representationCollectionTitle(collection: { id: string; title: string }): string {
 	return messageTextWith(COLLECTION_TITLE_KEYS[collection.id]) ?? collection.title;
 }
 
-export function v2StatementText(statement: V2Statement | undefined): string {
-	return v2StatementValue(statement) ?? '';
+export function statementText(statement: Statement | undefined): string {
+	return statementValue(statement) ?? '';
 }
 
-export function v2QuestionText(question: V2Question): string {
+export function questionText(question: Question): string {
 	const params = question.parameters?.messageParams;
 	return (
 		messageTextWith(
@@ -144,7 +144,7 @@ export function v2QuestionText(question: V2Question): string {
 	);
 }
 
-export function v2QuestionOptions(question: V2Question): ChoiceOption[] {
+export function questionOptions(question: Question): ChoiceOption[] {
 	const payload = question.statement.payload as { options?: unknown } | undefined;
 	if (Array.isArray(payload?.options)) {
 		const choices = payload.options.filter(
@@ -160,9 +160,9 @@ export function v2QuestionOptions(question: V2Question): ChoiceOption[] {
 	return Array.isArray(parameters?.options) ? parameters.options : [];
 }
 
-export function v2OptionText(
+export function optionText(
 	option: ChoiceOption,
-	options: { noteNaming?: NoteNaming; question?: V2Question } = {}
+	options: { noteNaming?: NoteNaming; question?: Question } = {}
 ): string {
 	if (options.question?.parameters?.noteNameOptions === true) {
 		return formatNoteName(option.id, options.noteNaming ?? 'letters');
@@ -170,16 +170,16 @@ export function v2OptionText(
 	return messageTextWith(option.messageKey) ?? option.text;
 }
 
-export function v2HintText(hint: { text?: string; messageKey?: string } | undefined): string {
+export function hintText(hint: { text?: string; messageKey?: string } | undefined): string {
 	if (!hint) return '';
 	return messageTextWith(hint.messageKey) ?? hint.text ?? '';
 }
 
-export function v2ExploreLabel(explore: { toolId: string; titleKey?: string }): string {
+export function exploreLabel(explore: { toolId: string; titleKey?: string }): string {
 	return messageTextWith(explore.titleKey) ?? explore.toolId;
 }
 
-export function v2ExploreDescription(explore: { descriptionKey?: string }): string {
+export function exploreDescription(explore: { descriptionKey?: string }): string {
 	return messageTextWith(explore.descriptionKey) ?? '';
 }
 
@@ -187,8 +187,8 @@ export function rhythmValueLabel(spec: RhythmValueSpec): string {
 	return messageTextWith(rhythmValueMessageKey(spec)) ?? rhythmValueId(spec);
 }
 
-export function v2StatusLabel(status: ProgressStatus): string {
-	return messageTextWith(`v2_status_${status.replaceAll('-', '_')}`) ?? status;
+export function statusLabel(status: ProgressStatus): string {
+	return messageTextWith(`status_${status.replaceAll('-', '_')}`) ?? status;
 }
 
 export function quizAnswerLabel(value: unknown, options: { noteNaming?: NoteNaming } = {}): string {

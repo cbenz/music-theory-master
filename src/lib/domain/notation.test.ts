@@ -1,30 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import {
-	contentCatalogV2,
+	contentCatalog,
 	createDefaultUserData,
-	getV2Topic,
+	getTopic,
 	isNotationNudgeVisible,
 	isNoteReadingComplete,
-	recordV2QuizResult,
-	skipV2TutorialStep,
+	recordQuizResult,
+	skipTutorialStep,
 	type UserData
 } from './index';
 
 function completeNoteReadingTutorial(data = createDefaultUserData('en')): UserData {
-	const topic = getV2Topic(contentCatalogV2, 'note-names');
+	const topic = getTopic(contentCatalog, 'note-names');
 	if (!topic) throw new Error('expected note-names topic');
 	let next = data;
 	for (const step of topic.activity.tutorial.steps) {
-		next = skipV2TutorialStep(contentCatalogV2, next, topic.id, step.id);
+		next = skipTutorialStep(contentCatalog, next, topic.id, step.id);
 	}
 	return next;
 }
 
 function completeNoteReadingQuiz(data: UserData): UserData {
-	const topic = getV2Topic(contentCatalogV2, 'note-names');
+	const topic = getTopic(contentCatalog, 'note-names');
 	const question = topic?.activity.pool.questions[0];
 	if (!topic || !question) throw new Error('expected note-names question');
-	return recordV2QuizResult(contentCatalogV2, data, topic.id, {
+	return recordQuizResult(contentCatalog, data, topic.id, {
 		questionResults: [{ question, correct: true, hintUsed: false }]
 	});
 }

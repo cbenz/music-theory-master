@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	createDefaultUserData,
 	migrateUserData,
-	recordV2ExploreVisit,
+	recordExploreVisit,
 	setHideStaff,
 	setKeyboardNoteNames,
 	setNoteNaming,
@@ -10,7 +10,7 @@ import {
 } from './index';
 
 describe('user data defaults and setters', () => {
-	it('creates defaults with locale-based note naming and empty v2 collections', () => {
+	it('creates defaults with locale-based note naming and empty collections', () => {
 		const fr = createDefaultUserData('fr');
 		expect(fr.settings).toEqual({
 			hideStaff: false,
@@ -36,10 +36,10 @@ describe('user data defaults and setters', () => {
 	});
 
 	it('records Explore visits only and rejects unknown Explore ids', () => {
-		const data = recordV2ExploreVisit(createDefaultUserData(), 'explore-frequency');
+		const data = recordExploreVisit(createDefaultUserData(), 'explore-frequency');
 		expect(data.exploreVisits).toEqual({ 'explore-frequency': { visited: true } });
 		expect(data.topicProgress).toEqual({});
-		expect(() => recordV2ExploreVisit(data, 'missing-explore')).toThrow(/unknown explore/i);
+		expect(() => recordExploreVisit(data, 'missing-explore')).toThrow(/unknown explore/i);
 	});
 
 	it('keeps completion history when a manual status changes', () => {
