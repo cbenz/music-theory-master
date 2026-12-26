@@ -14,6 +14,9 @@ project.inlang/cache/
 # Static binary assets
 static/icons/*.png
 
+# Project-local agent tooling (Impeccable skills and hook)
+.pi/
+
 # Existing prose documentation
 docs/
 src/lib/domain/content-v2-data.json

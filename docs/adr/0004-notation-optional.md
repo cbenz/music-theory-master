@@ -1,6 +1,6 @@
 # Staff notation is an optional representation
 
-_Extended by ADR 0009 (Representations are transverse; collections are virtual)._
+_Extended by ADR 0009 (Representations are transverse; collections are virtual) and ADR 0013 (Representation and Answer control architecture)._
 
 Reading staff notation is not a prerequisite for learning music in this app. Staff notation is one **Representation** among others (keyboard, piano roll, fretboard, waveform/spectrum, chromatic circle, scale degrees, solfège, audio only).
 
