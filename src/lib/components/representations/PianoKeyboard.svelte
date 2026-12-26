@@ -145,7 +145,7 @@
 			isHighlighted(key) ? 'key-highlighted' : '',
 			isHighlighted(key) && hasHighlightedNeighbor(index, -1) ? 'key-highlighted-join-left' : '',
 			canSelect && !isKeyDisabled(key) ? 'hover:bg-muted' : '',
-			canSelect ? (isKeyDisabled(key) ? 'cursor-not-allowed' : 'cursor-pointer') : 'cursor-default'
+			isKeyDisabled(key) ? 'cursor-not-allowed' : canSelect ? 'cursor-pointer' : 'cursor-default'
 		];
 	}
 
@@ -157,7 +157,7 @@
 			canSelect && !isKeyDisabled(key) ? 'hover:bg-muted-foreground' : '',
 			isSelected(key) ? 'key-selected' : '',
 			isHighlighted(key) ? 'key-highlighted' : '',
-			canSelect ? (isKeyDisabled(key) ? 'cursor-not-allowed' : 'cursor-pointer') : 'cursor-default'
+			isKeyDisabled(key) ? 'cursor-not-allowed' : canSelect ? 'cursor-pointer' : 'cursor-default'
 		];
 	}
 

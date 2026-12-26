@@ -235,6 +235,7 @@ describe('PianoKeyboard', () => {
 			onNoteSelect
 		});
 		expect(screen.getByTestId('piano-key-C4').hasAttribute('disabled')).toBe(true);
+		expect(screen.getByTestId('piano-key-C4').className).toContain('cursor-not-allowed');
 		await fireEvent.click(screen.getByTestId('piano-key-C4'));
 		expect(onNoteSelect).not.toHaveBeenCalled();
 		expect(screen.getByTestId('piano-keyboard').getAttribute('data-disabled')).toBe('true');
