@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import AnswerButton from './AnswerButton.svelte';
 	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
@@ -142,11 +143,13 @@
 					data-testid={`${testIdPrefix}-note-${note.id}`}
 					onclick={() => toggle(note.id)}
 				>
-					{canonical === 'degrees' && note.degree !== undefined
-						? note.degree
-						: canonical === 'solfege'
-							? note.solfege
-							: formatNoteName(note.name, noteNaming)}
+					{#if canonical === 'degrees' && note.degree !== undefined}
+						{note.degree}
+					{:else if canonical === 'solfege'}
+						{note.solfege}
+					{:else}
+						<NoteName note={note.name} naming={noteNaming} />
+					{/if}
 				</AnswerButton>
 			{/each}
 		</div>

@@ -1,11 +1,11 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { Play } from '@lucide/svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import {
 		EXPLORE_NOTE_NAMES_ID,
-		formatNoteName,
 		isNotationNudgeVisible,
 		normalizeRepresentation,
 		normalizeRepresentationList,
@@ -105,7 +105,7 @@
 			<div class="flex items-baseline gap-2">
 				<dt class="text-muted-foreground">{m.note_name_label()}</dt>
 				<dd class="text-lg font-semibold" data-testid="explore-note-name">
-					{formatNoteName(selectedNote.id, noteNaming)}
+					<NoteName note={selectedNote.id} naming={noteNaming} />
 				</dd>
 			</div>
 			<div class="flex items-baseline gap-2">
@@ -114,7 +114,7 @@
 			</div>
 			<div class="flex items-baseline gap-2">
 				<dt class="text-muted-foreground">{m.note_solfege_label()}</dt>
-				<dd class="font-medium">{formatNoteName(selectedNote.name, 'solfege')}</dd>
+				<dd class="font-medium"><NoteName note={selectedNote.name} naming="solfege" /></dd>
 			</div>
 			<div class="flex items-baseline gap-2">
 				<dt class="text-muted-foreground">{m.explore_note_names_frequency()}</dt>

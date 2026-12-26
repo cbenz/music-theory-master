@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { Play } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
@@ -125,7 +126,7 @@
 					data-testid={`prompt-audio-note-${index}`}
 				>
 					<Play class="h-4 w-4" aria-hidden="true" />
-					{promptNoteLabel(note.id, noteNaming)}
+					<NoteName note={note.id} naming={noteNaming} />
 				</Button>
 			{/each}
 		{/if}
@@ -195,7 +196,7 @@
 						class="inline-flex h-10 min-w-11 items-center justify-center rounded-full border-2 border-primary px-3 text-sm font-semibold"
 						data-testid="prompt-note"
 					>
-						{promptNoteLabel(note.id, noteNaming)}
+						<NoteName note={note.id} naming={noteNaming} />
 					</span>
 				{/each}
 			</div>

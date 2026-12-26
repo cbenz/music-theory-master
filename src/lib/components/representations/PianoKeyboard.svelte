@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { formatNoteName, spelledNoteFromId, type NoteNaming } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -98,10 +99,6 @@
 	}
 
 	type PianoKeyState = (typeof whiteKeys)[number];
-
-	function visibleKeyLabel(key: PianoKeyState): string {
-		return formatNoteName(key.note.name, noteNaming);
-	}
 
 	function hiddenKeyLabel(index: number): string {
 		return m.representation_keyboard_key({ index });
@@ -205,7 +202,7 @@
 					</span>
 				{/if}
 				{#if showNoteNames}
-					<span class="text-center leading-none">{visibleKeyLabel(key)}</span>
+					<NoteName class="text-center leading-none" note={key.note.name} naming={noteNaming} />
 				{/if}
 			</button>
 		{/each}
@@ -247,7 +244,7 @@
 					<span class="mb-0.5 text-[0.65rem] leading-none font-semibold">{selectedOrder(key)}</span>
 				{/if}
 				{#if showNoteNames}
-					<span class="leading-none font-semibold">{visibleKeyLabel(key)}</span>
+					<NoteName class="leading-none font-semibold" note={key.note.name} naming={noteNaming} />
 				{/if}
 			</button>
 		{/each}

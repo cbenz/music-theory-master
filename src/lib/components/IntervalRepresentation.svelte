@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
 	import PianoRoll from '#lib/components/representations/PianoRoll.svelte';
 	import StaffNotation from '#lib/components/representations/StaffNotation.svelte';
@@ -205,9 +206,10 @@
 										if (note) selectNote(note);
 									}}
 								>
-									{showNoteNames || selectedMidiSet.has(cell.note.midi)
-										? formatNoteName(cell.note.name, noteNaming)
-										: ''}
+									{#if showNoteNames || selectedMidiSet.has(cell.note.midi)}<NoteName
+											note={cell.note.name}
+											naming={noteNaming}
+										/>{/if}
 								</button>
 							{:else}
 								<span class="h-8 min-w-9 rounded-full border border-border/40 bg-secondary/20"
@@ -238,7 +240,7 @@
 					<span class="text-base font-semibold">{displayLabel(note)}</span>
 					{#if showNoteNames || selectedMidiSet.has(note.midi)}
 						<span class="text-[0.68rem] opacity-80">
-							{formatNoteName(note.id, noteNaming)}
+							<NoteName note={note.id} naming={noteNaming} />
 						</span>
 					{/if}
 				</button>
@@ -270,7 +272,7 @@
 					disabled={disabled || !interactive}
 					onclick={() => entry.note && selectNote(entry.note)}
 				>
-					{formatNoteName(entry.label, noteNaming)}
+					<NoteName note={entry.label} naming={noteNaming} />
 				</button>
 			{/each}
 		</div>
@@ -290,7 +292,7 @@
 					disabled={disabled || !interactive}
 					onclick={() => selectNote(note)}
 				>
-					{formatNoteName(note.id, noteNaming)}
+					<NoteName note={note.id} naming={noteNaming} />
 				</button>
 			{/each}
 		</div>

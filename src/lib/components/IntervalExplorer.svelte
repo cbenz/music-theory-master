@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { untrack } from 'svelte';
 	import { ArrowRight, Play } from '@lucide/svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
@@ -12,7 +13,6 @@
 		intervalNatureFromId,
 		intervalNatureId,
 		intervalSemitones,
-		formatNoteName,
 		normalizeRepresentation,
 		normalizeRepresentationList,
 		parseSpelledNoteName,
@@ -224,7 +224,7 @@
 						class="rounded-full border bg-card px-2.5 py-0.5 font-semibold"
 						data-testid="interval-identify-first"
 					>
-						{formatNoteName(selection[0].id, noteNaming)}
+						<NoteName note={selection[0].id} naming={noteNaming} />
 					</span>
 				</div>
 				<p class="text-sm text-muted-foreground">{m.interval_identify_second_prompt()}</p>
@@ -236,7 +236,7 @@
 							class="rounded-full border bg-card px-2.5 py-0.5 font-semibold"
 							data-testid="interval-identify-first"
 						>
-							{orderedPair[0] ? formatNoteName(orderedPair[0].id, noteNaming) : ''}
+							{#if orderedPair[0]}<NoteName note={orderedPair[0].id} naming={noteNaming} />{/if}
 						</span>
 					</div>
 					<div class="flex items-center gap-2">
@@ -245,7 +245,7 @@
 							class="rounded-full border bg-card px-2.5 py-0.5 font-semibold"
 							data-testid="interval-identify-second"
 						>
-							{orderedPair[1] ? formatNoteName(orderedPair[1].id, noteNaming) : ''}
+							{#if orderedPair[1]}<NoteName note={orderedPair[1].id} naming={noteNaming} />{/if}
 						</span>
 					</div>
 					<div class="flex items-baseline gap-2">
@@ -378,14 +378,14 @@
 						class="rounded-full border bg-card px-2.5 py-0.5 font-semibold"
 						data-testid="interval-construct-root"
 					>
-						{formatNoteName(rootNote.id, noteNaming)}
+						<NoteName note={rootNote.id} naming={noteNaming} />
 					</span>
 					<ArrowRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
 					<span
 						class="rounded-full border bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground"
 						data-testid="interval-construct-target"
 					>
-						{formatNoteName(constructedTarget.id, noteNaming)}
+						<NoteName note={constructedTarget.id} naming={noteNaming} />
 					</span>
 					<span class="font-medium" data-testid="interval-construct-nature">
 						{intervalNatureLabel(nature)}

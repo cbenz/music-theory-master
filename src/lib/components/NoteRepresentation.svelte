@@ -1,11 +1,11 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { Play } from '@lucide/svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
 	import PianoRoll from '#lib/components/representations/PianoRoll.svelte';
 	import StaffNotation from '#lib/components/representations/StaffNotation.svelte';
 	import {
-		formatNoteName,
 		normalizeRepresentation,
 		notesInOctave,
 		resolveKeyboardNoteNames,
@@ -215,9 +215,10 @@
 										if (note) select(note);
 									}}
 								>
-									{showNoteNames || highlightId === cell.note.id
-										? formatNoteName(cell.note.name, noteNaming)
-										: ''}
+									{#if showNoteNames || highlightId === cell.note.id}<NoteName
+											note={cell.note.name}
+											naming={noteNaming}
+										/>{/if}
 								</button>
 							{:else}
 								<span class="h-8 min-w-9 rounded-full border border-border/40 bg-secondary/20"
@@ -251,7 +252,7 @@
 					</span>
 					{#if showNoteNames}
 						<span class="text-[0.68rem] opacity-80">
-							{formatNoteName(note.name, noteNaming)}
+							<NoteName note={note.name} naming={noteNaming} />
 						</span>
 					{/if}
 				</button>
@@ -273,7 +274,7 @@
 					{disabled}
 					onclick={() => select(note)}
 				>
-					{formatNoteName(note.id, noteNaming)}
+					<NoteName note={note.id} naming={noteNaming} />
 				</button>
 			{/each}
 		</div>

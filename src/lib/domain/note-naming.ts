@@ -10,7 +10,7 @@ const SOLFEGE_DISPLAY: Record<string, string> = {
 	B: 'Si'
 };
 
-const NOTE_NAME_PATTERN = /^([A-G])(#*|b*)(-?\d+)?$/;
+const NOTE_NAME_PATTERN = /^([A-G])([#♯]*|[b♭]*)(-?\d+)?$/;
 
 export function defaultNoteNaming(locale: Locale): NoteNaming {
 	return locale === 'fr' ? 'solfege' : 'letters';
@@ -24,20 +24,40 @@ export function resolveNoteNaming(
 	return data?.settings?.noteNaming ?? defaultNoteNaming(locale);
 }
 
+export type NoteNameParts = {
+	base: string;
+	accidental: string;
+	octave: string;
+};
+
 /**
- * Formats a note name or note id for display. The internal ids always stay in
- * international letters; this is purely a presentation helper. Chord symbols,
- * chord grids and scale degrees never go through it.
+ * Splits a note name or id into its display parts. The internal ids always stay
+ * in international letters; this is purely a presentation helper.
+ */
+export function noteNameParts(note: string, naming: NoteNaming = 'letters'): NoteNameParts {
+	const match = NOTE_NAME_PATTERN.exec(note);
+	if (!match) return { base: note, accidental: '', octave: '' };
+	const letter = match[1];
+	const accidental = (match[2] ?? '')
+		.replaceAll('♯', '#')
+		.replaceAll('♭', 'b')
+		.replaceAll('#', '♯')
+		.replaceAll('b', '♭');
+	const octave = match[3] ?? '';
+	return {
+		base: naming === 'solfege' ? SOLFEGE_DISPLAY[letter] : letter,
+		accidental,
+		octave
+	};
+}
+
+/**
+ * Formats a note name or note id as the canonical display string, without
+ * visual spacing. The UI inserts visual gaps between parts with NoteName.
  */
 export function formatNoteName(note: string, naming: NoteNaming = 'letters'): string {
-	const match = NOTE_NAME_PATTERN.exec(note);
-	if (!match) return note;
-	const letter = match[1];
-	const accidental = (match[2] ?? '').replaceAll('#', '♯').replaceAll('b', '♭');
-	const octave = match[3] ?? '';
-	const base = naming === 'solfege' ? SOLFEGE_DISPLAY[letter] : letter;
-	const accidentalPart = accidental ? ` ${accidental}` : '';
-	return `${base}${accidentalPart}${octave}`;
+	const parts = noteNameParts(note, naming);
+	return `${parts.base}${parts.accidental}${parts.octave}`;
 }
 
 export type KeyboardNoteNameOptions = {

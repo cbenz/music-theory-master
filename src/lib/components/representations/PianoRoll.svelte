@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { formatNoteName, spelledNoteFromId, type NoteNaming } from '#lib/domain/index.ts';
 	import type { RepresentationNote, TimeScale } from './piano-layout.ts';
 	import TimelineRuler from './TimelineRuler.svelte';
@@ -142,9 +143,10 @@
 							: 'border-border bg-background text-muted-foreground'
 					]}
 				>
-					{showNoteNames || isSelected(note)
-						? formatNoteName(note.name, noteNaming)
-						: formatNoteName(note.id, noteNaming)}
+					<NoteName
+						note={showNoteNames || isSelected(note) ? note.name : note.id}
+						naming={noteNaming}
+					/>
 				</span>
 				<div class="relative h-5 flex-1 overflow-hidden rounded-sm border border-border bg-card">
 					{#each bars.filter((event) => event.note.id === note.id || event.note.midi === note.midi) as event (event.note.id + ':' + event.start + ':' + event.duration)}
@@ -199,7 +201,10 @@
 							: 'border-border bg-background text-muted-foreground'
 					]}
 				>
-					{showNoteNames || isSelected(note) ? formatNoteName(note.name, noteNaming) : ''}
+					{#if showNoteNames || isSelected(note)}<NoteName
+							note={note.name}
+							naming={noteNaming}
+						/>{/if}
 				</span>
 				<span
 					class={[

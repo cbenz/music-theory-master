@@ -14,6 +14,7 @@ vi.mock('#lib/representation/staff-adapter.ts', () => ({
 }));
 import ChordSelector from './ChordSelector.svelte';
 import NoteSelector from './NoteSelector.svelte';
+import NoteName from './NoteName.svelte';
 import NotationNudge from './NotationNudge.svelte';
 import RepresentationToggles from './RepresentationToggles.svelte';
 import SynchronizedNoteRepresentations from './SynchronizedNoteRepresentations.svelte';
@@ -35,6 +36,26 @@ beforeEach(() => {
 
 afterEach(() => {
 	resetPorts();
+});
+
+describe('NoteName', () => {
+	it('renders note parts in separate spans with the canonical text content', () => {
+		const { unmount } = render(NoteName, { note: 'C#4', naming: 'letters' });
+		const root = document.querySelector('[data-note-name="C#4"]')!;
+		expect(root.textContent).toBe('C♯4');
+		expect(root.querySelector('[data-note-part="base"]')?.textContent).toBe('C');
+		expect(root.querySelector('[data-note-part="accidental"]')?.textContent).toBe('♯');
+		expect(root.querySelector('[data-note-part="octave"]')?.textContent).toBe('4');
+		unmount();
+
+		const { unmount: unmountSolfege } = render(NoteName, { note: 'Eb3', naming: 'solfege' });
+		const solfegeRoot = document.querySelector('[data-note-name="Eb3"]')!;
+		expect(solfegeRoot.textContent).toBe('Mi♭3');
+		expect(solfegeRoot.querySelector('[data-note-part="base"]')?.textContent).toBe('Mi');
+		expect(solfegeRoot.querySelector('[data-note-part="accidental"]')?.textContent).toBe('♭');
+		expect(solfegeRoot.querySelector('[data-note-part="octave"]')?.textContent).toBe('3');
+		unmountSolfege();
+	});
 });
 
 describe('synchronized representations', () => {
@@ -129,8 +150,8 @@ describe('PianoKeyboard', () => {
 		});
 
 		const sharpKey = screen.getByTestId('piano-key-C#4');
-		expect(sharpKey.textContent).toContain('C ♯');
-		expect(sharpKey.getAttribute('aria-label')).toBe('C ♯4');
+		expect(sharpKey.textContent).toContain('C♯');
+		expect(sharpKey.getAttribute('aria-label')).toBe('C♯4');
 		await fireEvent.click(screen.getByTestId('piano-key-C4'));
 		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
 	});
@@ -143,7 +164,7 @@ describe('PianoKeyboard', () => {
 		});
 		const sharpKey = screen.getByTestId('piano-key-C#4');
 		expect(sharpKey.hasAttribute('disabled')).toBe(false);
-		expect(sharpKey.textContent).toContain('C ♯');
+		expect(sharpKey.textContent).toContain('C♯');
 		await fireEvent.click(sharpKey);
 		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C#4' }));
 

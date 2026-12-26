@@ -1,10 +1,10 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { untrack } from 'svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		formatFrequencyHz,
-		formatNoteName,
 		noteFrequencyHz,
 		spelledNoteFromId,
 		type NoteNaming
@@ -47,7 +47,7 @@
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<div class="flex flex-wrap items-baseline gap-2" data-testid="note-frequency-readout">
 			<span class="text-xl font-semibold" data-testid="note-frequency-selected">
-				{formatNoteName(selectedId, naming)}
+				<NoteName note={selectedId} {naming} />
 			</span>
 			{#if showHz && selectedFrequency !== undefined}
 				<span class="text-sm text-muted-foreground" data-testid="note-frequency-selected-hz">
@@ -80,7 +80,7 @@
 						: 'border-border bg-card text-foreground hover:bg-accent/60'
 				]}
 			>
-				<span>{formatNoteName(noteId, naming)}</span>
+				<span><NoteName note={noteId} {naming} /></span>
 				{#if showHz && frequency !== undefined}
 					<span class="text-[0.7rem] font-normal text-muted-foreground">
 						{formatFrequencyHz(frequency)} Hz

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { untrack } from 'svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -72,7 +73,7 @@
 					class="rounded-full border bg-card px-2.5 py-0.5 text-sm font-semibold"
 					data-testid="frequency-note-name"
 				>
-					{noteLabel}
+					{#if match}<NoteName note={match.note.id} {naming} />{/if}
 				</span>
 			</div>
 		</div>
@@ -118,7 +119,10 @@
 		</p>
 	{:else if snapped}
 		<p class="text-xs text-muted-foreground" data-testid="frequency-note-snapped">
-			{m.notes_frequency_note_name_label()} : {noteLabel}
+			{m.notes_frequency_note_name_label()} : {#if match}<NoteName
+					note={match.note.id}
+					{naming}
+				/>{/if}
 		</p>
 	{/if}
 </div>

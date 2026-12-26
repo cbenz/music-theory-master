@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { Play } from '@lucide/svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
@@ -12,7 +13,6 @@
 		type NoteNaming,
 		type Representation
 	} from '#lib/domain/index.ts';
-	import { chordNoteLabel } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -101,7 +101,7 @@
 						]}
 						data-note-id={note.id}
 					>
-						{chordNoteLabel(note)}
+						<NoteName note={`${note.spelling}${note.octave}`} />
 					</span>
 				{/each}
 			</div>
@@ -126,7 +126,9 @@
 					data-note-id={note.id}
 				>
 					<span class="text-base font-semibold">{note.chordDegree}</span>
-					<span class="text-[0.68rem] text-muted-foreground">{chordNoteLabel(note)}</span>
+					<span class="text-[0.68rem] text-muted-foreground">
+						<NoteName note={`${note.spelling}${note.octave}`} />
+					</span>
 				</div>
 			{/each}
 		</div>
@@ -144,7 +146,7 @@
 					class="rounded-lg border border-primary bg-primary/10 px-3 py-2 text-sm font-medium"
 					data-note-id={note.id}
 				>
-					{chordNoteLabel(note)}
+					<NoteName note={`${note.spelling}${note.octave}`} />
 				</span>
 			{/each}
 		</div>

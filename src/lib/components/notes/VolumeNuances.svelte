@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NoteName from '#lib/components/NoteName.svelte';
 	import { untrack } from 'svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -6,7 +7,6 @@
 		NUANCE_IDS,
 		amplitudeForNuance,
 		clampAmplitude,
-		formatNoteName,
 		nearestNuanceForAmplitude,
 		noteFrequencyHz,
 		type NoteNaming
@@ -58,7 +58,7 @@
 				>
 					{nuance}
 				</span>
-				<span class="text-sm text-muted-foreground">{formatNoteName(noteId, naming)}</span>
+				<span class="text-sm text-muted-foreground"><NoteName note={noteId} {naming} /></span>
 			</div>
 		</div>
 		<Button variant="outline" size="sm" onclick={play} data-testid="volume-play">
