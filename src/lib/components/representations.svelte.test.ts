@@ -163,6 +163,18 @@ describe('PianoKeyboard', () => {
 		expect(screen.getByTestId('piano-key-C#4').textContent?.trim()).toBe('');
 	});
 
+	it('keeps note names visible on disabled keys', () => {
+		render(PianoKeyboard, {
+			notes: notesInOctave(4),
+			disabledIds: ['C4', 'C#4'],
+			showNoteNames: true,
+			onNoteSelect: vi.fn()
+		});
+		expect(screen.getByTestId('piano-key-C4').textContent).toContain('C');
+		expect(screen.getByTestId('piano-key-C#4').textContent).toContain('C♯');
+		expect(screen.getByTestId('piano-key-C#4').querySelector('svg')).toBeTruthy();
+	});
+
 	it('keeps black keys enabled by default and supports per-key disabled and highlighted states', async () => {
 		const onNoteSelect = vi.fn();
 		const { rerender } = render(PianoKeyboard, {

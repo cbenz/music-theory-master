@@ -203,7 +203,7 @@
 			{selectedOrder(key)}
 		</span>
 	{/if}
-	{#if showNoteNames && !isKeyDisabled(key)}
+	{#if showNoteNames}
 		<NoteName class="text-center leading-none" note={key.note.name} naming={noteNaming} />
 	{/if}
 {/snippet}
@@ -225,8 +225,18 @@
 			{selectedOrder(key)}
 		</span>
 	{/if}
-	{#if showNoteNames && !isKeyDisabled(key)}
-		<NoteName class="leading-none font-semibold" note={key.note.name} naming={noteNaming} />
+	{#if showNoteNames}
+		<NoteName
+			class={`leading-none font-semibold ${
+				isKeyDisabled(key)
+					? compact
+						? 'absolute bottom-0.5 left-1/2 -translate-x-1/2'
+						: 'absolute bottom-1.5 left-1/2 -translate-x-1/2'
+					: ''
+			}`}
+			note={key.note.name}
+			naming={noteNaming}
+		/>
 	{/if}
 {/snippet}
 
