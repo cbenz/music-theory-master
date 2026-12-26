@@ -2,30 +2,47 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import BackLink from '#lib/components/navigation/BackLink.svelte';
 	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.ts';
-	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Timeline from '#lib/components/ui/timeline/index.ts';
-	import ExplorerAction from '#lib/components/catalog/ExplorerAction.svelte';
 	import StatusDot from '#lib/components/catalog/StatusDot.svelte';
 	import TreeAction from '#lib/components/catalog/TreeAction.svelte';
 	import {
 		contentCatalog,
 		createDefaultUserData,
 		deriveTopicCompletion,
+		getRepresentationCollection,
+		getRepresentationCollectionProgress,
 		getTopic,
 		getTopicPath,
 		type Section
 	} from '#lib/domain/index.ts';
-	import { activityDescription, sectionTitle, statusLabel, topicTitle } from '#lib/i18n/labels.ts';
+	import {
+		activityDescription,
+		representationCollectionTitle,
+		sectionTitle,
+		statusLabel,
+		topicTitle
+	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
-	const topic = $derived(getTopic(contentCatalog, page.params.topicId ?? ''));
+	const topicId = $derived(page.params.topicId ?? '');
+	const topic = $derived(getTopic(contentCatalog, topicId));
+	const collection = $derived(
+		topic ? undefined : getRepresentationCollection(contentCatalog, topicId)
+	);
 	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
 	const sections = $derived(path.filter((node): node is Section => !('activity' in node)));
 	const data = $derived(userDataStore.data ?? createDefaultUserData());
 	const completion = $derived(topic ? deriveTopicCompletion(data, topic.id) : undefined);
+	const collectionProgress = $derived(
+		collection
+			? getRepresentationCollectionProgress(contentCatalog, data, collection.id)
+			: undefined
+	);
 	const progress = $derived(topic ? data.topicProgress[topic.id] : undefined);
 	const bestScore = $derived(completion?.bestScore);
 
@@ -85,11 +102,15 @@
 
 <svelte:head>
 	<title>
-		{topic ? `${topicTitle(topic)} · ${m.app_title()}` : m.app_title()}
+		{topic
+			? `${topicTitle(topic)} · ${m.app_title()}`
+			: collection
+				? `${representationCollectionTitle(collection)} · ${m.app_title()}`
+				: m.app_title()}
 	</title>
 </svelte:head>
 
-{#if !topic || !completion}
+{#if !topic && !collection}
 	<Card.Root class="max-w-xl">
 		<Card.Header>
 			<Card.Title>{m.topic_not_found()}</Card.Title>
@@ -100,17 +121,101 @@
 			</a>
 		</Card.Content>
 	</Card.Root>
-{:else}
-	<div class="flex flex-col gap-6 pb-16" data-testid="topic-page">
-		<div class="flex flex-wrap items-center gap-3">
+{:else if collection && collectionProgress}
+	<div
+		class="flex flex-col gap-6 pb-16"
+		data-testid="topic-page"
+		data-collection-id={collection.id}
+	>
+		<div class="flex flex-col gap-2">
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
-			<a
-				href={`${resolve('/')}?highlight=${encodeURIComponent(topic?.id ?? '')}`}
-				class={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' no-underline'}
-				data-testid="topic-back"
+			<BackLink
+				href={`${resolve('/')}?highlight=${encodeURIComponent(collection.topicId)}`}
+				label={m.back_to_tree()}
+				testId="topic-back"
+			/>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			<Breadcrumb.Root aria-label={m.nav_breadcrumb()}>
+				<Breadcrumb.List>
+					<Breadcrumb.Item>
+						<Breadcrumb.Link href={resolve('/')}>{m.nav_topics()}</Breadcrumb.Link>
+					</Breadcrumb.Item>
+					<Breadcrumb.Separator />
+					<Breadcrumb.Item>
+						<Breadcrumb.Link
+							href={resolve('/sections/[sectionId]', { sectionId: 'representations' })}
+						>
+							{m.section_representations()}
+						</Breadcrumb.Link>
+					</Breadcrumb.Item>
+					<Breadcrumb.Separator />
+					<Breadcrumb.Item>
+						<Breadcrumb.Page>{representationCollectionTitle(collection)}</Breadcrumb.Page>
+					</Breadcrumb.Item>
+				</Breadcrumb.List>
+			</Breadcrumb.Root>
+		</div>
+
+		<header class="flex flex-col gap-3">
+			<div class="flex flex-wrap items-center gap-2">
+				<h1 class="text-3xl font-semibold tracking-tight">
+					{representationCollectionTitle(collection)}
+				</h1>
+				<span
+					class={[
+						'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
+						statusBadgeClass(collectionProgress.status)
+					]}
+					data-testid="topic-status-badge"
+					data-status={collectionProgress.status}
+				>
+					<StatusDot status={collectionProgress.status} />
+					{statusLabel(collectionProgress.status)}
+				</span>
+			</div>
+			<p class="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+				{m.collection_description()}
+			</p>
+		</header>
+
+		<div
+			class="flex flex-wrap items-center gap-2"
+			role="group"
+			aria-label={m.topic_actions_label()}
+		>
+			<TreeAction
+				title={m.activity_kind_tutorial()}
+				description={m.collection_tutorial_description({
+					collection: representationCollectionTitle(collection)
+				})}
+				ariaLabel={`${m.activity_kind_tutorial()} · ${representationCollectionTitle(collection)}`}
+				href={resolve('/topics/[topicId]/tutorial', { topicId: collection.topicId })}
+				testId="topic-page-tutorial"
 			>
-				← {m.back_to_tree()}
-			</a>
+				{m.activity_kind_tutorial()}
+			</TreeAction>
+			<TreeAction
+				title={m.activity_kind_quiz()}
+				description={m.collection_quiz_description({
+					collection: representationCollectionTitle(collection)
+				})}
+				ariaLabel={`${m.activity_kind_quiz()} · ${representationCollectionTitle(collection)}`}
+				href={resolve('/topics/[topicId]/quiz', { topicId: collection.topicId })}
+				testId="topic-page-quiz"
+			>
+				{m.activity_kind_quiz()}
+			</TreeAction>
+		</div>
+	</div>
+{:else if topic && completion}
+	<div class="flex flex-col gap-6 pb-16" data-testid="topic-page">
+		<div class="flex flex-col gap-2">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
+			<BackLink
+				href={`${resolve('/')}?highlight=${encodeURIComponent(topic.id)}`}
+				label={m.back_to_tree()}
+				testId="topic-back"
+			/>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			<Breadcrumb.Root aria-label={m.nav_breadcrumb()}>
 				<Breadcrumb.List>
@@ -120,7 +225,9 @@
 					{#each sections as section (section.id)}
 						<Breadcrumb.Separator />
 						<Breadcrumb.Item>
-							<span class="text-muted-foreground">{sectionTitle(section)}</span>
+							<Breadcrumb.Link href={resolve('/sections/[sectionId]', { sectionId: section.id })}>
+								{sectionTitle(section)}
+							</Breadcrumb.Link>
 						</Breadcrumb.Item>
 					{/each}
 					<Breadcrumb.Separator />
@@ -176,7 +283,7 @@
 					title={m.activity_kind_tutorial()}
 					description={m.topic_tutorial_description({ topic: topicTitle(topic) })}
 					ariaLabel={`${m.activity_kind_tutorial()} · ${topicTitle(topic)}`}
-					href={resolve('/tutorials/[activityId]', { activityId: topic.id })}
+					href={resolve('/topics/[topicId]/tutorial', { topicId: topic.id })}
 					testId="topic-page-tutorial"
 				>
 					{m.activity_kind_tutorial()}
@@ -190,7 +297,6 @@
 				>
 					{m.activity_kind_quiz()}
 				</TreeAction>
-				<ExplorerAction explorers={topic.explore ?? []} testId="topic-page-explorer" />
 			</div>
 		</div>
 
@@ -216,5 +322,9 @@
 				{/if}
 			</Card.Content>
 		</Card.Root>
+
+		<div>
+			<Button href={resolve('/')} variant="ghost" size="sm">{m.back_to_topics()}</Button>
+		</div>
 	</div>
 {/if}

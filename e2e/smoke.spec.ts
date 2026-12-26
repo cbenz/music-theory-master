@@ -24,7 +24,7 @@ test.describe('browser smoke', () => {
 	});
 
 	test('refreshes a deep English URL', async ({ page }) => {
-		await page.goto('/tutorials/frequency');
+		await page.goto('/topics/frequency/tutorial');
 		await expect(
 			page.getByRole('heading', { level: 1, name: 'From vibration to pitch' })
 		).toBeVisible();

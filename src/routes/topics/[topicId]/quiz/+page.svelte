@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import BackLink from '#lib/components/navigation/BackLink.svelte';
 	import QuizFlow from '#lib/components/QuizFlow.svelte';
 	import RhythmTappingQuiz from '#lib/components/rhythm/RhythmTappingQuiz.svelte';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { contentCatalog, getRepresentationCollection, getTopic } from '#lib/domain/index.ts';
 	import { representationCollectionTitle, topicTitle } from '#lib/i18n/labels.ts';
@@ -15,6 +17,7 @@
 	const collection = $derived(
 		topic ? undefined : getRepresentationCollection(contentCatalog, topicId)
 	);
+	const ownerId = $derived(topic ? topic.id : collection ? collection.topicId : '');
 	const heading = $derived(
 		topic ? topicTitle(topic) : collection ? representationCollectionTitle(collection) : ''
 	);
@@ -39,21 +42,30 @@
 	</Card.Root>
 {:else}
 	<div class="flex flex-col gap-6">
-		<nav
-			aria-label={m.nav_breadcrumb()}
-			class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
-		>
-			<a
-				href={resolve('/')}
-				class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
-			>
-				{m.nav_topics()}
-			</a>
-			<span aria-hidden="true">/</span>
-			<span class="px-1 py-0.5 font-medium text-foreground">{heading}</span>
-			<span aria-hidden="true">/</span>
-			<span class="px-1 py-0.5 font-medium text-foreground">{m.activity_kind_quiz()}</span>
-		</nav>
+		<div class="flex flex-col gap-2">
+			<BackLink
+				href={resolve('/topics/[topicId]', { topicId: ownerId })}
+				label={heading}
+				testId="quiz-back"
+			/>
+			<Breadcrumb.Root aria-label={m.nav_breadcrumb()}>
+				<Breadcrumb.List>
+					<Breadcrumb.Item>
+						<Breadcrumb.Link href={resolve('/')}>{m.nav_topics()}</Breadcrumb.Link>
+					</Breadcrumb.Item>
+					<Breadcrumb.Separator />
+					<Breadcrumb.Item>
+						<Breadcrumb.Link href={resolve('/topics/[topicId]', { topicId: ownerId })}>
+							{heading}
+						</Breadcrumb.Link>
+					</Breadcrumb.Item>
+					<Breadcrumb.Separator />
+					<Breadcrumb.Item>
+						<Breadcrumb.Page>{m.activity_kind_quiz()}</Breadcrumb.Page>
+					</Breadcrumb.Item>
+				</Breadcrumb.List>
+			</Breadcrumb.Root>
+		</div>
 		{#if topic?.quizKind === 'rhythm-tapping'}
 			<RhythmTappingQuiz mode="quiz" topicId={topic.id} />
 		{:else if topic}
@@ -61,8 +73,5 @@
 		{:else if collection}
 			<QuizFlow {collection} {catalog} mode="collection" />
 		{/if}
-		<div>
-			<Button href={resolve('/')} variant="ghost" size="sm">{m.back_to_topics()}</Button>
-		</div>
 	</div>
 {/if}

@@ -14,7 +14,7 @@
 	>
 		<p>{m.notation_nudge_message()}</p>
 		<a
-			href={resolve('/tutorials/[activityId]', { activityId: NOTE_READING_TOPIC_ID })}
+			href={resolve('/topics/[topicId]/tutorial', { topicId: NOTE_READING_TOPIC_ID })}
 			class="shrink-0 font-medium underline underline-offset-2"
 			data-testid="notation-nudge-link"
 		>
