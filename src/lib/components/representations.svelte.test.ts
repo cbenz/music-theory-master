@@ -146,6 +146,7 @@ describe('PianoKeyboard', () => {
 		render(PianoKeyboard, {
 			notes: notesInOctave(4),
 			allowAllKeys: true,
+			showNoteNames: true,
 			onNoteSelect
 		});
 
@@ -156,10 +157,17 @@ describe('PianoKeyboard', () => {
 		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
 	});
 
+	it('hides note names by default', () => {
+		render(PianoKeyboard, { notes: notesInOctave(4), onNoteSelect: vi.fn() });
+		expect(screen.getByTestId('piano-key-C4').textContent?.trim()).toBe('');
+		expect(screen.getByTestId('piano-key-C#4').textContent?.trim()).toBe('');
+	});
+
 	it('keeps black keys enabled by default and supports per-key disabled and highlighted states', async () => {
 		const onNoteSelect = vi.fn();
 		const { rerender } = render(PianoKeyboard, {
 			notes: notesInOctave(4),
+			showNoteNames: true,
 			onNoteSelect
 		});
 		const sharpKey = screen.getByTestId('piano-key-C#4');
@@ -184,7 +192,8 @@ describe('PianoKeyboard', () => {
 		render(PianoKeyboard, {
 			notes: notesInOctave(4),
 			selectedIds: ['C4', 'C#4'],
-			showSelectionOrder: true
+			showSelectionOrder: true,
+			showNoteNames: true
 		});
 		const whiteOrder = [...screen.getByTestId('piano-key-C4').querySelectorAll('span')].find(
 			(span) => span.textContent?.trim() === '1'
@@ -481,6 +490,7 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-key-C#4').hasAttribute('disabled')).toBe(false);
 		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBeNull();
 		expect(screen.getByTestId('bench-keyboard-live-props').textContent).toBe('default');
+		await fireEvent.click(screen.getByTestId('bench-key-names-switch'));
 		await fireEvent.click(screen.getByTestId('bench-key-naming-solfege'));
 		expect(screen.getByTestId('bench-key-C4').textContent).toContain('Do');
 		await fireEvent.click(screen.getByTestId('bench-key-naming-letters'));

@@ -14,7 +14,7 @@
 		readonly = false,
 		disabled = false,
 		interactive = true,
-		showNoteNames = true,
+		showNoteNames = false,
 		noteNaming = 'letters',
 		allowKeyboardNoteNamesToggle = false,
 		onKeyboardNoteNamesToggle = undefined,

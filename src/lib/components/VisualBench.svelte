@@ -81,6 +81,21 @@
 		octave: note.octave
 	}));
 	const noop = () => {};
+	const BENCH_PROPS = {
+		disabled: 'disabled',
+		readonly: 'readonly',
+		showNoteNames: 'showNoteNames',
+		showSelectionOrder: 'showSelectionOrder',
+		noteNaming: 'noteNaming',
+		highlightedIds: 'highlightedIds',
+		disabledIds: 'disabledIds',
+		timeScale: 'timeScale'
+	} as const;
+
+	const BENCH_ACTIONS = {
+		use: 'use',
+		reset: 'reset'
+	} as const;
 
 	function noteFrom<T extends { id: string }>(list: readonly T[], id: string): T {
 		const found = list.find((note) => note.id === id);
@@ -133,7 +148,7 @@
 	let keyboardSelected = $state<string[]>(['C4']);
 	let keyboardDisabled = $state(false);
 	let keyboardReadonly = $state(false);
-	let keyboardShowNoteNames = $state(true);
+	let keyboardShowNoteNames = $state(false);
 	let keyboardSelectionOrder = $state(false);
 	let keyboardNaming = $state<NoteNaming>('letters');
 	let keyboardHighlighted = $state<string[]>([]);
@@ -210,7 +225,7 @@
 			disabledIds: keyboardDisabledKeys
 		});
 		const extras: string[] = [];
-		if (!keyboardShowNoteNames) extras.push('showNoteNames={false}');
+		if (keyboardShowNoteNames) extras.push('showNoteNames');
 		if (keyboardSelectionOrder) extras.push('showSelectionOrder');
 		if (keyboardNaming !== 'letters') extras.push(`noteNaming="${keyboardNaming}"`);
 		return [base, ...extras].filter(Boolean).join(' ') || 'default';
@@ -257,7 +272,7 @@
 		keyboardDisabledKeys = [];
 		keyboardReadonly = false;
 		keyboardDisabled = false;
-		keyboardShowNoteNames = true;
+		keyboardShowNoteNames = false;
 		keyboardSelectionOrder = false;
 		keyboardNaming = 'letters';
 	}
@@ -348,26 +363,7 @@
 		onToggle={() => toggleSection('bench-keyboard')}
 	>
 		<div class="flex flex-col gap-2">
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_interactive()}</h3>
-				<div class="flex flex-wrap items-center gap-2">
-					<code
-						class="font-mono text-xs break-all text-muted-foreground"
-						data-testid="bench-keyboard-live-props"
-					>
-						{keyboardLiveTitle}
-					</code>
-					<Button
-						variant="outline"
-						size="sm"
-						class="h-7 px-2 text-xs"
-						onclick={resetKeyboard}
-						data-testid="bench-keyboard-reset"
-					>
-						reset
-					</Button>
-				</div>
-			</div>
+			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_interactive()}</h3>
 			<PianoKeyboard
 				{notes}
 				selectedIds={keyboardSelected}
@@ -388,37 +384,58 @@
 			class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
 			data-testid="bench-keyboard-toolbar"
 		>
-			<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-				{m.bench_state_toolbar()}
-			</span>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.bench_state_toolbar()}
+				</span>
+				<div class="flex flex-wrap items-center gap-2">
+					<code
+						class="font-mono text-xs break-all text-muted-foreground"
+						data-testid="bench-keyboard-live-props"
+					>
+						{keyboardLiveTitle}
+					</code>
+					<Button
+						variant="outline"
+						size="sm"
+						class="h-7 px-2 text-xs"
+						onclick={resetKeyboard}
+						data-testid="bench-keyboard-reset"
+					>
+						{BENCH_ACTIONS.reset}
+					</Button>
+				</div>
+			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={keyboardDisabled} data-testid="bench-key-disabled-switch" />
-					<code class="font-mono text-xs text-muted-foreground">disabled</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.disabled}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={keyboardReadonly} data-testid="bench-key-readonly-switch" />
-					<code class="font-mono text-xs text-muted-foreground">readonly</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.readonly}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={keyboardShowNoteNames} data-testid="bench-key-names-switch" />
-					<code class="font-mono text-xs text-muted-foreground">showNoteNames</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.showNoteNames}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={keyboardSelectionOrder} data-testid="bench-key-order-switch" />
-					<code class="font-mono text-xs text-muted-foreground">showSelectionOrder</code>
+					<code class="font-mono text-xs text-muted-foreground">
+						{BENCH_PROPS.showSelectionOrder}
+					</code>
 				</label>
 			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<div class="flex flex-wrap items-center gap-2">
-					<code class="font-mono text-xs text-muted-foreground">noteNaming</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.noteNaming}</code>
 					<Tabs.Root
 						value={keyboardNaming}
 						onValueChange={(value: string) => {
 							if (value === 'letters' || value === 'solfege') keyboardNaming = value;
 						}}
 					>
-						<Tabs.List aria-label="noteNaming">
+						<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
 							<Tabs.Trigger value="letters" data-testid="bench-key-naming-letters">
 								{m.bench_letters()}
 							</Tabs.Trigger>
@@ -430,8 +447,12 @@
 				</div>
 			</div>
 			<div class="flex flex-col gap-2" data-testid="bench-key-highlighted-picker">
-				<code class="font-mono text-xs text-muted-foreground">highlightedIds</code>
-				<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="highlightedIds">
+				<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.highlightedIds}</code>
+				<div
+					class="flex flex-wrap items-center gap-1.5"
+					role="group"
+					aria-label={BENCH_PROPS.highlightedIds}
+				>
 					{#each chromaticNotes as note (note.id)}
 						<Button
 							variant="outline"
@@ -463,8 +484,12 @@
 				</div>
 			</div>
 			<div class="flex flex-col gap-2" data-testid="bench-key-disabled-picker">
-				<code class="font-mono text-xs text-muted-foreground">disabledIds</code>
-				<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="disabledIds">
+				<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.disabledIds}</code>
+				<div
+					class="flex flex-wrap items-center gap-1.5"
+					role="group"
+					aria-label={BENCH_PROPS.disabledIds}
+				>
 					{#each chromaticNotes as note (note.id)}
 						<Button
 							variant="outline"
@@ -531,7 +556,7 @@
 								onclick={() => useExample(example)}
 								data-testid={`bench-key-example-use-${example.id}`}
 							>
-								use
+								{BENCH_ACTIONS.use}
 							</Button>
 						</div>
 						<div class="col-span-2">
@@ -573,37 +598,37 @@
 					onclick={resetRoll}
 					data-testid="bench-roll-reset"
 				>
-					reset
+					{BENCH_ACTIONS.reset}
 				</Button>
 			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollShowNoteNames} data-testid="bench-roll-names-switch" />
-					<code class="font-mono text-xs text-muted-foreground">showNoteNames</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.showNoteNames}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollReadonly} data-testid="bench-roll-readonly-switch" />
-					<code class="font-mono text-xs text-muted-foreground">readonly</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.readonly}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollDisabled} data-testid="bench-roll-disabled-switch" />
-					<code class="font-mono text-xs text-muted-foreground">disabled</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.disabled}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollHighlight} data-testid="bench-roll-highlight-switch" />
-					<code class="font-mono text-xs text-muted-foreground">highlightedIds</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.highlightedIds}</code>
 				</label>
 			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<div class="flex flex-wrap items-center gap-2">
-					<code class="font-mono text-xs text-muted-foreground">noteNaming</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.noteNaming}</code>
 					<Tabs.Root
 						value={rollNaming}
 						onValueChange={(value: string) => {
 							if (value === 'letters' || value === 'solfege') rollNaming = value;
 						}}
 					>
-						<Tabs.List aria-label="noteNaming">
+						<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
 							<Tabs.Trigger value="letters" data-testid="bench-roll-naming-letters">
 								{m.bench_letters()}
 							</Tabs.Trigger>
@@ -614,7 +639,7 @@
 					</Tabs.Root>
 				</div>
 				<div class="flex flex-wrap items-center gap-2">
-					<code class="font-mono text-xs text-muted-foreground">timeScale</code>
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.timeScale}</code>
 					<Tabs.Root
 						value={rollTimeScale}
 						onValueChange={(value: string) => {
@@ -623,7 +648,7 @@
 							}
 						}}
 					>
-						<Tabs.List aria-label="timeScale">
+						<Tabs.List aria-label={BENCH_PROPS.timeScale}>
 							<Tabs.Trigger value="seconds" data-testid="bench-roll-scale-seconds">
 								{m.bench_scale_seconds()}
 							</Tabs.Trigger>
