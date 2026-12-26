@@ -1,14 +1,23 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
-vi.mock('#lib/audio/note-player.ts', () => ({
-	playNoteInfo: vi.fn(),
-	playFrequencyHz: vi.fn()
-}));
 import NotationNudge from './NotationNudge.svelte';
 import RepresentationToggles from './RepresentationToggles.svelte';
 import SynchronizedNoteRepresentations from './SynchronizedNoteRepresentations.svelte';
 import { notesInOctave } from '#lib/domain/index.ts';
+import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
+import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
+
+let audio: FakeAudioPort;
+
+beforeEach(() => {
+	audio = createFakeAudioPort();
+	configurePorts({ audio, clock: createFakeClock(0) });
+});
+
+afterEach(() => {
+	resetPorts();
+});
 
 describe('synchronized representations', () => {
 	it('keeps keyboard and grid selection synchronized in interactive mode', async () => {
@@ -31,6 +40,19 @@ describe('synchronized representations', () => {
 		expect(screen.getByTestId('note-representation-key-C4').getAttribute('aria-pressed')).toBe(
 			'false'
 		);
+		expect(audio.calls.some((call) => call.method === 'playNote')).toBe(false);
+	});
+
+	it('plays a note through the injected audio port when playable', async () => {
+		render(SynchronizedNoteRepresentations, {
+			representations: ['keyboard'],
+			notes: notesInOctave(4),
+			interactive: true,
+			playable: true
+		});
+
+		await fireEvent.click(screen.getByTestId('note-representation-key-C4'));
+		expect(audio.calls.some((call) => call.method === 'playNote')).toBe(true);
 	});
 
 	it('removes staff toggles when hide staff is on and reports toggles', async () => {

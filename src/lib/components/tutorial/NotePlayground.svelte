@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import {
@@ -37,6 +37,7 @@
 		onselect: (note: NoteInfo) => void;
 	} = $props();
 
+	const audio = getAudioPort();
 	const notes = $derived(
 		noteIds && noteIds.length > 0
 			? noteIds
@@ -102,7 +103,7 @@
 	let activePointers: Record<number, string> = {};
 
 	function select(note: NoteInfo) {
-		playNoteInfo(note);
+		audio.playNote(note);
 		onselect(note);
 	}
 

@@ -2,7 +2,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { RHYTHM_TEMPO_MAX, RHYTHM_TEMPO_MIN } from '#lib/domain/index.ts';
-	import { playMetronomeClick } from '#lib/audio/rhythm-player.ts';
+	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -21,6 +21,8 @@
 		oninteract?: () => void;
 	} = $props();
 
+	const audio = getAudioPort();
+	const clock = getClockPort();
 	const min = $derived(Math.max(RHYTHM_TEMPO_MIN, Math.min(minTempo, maxTempo)));
 	const max = $derived(Math.min(RHYTHM_TEMPO_MAX, Math.max(minTempo, maxTempo)));
 	const beatCount = $derived(Math.max(1, Math.min(16, Math.round(beats))));
@@ -34,25 +36,25 @@
 	let playing = $state(false);
 	let beat = $state(0);
 	let pulseKey = $state(0);
-	let timeoutId: ReturnType<typeof setTimeout> | null = null;
+	let timeoutId: number | null = null;
 
 	const secondsPerBeat = $derived(60 / bpm);
 	const beatIndexes = $derived(Array.from({ length: beatCount }, (_, index) => index));
 
 	function clearTimer() {
-		if (timeoutId !== null) clearTimeout(timeoutId);
+		if (timeoutId !== null) clock.clearTimeout(timeoutId);
 		timeoutId = null;
 	}
 
 	function scheduleNext() {
 		clearTimer();
 		if (!playing) return;
-		timeoutId = setTimeout(
+		timeoutId = clock.setTimeout(
 			() => {
 				if (!playing) return;
 				beat = (beat + 1) % beatCount;
 				pulseKey += 1;
-				playMetronomeClick(beat === 0);
+				audio.playMetronomeClick(beat === 0);
 				scheduleNext();
 			},
 			(60 / bpm) * 1000
@@ -64,7 +66,7 @@
 		beat = 0;
 		pulseKey += 1;
 		oninteract?.();
-		playMetronomeClick(true);
+		audio.playMetronomeClick(true);
 		scheduleNext();
 	}
 

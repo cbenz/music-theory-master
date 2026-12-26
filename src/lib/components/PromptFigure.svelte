@@ -2,12 +2,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
-	import {
-		playChordNotes,
-		playComparePitch,
-		playFrequencyHz,
-		playPitchSequence
-	} from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import {
 		getQuestionRepresentations,
 		notesInOctave,
@@ -41,6 +36,7 @@
 		keyboardNoteNamesOverride?: boolean | null;
 	} = $props();
 
+	const audio = getAudioPort();
 	let staffContainer = $state<HTMLDivElement | null>(null);
 	let selectedNoteId = $state<string | null>(null);
 
@@ -91,9 +87,9 @@
 	function playPrompt() {
 		if (audioPrompt) {
 			if (audioPrompt.kind === 'compare') {
-				playComparePitch(audioPrompt);
+				audio.playComparePitch(audioPrompt);
 			} else {
-				playFrequencyHz(audioPrompt.frequencyHz);
+				audio.playFrequencyHz(audioPrompt.frequencyHz);
 			}
 			return;
 		}
@@ -103,9 +99,9 @@
 			midi: note.midi
 		}));
 		if (kind === 'chord') {
-			playChordNotes(pitches);
+			audio.playChordNotes(pitches);
 		} else {
-			playPitchSequence(pitches);
+			audio.playPitchSequence(pitches);
 		}
 	}
 </script>

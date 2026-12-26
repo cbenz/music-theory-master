@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		createSpelledNote,
@@ -48,6 +48,7 @@
 		class?: string;
 	} = $props();
 
+	const audio = getAudioPort();
 	let staffContainer = $state<HTMLDivElement | null>(null);
 	let localKeyboardNoteNames = $state<boolean | null>(null);
 	const canonical = $derived(normalizeRepresentation(representation));
@@ -122,7 +123,7 @@
 			onNoteClick: (noteId) => {
 				const note = notes.find((candidate) => candidate.id === noteId);
 				if (!note) return;
-				if (playable) playNoteInfo(note);
+				if (playable) audio.playNote(note);
 				if (interactive) onNoteSelect?.(note);
 			}
 		});
@@ -136,14 +137,14 @@
 	}
 
 	function select(note: NoteInfo) {
-		if (playable) playNoteInfo(note);
+		if (playable) audio.playNote(note);
 		if (interactive && availableIds.has(note.id)) {
 			onNoteSelect?.(note);
 		}
 	}
 
 	function playTargetNote() {
-		if (playTarget && playable) playNoteInfo(playTarget);
+		if (playTarget && playable) audio.playNote(playTarget);
 	}
 </script>
 

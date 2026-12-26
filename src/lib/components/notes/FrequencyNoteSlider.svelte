@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { playFrequencyHz } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		clampFrequencyToRange,
@@ -27,6 +27,7 @@
 
 	const min = $derived(Math.min(minFrequency, maxFrequency));
 	const max = $derived(Math.max(minFrequency, maxFrequency));
+	const audio = getAudioPort();
 	let rawFrequency = $state(
 		untrack(() =>
 			clampFrequencyToRange(
@@ -50,7 +51,7 @@
 	}
 
 	function play() {
-		playFrequencyHz(effectiveFrequency);
+		audio.playFrequencyHz(effectiveFrequency);
 	}
 </script>
 

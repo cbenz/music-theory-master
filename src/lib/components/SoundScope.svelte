@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { getClockPort } from '#lib/audio/clock.ts';
 	import type { LabWaveformView } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -17,6 +18,7 @@
 		class?: string;
 	} = $props();
 
+	const clock = getClockPort();
 	let waveformCanvas = $state<HTMLCanvasElement | null>(null);
 	let spectrumCanvas = $state<HTMLCanvasElement | null>(null);
 	let spectrogramCanvas = $state<HTMLCanvasElement | null>(null);
@@ -157,13 +159,13 @@
 				drawSpectrogram(spectrogram);
 			}
 		}
-		animationFrame = requestAnimationFrame(drawLoop);
+		animationFrame = clock.requestAnimationFrame(drawLoop);
 	}
 
 	onMount(() => {
-		animationFrame = requestAnimationFrame(drawLoop);
+		animationFrame = clock.requestAnimationFrame(drawLoop);
 		return () => {
-			if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
+			if (animationFrame !== undefined) clock.cancelAnimationFrame(animationFrame);
 		};
 	});
 </script>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		formatFrequencyHz,
@@ -23,6 +23,7 @@
 		naming?: NoteNaming;
 	} = $props();
 
+	const audio = getAudioPort();
 	let selectedId = $state(
 		untrack(() => (notes.includes(initialNoteId) ? initialNoteId : (notes[0] ?? 'A4')))
 	);
@@ -35,7 +36,7 @@
 	function select(noteId: string) {
 		selectedId = noteId;
 		const note = spelledNoteFromId(noteId);
-		if (note) playNoteInfo(note);
+		if (note) audio.playNote(note);
 	}
 </script>
 

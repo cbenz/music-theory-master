@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import {
@@ -40,6 +40,7 @@
 		exploreId?: string;
 	} = $props();
 
+	const audio = getAudioPort();
 	let selectedNote = $state<NoteInfo>(notesInOctave(4)[0]);
 
 	const visibleRepresentations = $derived(
@@ -94,7 +95,7 @@
 			type="button"
 			class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
 			data-testid="explore-note-play"
-			onclick={() => playNoteInfo(selectedNote)}
+			onclick={() => audio.playNote(selectedNote)}
 		>
 			▶ {m.representation_play_note()}
 		</button>

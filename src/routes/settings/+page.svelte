@@ -17,10 +17,12 @@
 		UserDataImportError,
 		type NoteNaming
 	} from '#lib/domain/index.ts';
+	import { getClockPort } from '#lib/audio/ports.ts';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	type Feedback = { kind: 'success' | 'error'; message: string };
 
+	const clock = getClockPort();
 	let feedback = $state<Feedback | null>(null);
 	let importing = $state(false);
 
@@ -66,7 +68,7 @@
 		document.body.append(anchor);
 		anchor.click();
 		anchor.remove();
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
+		clock.setTimeout(() => URL.revokeObjectURL(url), 1000);
 		feedback = { kind: 'success', message: m.data_export_success() };
 	}
 

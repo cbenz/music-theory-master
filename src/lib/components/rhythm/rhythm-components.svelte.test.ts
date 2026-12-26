@@ -1,12 +1,28 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('#lib/audio/rhythm-player.ts', () => ({
-	playMetronomeClick: vi.fn(),
-	playRhythmPercussion: vi.fn(),
-	playRhythmTick: vi.fn()
-}));
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import RhythmMeasure from './RhythmMeasure.svelte';
 import RhythmMetronome from './RhythmMetronome.svelte';
+import RhythmTracksExplorer from './RhythmTracksExplorer.svelte';
+import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
+import {
+	createFakeAudioPort,
+	createFakeClock,
+	type FakeAudioPort,
+	type FakeClock
+} from '#lib/testing/ports.ts';
+
+let audio: FakeAudioPort;
+let clock: FakeClock;
+
+beforeEach(() => {
+	audio = createFakeAudioPort();
+	clock = createFakeClock(0);
+	configurePorts({ audio, clock });
+});
+
+afterEach(() => {
+	resetPorts();
+});
 
 describe('rhythm components', () => {
 	it('updates metronome tempo and seconds per beat', async () => {
@@ -24,6 +40,12 @@ describe('rhythm components', () => {
 		expect(screen.getByTestId('rhythm-metronome-seconds-per-beat').textContent).toContain(
 			'0.50 s per beat'
 		);
+
+		await fireEvent.click(screen.getByTestId('rhythm-metronome-play'));
+		expect(audio.calls).toContainEqual({ method: 'playMetronomeClick', args: [true] });
+		expect(clock.pendingTimeouts).toBe(1);
+		clock.advance(500);
+		expect(audio.calls).toContainEqual({ method: 'playMetronomeClick', args: [false] });
 	});
 
 	it('builds complete 4/4 and 3/4 measures and clears them', async () => {
@@ -56,15 +78,8 @@ describe('rhythm components', () => {
 	});
 });
 
-import RhythmTracksExplorer from './RhythmTracksExplorer.svelte';
-
 describe('multi-track rhythm explorer', () => {
 	it('loads the 3:2 polyrhythm preset, edits a lane and accepts keyboard taps while playing', async () => {
-		vi.stubGlobal(
-			'requestAnimationFrame',
-			vi.fn(() => 1)
-		);
-		vi.stubGlobal('cancelAnimationFrame', vi.fn());
 		render(RhythmTracksExplorer);
 
 		await fireEvent.click(screen.getByTestId('rhythm-tracks-polyrhythm'));
@@ -79,8 +94,10 @@ describe('multi-track rhythm explorer', () => {
 
 		await fireEvent.click(screen.getByTestId('rhythm-tracks-play'));
 		expect(screen.getByTestId('rhythm-tracks-play').getAttribute('data-playing')).toBe('true');
+		expect(audio.calls.some((call) => call.method === 'playRhythmTick')).toBe(true);
 		await fireEvent.keyDown(window, { key: 'j' });
 		await fireEvent.click(screen.getByTestId('rhythm-tracks-play'));
 		expect(screen.getByTestId('rhythm-tracks-play').getAttribute('data-playing')).toBe('false');
+		expect(clock.pendingFrames).toBe(0);
 	});
 });

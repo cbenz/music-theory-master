@@ -1,4 +1,4 @@
-import { playMetronomeClick } from '#lib/audio/rhythm-player.ts';
+import { getAudioPort, getClockPort, type AudioPort, type ClockPort } from '#lib/audio/ports.ts';
 import {
 	RHYTHM_TAPPING_ATTEMPT_OPTIONS,
 	RHYTHM_TAPPING_BEATS,
@@ -38,6 +38,9 @@ function normalizeAttempts(limit: number): number {
 }
 
 export class TappingEngine {
+	private readonly audio: AudioPort;
+	private readonly clock: ClockPort;
+
 	tempo = $state(96);
 	toleranceId = $state<RhythmTappingToleranceId>('normal');
 	metronome = $state(true);
@@ -55,6 +58,11 @@ export class TappingEngine {
 	sessionComplete = $derived(this.finished && this.runs.length >= this.attemptsLimit);
 
 	private raf: number | undefined;
+
+	constructor(ports: { audio?: AudioPort; clock?: ClockPort } = {}) {
+		this.audio = ports.audio ?? getAudioPort();
+		this.clock = ports.clock ?? getClockPort();
+	}
 	private lastFrame = 0;
 	private nextAttempts: RhythmTappingAttempt[] | null = null;
 	private nextExtraTaps: number[] = [];
@@ -62,7 +70,7 @@ export class TappingEngine {
 	resetSession(): void {
 		this.playing = false;
 		if (this.raf !== undefined) {
-			cancelAnimationFrame(this.raf);
+			this.clock.cancelAnimationFrame(this.raf);
 			this.raf = undefined;
 		}
 		this.finished = false;
@@ -102,7 +110,7 @@ export class TappingEngine {
 		this.nextAttempts = null;
 		this.nextExtraTaps = [];
 		if (this.raf !== undefined) {
-			cancelAnimationFrame(this.raf);
+			this.clock.cancelAnimationFrame(this.raf);
 			this.raf = undefined;
 		}
 	}
@@ -147,7 +155,7 @@ export class TappingEngine {
 		const tap = this.phase;
 		if (tap < -this.toleranceBeats) {
 			this.lastTap = { kind: 'too-early' };
-			playMetronomeClick(false);
+			this.audio.playMetronomeClick(false);
 			return;
 		}
 
@@ -155,7 +163,7 @@ export class TappingEngine {
 		if (nextRunExists && tap >= RHYTHM_TAPPING_BEATS - this.toleranceBeats) {
 			const relativeTap = tap - RHYTHM_TAPPING_BEATS;
 			this.nextAttempts ??= createTappingAttempts();
-			playMetronomeClick(false);
+			this.audio.playMetronomeClick(false);
 			const firstAttempt = this.nextAttempts[0];
 			if (firstAttempt && firstAttempt.status === 'pending') {
 				const hit = evaluateTappingHit({
@@ -190,7 +198,7 @@ export class TappingEngine {
 			}
 		});
 
-		playMetronomeClick(false);
+		this.audio.playMetronomeClick(false);
 
 		if (bestIndex === -1 || bestDistance > this.toleranceBeats) {
 			this.extraTaps = [...this.extraTaps, tap];
@@ -215,13 +223,13 @@ export class TappingEngine {
 
 		if (previousPhase < 0) {
 			for (let beat = -RHYTHM_TAPPING_COUNT_IN_BEATS + 1; beat < 0; beat += 1) {
-				if (previousPhase < beat && nextPhase >= beat) playMetronomeClick(false);
+				if (previousPhase < beat && nextPhase >= beat) this.audio.playMetronomeClick(false);
 			}
 		}
 
 		if (this.metronome) {
 			for (let beat = 0; beat < RHYTHM_TAPPING_BEATS; beat += 1) {
-				if (previousPhase < beat && nextPhase >= beat) playMetronomeClick(beat === 0);
+				if (previousPhase < beat && nextPhase >= beat) this.audio.playMetronomeClick(beat === 0);
 			}
 		}
 
@@ -233,14 +241,14 @@ export class TappingEngine {
 				this.nextAttempts = null;
 				this.nextExtraTaps = [];
 				this.phase = nextPhase - RHYTHM_TAPPING_BEATS;
-				if (this.metronome) playMetronomeClick(true);
-				this.raf = requestAnimationFrame(this.loop);
+				if (this.metronome) this.audio.playMetronomeClick(true);
+				this.raf = this.clock.requestAnimationFrame(this.loop);
 			} else {
 				this.phase = RHYTHM_TAPPING_BEATS;
 				this.playing = false;
 				this.finished = true;
 				if (this.raf !== undefined) {
-					cancelAnimationFrame(this.raf);
+					this.clock.cancelAnimationFrame(this.raf);
 					this.raf = undefined;
 				}
 				this.lastTap = { kind: 'run-end' };
@@ -248,7 +256,7 @@ export class TappingEngine {
 			return;
 		}
 		this.phase = nextPhase;
-		this.raf = requestAnimationFrame(this.loop);
+		this.raf = this.clock.requestAnimationFrame(this.loop);
 	};
 
 	private beginRun(): void {
@@ -260,9 +268,9 @@ export class TappingEngine {
 		this.phase = -RHYTHM_TAPPING_COUNT_IN_BEATS;
 		this.playing = true;
 		this.lastTap = { kind: 'countdown' };
-		playMetronomeClick(true);
-		this.lastFrame = performance.now();
-		this.raf = requestAnimationFrame(this.loop);
+		this.audio.playMetronomeClick(true);
+		this.lastFrame = this.clock.now();
+		this.raf = this.clock.requestAnimationFrame(this.loop);
 	}
 
 	private recordRun(): void {

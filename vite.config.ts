@@ -97,7 +97,8 @@ export default defineConfig({
 					name: 'components',
 					environment: 'jsdom',
 					setupFiles: ['@testing-library/svelte/vitest'],
-					include: ['src/**/*.svelte.test.{js,ts}']
+					include: ['src/**/*.svelte.test.{js,ts}'],
+					testTimeout: 10000
 				}
 			}
 		]

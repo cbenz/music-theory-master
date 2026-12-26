@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { installBrowserAudioPort } from '#lib/audio/browser-audio.ts';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -10,6 +11,8 @@
 	import { registerServiceWorker } from '#lib/pwa.ts';
 	import type { LayoutProps } from './$types';
 	import '../routes/layout.css';
+
+	installBrowserAudioPort();
 
 	let { children }: LayoutProps = $props();
 

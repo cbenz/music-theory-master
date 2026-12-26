@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { playChordNotes } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import type { Chord, ChordNote, Representation } from '#lib/domain/index.ts';
 	import { renderStaff } from '#lib/representation/staff-adapter.ts';
 	import { chordNoteLabel } from '#lib/i18n/labels.ts';
@@ -23,6 +23,7 @@
 		class?: string;
 	} = $props();
 
+	const audio = getAudioPort();
 	let staffContainer = $state<HTMLDivElement | null>(null);
 
 	const displayedNotes = $derived(notes ?? chord?.inversionNotes ?? []);
@@ -69,7 +70,7 @@
 
 	function play() {
 		if (playable && displayedNotes.length > 0) {
-			playChordNotes(displayedNotes);
+			audio.playChordNotes(displayedNotes);
 		}
 	}
 </script>
