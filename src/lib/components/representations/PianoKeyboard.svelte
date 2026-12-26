@@ -243,7 +243,11 @@
 				}}
 			>
 				{#if showSelectionOrder && selectedOrder(key)}
-					<span class="mb-0.5 text-[0.65rem] leading-none font-semibold">{selectedOrder(key)}</span>
+					<span
+						class="absolute top-2 left-1/2 -translate-x-1/2 rounded-full border border-background px-1.5 text-[0.65rem] leading-none font-semibold text-background"
+					>
+						{selectedOrder(key)}
+					</span>
 				{/if}
 				{#if showNoteNames}
 					<NoteName class="leading-none font-semibold" note={key.note.name} naming={noteNaming} />

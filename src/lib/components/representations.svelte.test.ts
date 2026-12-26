@@ -180,6 +180,26 @@ describe('PianoKeyboard', () => {
 		expect(screen.getByTestId('piano-key-E4').getAttribute('data-highlighted')).toBe('true');
 	});
 
+	it('aligns selection order badges without shifting the key label on black keys', () => {
+		render(PianoKeyboard, {
+			notes: notesInOctave(4),
+			selectedIds: ['C4', 'C#4'],
+			showSelectionOrder: true
+		});
+		const whiteOrder = [...screen.getByTestId('piano-key-C4').querySelectorAll('span')].find(
+			(span) => span.textContent?.trim() === '1'
+		);
+		const blackKey = screen.getByTestId('piano-key-C#4');
+		const blackOrder = [...blackKey.querySelectorAll('span')].find(
+			(span) => span.textContent?.trim() === '2'
+		);
+		expect(whiteOrder?.className).toContain('absolute');
+		expect(blackOrder?.className).toContain('absolute');
+		expect(blackOrder?.className).toContain('border-background');
+		expect(blackOrder?.className).toContain('text-background');
+		expect(blackKey.textContent).toContain('C♯');
+	});
+
 	it('shows the selected key and refuses interaction when readonly or disabled', async () => {
 		const onNoteSelect = vi.fn();
 		const { rerender } = render(PianoKeyboard, {
