@@ -1,26 +1,22 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import V2QuizFlow from '#lib/components/V2QuizFlow.svelte';
+	import QuizFlow from '#lib/components/QuizFlow.svelte';
 	import RhythmTappingQuiz from '#lib/components/rhythm/RhythmTappingQuiz.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import {
-		contentCatalogV2,
-		getV2RepresentationCollection,
-		getV2Topic
-	} from '#lib/domain/index.ts';
-	import { v2RepresentationCollectionTitle, v2TopicTitle } from '#lib/i18n/labels.ts';
+	import { contentCatalog, getRepresentationCollection, getTopic } from '#lib/domain/index.ts';
+	import { representationCollectionTitle, topicTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	const topicId = $derived(page.params.topicId ?? '');
-	const catalog = contentCatalogV2;
-	const topic = $derived(getV2Topic(catalog, topicId));
+	const catalog = contentCatalog;
+	const topic = $derived(getTopic(catalog, topicId));
 	const collection = $derived(
-		topic ? undefined : getV2RepresentationCollection(contentCatalogV2, topicId)
+		topic ? undefined : getRepresentationCollection(contentCatalog, topicId)
 	);
 	const heading = $derived(
-		topic ? v2TopicTitle(topic) : collection ? v2RepresentationCollectionTitle(collection) : ''
+		topic ? topicTitle(topic) : collection ? representationCollectionTitle(collection) : ''
 	);
 </script>
 
@@ -61,9 +57,9 @@
 		{#if topic?.quizKind === 'rhythm-tapping'}
 			<RhythmTappingQuiz mode="quiz" topicId={topic.id} />
 		{:else if topic}
-			<V2QuizFlow {topic} {catalog} />
+			<QuizFlow {topic} {catalog} />
 		{:else if collection}
-			<V2QuizFlow {collection} {catalog} mode="collection" />
+			<QuizFlow {collection} {catalog} mode="collection" />
 		{/if}
 		<div>
 			<Button href={resolve('/')} variant="ghost" size="sm">{m.back_to_topics()}</Button>

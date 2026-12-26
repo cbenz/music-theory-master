@@ -1,26 +1,26 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import V2QuizFlow from '#lib/components/V2QuizFlow.svelte';
+	import QuizFlow from '#lib/components/QuizFlow.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import { contentCatalogV2, getV2SectionByQuizId } from '#lib/domain/index.ts';
-	import { v2SectionTitle } from '#lib/i18n/labels.ts';
+	import { contentCatalog, getSectionByQuizId } from '#lib/domain/index.ts';
+	import { sectionTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
-	const section = $derived(getV2SectionByQuizId(contentCatalogV2, page.params.activityId ?? ''));
+	const section = $derived(getSectionByQuizId(contentCatalog, page.params.activityId ?? ''));
 </script>
 
 <svelte:head>
 	<title>
 		{section
-			? `${v2SectionTitle(section)} · ${m.v2_section_quiz_title()} · ${m.app_title()}`
+			? `${sectionTitle(section)} · ${m.section_quiz_title()} · ${m.app_title()}`
 			: m.activity_not_found()}
 	</title>
 </svelte:head>
 
 {#if section}
-	<div class="flex flex-col gap-6" data-testid="v2-section-quiz-page">
+	<div class="flex flex-col gap-6" data-testid="section-quiz-page">
 		<nav
 			aria-label={m.nav_breadcrumb()}
 			class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
@@ -33,12 +33,12 @@
 			</a>
 			<span aria-hidden="true">/</span>
 			<span class="px-1 py-0.5 font-medium text-foreground">
-				{v2SectionTitle(section)}
+				{sectionTitle(section)}
 			</span>
 			<span aria-hidden="true">/</span>
-			<span class="px-1 py-0.5 font-medium text-foreground">{m.v2_section_quiz_title()}</span>
+			<span class="px-1 py-0.5 font-medium text-foreground">{m.section_quiz_title()}</span>
 		</nav>
-		<V2QuizFlow mode="section" {section} catalog={contentCatalogV2} />
+		<QuizFlow mode="section" {section} catalog={contentCatalog} />
 		<div>
 			<Button href={resolve('/')} variant="ghost" size="sm">{m.back_to_topics()}</Button>
 		</div>

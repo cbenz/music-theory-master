@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import en from '../../../messages/en.json';
 import fr from '../../../messages/fr.json';
-import { contentCatalogV2, type V2Question } from '#lib/domain/index.ts';
-import { v2QuestionOptions } from './labels.ts';
-import { v2PromptAudio, v2PromptNotes } from './v2-labels.ts';
+import { contentCatalog, type Question } from '#lib/domain/index.ts';
+import { questionOptions } from './labels.ts';
+import { promptAudio, promptNotes } from './question-labels.ts';
 
-function allQuestions(): V2Question[] {
-	return contentCatalogV2.topics.flatMap((topic) => topic.activity.pool.questions);
+function allQuestions(): Question[] {
+	return contentCatalog.topics.flatMap((topic) => topic.activity.pool.questions);
 }
 
-function findQuestion(id: string): V2Question {
+function findQuestion(id: string): Question {
 	const found = allQuestions().find((question) => question.id === id);
 	if (!found) throw new Error(`question not found: ${id}`);
 	return found;
@@ -37,7 +37,7 @@ describe('FR/EN message catalogs', () => {
 	});
 });
 
-describe('shipped v2 content localization', () => {
+describe('shipped content localization', () => {
 	it('routes every statement, hint and text option through FR/EN message keys', () => {
 		const missing: string[] = [];
 		for (const question of allQuestions()) {
@@ -47,7 +47,7 @@ describe('shipped v2 content localization', () => {
 				if (!question.hint.messageKey) missing.push(`${question.id}:hint`);
 				else messagesFor(question.hint.messageKey);
 			}
-			for (const option of v2QuestionOptions(question)) {
+			for (const option of questionOptions(question)) {
 				if (!option.messageKey) missing.push(`${question.id}:option:${option.id}`);
 				else messagesFor(option.messageKey);
 			}
@@ -69,7 +69,7 @@ describe('shipped v2 content localization', () => {
 			expect(frText.length).toBeGreaterThan(4);
 		}
 		const interval = findQuestion('intervals-identify-1-C4-major-third');
-		const option = v2QuestionOptions(interval)[0];
+		const option = questionOptions(interval)[0];
 		if (!option?.messageKey) throw new Error('expected option message key');
 		expect(messagesFor(option.messageKey).fr).not.toBe(messagesFor(option.messageKey).en);
 	});
@@ -77,25 +77,25 @@ describe('shipped v2 content localization', () => {
 
 describe('question prompt figures derive notes and audio from payloads', () => {
 	it('derives interval and chord notes for migrated questions without params.promptNotes', () => {
-		expect(v2PromptNotes(findQuestion('intervals-identify-1-C4-major-third'))).toEqual([
-			'C4',
-			'E4'
+		expect(promptNotes(findQuestion('intervals-identify-1-C4-major-third'))).toEqual(['C4', 'E4']);
+		expect(promptNotes(findQuestion('intervals-compare-1-F4-minor-third-B4-major-third'))).toEqual([
+			'F4',
+			'Ab4',
+			'B4',
+			'D#5'
 		]);
-		expect(
-			v2PromptNotes(findQuestion('intervals-compare-1-F4-minor-third-B4-major-third'))
-		).toEqual(['F4', 'Ab4', 'B4', 'D#5']);
-		expect(v2PromptNotes(findQuestion('chords-fix-1-C/major/0-C#4'))).toHaveLength(3);
-		const chord = v2PromptNotes(findQuestion('chords-construct-1-C/major/0'));
+		expect(promptNotes(findQuestion('chords-fix-1-C/major/0-C#4'))).toHaveLength(3);
+		const chord = promptNotes(findQuestion('chords-construct-1-C/major/0'));
 		expect(chord[0]).toMatch(/^C\d$/);
 	});
 
 	it('derives audio prompts for compare-pitch and frequency-to-note questions', () => {
-		expect(v2PromptAudio(findQuestion('compare-pitch-196-392'))).toEqual({
+		expect(promptAudio(findQuestion('compare-pitch-196-392'))).toEqual({
 			kind: 'compare',
 			firstFrequencyHz: 196,
 			secondFrequencyHz: 392
 		});
-		expect(v2PromptAudio(findQuestion('frequency-to-note-A4'))).toEqual({
+		expect(promptAudio(findQuestion('frequency-to-note-A4'))).toEqual({
 			kind: 'single',
 			frequencyHz: 440
 		});

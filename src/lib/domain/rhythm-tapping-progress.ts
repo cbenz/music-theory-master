@@ -1,6 +1,6 @@
 import { summarizeTappingSession, type RhythmTappingRun } from './rhythm-tapping';
 import { clone, emptyQuizState, emptyTutorialState } from './shared';
-import { getV2Topic, type V2ContentCatalog } from './v2';
+import { getTopic, type ContentCatalog } from './catalog';
 import type { TopicProgressState, UserData } from './types';
 
 export type RhythmTappingSessionInput = {
@@ -15,12 +15,12 @@ export type RhythmTappingSessionInput = {
  * per-Question SRS is untouched because tapping attempts are not Questions.
  */
 export function recordRhythmTappingSession(
-	catalog: V2ContentCatalog,
+	catalog: ContentCatalog,
 	data: UserData,
 	topicId: string,
 	result: RhythmTappingSessionInput
 ): UserData {
-	if (!getV2Topic(catalog, topicId)) {
+	if (!getTopic(catalog, topicId)) {
 		throw new Error(`Unknown topic: ${topicId}`);
 	}
 	if (!Array.isArray(result.runs) || result.runs.length === 0) {

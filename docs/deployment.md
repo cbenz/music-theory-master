@@ -8,7 +8,7 @@ The project is linked to Vercel (project `music-theory-master`) from the
 - **Production** tracks `main`. Every push to `main` creates a production
   deployment at <https://music-theory-master.vercel.app>.
 - **Preview** tracks every other branch automatically (for example
-  `v2-integration`, `v3-integration` or `cbenz/follow-ups`). Pushing a branch or
+  `v3-integration` or `cbenz/follow-ups`). Pushing a branch or
   opening a PR creates a preview deployment.
 - Vercel Authentication is **disabled** for previews, and password protection
   is off. Preview deployments are therefore public and shareable without a

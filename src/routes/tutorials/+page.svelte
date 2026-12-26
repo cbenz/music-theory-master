@@ -1,5 +1,5 @@
 <script lang="ts">
-	import GuidedHome from '#lib/components/v2/GuidedHome.svelte';
+	import GuidedHome from '#lib/components/catalog/GuidedHome.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 </script>
 

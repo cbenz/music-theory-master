@@ -1,8 +1,8 @@
-import { contentCatalogV2 } from './content-v2';
+import { contentCatalog } from './content';
 import { defaultNoteNaming } from './note-naming';
 import { clone, emptyTopicProgress } from './shared';
-import { evaluateV2Answer } from './v2-quiz';
-import { findV2Explore, type V2Question } from './v2';
+import { evaluateAnswer } from './quiz';
+import { findExplore, type Question } from './catalog';
 import type {
 	Answer,
 	Locale,
@@ -80,7 +80,7 @@ export function isQuestionPinned(data: UserData, questionId: string): boolean {
 
 export function pinQuestion(
 	data: UserData,
-	question: V2Question,
+	question: Question,
 	at: string = new Date().toISOString()
 ): UserData {
 	const snapshot: PinnedQuestion = {
@@ -127,17 +127,17 @@ export function replayPinnedQuestion(
 	}
 	// Replaying a pinned question is unscored: the same document is returned untouched.
 	return {
-		correct: evaluateV2Answer(pinned.question, answer).status === 'correct',
+		correct: evaluateAnswer(pinned.question, answer).status === 'correct',
 		expectedAnswer: clone(pinned.question.expectedAnswer),
 		data
 	};
 }
 
-export function recordV2ExploreVisit(data: UserData, exploreId: string): UserData {
+export function recordExploreVisit(data: UserData, exploreId: string): UserData {
 	if (!exploreId || exploreId.trim().length === 0) {
 		throw new Error('Explore id is required');
 	}
-	if (!findV2Explore(contentCatalogV2, exploreId)) {
+	if (!findExplore(contentCatalog, exploreId)) {
 		throw new Error(`Unknown Explore activity: ${exploreId}`);
 	}
 	return {
@@ -149,9 +149,9 @@ export function recordV2ExploreVisit(data: UserData, exploreId: string): UserDat
 	};
 }
 
-export type V2MiniQuizAnswerMap = Record<string, Record<string, Record<string, unknown>>>;
+export type MiniQuizAnswerMap = Record<string, Record<string, Record<string, unknown>>>;
 
-export function getV2MiniQuizAnswers(
+export function getMiniQuizAnswers(
 	data: UserData,
 	scopeId: string,
 	stepId: string
@@ -159,7 +159,7 @@ export function getV2MiniQuizAnswers(
 	return data.miniQuizAnswers[scopeId]?.[stepId] ?? {};
 }
 
-export function setV2MiniQuizAnswer(
+export function setMiniQuizAnswer(
 	data: UserData,
 	scopeId: string,
 	stepId: string,

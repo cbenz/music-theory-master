@@ -1,44 +1,44 @@
 import { normalizeRepresentation } from './representations';
 import {
-	type V2CompleteStepOptions,
-	completeV2TutorialStepWithPrerequisites,
-	getV2TutorialProgress,
-	isV2TutorialStepComplete,
-	skipV2TutorialStepWithPrerequisites,
-	visitV2TutorialStep
-} from './tutorial-v2';
+	type CompleteStepOptions,
+	completeTutorialStepWithPrerequisites,
+	getTutorialProgress,
+	isTutorialStepComplete,
+	skipTutorialStepWithPrerequisites,
+	visitTutorialStep
+} from './tutorial';
 import {
-	applyV2QuestionResults,
-	createEmptyV2QuizStates,
-	orderV2QuestionsBySrs,
-	toV2QuizResultInput,
-	type V2QuizQuestionState,
-	type V2QuizSession
-} from './v2-quiz';
+	applyQuestionResults,
+	createEmptyQuizStates,
+	orderQuestionsBySrs,
+	toQuizResultInput,
+	type QuizQuestionState,
+	type QuizSession
+} from './quiz';
 import { clone } from './shared';
 import type { CanonicalRepresentation, UserData } from './types';
-import type { RepresentationLessonMode, V2ContentCatalog, V2Question, V2Step, V2Topic } from './v2';
-import { getV2Topic, isVirtualRepresentationTopic } from './v2';
+import type { RepresentationLessonMode, ContentCatalog, Question, Step, Topic } from './catalog';
+import { getTopic, isVirtualRepresentationTopic } from './catalog';
 
-export type V2RepresentationCollectionLesson = {
+export type RepresentationCollectionLesson = {
 	topicId: string;
 	stepId: string;
-	step: V2Step;
+	step: Step;
 	mode: RepresentationLessonMode;
 };
 
-export type V2RepresentationCollection = {
+export type RepresentationCollection = {
 	id: string;
 	topicId: string;
 	quizId: string;
 	activityId: string;
 	representation: CanonicalRepresentation;
 	title: string;
-	lessons: V2RepresentationCollectionLesson[];
+	lessons: RepresentationCollectionLesson[];
 	topicIds: string[];
 };
 
-export type V2RepresentationCollectionProgress = {
+export type RepresentationCollectionProgress = {
 	status: 'not-started' | 'in-progress' | 'done';
 	completedSteps: number;
 	totalSteps: number;
@@ -75,15 +75,15 @@ const COLLECTION_DEFINITIONS: readonly CollectionDefinition[] = [
 ];
 
 function alternateLessons(
-	entries: V2RepresentationCollectionLesson[]
-): V2RepresentationCollectionLesson[] {
-	const reads: V2RepresentationCollectionLesson[] = [];
-	const others: V2RepresentationCollectionLesson[] = [];
+	entries: RepresentationCollectionLesson[]
+): RepresentationCollectionLesson[] {
+	const reads: RepresentationCollectionLesson[] = [];
+	const others: RepresentationCollectionLesson[] = [];
 	for (const entry of entries) {
 		if (entry.mode === 'read') reads.push(entry);
 		else others.push(entry);
 	}
-	const ordered: V2RepresentationCollectionLesson[] = [];
+	const ordered: RepresentationCollectionLesson[] = [];
 	let readIndex = 0;
 	let otherIndex = 0;
 	while (readIndex < reads.length || otherIndex < others.length) {
@@ -94,11 +94,11 @@ function alternateLessons(
 }
 
 function lessonsForRepresentation(
-	catalog: V2ContentCatalog,
+	catalog: ContentCatalog,
 	representation: CanonicalRepresentation
-): V2RepresentationCollectionLesson[] {
+): RepresentationCollectionLesson[] {
 	const seen = new Set<string>();
-	const gathered: V2RepresentationCollectionLesson[] = [];
+	const gathered: RepresentationCollectionLesson[] = [];
 	for (const topic of catalog.topics) {
 		if (isVirtualRepresentationTopic(catalog, topic)) continue;
 		for (const step of topic.activity.tutorial.steps) {
@@ -120,13 +120,13 @@ function lessonsForRepresentation(
 }
 
 function questionsForRepresentation(
-	catalog: V2ContentCatalog,
+	catalog: ContentCatalog,
 	representation: CanonicalRepresentation,
 	data: UserData,
 	now: string
-): V2Question[] {
+): Question[] {
 	const seen = new Set<string>();
-	const questions: V2Question[] = [];
+	const questions: Question[] = [];
 	for (const topic of catalog.topics) {
 		if (isVirtualRepresentationTopic(catalog, topic)) continue;
 		for (const question of topic.activity.pool.questions) {
@@ -139,13 +139,11 @@ function questionsForRepresentation(
 			questions.push(question);
 		}
 	}
-	return orderV2QuestionsBySrs(questions, data, now);
+	return orderQuestionsBySrs(questions, data, now);
 }
 
-export function getV2RepresentationCollections(
-	catalog: V2ContentCatalog
-): V2RepresentationCollection[] {
-	const collections: V2RepresentationCollection[] = [];
+export function getRepresentationCollections(catalog: ContentCatalog): RepresentationCollection[] {
+	const collections: RepresentationCollection[] = [];
 	for (const definition of COLLECTION_DEFINITIONS) {
 		const lessons = lessonsForRepresentation(catalog, definition.representation);
 		if (lessons.length === 0) continue;
@@ -176,33 +174,33 @@ export function getV2RepresentationCollections(
 	return collections;
 }
 
-export function getV2RepresentationCollection(
-	catalog: V2ContentCatalog,
+export function getRepresentationCollection(
+	catalog: ContentCatalog,
 	collectionId: string
-): V2RepresentationCollection | undefined {
-	return getV2RepresentationCollections(catalog).find(
+): RepresentationCollection | undefined {
+	return getRepresentationCollections(catalog).find(
 		(collection) => collection.id === collectionId || collection.topicId === collectionId
 	);
 }
 
-export function getV2RepresentationCollectionByQuizId(
-	catalog: V2ContentCatalog,
+export function getRepresentationCollectionByQuizId(
+	catalog: ContentCatalog,
 	quizId: string
-): V2RepresentationCollection | undefined {
-	return getV2RepresentationCollections(catalog).find((collection) => collection.quizId === quizId);
+): RepresentationCollection | undefined {
+	return getRepresentationCollections(catalog).find((collection) => collection.quizId === quizId);
 }
 
-function isLessonComplete(data: UserData, lesson: V2RepresentationCollectionLesson): boolean {
-	const step = getV2TutorialProgress(data, lesson.topicId)?.steps[lesson.stepId];
-	return isV2TutorialStepComplete(step);
+function isLessonComplete(data: UserData, lesson: RepresentationCollectionLesson): boolean {
+	const step = getTutorialProgress(data, lesson.topicId)?.steps[lesson.stepId];
+	return isTutorialStepComplete(step);
 }
 
-export function getV2RepresentationCollectionProgress(
-	catalog: V2ContentCatalog,
+export function getRepresentationCollectionProgress(
+	catalog: ContentCatalog,
 	data: UserData,
 	collectionId: string
-): V2RepresentationCollectionProgress {
-	const collection = getV2RepresentationCollection(catalog, collectionId);
+): RepresentationCollectionProgress {
+	const collection = getRepresentationCollection(catalog, collectionId);
 	if (!collection) {
 		return { status: 'not-started', completedSteps: 0, totalSteps: 0, done: false };
 	}
@@ -212,7 +210,7 @@ export function getV2RepresentationCollectionProgress(
 	const totalSteps = collection.lessons.length;
 	const done = totalSteps > 0 && completedSteps === totalSteps;
 	const anyReached = collection.lessons.some(
-		(lesson) => getV2TutorialProgress(data, lesson.topicId)?.steps[lesson.stepId]?.reached === true
+		(lesson) => getTutorialProgress(data, lesson.topicId)?.steps[lesson.stepId]?.reached === true
 	);
 	const resume = collection.lessons.find((lesson) => !isLessonComplete(data, lesson));
 	const status = done ? 'done' : completedSteps > 0 || anyReached ? 'in-progress' : 'not-started';
@@ -225,26 +223,26 @@ export function getV2RepresentationCollectionProgress(
 	};
 }
 
-export function getV2RepresentationCollectionResumeStep(
-	catalog: V2ContentCatalog,
+export function getRepresentationCollectionResumeStep(
+	catalog: ContentCatalog,
 	data: UserData,
 	collectionId: string
-): V2RepresentationCollectionLesson | undefined {
-	const collection = getV2RepresentationCollection(catalog, collectionId);
+): RepresentationCollectionLesson | undefined {
+	const collection = getRepresentationCollection(catalog, collectionId);
 	if (!collection) return undefined;
 	return collection.lessons.find((lesson) => !isLessonComplete(data, lesson));
 }
 
 function requireCollectionLesson(
-	catalog: V2ContentCatalog,
+	catalog: ContentCatalog,
 	collectionId: string,
 	stepId: string
 ): {
-	collection: V2RepresentationCollection;
-	lesson: V2RepresentationCollectionLesson;
+	collection: RepresentationCollection;
+	lesson: RepresentationCollectionLesson;
 	index: number;
 } {
-	const collection = getV2RepresentationCollection(catalog, collectionId);
+	const collection = getRepresentationCollection(catalog, collectionId);
 	if (!collection) throw new Error(`Unknown representation collection: ${collectionId}`);
 	const index = collection.lessons.findIndex((lesson) => lesson.stepId === stepId);
 	if (index === -1) {
@@ -253,23 +251,23 @@ function requireCollectionLesson(
 	return { collection, lesson: collection.lessons[index], index };
 }
 
-export function visitV2RepresentationCollectionStep(
-	catalog: V2ContentCatalog,
+export function visitRepresentationCollectionStep(
+	catalog: ContentCatalog,
 	data: UserData,
 	collectionId: string,
 	stepId: string,
 	at?: string
 ): UserData {
 	const { lesson } = requireCollectionLesson(catalog, collectionId, stepId);
-	return visitV2TutorialStep(catalog, data, lesson.topicId, lesson.stepId, at);
+	return visitTutorialStep(catalog, data, lesson.topicId, lesson.stepId, at);
 }
 
-export function completeV2RepresentationCollectionStep(
-	catalog: V2ContentCatalog,
+export function completeRepresentationCollectionStep(
+	catalog: ContentCatalog,
 	data: UserData,
 	collectionId: string,
 	stepId: string,
-	options: V2CompleteStepOptions = {}
+	options: CompleteStepOptions = {}
 ): UserData {
 	const { collection, lesson, index } = requireCollectionLesson(catalog, collectionId, stepId);
 	// Collection lessons can come from different source Topics, so each prerequisite
@@ -278,7 +276,7 @@ export function completeV2RepresentationCollectionStep(
 		topicId: item.topicId,
 		stepId: item.stepId
 	}));
-	return completeV2TutorialStepWithPrerequisites(
+	return completeTutorialStepWithPrerequisites(
 		catalog,
 		data,
 		lesson.topicId,
@@ -288,8 +286,8 @@ export function completeV2RepresentationCollectionStep(
 	);
 }
 
-export function skipV2RepresentationCollectionStep(
-	catalog: V2ContentCatalog,
+export function skipRepresentationCollectionStep(
+	catalog: ContentCatalog,
 	data: UserData,
 	collectionId: string,
 	stepId: string,
@@ -300,7 +298,7 @@ export function skipV2RepresentationCollectionStep(
 		topicId: item.topicId,
 		stepId: item.stepId
 	}));
-	return skipV2TutorialStepWithPrerequisites(
+	return skipTutorialStepWithPrerequisites(
 		catalog,
 		data,
 		lesson.topicId,
@@ -310,30 +308,30 @@ export function skipV2RepresentationCollectionStep(
 	);
 }
 
-export function getV2RepresentationCollectionQuizQuestions(
-	catalog: V2ContentCatalog,
+export function getRepresentationCollectionQuizQuestions(
+	catalog: ContentCatalog,
 	collectionId: string,
 	data: UserData,
 	now: string = new Date().toISOString()
-): V2Question[] {
-	const collection = getV2RepresentationCollection(catalog, collectionId);
+): Question[] {
+	const collection = getRepresentationCollection(catalog, collectionId);
 	if (!collection) return [];
 	return questionsForRepresentation(catalog, collection.representation, data, now);
 }
 
-export function createV2RepresentationCollectionQuizSession(
-	catalog: V2ContentCatalog,
+export function createRepresentationCollectionQuizSession(
+	catalog: ContentCatalog,
 	collectionId: string,
 	data: UserData,
 	options: { seed?: number; count?: number; now?: string } = {}
-): V2QuizSession {
-	const collection = getV2RepresentationCollection(catalog, collectionId);
+): QuizSession {
+	const collection = getRepresentationCollection(catalog, collectionId);
 	if (!collection) throw new Error(`Unknown representation collection: ${collectionId}`);
 	const now = options.now ?? new Date().toISOString();
-	const ordered = getV2RepresentationCollectionQuizQuestions(catalog, collectionId, data, now);
+	const ordered = getRepresentationCollectionQuizQuestions(catalog, collectionId, data, now);
 	const questions =
 		options.count === undefined ? ordered : ordered.slice(0, Math.max(0, options.count));
-	const states: Record<string, V2QuizQuestionState> = createEmptyV2QuizStates(questions);
+	const states: Record<string, QuizQuestionState> = createEmptyQuizStates(questions);
 	return {
 		scope: 'collection',
 		topicId: collection.topicId,
@@ -348,9 +346,9 @@ export function createV2RepresentationCollectionQuizSession(
 }
 
 /** Records a collection quiz in the shared per-Question SRS only, with no per-Topic score or completion. */
-export function recordV2RepresentationCollectionQuizSession(
+export function recordRepresentationCollectionQuizSession(
 	data: UserData,
-	session: V2QuizSession,
+	session: QuizSession,
 	now?: string
 ): UserData {
 	if (session.scope !== 'collection') {
@@ -360,20 +358,20 @@ export function recordV2RepresentationCollectionQuizSession(
 		throw new Error('Cannot record a quiz session that is not completed');
 	}
 	const at = now ?? new Date().toISOString();
-	const result = toV2QuizResultInput(session);
-	return applyV2QuestionResults(clone(data), result.questionResults, at);
+	const result = toQuizResultInput(session);
+	return applyQuestionResults(clone(data), result.questionResults, at);
 }
 
-export function getV2RepresentationCollectionForTopic(
-	catalog: V2ContentCatalog,
+export function getRepresentationCollectionForTopic(
+	catalog: ContentCatalog,
 	collectionId: string
-): V2RepresentationCollection | undefined {
-	return getV2RepresentationCollection(catalog, collectionId);
+): RepresentationCollection | undefined {
+	return getRepresentationCollection(catalog, collectionId);
 }
 
-export function getV2RepresentationCollectionSourceTopic(
-	catalog: V2ContentCatalog,
-	lesson: V2RepresentationCollectionLesson
-): V2Topic | undefined {
-	return getV2Topic(catalog, lesson.topicId);
+export function getRepresentationCollectionSourceTopic(
+	catalog: ContentCatalog,
+	lesson: RepresentationCollectionLesson
+): Topic | undefined {
+	return getTopic(catalog, lesson.topicId);
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import V2Tree from '#lib/components/v2/V2Tree.svelte';
+	import Tree from '#lib/components/catalog/Tree.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 </script>
 
@@ -11,5 +11,5 @@
 	<header class="flex flex-col gap-2">
 		<h1 class="text-3xl font-semibold tracking-tight">{m.nav_topics()}</h1>
 	</header>
-	<V2Tree />
+	<Tree />
 </div>

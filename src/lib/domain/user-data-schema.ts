@@ -1,6 +1,6 @@
 import { defaultNoteNaming } from './note-naming';
 import { clone, emptyQuizState, emptyTutorialState } from './shared';
-import { isLayer, type V2Question } from './v2';
+import { isLayer, type Question } from './catalog';
 import { isRepresentation, normalizeRepresentation } from './representations';
 import type {
 	Answer,
@@ -128,10 +128,10 @@ const MIGRATIONS: Record<number, Migration> = {
 		version: 3,
 		progress: migrateLegacyTutorialSteps(document.progress)
 	}),
-	// Version 3 -> 4: add the v2 model (per-Topic progress, shared per-Question SRS,
+	// Version 3 -> 4: add per-Topic progress, shared per-Question SRS,
 	// Section quiz progress, Explore visits and note-naming settings).
 	3: (document) => migrateLegacyDataToV4(document),
-	// Version 4 -> 5: convert review/pinned snapshots to v2 Questions, move any
+	// Version 4 -> 5: convert review/pinned snapshots to Questions, move any
 	// remaining Section quiz progress out of `progress`, and drop legacy fields.
 	4: (document) => finalizeV5(document),
 	// Version 5 -> 6: persist tutorial mini-quiz answers in the user data document.
@@ -465,7 +465,7 @@ function finalizeV5(document: JsonRecord): JsonRecord {
 	};
 }
 
-function normalizeRepresentationArray(value: unknown): V2Question['representations'] {
+function normalizeRepresentationArray(value: unknown): Question['representations'] {
 	const candidates: unknown[] = [];
 	if (Array.isArray(value)) {
 		for (const item of value) candidates.push(item);
@@ -475,7 +475,7 @@ function normalizeRepresentationArray(value: unknown): V2Question['representatio
 		}
 		if (typeof value.default === 'string') candidates.push(value.default);
 	}
-	const result: V2Question['representations'] = [];
+	const result: Question['representations'] = [];
 	for (const candidate of candidates) {
 		if (!isRepresentation(candidate)) continue;
 		const normalized = normalizeRepresentation(candidate);
@@ -491,7 +491,7 @@ function legacyAnswer(value: unknown): Answer {
 	return { type: 'choice', value: clone(value) };
 }
 
-function normalizeQuestionSnapshot(value: unknown): V2Question {
+function normalizeQuestionSnapshot(value: unknown): Question {
 	if (!isRecord(value)) throw new Error('Invalid question snapshot');
 	const id = typeof value.id === 'string' ? value.id : '';
 	const rawTopicId = typeof value.topicId === 'string' ? value.topicId : '';

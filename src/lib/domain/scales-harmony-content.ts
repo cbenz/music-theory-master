@@ -1,5 +1,5 @@
 import type { Layer } from './types';
-import type { Explore, SectionQuiz, V2Question, V2Step, V2Topic } from './v2';
+import type { Explore, SectionQuiz, Question, Step, Topic } from './catalog';
 
 type Option = { id: string; text: string; messageKey: string };
 
@@ -10,9 +10,9 @@ function choiceQuestion(input: {
 	options: Option[];
 	expected: string;
 	layer?: Layer;
-	representations?: V2Question['representations'];
+	representations?: Question['representations'];
 	hintKey?: string;
-}): V2Question {
+}): Question {
 	return {
 		id: input.id,
 		topicId: input.topicId,
@@ -38,12 +38,12 @@ function step(input: {
 	bodyKey: string;
 	instructionKey: string;
 	notes: string[];
-	representations: V2Step['representations'];
+	representations: Step['representations'];
 	requiredNotes?: string[];
 	minDistinctNotes?: number;
 	miniQuizIds?: string[];
 	chordSymbol?: string;
-}): V2Step {
+}): Step {
 	return {
 		id: input.id,
 		title: { messageKey: input.titleKey },
@@ -88,7 +88,7 @@ function explore(
 	};
 }
 
-const MAJOR_SCALE_POOL: V2Question[] = [
+const MAJOR_SCALE_POOL: Question[] = [
 	choiceQuestion({
 		id: 'major-scale-degree-e',
 		topicId: 'major-scale',
@@ -151,7 +151,7 @@ const MAJOR_SCALE_POOL: V2Question[] = [
 	})
 ];
 
-const KEY_SIGNATURES_POOL: V2Question[] = [
+const KEY_SIGNATURES_POOL: Question[] = [
 	choiceQuestion({
 		id: 'key-signatures-g-major-sharps',
 		topicId: 'key-signatures',
@@ -202,7 +202,7 @@ const KEY_SIGNATURES_POOL: V2Question[] = [
 	})
 ];
 
-const MAJOR_SCALE_TOPIC: V2Topic = {
+const MAJOR_SCALE_TOPIC: Topic = {
 	id: 'major-scale',
 	parentId: 'scales-keys',
 	title: 'Major scale',
@@ -254,7 +254,7 @@ const MAJOR_SCALE_TOPIC: V2Topic = {
 	]
 };
 
-const KEY_SIGNATURES_TOPIC: V2Topic = {
+const KEY_SIGNATURES_TOPIC: Topic = {
 	id: 'key-signatures',
 	parentId: 'scales-keys',
 	title: 'Key signatures',
@@ -297,7 +297,7 @@ const KEY_SIGNATURES_TOPIC: V2Topic = {
 	}
 };
 
-const CHORDS_IN_KEY_POOL: V2Question[] = [
+const CHORDS_IN_KEY_POOL: Question[] = [
 	choiceQuestion({
 		id: 'chords-in-key-degree-one',
 		topicId: 'chords-in-a-key',
@@ -348,7 +348,7 @@ const CHORDS_IN_KEY_POOL: V2Question[] = [
 	})
 ];
 
-const CADENCES_POOL: V2Question[] = [
+const CADENCES_POOL: Question[] = [
 	choiceQuestion({
 		id: 'cadences-i-iv-v-i',
 		topicId: 'cadences',
@@ -403,7 +403,7 @@ const CADENCES_POOL: V2Question[] = [
 	})
 ];
 
-const CHORDS_IN_KEY_TOPIC: V2Topic = {
+const CHORDS_IN_KEY_TOPIC: Topic = {
 	id: 'chords-in-a-key',
 	parentId: 'harmony-progressions',
 	title: 'Chords in a key',
@@ -458,7 +458,7 @@ const CHORDS_IN_KEY_TOPIC: V2Topic = {
 	]
 };
 
-const CADENCES_TOPIC: V2Topic = {
+const CADENCES_TOPIC: Topic = {
 	id: 'cadences',
 	parentId: 'harmony-progressions',
 	title: 'Cadences',
@@ -503,8 +503,8 @@ const CADENCES_TOPIC: V2Topic = {
 	}
 };
 
-export const SCALES_TOPICS: V2Topic[] = [MAJOR_SCALE_TOPIC, KEY_SIGNATURES_TOPIC];
-export const HARMONY_TOPICS: V2Topic[] = [CHORDS_IN_KEY_TOPIC, CADENCES_TOPIC];
+export const SCALES_TOPICS: Topic[] = [MAJOR_SCALE_TOPIC, KEY_SIGNATURES_TOPIC];
+export const HARMONY_TOPICS: Topic[] = [CHORDS_IN_KEY_TOPIC, CADENCES_TOPIC];
 
 export const SCALES_SECTION_EXPLORERS: Explore[] = [
 	explore(

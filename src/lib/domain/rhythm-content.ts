@@ -5,10 +5,10 @@ import type {
 	MixedActivity,
 	QuestionPool,
 	SectionQuiz,
-	V2Question,
-	V2Step,
-	V2Topic
-} from './v2';
+	Question,
+	Step,
+	Topic
+} from './catalog';
 
 type Option = { id: string; text: string; messageKey: string };
 
@@ -19,11 +19,11 @@ function choiceQuestion(input: {
 	options: Option[];
 	expected: string;
 	layer?: Layer;
-	production?: V2Question['production'];
-	perception?: V2Question['perception'];
-	format?: V2Question['format'];
+	production?: Question['production'];
+	perception?: Question['perception'];
+	format?: Question['format'];
 	hintKey?: string;
-}): V2Question {
+}): Question {
 	return {
 		id: input.id,
 		topicId: input.topicId,
@@ -53,7 +53,7 @@ function numberQuestion(input: {
 	step?: number;
 	layer?: Layer;
 	hintKey?: string;
-}): V2Question {
+}): Question {
 	return {
 		id: input.id,
 		topicId: input.topicId,
@@ -91,7 +91,7 @@ const OPTION_EIGHTH: Option = {
 	messageKey: 'rhythm_option_eighth_note'
 };
 
-const NOTE_DURATION_POOL: V2Question[] = [
+const NOTE_DURATION_POOL: Question[] = [
 	choiceQuestion({
 		id: 'rhythm-duration-q1',
 		topicId: 'note-duration',
@@ -130,7 +130,7 @@ const NOTE_DURATION_POOL: V2Question[] = [
 	})
 ];
 
-const TEMPO_POOL: V2Question[] = [
+const TEMPO_POOL: Question[] = [
 	numberQuestion({
 		id: 'rhythm-tempo-q1',
 		topicId: 'tempo-metronome',
@@ -181,7 +181,7 @@ const TEMPO_POOL: V2Question[] = [
 	})
 ];
 
-const MEASURES_POOL: V2Question[] = [
+const MEASURES_POOL: Question[] = [
 	numberQuestion({
 		id: 'rhythm-measure-q1',
 		topicId: 'measures',
@@ -232,7 +232,7 @@ const MEASURES_POOL: V2Question[] = [
 	})
 ];
 
-const RHYTHMIC_VALUES_POOL: V2Question[] = [
+const RHYTHMIC_VALUES_POOL: Question[] = [
 	numberQuestion({
 		id: 'rhythm-values-q1',
 		topicId: 'rhythmic-values',
@@ -294,7 +294,7 @@ const NOTATION_OPTIONS: Option[] = [
 	{ id: 'half', text: '𝅗𝅥 Half note', messageKey: 'rhythm_option_symbol_half' }
 ];
 
-const RHYTHMIC_NOTATION_POOL: V2Question[] = [
+const RHYTHMIC_NOTATION_POOL: Question[] = [
 	choiceQuestion({
 		id: 'rhythm-notation-q1',
 		topicId: 'rhythmic-notation',
@@ -325,7 +325,7 @@ const RHYTHMIC_NOTATION_POOL: V2Question[] = [
 	})
 ];
 
-const DOTTED_TRIPLETS_POOL: V2Question[] = [
+const DOTTED_TRIPLETS_POOL: Question[] = [
 	numberQuestion({
 		id: 'rhythm-dotted-q1',
 		topicId: 'dotted-triplets',
@@ -392,10 +392,10 @@ function step(input: {
 	titleKey: string;
 	bodyKey: string;
 	instructionKey: string;
-	blocks: V2Step['blocks'];
+	blocks: Step['blocks'];
 	miniQuizIds?: string[];
 	gate?: boolean;
-}): V2Step {
+}): Step {
 	return {
 		id: input.id,
 		title: { messageKey: input.titleKey },
@@ -435,10 +435,10 @@ function topic(input: {
 	descriptionKey: string;
 	activityId: string;
 	layer: Layer;
-	steps: V2Step[];
-	pool: V2Question[];
+	steps: Step[];
+	pool: Question[];
 	explore?: Explore[];
-}): V2Topic {
+}): Topic {
 	const activity: MixedActivity = {
 		id: input.activityId,
 		topicId: input.id,
@@ -741,7 +741,7 @@ const DOTTED_TRIPLETS_TOPIC = topic({
 	pool: DOTTED_TRIPLETS_POOL
 });
 
-const TAPPING_ACCURACY_POOL: V2Question[] = [
+const TAPPING_ACCURACY_POOL: Question[] = [
 	numberQuestion({
 		id: 'rhythm-tapping-q1',
 		topicId: 'tapping-accuracy',
@@ -857,7 +857,7 @@ const TAPPING_ACCURACY_TOPIC = topic({
 	pool: TAPPING_ACCURACY_POOL
 });
 
-export const RHYTHM_TOPICS: V2Topic[] = [
+export const RHYTHM_TOPICS: Topic[] = [
 	NOTE_DURATION_TOPIC,
 	TEMPO_TOPIC,
 	MEASURES_TOPIC,

@@ -4,35 +4,35 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
-	import V2QuestionCard from '#lib/components/V2QuestionCard.svelte';
+	import QuestionCard from '#lib/components/QuestionCard.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
-		contentCatalogV2,
+		contentCatalog,
 		resolveNoteNaming,
-		evaluateV2Answer,
-		getV2Topic,
+		evaluateAnswer,
+		getTopic,
 		listPinnedQuestions,
-		type V2Question,
-		type V2QuizQuestionState
+		type Question,
+		type QuizQuestionState
 	} from '#lib/domain/index.ts';
 	import {
 		quizAnswerLabel,
 		representationLabel,
-		v2QuestionText,
-		v2TopicTitle
+		questionText,
+		topicTitle
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
-	let states = $state<Record<string, V2QuizQuestionState>>({});
+	let states = $state<Record<string, QuizQuestionState>>({});
 	let hintOpen = $state<Record<string, boolean>>({});
 
 	const pinned = $derived(
 		(userDataStore.data ? [...listPinnedQuestions(userDataStore.data)].reverse() : []).map(
 			(item) => ({
 				...item,
-				topic: getV2Topic(contentCatalogV2, item.question.topicId),
+				topic: getTopic(contentCatalog, item.question.topicId),
 				questionState: states[item.question.id] ?? emptyState(item.question.id)
 			})
 		)
@@ -46,7 +46,7 @@
 		void userDataStore.init();
 	});
 
-	function emptyState(questionId: string): V2QuizQuestionState {
+	function emptyState(questionId: string): QuizQuestionState {
 		return {
 			questionId,
 			answer: undefined,
@@ -57,13 +57,13 @@
 		};
 	}
 
-	function stateFor(question: V2Question): V2QuizQuestionState {
+	function stateFor(question: Question): QuizQuestionState {
 		return states[question.id] ?? emptyState(question.id);
 	}
 
-	function answerPinned(question: V2Question, value: unknown) {
+	function answerPinned(question: Question, value: unknown) {
 		const current = stateFor(question);
-		const evaluation = evaluateV2Answer(question, value);
+		const evaluation = evaluateAnswer(question, value);
 		if (evaluation.status === 'unanswered') {
 			states = { ...states, [question.id]: { ...current, answer: value, evaluation } };
 			return;
@@ -167,10 +167,10 @@
 								)}
 							</span>
 						</div>
-						<Card.Title class="text-lg leading-snug">{v2QuestionText(item.question)}</Card.Title>
+						<Card.Title class="text-lg leading-snug">{questionText(item.question)}</Card.Title>
 						<Card.Description class="text-xs">
 							{#if item.topic}
-								{m.pinned_topic()}: {v2TopicTitle(item.topic)}
+								{m.pinned_topic()}: {topicTitle(item.topic)}
 								·
 							{/if}
 							{m.pinned_pinned_at()}
@@ -180,7 +180,7 @@
 					<Card.Content class="flex flex-col gap-4">
 						<div class="flex flex-col gap-2">
 							<h2 class="text-sm font-semibold">{m.pinned_replay_title()}</h2>
-							<V2QuestionCard
+							<QuestionCard
 								question={item.question}
 								questionState={item.questionState}
 								{noteNaming}
