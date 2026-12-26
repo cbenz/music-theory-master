@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { ArrowRight, Play } from '@lucide/svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
 	import {
@@ -273,16 +274,17 @@
 			<div class="flex flex-wrap items-center gap-2">
 				<button
 					type="button"
-					class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+					class="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
 					disabled={orderedPair.length !== 2}
 					data-testid="interval-identify-play"
 					onclick={playIdentified}
 				>
-					▶ {m.interval_identify_play()}
+					<Play class="h-4 w-4" aria-hidden="true" />
+					{m.interval_identify_play()}
 				</button>
 				<button
 					type="button"
-					class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+					class="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
 					disabled={selection.length === 0}
 					data-testid="interval-identify-reset"
 					onclick={clearSelection}
@@ -378,7 +380,7 @@
 					>
 						{formatNoteName(rootNote.id, noteNaming)}
 					</span>
-					<span aria-hidden="true">→</span>
+					<ArrowRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
 					<span
 						class="rounded-full border bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground"
 						data-testid="interval-construct-target"
@@ -393,12 +395,13 @@
 			<div>
 				<button
 					type="button"
-					class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+					class="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
 					disabled={!rootNote}
 					data-testid="interval-construct-play"
 					onclick={playConstructed}
 				>
-					▶ {m.interval_construct_play()}
+					<Play class="h-4 w-4" aria-hidden="true" />
+					{m.interval_construct_play()}
 				</button>
 			</div>
 		</div>

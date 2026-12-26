@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { RotateCw } from '@lucide/svelte';
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
 	import NoteSelector from '#lib/components/NoteSelector.svelte';
 	import {
@@ -138,11 +139,12 @@
 		</span>
 		<button
 			type="button"
-			class="rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
+			class="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
 			data-testid="chord-explore-flip-inversion"
 			onclick={flipInversion}
 		>
-			↻ {m.explore_chords_flip_inversion()}
+			<RotateCw class="h-4 w-4" aria-hidden="true" />
+			{m.explore_chords_flip_inversion()}
 		</button>
 	</section>
 

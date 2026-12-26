@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ArrowRight } from '@lucide/svelte';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		getAnswerControlDefinition,
@@ -145,7 +146,9 @@
 							<span class="font-medium text-muted-foreground">
 								{m.content_preview_step_tutorial_link()}:
 							</span>
-							{statementText(step.tutorialLink)} → {step.tutorialLink.topicId}
+							{statementText(step.tutorialLink)}
+							<ArrowRight class="inline h-3.5 w-3.5" aria-hidden="true" />
+							{step.tutorialLink.topicId}
 						</p>
 					{/if}
 				</li>

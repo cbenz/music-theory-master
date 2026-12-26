@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Play } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
@@ -123,15 +124,18 @@
 					aria-label={m.quiz_play_note({ note: promptNoteLabel(note.id, noteNaming) })}
 					data-testid={`prompt-audio-note-${index}`}
 				>
-					▶ {promptNoteLabel(note.id, noteNaming)}
+					<Play class="h-4 w-4" aria-hidden="true" />
+					{promptNoteLabel(note.id, noteNaming)}
 				</Button>
 			{/each}
 		{/if}
 		<Button variant="secondary" size="sm" onclick={playPrompt} data-testid="prompt-audio-play">
 			{#if hasNoteSequenceAudio && spelledNotes.length > 1}
-				▶ {m.quiz_play_all_notes()}
+				<Play class="h-4 w-4" aria-hidden="true" />
+				{m.quiz_play_all_notes()}
 			{:else}
-				▶ {m.representation_audio()}
+				<Play class="h-4 w-4" aria-hidden="true" />
+				{m.representation_audio()}
 			{/if}
 		</Button>
 	</div>

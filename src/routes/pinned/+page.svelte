@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { ChevronRight } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
@@ -124,7 +125,7 @@
 		>
 			{m.nav_topics()}
 		</a>
-		<span aria-hidden="true">/</span>
+		<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
 		<span class="px-1 py-0.5 font-medium text-foreground">{m.nav_pinned()}</span>
 	</nav>
 

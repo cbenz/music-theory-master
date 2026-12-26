@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { X } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
@@ -120,7 +121,7 @@
 							onclick={() => onRemove(row.track.id)}
 							data-testid={`rhythm-track-${row.index}-remove`}
 						>
-							×
+							<X class="h-4 w-4" aria-hidden="true" />
 						</Button>
 					{/if}
 				</div>

@@ -70,6 +70,7 @@
 		}
 	},
 	"dependencies": {
+		"@lucide/svelte": "^1.96.0",
 		"smplr": "^1.3.0",
 		"tonal": "^6.20.0",
 		"vexflow": "^5.12.0"
