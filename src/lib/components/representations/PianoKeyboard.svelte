@@ -213,7 +213,7 @@
 			<button
 				type="button"
 				class={[
-					'absolute top-0 z-20 flex h-24 w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border border-background text-center text-[10px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+					'absolute top-0 z-20 flex h-24 w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border border-background text-center text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 					isKeyDisabled(key)
 						? 'key-disabled-hatched bg-foreground text-background'
 						: 'bg-foreground text-background',
