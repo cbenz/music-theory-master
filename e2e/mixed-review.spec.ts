@@ -10,7 +10,7 @@ const FREQUENCY_ANSWERS: Record<string, string> = {
 };
 
 async function seedFrequencyTutorialDone(page: Page) {
-	await page.goto('/tutorials');
+	await page.goto('/');
 	await page.evaluate(async () => {
 		await new Promise<void>((resolve, reject) => {
 			const request = indexedDB.open('music-theory-master-v3', 1);
@@ -92,11 +92,20 @@ test.describe('Mixed quiz and due review', () => {
 	}) => {
 		await seedFrequencyTutorialDone(page);
 
-		const nextQuiz = page.getByTestId('next-quiz');
-		await expect(nextQuiz).toBeVisible();
-		await expect(nextQuiz).toContainText('Next quiz');
-		await nextQuiz.click();
-		await expect(page).toHaveURL(/\/quizzes\/mixed$/);
+		await expect(page.getByTestId('home-next-tutorial')).toHaveAttribute(
+			'href',
+			'/topics/sound-colour/tutorial'
+		);
+		await expect(page.getByTestId('home-new-quiz')).toHaveAttribute(
+			'href',
+			'/topics/frequency/quiz'
+		);
+		await page.getByTestId('home-review').click();
+		await expect(page).toHaveURL(/\/review$/);
+		await expect(page.getByTestId('review-page')).toBeVisible();
+
+		await page.getByTestId('quizzes-mixed-start').click();
+		await expect(page).toHaveURL(/\/review\/mixed$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Mixed quiz' })).toBeVisible();
 
 		await page.getByTestId('quiz-start').click();
@@ -153,9 +162,9 @@ test.describe('Mixed quiz and due review', () => {
 		expect(seeded.reviewItems).toHaveLength(1);
 		expect(seeded.questionSrs[questionIds[0]]).toBeDefined();
 
-		// Make the review item due and replay it in the /quizzes due view.
+		// Make the review item due and replay it in the /review due view.
 		await makeReviewItemsDue(page);
-		await page.goto('/quizzes');
+		await page.goto('/review');
 		const dueBadge = page.getByTestId('due-count-badge');
 		await expect(dueBadge).toHaveText('1');
 		const reviewItemId = seeded.reviewItems[0]?.id ?? '';

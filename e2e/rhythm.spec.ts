@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Rhythm & meter content', () => {
 	test('plays a 4-beat pattern with a real-time playhead', async ({ page }) => {
-		await page.goto('/tutorials/rhythmic-values');
+		await page.goto('/topics/rhythmic-values/tutorial');
 		const sequence = page.getByTestId('rhythm-pattern-sequence');
 		await expect(sequence).toBeVisible();
 		await expect(page.getByTestId('rhythm-pattern-sequence-total')).toHaveText('4 beats · 4.00 s');

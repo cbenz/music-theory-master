@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import BackLink from '#lib/components/navigation/BackLink.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import ReviewQueue from '#lib/components/ReviewQueue.svelte';
@@ -27,16 +28,19 @@
 </script>
 
 <svelte:head>
-	<title>{m.quizzes_title()} · {m.app_title()}</title>
+	<title>{m.review_title()} · {m.app_title()}</title>
 </svelte:head>
 
-<div class="flex flex-col gap-8" data-testid="quizzes-page">
-	<header class="flex flex-col gap-2">
-		<h1 class="text-3xl font-semibold tracking-tight">{m.quizzes_title()}</h1>
-		<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
-			{m.quizzes_description()}
-		</p>
-	</header>
+<div class="flex flex-col gap-8" data-testid="review-shell">
+	<div class="flex flex-col gap-2">
+		<BackLink href={resolve('/')} label={m.back_to_topics()} testId="review-back" />
+		<header class="flex flex-col gap-2">
+			<h1 class="text-3xl font-semibold tracking-tight">{m.review_title()}</h1>
+			<p class="max-w-3xl text-base leading-relaxed text-muted-foreground">
+				{m.review_description()}
+			</p>
+		</header>
+	</div>
 
 	<Card.Root data-testid="mixed-quiz-card">
 		<Card.Header class="gap-2">
@@ -45,7 +49,7 @@
 		</Card.Header>
 		<Card.Content class="flex flex-wrap items-center gap-3">
 			{#if mixedAvailable}
-				<Button href={resolve('/quizzes/mixed')} data-testid="quizzes-mixed-start">
+				<Button href={resolve('/review/mixed')} data-testid="quizzes-mixed-start">
 					{m.home_next_quiz()}
 				</Button>
 			{:else}

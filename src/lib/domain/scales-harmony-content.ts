@@ -242,16 +242,7 @@ const MAJOR_SCALE_TOPIC: Topic = {
 			]
 		},
 		pool: { questions: MAJOR_SCALE_POOL }
-	},
-	explore: [
-		explore(
-			'explore-major-scale',
-			'scales_explore_major_title',
-			'scales_explore_major_description',
-			'note-names',
-			'cultural'
-		)
-	]
+	}
 };
 
 const KEY_SIGNATURES_TOPIC: Topic = {
@@ -445,17 +436,7 @@ const CHORDS_IN_KEY_TOPIC: Topic = {
 			]
 		},
 		pool: { questions: CHORDS_IN_KEY_POOL }
-	},
-	explore: [
-		explore(
-			'explore-chords-in-key',
-			'harmony_explore_chords_title',
-			'harmony_explore_chords_description',
-			'chords',
-			'cultural',
-			['keyboard', 'staff', 'degrees', 'audio']
-		)
-	]
+	}
 };
 
 const CADENCES_TOPIC: Topic = {
@@ -513,6 +494,13 @@ export const SCALES_SECTION_EXPLORERS: Explore[] = [
 		'scales_explore_section_description',
 		'note-names',
 		'cultural'
+	),
+	explore(
+		'explore-major-scale',
+		'scales_explore_major_title',
+		'scales_explore_major_description',
+		'note-names',
+		'cultural'
 	)
 ];
 
@@ -521,6 +509,14 @@ export const HARMONY_SECTION_EXPLORERS: Explore[] = [
 		'explore-harmony',
 		'harmony_explore_section_title',
 		'harmony_explore_section_description',
+		'chords',
+		'cultural',
+		['keyboard', 'staff', 'degrees', 'audio']
+	),
+	explore(
+		'explore-chords-in-key',
+		'harmony_explore_chords_title',
+		'harmony_explore_chords_description',
 		'chords',
 		'cultural',
 		['keyboard', 'staff', 'degrees', 'audio']

@@ -232,7 +232,7 @@
 	);
 	const helpLink = $derived.by(() => {
 		if (helpCollection) {
-			return resolve('/tutorials/[activityId]', { activityId: helpCollection.id });
+			return resolve('/topics/[topicId]/tutorial', { topicId: helpCollection.topicId });
 		}
 		if (topic) return resolve('/topics/[topicId]', { topicId: topic.id });
 		return resolve('/');
@@ -433,7 +433,7 @@
 			<div class="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
 				<a
 					href={collection
-						? resolve('/')
+						? resolve('/topics/[topicId]', { topicId: collection.topicId })
 						: resolve('/topics/[topicId]', { topicId: topic?.id ?? '' })}
 					class={buttonVariants({ variant: 'outline' }) + ' no-underline'}
 					data-testid="back-to-topic"
@@ -442,7 +442,7 @@
 				</a>
 				{#if nextSectionTopic}
 					<a
-						href={resolve('/tutorials/[activityId]', { activityId: nextSectionTopic.id })}
+						href={resolve('/topics/[topicId]/tutorial', { topicId: nextSectionTopic.id })}
 						class={buttonVariants({ variant: 'default' }) + ' no-underline'}
 						data-testid="next-section-tutorial"
 					>

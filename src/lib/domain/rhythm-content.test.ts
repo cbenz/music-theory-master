@@ -38,9 +38,9 @@ describe('Rhythm & meter content', () => {
 			expect(topic.activity.pool.questions.length).toBeGreaterThan(0);
 			expect(topic.activity.tutorial.steps.length).toBeGreaterThanOrEqual(2);
 			expect(topic.activity.requiresNotation).toBe(false);
-			expect(
-				(topic.explore ?? topic.activity.tutorial.steps.flatMap((step) => step.blocks)).length
-			).toBeGreaterThan(0);
+			expect(topic.activity.tutorial.steps.flatMap((step) => step.blocks).length).toBeGreaterThan(
+				0
+			);
 		}
 		expect(section?.quiz?.id).toBe('quiz-rhythm-meter-recap');
 		expect(section?.explore?.length).toBeGreaterThan(0);
@@ -77,10 +77,9 @@ describe('Rhythm & meter content', () => {
 
 	it('has a valid catalogue including the rhythm Section quiz and Explore tools', () => {
 		expect(validateCatalog(contentCatalog)).toEqual([]);
-		const exploreIds = new Set([
-			...contentCatalog.sections.flatMap((section) => (section.explore ?? []).map((e) => e.id)),
-			...contentCatalog.topics.flatMap((topic) => (topic.explore ?? []).map((e) => e.id))
-		]);
+		const exploreIds = new Set(
+			contentCatalog.sections.flatMap((section) => (section.explore ?? []).map((e) => e.id))
+		);
 		for (const id of [
 			'explore-rhythm-duration',
 			'explore-rhythm-tempo',

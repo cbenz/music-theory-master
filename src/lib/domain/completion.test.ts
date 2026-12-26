@@ -291,10 +291,7 @@ describe('shipped content coverage', () => {
 				getSectionQuizQuestions(contentCatalog, sectionId).length,
 				`${sectionId} quiz questions`
 			).toBeGreaterThan(0);
-			const explores = [
-				...(section?.explore ?? []),
-				...topics.flatMap((topic) => topic.explore ?? [])
-			];
+			const explores = [...(section?.explore ?? [])];
 			expect(explores.length, `${sectionId} explore`).toBeGreaterThan(0);
 		}
 	});

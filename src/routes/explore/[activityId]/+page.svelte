@@ -2,11 +2,13 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import BackLink from '#lib/components/navigation/BackLink.svelte';
 	import LayerBadge from '#lib/components/LayerBadge.svelte';
 	import ExploreTool from '#lib/components/ExploreTool.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import RepresentationToggles from '#lib/components/RepresentationToggles.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
+	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.ts';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
@@ -14,7 +16,7 @@
 		findExplore,
 		resolveNoteNaming,
 		getEffectiveAllowedRepresentationsForActivity,
-		getTopicPath,
+		getSectionPath,
 		isNotationNudgeVisible,
 		isSupportedExploreTool,
 		normalizeRepresentation,
@@ -22,24 +24,15 @@
 		type Explore,
 		type Representation
 	} from '#lib/domain/index.ts';
-	import { exploreDescription, exploreLabel, sectionTitle, topicTitle } from '#lib/i18n/labels.ts';
+	import { exploreDescription, exploreLabel, sectionTitle } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	const activityId = $derived(page.params.activityId ?? '');
 	const location = $derived(findExplore(contentCatalog, activityId));
 	const explore = $derived<Explore | undefined>(location?.explore);
-	const topic = $derived(location?.topic);
-	const path = $derived(topic ? getTopicPath(contentCatalog, topic.id) : []);
-	const crumbs = $derived(
-		path.map((node) => ({
-			id: node.id,
-			label: 'activity' in node ? topicTitle(node) : sectionTitle(node),
-			...(('activity' in node ? { topicId: node.id } : {}) as { topicId?: string })
-		}))
-	);
-	const backTopicId = $derived(topic?.id);
-	const backLabel = $derived(topic ? topicTitle(topic) : m.nav_topics());
+	const section = $derived(location?.section);
+	const sectionPath = $derived(section ? getSectionPath(contentCatalog, section.id) : []);
 
 	const supported = $derived(explore ? isSupportedExploreTool(explore.toolId) : false);
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
@@ -93,7 +86,7 @@
 	</title>
 </svelte:head>
 
-{#if !explore || !supported}
+{#if !explore || !section || !supported}
 	<Card.Root class="max-w-xl">
 		<Card.Header>
 			<Card.Title>{m.activity_not_found()}</Card.Title>
@@ -106,32 +99,32 @@
 	</Card.Root>
 {:else}
 	<div class="flex flex-col gap-6">
-		<nav
-			aria-label={m.nav_breadcrumb()}
-			class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
-		>
-			<a
-				href={resolve('/')}
-				class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
-			>
-				{m.nav_topics()}
-			</a>
-			{#each crumbs as ancestor (ancestor.id)}
-				<span aria-hidden="true">/</span>
-				{#if ancestor.topicId}
-					<a
-						href={resolve('/topics/[topicId]', { topicId: ancestor.topicId })}
-						class="rounded px-1 py-0.5 no-underline hover:bg-accent hover:text-accent-foreground"
-					>
-						{ancestor.label}
-					</a>
-				{:else}
-					<span class="px-1 py-0.5">{ancestor.label}</span>
-				{/if}
-			{/each}
-			<span aria-hidden="true">/</span>
-			<span class="px-1 py-0.5 font-medium text-foreground">{exploreLabel(explore)}</span>
-		</nav>
+		<div class="flex flex-col gap-2">
+			<BackLink
+				href={resolve('/sections/[sectionId]', { sectionId: section.id })}
+				label={sectionTitle(section)}
+				testId="explore-back"
+			/>
+			<Breadcrumb.Root aria-label={m.nav_breadcrumb()}>
+				<Breadcrumb.List>
+					<Breadcrumb.Item>
+						<Breadcrumb.Link href={resolve('/')}>{m.nav_topics()}</Breadcrumb.Link>
+					</Breadcrumb.Item>
+					{#each sectionPath as ancestor (ancestor.id)}
+						<Breadcrumb.Separator />
+						<Breadcrumb.Item>
+							<Breadcrumb.Link href={resolve('/sections/[sectionId]', { sectionId: ancestor.id })}>
+								{sectionTitle(ancestor)}
+							</Breadcrumb.Link>
+						</Breadcrumb.Item>
+					{/each}
+					<Breadcrumb.Separator />
+					<Breadcrumb.Item>
+						<Breadcrumb.Page>{exploreLabel(explore)}</Breadcrumb.Page>
+					</Breadcrumb.Item>
+				</Breadcrumb.List>
+			</Breadcrumb.Root>
+		</div>
 
 		<header class="flex flex-col gap-2">
 			<div class="flex flex-wrap items-center gap-2">
@@ -188,21 +181,6 @@
 					{m.visit_pending()}
 				{/if}
 			</span>
-			{#if backTopicId}
-				<a
-					href={resolve('/topics/[topicId]', { topicId: backTopicId })}
-					class={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' no-underline'}
-				>
-					← {backLabel}
-				</a>
-			{:else}
-				<a
-					href={resolve('/')}
-					class={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' no-underline'}
-				>
-					← {backLabel}
-				</a>
-			{/if}
 		</div>
 	</div>
 {/if}

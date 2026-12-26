@@ -28,6 +28,10 @@ function soundTopics() {
 	return getSectionDescendantTopics(contentCatalog, 'sound-acoustics');
 }
 
+function soundExplores() {
+	return contentCatalog.sections.find((section) => section.id === 'sound-acoustics')?.explore ?? [];
+}
+
 function baseQuestion(overrides: Partial<Question> = {}): Question {
 	return {
 		id: 'q1',
@@ -51,7 +55,8 @@ function baseQuestion(overrides: Partial<Question> = {}): Question {
 }
 
 describe('Sound & acoustics content', () => {
-	it('includes every sound Topic in the tree with a Tutorial, a Question pool and Explore entries', () => {
+	it('includes every sound Topic in the tree with a Tutorial, a Question pool and Section Explore entries', () => {
+		expect(soundExplores().length).toBeGreaterThan(0);
 		const topics = soundTopics();
 		expect(topics.map((topic) => topic.id)).toEqual(expect.arrayContaining(SOUND_TOPIC_IDS));
 		for (const topicId of SOUND_TOPIC_IDS) {
@@ -60,7 +65,6 @@ describe('Sound & acoustics content', () => {
 			expect(topic.parentId, `${topicId} parent`).toBe('sound-acoustics');
 			expect(topic.activity.tutorial.steps.length, `${topicId} tutorial steps`).toBeGreaterThan(0);
 			expect(topic.activity.pool.questions.length, `${topicId} pool`).toBeGreaterThan(0);
-			expect((topic.explore ?? []).length, `${topicId} explore`).toBeGreaterThan(0);
 			expect(topic.activity.layer).toBeDefined();
 			expect(topic.activity.requiresNotation).toBe(false);
 		}
@@ -75,7 +79,7 @@ describe('Sound & acoustics content', () => {
 		if (!topic) throw new Error('missing sound-properties');
 		const blocks = topic.activity.tutorial.steps.flatMap((step) => step.blocks);
 		expect(blocks.some((block) => block.kind === 'sound-properties')).toBe(true);
-		expect(topic.explore?.some((explore) => explore.toolId === 'sound-properties')).toBe(true);
+		expect(soundExplores().some((explore) => explore.toolId === 'sound-properties')).toBe(true);
 		expect(
 			topic.activity.pool.questions.every((question) => question.topicId === 'sound-properties')
 		).toBe(true);
@@ -86,7 +90,7 @@ describe('Sound & acoustics content', () => {
 		if (!topic) throw new Error('missing hearing-range');
 		const blocks = topic.activity.tutorial.steps.flatMap((step) => step.blocks);
 		expect(blocks.some((block) => block.kind === 'hearing-range')).toBe(true);
-		expect(topic.explore?.some((explore) => explore.toolId === 'hearing-range')).toBe(true);
+		expect(soundExplores().some((explore) => explore.toolId === 'hearing-range')).toBe(true);
 		const texts = topic.activity.pool.questions.map((question) => JSON.stringify(question));
 		expect(texts.join(' ')).toMatch(/20\s*Hz/);
 		expect(texts.join(' ')).toMatch(/20\s*kHz|20\s*000\s*Hz/i);
@@ -97,7 +101,7 @@ describe('Sound & acoustics content', () => {
 		if (!topic) throw new Error('missing strings');
 		const blocks = topic.activity.tutorial.steps.flatMap((step) => step.blocks);
 		expect(blocks.some((block) => block.kind === 'string-experiment')).toBe(true);
-		expect(topic.explore?.some((explore) => explore.toolId === 'string-experiment')).toBe(true);
+		expect(soundExplores().some((explore) => explore.toolId === 'string-experiment')).toBe(true);
 	});
 
 	it('ships interference/beating content and a wide multi-oscillator sound lab Explore', () => {
@@ -129,7 +133,7 @@ describe('Sound & acoustics content', () => {
 		const blocks = topic.activity.tutorial.steps.flatMap((step) => step.blocks);
 		expect(blocks.some((block) => block.kind === 'envelope')).toBe(true);
 		expect(topic.activity.pool.questions).toHaveLength(4);
-		expect(topic.explore?.some((explore) => explore.toolId === 'envelope')).toBe(true);
+		expect(soundExplores().some((explore) => explore.toolId === 'envelope')).toBe(true);
 		const texts = topic.activity.pool.questions.map((question) => JSON.stringify(question));
 		expect(texts.join(' ')).toMatch(/sustain/i);
 		expect(texts.join(' ')).toMatch(/decay/i);

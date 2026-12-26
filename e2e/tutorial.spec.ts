@@ -4,7 +4,7 @@ test.describe('pilot tutorial', () => {
 	test('gates manipulation and mini-quiz, gives immediate feedback, allows retry and reaches success', async ({
 		page
 	}) => {
-		await page.goto('/tutorials/activity-note-names');
+		await page.goto('/topics/note-names/tutorial');
 		await expect(page.getByRole('heading', { level: 1, name: 'Name the notes' })).toBeVisible();
 		await expect(page.getByTestId('tutorial-current-step')).toHaveAttribute(
 			'data-step-id',

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -11,12 +11,16 @@
 		getNextSectionTutorial,
 		getChildSections,
 		getChildTopics,
+		getRepresentationCollection,
 		getRepresentationCollectionProgress,
 		getRepresentationCollections,
+		getSectionPath,
 		getTopicPath,
+		REPRESENTATIONS_SECTION_ID,
 		type Section,
 		type RepresentationCollection,
-		type Topic
+		type Topic,
+		type UserData
 	} from '#lib/domain/index.ts';
 	import {
 		activityDescription,
@@ -32,16 +36,46 @@
 	import TopicStatusMenu from './TopicStatusMenu.svelte';
 	import TreeAction from './TreeAction.svelte';
 
-	let { class: className = '' }: { class?: string } = $props();
+	let {
+		catalog = contentCatalog,
+		data,
+		highlightId,
+		class: className = ''
+	}: {
+		catalog?: typeof contentCatalog;
+		data?: UserData;
+		highlightId?: string | null;
+		class?: string;
+	} = $props();
 
 	const clock = getClockPort();
-	const catalog = contentCatalog;
 	const collections = $derived(getRepresentationCollections(catalog));
-	const data = $derived(userDataStore.data ?? createDefaultUserData());
-	const highlightedId = $derived(page.url.searchParams.get('highlight'));
+	const resolvedData = $derived(data ?? userDataStore.data ?? createDefaultUserData());
+	const highlightedId = $derived(
+		highlightId !== undefined ? highlightId : page.url.searchParams.get('highlight')
+	);
 
 	function allSectionIds(): string[] {
-		return [...catalog.sections.map((section) => section.id), 'representations'];
+		const ids = [...catalog.sections.map((section) => section.id)];
+		if (collections.length > 0 && !ids.includes(REPRESENTATIONS_SECTION_ID)) {
+			ids.push(REPRESENTATIONS_SECTION_ID);
+		}
+		return ids;
+	}
+
+	function highlightSectionIds(highlight: string): string[] {
+		const topicPath = getTopicPath(catalog, highlight);
+		if (topicPath.length > 0) {
+			return [
+				...new Set(
+					topicPath.filter((node): node is Section => !('activity' in node)).map((node) => node.id)
+				)
+			];
+		}
+		const sectionPath = getSectionPath(catalog, highlight);
+		if (sectionPath.length > 0) return sectionPath.map((section) => section.id);
+		if (getRepresentationCollection(catalog, highlight)) return [REPRESENTATIONS_SECTION_ID];
+		return [];
 	}
 
 	function initialExpanded(): Record<string, boolean> {
@@ -49,14 +83,13 @@
 		for (const section of catalog.sections) {
 			defaults[section.id] = section.defaultExpanded === true;
 		}
-		defaults.representations = false;
-		const highlight = page.url.searchParams.get('highlight');
+		defaults[REPRESENTATIONS_SECTION_ID] = false;
+		const highlight = highlightedId;
 		if (highlight) {
-			const found = getTopicPath(catalog, highlight);
-			const sectionIds = new Set(
-				found.filter((node): node is Section => !('activity' in node)).map((node) => node.id)
-			);
-			for (const id of allSectionIds()) defaults[id] = sectionIds.has(id);
+			const sectionIds = new Set(highlightSectionIds(highlight));
+			if (sectionIds.size > 0) {
+				for (const id of allSectionIds()) defaults[id] = sectionIds.has(id);
+			}
 		}
 		return defaults;
 	}
@@ -64,11 +97,7 @@
 	function expandedForHighlight(highlight: string): Record<string, boolean> {
 		const next: Record<string, boolean> = {};
 		for (const id of allSectionIds()) next[id] = false;
-		const path = getTopicPath(catalog, highlight);
-		for (const node of path) {
-			if ('activity' in node) continue;
-			next[node.id] = true;
-		}
+		for (const id of highlightSectionIds(highlight)) next[id] = true;
 		return next;
 	}
 
@@ -77,12 +106,16 @@
 	$effect(() => {
 		const highlight = highlightedId;
 		if (!highlight) return;
-		if (!getTopicPath(catalog, highlight).length) return;
+		const sectionIds = highlightSectionIds(highlight);
+		if (sectionIds.length === 0) return;
 		expanded = expandedForHighlight(highlight);
 		void tick().then(() => {
 			clock.setTimeout(() => {
 				if (typeof document === 'undefined') return;
-				document.getElementById(`topic-${highlight}`)?.scrollIntoView({
+				const target =
+					document.getElementById(`topic-${highlight}`) ??
+					document.getElementById(`section-${highlight}`);
+				target?.scrollIntoView({
 					block: 'center',
 					behavior: 'smooth'
 				});
@@ -105,24 +138,20 @@
 	}
 
 	function topicStatus(topic: Topic) {
-		return deriveTopicCompletion(data, topic.id).status;
+		return deriveTopicCompletion(resolvedData, topic.id).status;
 	}
 
 	function topicCanMarkDone(topic: Topic): boolean {
-		return deriveTopicCompletion(data, topic.id).canMarkDone;
+		return deriveTopicCompletion(resolvedData, topic.id).canMarkDone;
 	}
 
 	function sectionTutorialTarget(section: Section): Topic | undefined {
-		return getNextSectionTutorial(catalog, data, section.id);
+		return getNextSectionTutorial(catalog, resolvedData, section.id);
 	}
 
 	function collectionProgress(collection: RepresentationCollection) {
-		return getRepresentationCollectionProgress(catalog, data, collection.id);
+		return getRepresentationCollectionProgress(catalog, resolvedData, collection.id);
 	}
-
-	onMount(() => {
-		void userDataStore.init();
-	});
 </script>
 
 <div class={['space-y-4 pb-24', className]} data-testid="tree">
@@ -204,7 +233,7 @@
 					title={m.activity_kind_tutorial()}
 					description={m.topic_tutorial_description({ topic: topicTitle(topic) })}
 					ariaLabel={`${m.activity_kind_tutorial()} · ${topicTitle(topic)}`}
-					href={resolve('/tutorials/[activityId]', { activityId: topic.id })}
+					href={resolve('/topics/[topicId]/tutorial', { topicId: topic.id })}
 					testId={`topic-tutorial-${topic.id}`}
 					onclick={(event: MouseEvent) => event.stopPropagation()}
 				>
@@ -220,9 +249,6 @@
 				>
 					{m.activity_kind_quiz()}
 				</TreeAction>
-				{#if (topic.explore ?? []).length > 0}
-					<ExplorerAction explorers={topic.explore ?? []} testId={`topic-explorer-${topic.id}`} />
-				{/if}
 				<TopicStatusMenu topicId={topic.id} canMarkDone={topicCanMarkDone(topic)} />
 			</div>
 		</div>
@@ -232,57 +258,81 @@
 {#snippet representationsSection()}
 	<li>
 		<Card.Root
-			class="cursor-default"
+			id={`section-${REPRESENTATIONS_SECTION_ID}`}
+			class={[
+				'cursor-default',
+				highlightedId === REPRESENTATIONS_SECTION_ID
+					? 'border-amber-500/70 ring-1 ring-amber-500/40'
+					: ''
+			].join(' ')}
 			data-testid="section-card-representations"
-			data-expanded={isExpanded('representations') ? 'true' : 'false'}
+			data-highlighted={highlightedId === REPRESENTATIONS_SECTION_ID ? 'true' : undefined}
+			data-expanded={isExpanded(REPRESENTATIONS_SECTION_ID) ? 'true' : 'false'}
 			onclick={() => {
-				if (!isExpanded('representations')) toggleSection('representations');
+				if (!isExpanded(REPRESENTATIONS_SECTION_ID)) toggleSection(REPRESENTATIONS_SECTION_ID);
 			}}
 		>
 			<Card.Header class="flex-row flex-wrap items-center gap-2 space-y-0 px-4 py-3">
-				<button
-					type="button"
-					class="flex min-w-0 flex-1 cursor-default items-center gap-2 text-left"
-					aria-expanded={isExpanded('representations')}
-					data-testid="section-toggle-representations"
-					onclick={(event) => {
-						event.stopPropagation();
-						toggleSection('representations');
-					}}
-				>
-					<span
-						class={[
-							'inline-block w-3 shrink-0 text-muted-foreground transition-transform duration-200',
-							isExpanded('representations') ? 'rotate-90' : ''
-						]}
-						aria-hidden="true"
+				<div class="flex min-w-0 flex-1 items-center gap-2">
+					<button
+						type="button"
+						class="inline-flex h-7 w-6 shrink-0 cursor-default items-center justify-center rounded text-muted-foreground hover:bg-muted"
+						aria-expanded={isExpanded(REPRESENTATIONS_SECTION_ID)}
+						aria-label={m.section_representations()}
+						data-testid="section-toggle-representations"
+						onclick={(event) => {
+							event.stopPropagation();
+							toggleSection(REPRESENTATIONS_SECTION_ID);
+						}}
 					>
-						›
-					</span>
-					<span class="text-base font-semibold">{m.section_representations()}</span>
-				</button>
+						<span
+							class={[
+								'inline-block w-3 text-muted-foreground transition-transform duration-200',
+								isExpanded(REPRESENTATIONS_SECTION_ID) ? 'rotate-90' : ''
+							]}
+							aria-hidden="true"
+						>
+							›
+						</span>
+					</button>
+					<a
+						href={resolve('/sections/[sectionId]', { sectionId: REPRESENTATIONS_SECTION_ID })}
+						class="truncate text-base font-semibold text-foreground underline-offset-4 hover:underline"
+						data-testid="section-title-representations"
+						onclick={(event) => event.stopPropagation()}
+					>
+						{m.section_representations()}
+					</a>
+				</div>
 			</Card.Header>
 			<div
 				class={[
 					'grid transition-[grid-template-rows] duration-200 ease-out',
-					isExpanded('representations') ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+					isExpanded(REPRESENTATIONS_SECTION_ID) ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
 				].join(' ')}
-				aria-hidden={!isExpanded('representations')}
-				inert={!isExpanded('representations')}
+				aria-hidden={!isExpanded(REPRESENTATIONS_SECTION_ID)}
+				inert={!isExpanded(REPRESENTATIONS_SECTION_ID)}
 			>
 				<div class="overflow-hidden">
 					<div class="px-4 pb-4">
 						<ul class="space-y-1.5">
 							{#each collections as collection (collection.id)}
 								<li
+									id={`topic-${collection.topicId}`}
 									data-testid={`collection-row-${collection.id}`}
-									class="cursor-default rounded-lg border border-transparent px-3 py-2.5 hover:bg-muted/60"
+									data-highlighted={collection.topicId === highlightedId ? 'true' : undefined}
+									class={[
+										'cursor-default rounded-lg border px-3 py-2.5 transition-colors',
+										collection.topicId === highlightedId
+											? 'border-amber-500/70 bg-amber-500/10 ring-1 ring-amber-500/40'
+											: 'border-transparent hover:bg-muted/60'
+									].join(' ')}
 								>
 									<div class="flex flex-wrap items-center gap-2">
 										<div class="min-w-0 flex-1">
 											<div class="flex flex-wrap items-center gap-2">
 												<a
-													href={resolve('/tutorials/[activityId]', { activityId: collection.id })}
+													href={resolve('/topics/[topicId]', { topicId: collection.topicId })}
 													class="truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
 													data-testid={`collection-title-${collection.id}`}
 												>
@@ -301,7 +351,9 @@
 													collection: representationCollectionTitle(collection)
 												})}
 												ariaLabel={`${m.activity_kind_tutorial()} · ${representationCollectionTitle(collection)}`}
-												href={resolve('/tutorials/[activityId]', { activityId: collection.id })}
+												href={resolve('/topics/[topicId]/tutorial', {
+													topicId: collection.topicId
+												})}
 												testId={`collection-tutorial-${collection.id}`}
 												onclick={(event: MouseEvent) => event.stopPropagation()}
 											>
@@ -313,7 +365,9 @@
 													collection: representationCollectionTitle(collection)
 												})}
 												ariaLabel={`${m.activity_kind_quiz()} · ${representationCollectionTitle(collection)}`}
-												href={resolve('/topics/[topicId]/quiz', { topicId: collection.id })}
+												href={resolve('/topics/[topicId]/quiz', {
+													topicId: collection.topicId
+												})}
 												testId={`collection-quiz-${collection.id}`}
 												onclick={(event: MouseEvent) => event.stopPropagation()}
 											>
@@ -334,45 +388,59 @@
 {#snippet sectionNode(section: Section, depth: number)}
 	<li>
 		<Card.Root
-			class={['cursor-default', depth > 0 ? 'border-border/70 bg-muted/20 shadow-none' : ''].join(
-				' '
-			)}
+			id={`section-${section.id}`}
+			class={[
+				'cursor-default',
+				depth > 0 ? 'border-border/70 bg-muted/20 shadow-none' : '',
+				highlightedId === section.id ? 'border-amber-500/70 ring-1 ring-amber-500/40' : ''
+			].join(' ')}
 			data-testid={`section-card-${section.id}`}
+			data-highlighted={highlightedId === section.id ? 'true' : undefined}
 			data-expanded={isExpanded(section.id) ? 'true' : 'false'}
 			onclick={() => {
 				if (!isExpanded(section.id)) toggleSection(section.id);
 			}}
 		>
 			<Card.Header class="flex-row flex-wrap items-center gap-2 space-y-0 px-4 py-3">
-				<button
-					type="button"
-					class="flex min-w-0 flex-1 cursor-default items-center gap-2 text-left"
-					aria-expanded={isExpanded(section.id)}
-					data-testid={`section-toggle-${section.id}`}
-					onclick={(event) => {
-						event.stopPropagation();
-						toggleSection(section.id);
-					}}
-				>
-					<span
-						class={[
-							'inline-block w-3 shrink-0 text-muted-foreground transition-transform duration-200',
-							isExpanded(section.id) ? 'rotate-90' : ''
-						]}
-						aria-hidden="true"
+				<div class="flex min-w-0 flex-1 items-center gap-2">
+					<button
+						type="button"
+						class="inline-flex h-7 w-6 shrink-0 cursor-default items-center justify-center rounded text-muted-foreground hover:bg-muted"
+						aria-expanded={isExpanded(section.id)}
+						aria-label={sectionTitle(section)}
+						data-testid={`section-toggle-${section.id}`}
+						onclick={(event) => {
+							event.stopPropagation();
+							toggleSection(section.id);
+						}}
 					>
-						›
-					</span>
-					<span class="text-base font-semibold">{sectionTitle(section)}</span>
-				</button>
+						<span
+							class={[
+								'inline-block w-3 text-muted-foreground transition-transform duration-200',
+								isExpanded(section.id) ? 'rotate-90' : ''
+							]}
+							aria-hidden="true"
+						>
+							›
+						</span>
+					</button>
+					<a
+						href={resolve('/sections/[sectionId]', { sectionId: section.id })}
+						class="truncate text-base font-semibold text-foreground underline-offset-4 hover:underline"
+						data-testid={`section-title-${section.id}`}
+						onclick={(event) => event.stopPropagation()}
+					>
+						{sectionTitle(section)}
+					</a>
+				</div>
 				<div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
 					{#if sectionTutorialTarget(section)}
 						<TreeAction
 							title={m.section_tutorial_title()}
 							description={m.section_tutorial_description()}
 							ariaLabel={`${m.section_tutorial_title()} · ${sectionTitle(section)}`}
-							href={resolve('/tutorials/[activityId]', {
-								activityId: sectionTutorialTarget(section)!.id
+							href={resolve('/topics/[topicId]/tutorial', {
+								topicId: sectionTutorialTarget(section)!.id
 							})}
 							testId={`section-tutorial-${section.id}`}
 							onclick={(event: MouseEvent) => event.stopPropagation()}
@@ -396,7 +464,7 @@
 							title={m.section_quiz_title()}
 							description={m.section_quiz_description()}
 							ariaLabel={`${m.section_quiz_title()} · ${sectionTitle(section)}`}
-							href={resolve('/quizzes/[activityId]', { activityId: section.quiz.id })}
+							href={resolve('/sections/[sectionId]/quiz', { sectionId: section.id })}
 							testId={`section-quiz-${section.id}`}
 							onclick={(event: MouseEvent) => event.stopPropagation()}
 						>
