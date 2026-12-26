@@ -394,7 +394,9 @@ describe('export, import and persistence', () => {
 				}
 			},
 			{ ...base, exploreVisits: { 'explore-frequency': { visited: false } } },
-			{ ...base, miniQuizAnswers: { 'note-names': [] } }
+			{ ...base, miniQuizAnswers: { 'note-names': [] } },
+			{ ...base, topicAwards: { 'note-names': { streak: -1 } } },
+			{ ...base, topicAwards: { 'note-names': { streak: 10, tier: 'diamond' } } }
 		];
 		for (const candidate of candidates) {
 			try {

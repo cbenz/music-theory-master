@@ -1,3 +1,4 @@
+import { isAwardTier } from './awards';
 import { defaultNoteNaming } from './note-naming';
 import { clone, emptyQuizState, emptyTutorialState } from './shared';
 import { isLayer, type Question } from './catalog';
@@ -17,7 +18,7 @@ import type {
 	UserSettings
 } from './types';
 
-export const CURRENT_USER_DATA_VERSION = 8;
+export const CURRENT_USER_DATA_VERSION = 9;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -152,6 +153,12 @@ const MIGRATIONS: Record<number, Migration> = {
 		...document,
 		version: 8,
 		activeQuizSession: document.activeQuizSession ?? null
+	}),
+	// Version 8 -> 9: store per-Topic Award streaks and earned tiers.
+	8: (document) => ({
+		...document,
+		version: 9,
+		topicAwards: isRecord(document.topicAwards) ? document.topicAwards : {}
 	})
 };
 
@@ -844,6 +851,24 @@ function validateTopicProgress(value: unknown): void {
 	}
 }
 
+function validateTopicAwards(value: unknown): void {
+	if (!isRecord(value)) invalid('topicAwards', 'must be an object');
+	for (const [topicId, record] of Object.entries(value)) {
+		const path = `topicAwards.${topicId}`;
+		if (!isRecord(record)) invalid(path, 'must be an object');
+		if (
+			typeof record.streak !== 'number' ||
+			!Number.isInteger(record.streak) ||
+			record.streak < 0
+		) {
+			invalid(`${path}.streak`, 'must be a non-negative integer');
+		}
+		if (record.tier !== undefined && !isAwardTier(record.tier)) {
+			invalid(`${path}.tier`, 'must be a valid Award tier');
+		}
+	}
+}
+
 function validateSectionQuizProgress(value: unknown): void {
 	if (!isRecord(value)) invalid('sectionQuizProgress', 'must be an object');
 	for (const [quizId, record] of Object.entries(value)) {
@@ -935,6 +960,7 @@ function normalizeUserData(document: JsonRecord): UserData {
 	if (document.sectionQuizProgress !== undefined) {
 		validateSectionQuizProgress(document.sectionQuizProgress);
 	}
+	if (document.topicAwards !== undefined) validateTopicAwards(document.topicAwards);
 	if (document.questionSrs !== undefined) validateQuestionSrs(document.questionSrs);
 	if (document.exploreVisits !== undefined) validateExploreVisits(document.exploreVisits);
 	if (document.reviewItems !== undefined) validateReviewItems(document.reviewItems);
@@ -961,6 +987,7 @@ function normalizeUserData(document: JsonRecord): UserData {
 		settings,
 		topicProgress: isRecord(document.topicProgress) ? document.topicProgress : {},
 		sectionQuizProgress: isRecord(document.sectionQuizProgress) ? document.sectionQuizProgress : {},
+		topicAwards: isRecord(document.topicAwards) ? document.topicAwards : {},
 		questionSrs: isRecord(document.questionSrs) ? document.questionSrs : {},
 		exploreVisits: isRecord(document.exploreVisits) ? document.exploreVisits : {},
 		reviewItems: Array.isArray(document.reviewItems) ? document.reviewItems : [],
@@ -982,6 +1009,7 @@ export function createDefaultUserData(locale: Locale = 'en'): UserData {
 		},
 		topicProgress: {},
 		sectionQuizProgress: {},
+		topicAwards: {},
 		questionSrs: {},
 		exploreVisits: {},
 		reviewItems: [],

@@ -54,6 +54,7 @@ describe('user data persistence', () => {
 			settings: { hideStaff: false, noteNaming: 'solfege', keyboardNoteNames: true },
 			topicProgress: {},
 			sectionQuizProgress: {},
+			topicAwards: {},
 			questionSrs: {},
 			exploreVisits: {},
 			reviewItems: [],
