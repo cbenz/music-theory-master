@@ -1,11 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import {
-		getSharedAudioContext,
-		startContinuousTone,
-		type ContinuousTone
-	} from '#lib/audio/note-player.ts';
+	import { getAudioPort, type ContinuousTone } from '#lib/audio/ports.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -18,6 +14,7 @@
 		maxFrequency?: number;
 	} = $props();
 
+	const audio = getAudioPort();
 	const min = $derived(Math.min(minFrequency, maxFrequency));
 	const max = $derived(Math.max(minFrequency, maxFrequency));
 	let currentFrequency = $state(
@@ -33,10 +30,10 @@
 	let tone: ContinuousTone | null = null;
 
 	function start() {
-		const context = getSharedAudioContext();
+		const context = audio.getAudioContext();
 		if (!context) return;
 		stopVoice();
-		tone = startContinuousTone(context, { frequencyHz: currentFrequency, volume: 0.14 });
+		tone = audio.startContinuousTone(context, { frequencyHz: currentFrequency, volume: 0.14 });
 		playing = true;
 	}
 

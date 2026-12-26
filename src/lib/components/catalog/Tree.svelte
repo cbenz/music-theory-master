@@ -25,6 +25,7 @@
 		topicTitle
 	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getClockPort } from '#lib/audio/clock.ts';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import ExplorerAction from './ExplorerAction.svelte';
 	import StatusDot from './StatusDot.svelte';
@@ -33,6 +34,7 @@
 
 	let { class: className = '' }: { class?: string } = $props();
 
+	const clock = getClockPort();
 	const catalog = contentCatalog;
 	const collections = $derived(getRepresentationCollections(catalog));
 	const data = $derived(userDataStore.data ?? createDefaultUserData());
@@ -78,7 +80,7 @@
 		if (!getTopicPath(catalog, highlight).length) return;
 		expanded = expandedForHighlight(highlight);
 		void tick().then(() => {
-			setTimeout(() => {
+			clock.setTimeout(() => {
 				if (typeof document === 'undefined') return;
 				document.getElementById(`topic-${highlight}`)?.scrollIntoView({
 					block: 'center',

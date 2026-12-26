@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { playFrequencyHz } from '#lib/audio/note-player.ts';
+	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { clampNoteLengthSeconds, isLongNoteDuration } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -15,22 +15,24 @@
 		initialSeconds?: number;
 	} = $props();
 
+	const audio = getAudioPort();
+	const clock = getClockPort();
 	const min = $derived(Math.min(minSeconds, maxSeconds));
 	const max = $derived(Math.max(minSeconds, maxSeconds));
 	let seconds = $state(untrack(() => clampNoteLengthSeconds(initialSeconds)));
 	const isLong = $derived(isLongNoteDuration(seconds));
 	let playing = $state(false);
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	let timer: number | undefined;
 
 	function play() {
-		if (timer) clearTimeout(timer);
+		if (timer !== undefined) clock.clearTimeout(timer);
 		playing = true;
-		playFrequencyHz(440, { duration: seconds });
-		timer = setTimeout(() => (playing = false), seconds * 1000 + 100);
+		audio.playFrequencyHz(440, { duration: seconds });
+		timer = clock.setTimeout(() => (playing = false), seconds * 1000 + 100);
 	}
 
 	onDestroy(() => {
-		if (timer) clearTimeout(timer);
+		if (timer !== undefined) clock.clearTimeout(timer);
 	});
 </script>
 

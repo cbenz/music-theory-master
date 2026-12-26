@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { playFrequencyHz, playFrequencySequence } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import IntervalRepresentation from '#lib/components/IntervalRepresentation.svelte';
 	import {
 		INTERVAL_NATURES,
@@ -26,6 +26,7 @@
 	import { intervalNatureLabel } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
+	const audio = getAudioPort();
 	const DEFAULT_NATURE: IntervalNature = { number: 3, quality: 'major' };
 
 	let {
@@ -105,7 +106,7 @@
 	);
 
 	function selectNote(note: SpelledNote) {
-		playFrequencyHz(note.frequencyHz);
+		audio.playFrequencyHz(note.frequencyHz);
 		if (selection.length === 0) {
 			selection = [note];
 		} else if (selection.length === 1) {
@@ -121,7 +122,7 @@
 
 	function playIdentified() {
 		if (orderedPair.length === 2) {
-			playFrequencySequence(orderedPair.map((note) => note.frequencyHz));
+			audio.playFrequencySequence(orderedPair.map((note) => note.frequencyHz));
 		}
 	}
 
@@ -156,7 +157,7 @@
 		const nextRoot = parseRootNote(nextRootInput);
 		if (!nextRoot) return;
 		const target = constructInterval(nextRoot, nextNature);
-		playFrequencySequence([nextRoot.frequencyHz, target.frequencyHz]);
+		audio.playFrequencySequence([nextRoot.frequencyHz, target.frequencyHz]);
 	}
 
 	function changeNature(event: Event) {
@@ -176,7 +177,7 @@
 
 	function playConstructed() {
 		if (constructedNotes.length === 2) {
-			playFrequencySequence(constructedNotes.map((note) => note.frequencyHz));
+			audio.playFrequencySequence(constructedNotes.map((note) => note.frequencyHz));
 		}
 	}
 </script>

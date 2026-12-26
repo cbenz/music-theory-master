@@ -1,11 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import {
-		getSharedAudioContext,
-		playSeparateClicks as playClickPlan,
-		startContinuousTone,
-		type ContinuousTone
-	} from '#lib/audio/note-player.ts';
+	import { getAudioPort, getClockPort, type ContinuousTone } from '#lib/audio/ports.ts';
 	import {
 		HEARING_MAX_HZ,
 		HEARING_MIN_HZ,
@@ -35,6 +30,8 @@
 		class?: string;
 	} = $props();
 
+	const audio = getAudioPort();
+	const clock = getClockPort();
 	let currentFrequency = $state(untrack(() => frequency));
 	let currentAmplitude = $state(untrack(() => amplitude));
 	let currentWaveform = $state<AcousticWaveform>(untrack(() => waveform));
@@ -69,13 +66,13 @@
 			stopTone();
 			return;
 		}
-		const context = getSharedAudioContext();
+		const context = audio.getAudioContext();
 		if (!context) {
 			playing = false;
 			return;
 		}
 		stopTone();
-		tone = startContinuousTone(context, {
+		tone = audio.startContinuousTone(context, {
 			frequencyHz: playable,
 			volume: currentAmplitude * 0.25,
 			waveform: currentWaveform === 'noise' ? 'sawtooth' : currentWaveform
@@ -100,7 +97,7 @@
 	}
 
 	function playSeparateClicks() {
-		playClickPlan(createSeparateClickPlan(4, 120));
+		audio.playSeparateClicks(createSeparateClickPlan(4, 120));
 	}
 
 	function draw(context: CanvasRenderingContext2D, phase: number) {
@@ -235,11 +232,11 @@
 			frame += 1;
 			const speed = playing ? 0.16 : 0.06;
 			draw(context, frame * speed);
-			animationId = requestAnimationFrame(loop);
+			animationId = clock.requestAnimationFrame(loop);
 		};
-		animationId = requestAnimationFrame(loop);
+		animationId = clock.requestAnimationFrame(loop);
 		return () => {
-			cancelAnimationFrame(animationId);
+			clock.cancelAnimationFrame(animationId);
 			stopTone();
 		};
 	});

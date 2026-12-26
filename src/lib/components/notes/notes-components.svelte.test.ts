@@ -1,14 +1,22 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import FrequencyNoteSlider from './FrequencyNoteSlider.svelte';
 import NoteFrequencyButtons from './NoteFrequencyButtons.svelte';
 import NoteLengthSlider from './NoteLengthSlider.svelte';
 import VolumeNuances from './VolumeNuances.svelte';
+import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
+import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
 
-vi.mock('#lib/audio/note-player.ts', () => ({
-	playFrequencyHz: vi.fn(),
-	playNoteInfo: vi.fn()
-}));
+let audio: FakeAudioPort;
+
+beforeEach(() => {
+	audio = createFakeAudioPort();
+	configurePorts({ audio, clock: createFakeClock(0) });
+});
+
+afterEach(() => {
+	resetPorts();
+});
 
 describe('notes components', () => {
 	it('updates the displayed seconds and category as the length slider moves', async () => {
@@ -22,12 +30,23 @@ describe('notes components', () => {
 		expect(screen.getByTestId('note-length-category').textContent).toBe('Long');
 	});
 
+	it('plays the selected length through the injected audio port', async () => {
+		render(NoteLengthSlider, { initialSeconds: 0.5 });
+		await fireEvent.click(screen.getByTestId('note-length-play'));
+		expect(audio.calls).toContainEqual({
+			method: 'playFrequencyHz',
+			args: [440, { duration: 0.5 }]
+		});
+	});
+
 	it('selects volume nuances and updates the amplitude', async () => {
 		render(VolumeNuances);
 		await fireEvent.click(screen.getByTestId('nuance-button-pp'));
 		expect(screen.getByTestId('volume-amplitude').textContent).toBe('15 %');
 		await fireEvent.click(screen.getByTestId('nuance-button-ff'));
 		expect(screen.getByTestId('volume-amplitude').textContent).toBe('100 %');
+		await fireEvent.click(screen.getByTestId('volume-play'));
+		expect(audio.calls.some((call) => call.method === 'playFrequencyHz')).toBe(true);
 	});
 
 	it('snaps the frequency-to-note slider and shows the offset when unsnapped', async () => {
@@ -48,6 +67,12 @@ describe('notes components', () => {
 		await fireEvent.click(screen.getByTestId('frequency-note-snap-toggle'));
 		expect(screen.getByTestId('frequency-note-hz').textContent).toBe('440 Hz');
 		expect(screen.queryByTestId('frequency-note-offset')).toBeNull();
+
+		await fireEvent.click(screen.getByTestId('frequency-note-play'));
+		expect(audio.calls).toContainEqual({
+			method: 'playFrequencyHz',
+			args: [440]
+		});
 	});
 
 	it('toggles Hz labels and selects notes in the frequency buttons block', async () => {
@@ -63,5 +88,6 @@ describe('notes components', () => {
 
 		await fireEvent.click(screen.getByTestId('note-frequency-button-A3'));
 		expect(screen.getByTestId('note-frequency-selected').textContent?.trim()).toBe('A3');
+		expect(audio.calls.some((call) => call.method === 'playNote')).toBe(true);
 	});
 });

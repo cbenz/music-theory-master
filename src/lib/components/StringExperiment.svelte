@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import {
-		getSharedAudioContext,
-		startContinuousTone,
-		type ContinuousTone
-	} from '#lib/audio/note-player.ts';
+	import { getAudioPort, getClockPort, type ContinuousTone } from '#lib/audio/ports.ts';
 	import {
 		STRING_STOP_FRACTIONS,
 		getPlayableFrequency,
@@ -24,6 +20,8 @@
 		class?: string;
 	} = $props();
 
+	const audio = getAudioPort();
+	const clock = getClockPort();
 	let baseFrequency = $state(untrack(() => fundamental));
 	let fraction = $state(untrack(() => stoppedFraction));
 	let playing = $state(false);
@@ -59,13 +57,13 @@
 			stopTone();
 			return;
 		}
-		const context = getSharedAudioContext();
+		const context = audio.getAudioContext();
 		if (!context) {
 			playing = false;
 			return;
 		}
 		stopTone();
-		tone = startContinuousTone(context, { frequencyHz: frequency, volume: 0.12 });
+		tone = audio.startContinuousTone(context, { frequencyHz: frequency, volume: 0.12 });
 		playing = true;
 	}
 
@@ -158,11 +156,11 @@
 		const loop = () => {
 			frame += 1;
 			draw(context, frame * 0.06);
-			animationId = requestAnimationFrame(loop);
+			animationId = clock.requestAnimationFrame(loop);
 		};
-		animationId = requestAnimationFrame(loop);
+		animationId = clock.requestAnimationFrame(loop);
 		return () => {
-			cancelAnimationFrame(animationId);
+			clock.cancelAnimationFrame(animationId);
 			stopTone();
 		};
 	});

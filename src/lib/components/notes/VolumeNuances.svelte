@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { playFrequencyHz } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		NUANCE_IDS,
@@ -23,6 +23,7 @@
 		naming?: NoteNaming;
 	} = $props();
 
+	const audio = getAudioPort();
 	let amplitudePercent = $state(untrack(() => Math.round(clampAmplitude(initialAmplitude) * 100)));
 	const amplitude = $derived(amplitudePercent / 100);
 	const nuance = $derived(nearestNuanceForAmplitude(amplitude));
@@ -34,7 +35,7 @@
 	}
 
 	function play() {
-		playFrequencyHz(frequency, { volume: Math.max(0.01, amplitude * 0.4) });
+		audio.playFrequencyHz(frequency, { volume: Math.max(0.01, amplitude * 0.4) });
 	}
 </script>
 

@@ -4,7 +4,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Slider } from '#lib/components/ui/slider/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
-	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
+	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import {
 		DEFAULT_ENVELOPE,
 		ENVELOPE_HOLD_SECONDS,
@@ -42,6 +42,9 @@
 		loop?: boolean;
 		class?: string;
 	} = $props();
+
+	const audio = getAudioPort();
+	const clock = getClockPort();
 
 	function initialEnvelope(): Envelope {
 		const base = preset ? envelopePreset(preset) : { ...DEFAULT_ENVELOPE };
@@ -95,11 +98,11 @@
 
 	function clearTimers() {
 		if (rafId) {
-			cancelAnimationFrame(rafId);
+			clock.cancelAnimationFrame(rafId);
 			rafId = 0;
 		}
 		if (pauseTimer) {
-			window.clearTimeout(pauseTimer);
+			clock.clearTimeout(pauseTimer);
 			pauseTimer = 0;
 		}
 		cycleToken += 1;
@@ -113,7 +116,7 @@
 	}
 
 	function startEnvelopeAudio(snapshot: Envelope, frequencyHz: number): (() => void) | null {
-		const context = getSharedAudioContext();
+		const context = audio.getAudioContext();
 		if (!context) return null;
 		try {
 			if (context.state === 'suspended') void context.resume();
@@ -173,7 +176,7 @@
 		const duration = Math.max(0.05, envelopeDuration(snapshot));
 		progress = 0;
 		cycleCount += 1;
-		const startedAt = performance.now();
+		const startedAt = clock.now();
 		cancelVoice();
 		stopVoice = startEnvelopeAudio(snapshot, frequency);
 		const tick = (now: number) => {
@@ -182,14 +185,14 @@
 			const next = Math.min(1, elapsed / duration);
 			progress = next;
 			if (next < 1) {
-				rafId = requestAnimationFrame(tick);
+				rafId = clock.requestAnimationFrame(tick);
 				return;
 			}
 			rafId = 0;
 			progress = null;
 			cancelVoice();
 			if (loopEnabled) {
-				pauseTimer = window.setTimeout(() => {
+				pauseTimer = clock.setTimeout(() => {
 					pauseTimer = 0;
 					if (playing && loopEnabled) beginCycle();
 					else if (playing) playing = false;
@@ -198,7 +201,7 @@
 				playing = false;
 			}
 		};
-		rafId = requestAnimationFrame(tick);
+		rafId = clock.requestAnimationFrame(tick);
 	}
 
 	function startPlayback() {
@@ -215,7 +218,7 @@
 	function setLoop(next: boolean) {
 		loopEnabled = next;
 		if (!next && pauseTimer) {
-			window.clearTimeout(pauseTimer);
+			clock.clearTimeout(pauseTimer);
 			pauseTimer = 0;
 			playing = false;
 		}

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import SoundScope from '#lib/components/SoundScope.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { getSharedAudioContext, scheduleOscillatorTone } from '#lib/audio/note-player.ts';
+	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import { normalizeRepresentationList, type Representation } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -28,37 +28,39 @@
 					: 'none'
 	);
 
+	const audio = getAudioPort();
+	const clock = getClockPort();
 	const WINDOW_MS = 1000;
 	const MIN_PLAYABLE_HZ = 20;
 	const MAX_PLAYABLE_HZ = 8000;
 
-	let now = $state(performance.now());
+	let now = $state(clock.now());
 	let times = $state<number[]>([]);
 	let frequency = $derived(times.filter((time) => now - time < WINDOW_MS).length);
 	let analyser = $state<AnalyserNode | null>(null);
 	let playing = $state(false);
 
 	let animationFrame: number | undefined;
-	let stopTimer: ReturnType<typeof setTimeout> | undefined;
+	let stopTimer: number | undefined;
 
 	onMount(() => {
 		const loop = (frameTime: number) => {
 			now = frameTime;
 			times = times.filter((time) => frameTime - time < WINDOW_MS);
-			animationFrame = requestAnimationFrame(loop);
+			animationFrame = clock.requestAnimationFrame(loop);
 		};
-		animationFrame = requestAnimationFrame(loop);
+		animationFrame = clock.requestAnimationFrame(loop);
 
 		return () => {
-			if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
-			if (stopTimer !== undefined) clearTimeout(stopTimer);
+			if (animationFrame !== undefined) clock.cancelAnimationFrame(animationFrame);
+			if (stopTimer !== undefined) clock.clearTimeout(stopTimer);
 			analyser?.disconnect();
 			analyser = null;
 		};
 	});
 
 	function ensureAnalyser(): AudioContext | null {
-		const context = getSharedAudioContext();
+		const context = audio.getAudioContext();
 		if (!context) return null;
 		if (!analyser) {
 			const node = context.createAnalyser();
@@ -78,7 +80,7 @@
 
 			const start = context.currentTime;
 			const duration = 0.25;
-			scheduleOscillatorTone(context, {
+			audio.scheduleOscillatorTone(context, {
 				frequencyHz: Math.min(MAX_PLAYABLE_HZ, Math.max(MIN_PLAYABLE_HZ, hz)),
 				start,
 				duration,
@@ -86,8 +88,8 @@
 				waveform: 'sine'
 			});
 			playing = true;
-			if (stopTimer !== undefined) clearTimeout(stopTimer);
-			stopTimer = setTimeout(
+			if (stopTimer !== undefined) clock.clearTimeout(stopTimer);
+			stopTimer = clock.setTimeout(
 				() => {
 					playing = false;
 				},
@@ -99,7 +101,7 @@
 	}
 
 	function tap() {
-		const at = performance.now();
+		const at = clock.now();
 		const nextTimes = [...times, at].filter((time) => at - time < WINDOW_MS);
 		times = nextTimes;
 		now = at;

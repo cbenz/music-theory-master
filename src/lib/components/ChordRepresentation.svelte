@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { playChordNotes } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
 	import PianoRoll from '#lib/components/representations/PianoRoll.svelte';
 	import StaffNotation from '#lib/components/representations/StaffNotation.svelte';
@@ -38,6 +38,7 @@
 		class?: string;
 	} = $props();
 
+	const audio = getAudioPort();
 	const canonical = $derived(normalizeRepresentation(representation));
 	const displayedNotes = $derived(notes ?? chord?.inversionNotes ?? []);
 	const selectedIds = $derived(displayedNotes.map((note) => note.id));
@@ -56,7 +57,7 @@
 
 	function play() {
 		if (disabled || !playable || displayedNotes.length === 0) return;
-		playChordNotes(displayedNotes);
+		audio.playChordNotes(displayedNotes);
 	}
 </script>
 

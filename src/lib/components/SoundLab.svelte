@@ -6,7 +6,7 @@
 	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
 	import { Slider } from '#lib/components/ui/slider/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
-	import { getSharedAudioContext } from '#lib/audio/note-player.ts';
+	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import {
 		MAX_OSCILLATORS,
 		beatFrequency,
@@ -132,6 +132,8 @@
 	let playing = $state(false);
 	let analyser = $state<AnalyserNode | null>(null);
 
+	const audio = getAudioPort();
+	const clock = getClockPort();
 	let audioContext: AudioContext | null = null;
 	let analyserNode: AnalyserNode | null = null;
 	const voices = new SvelteMap<string, Voice>();
@@ -183,7 +185,7 @@
 	);
 
 	function ensureGraph(): AudioContext | null {
-		const context = getSharedAudioContext();
+		const context = audio.getAudioContext();
 		if (!context) return null;
 		audioContext = context;
 		if (!analyserNode) {
@@ -299,7 +301,7 @@
 		if (labOscillators.length >= MAX_OSCILLATORS) return;
 		const used = new Set(labOscillators.map((oscillator) => oscillator.id));
 		const candidates = ['b', 'c', 'd', 'e', 'f', 'g', 'h'];
-		const nextId = candidates.find((id) => !used.has(id)) ?? `osc-${Date.now()}`;
+		const nextId = candidates.find((id) => !used.has(id)) ?? `osc-${Math.round(clock.now())}`;
 		labOscillators = [
 			...labOscillators,
 			createOscillatorConfig({

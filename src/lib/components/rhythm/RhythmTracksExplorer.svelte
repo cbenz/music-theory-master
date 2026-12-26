@@ -17,11 +17,13 @@
 		type RhythmTimbreId,
 		type RhythmTrack
 	} from '#lib/domain/index.ts';
-	import { playRhythmPercussion, playRhythmTick } from '#lib/audio/rhythm-player.ts';
+	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import RhythmTrackEditor from './RhythmTrackEditor.svelte';
 	import RhythmTrackSurface from './RhythmTrackSurface.svelte';
 
+	const audio = getAudioPort();
+	const clock = getClockPort();
 	const MIN_TEMPO = 40;
 	const MAX_TEMPO = 200;
 	const MORPH_DURATION_MS = 620;
@@ -57,10 +59,10 @@
 	}
 
 	function fireAt(position: number): void {
-		playRhythmTick(position === 0);
+		audio.playRhythmTick(position === 0);
 		for (const track of tracks) {
 			if (track.hits.some((hit) => Math.abs(hit - position) < 0.0001)) {
-				playRhythmPercussion(track.timbre);
+				audio.playRhythmPercussion(track.timbre);
 			}
 		}
 	}
@@ -68,11 +70,11 @@
 	function fireRange(from: number, to: number): void {
 		if (to <= from) return;
 		for (let beat = 1; beat < RHYTHM_EXPLORER_BEATS; beat += 1) {
-			if (beat > from && beat <= to) playRhythmTick(false);
+			if (beat > from && beat <= to) audio.playRhythmTick(false);
 		}
 		for (const track of tracks) {
 			for (const hit of track.hits) {
-				if (hit > from && hit <= to) playRhythmPercussion(track.timbre);
+				if (hit > from && hit <= to) audio.playRhythmPercussion(track.timbre);
 			}
 		}
 	}
@@ -91,22 +93,22 @@
 			fireRange(phase, nextPhase);
 		}
 		phase = nextPhase;
-		rafId = requestAnimationFrame(loop);
+		rafId = clock.requestAnimationFrame(loop);
 	}
 
 	function start(): void {
 		if (playing) return;
 		playing = true;
 		phase = 0;
-		lastFrame = performance.now();
+		lastFrame = clock.now();
 		fireAt(0);
-		rafId = requestAnimationFrame(loop);
+		rafId = clock.requestAnimationFrame(loop);
 	}
 
 	function stop(): void {
 		playing = false;
 		if (rafId !== undefined) {
-			cancelAnimationFrame(rafId);
+			clock.cancelAnimationFrame(rafId);
 			rafId = undefined;
 		}
 		phase = 0;
@@ -144,7 +146,7 @@
 	function tapTrack(trackId: string): void {
 		const track = tracks.find((candidate) => candidate.id === trackId);
 		if (!track) return;
-		playRhythmPercussion(track.timbre);
+		audio.playRhythmPercussion(track.timbre);
 		if (!playing) return;
 		const snapped = snapRhythmBeatToGrid(phase, track.grid);
 		if (track.hits.some((hit) => Math.abs(hit - snapped) < 0.0001)) return;
@@ -154,7 +156,7 @@
 
 	function previewTrack(trackId: string): void {
 		const track = tracks.find((candidate) => candidate.id === trackId);
-		if (track) playRhythmPercussion(track.timbre);
+		if (track) audio.playRhythmPercussion(track.timbre);
 	}
 
 	function handleAddHit(trackId: string, position: number): void {
@@ -163,7 +165,7 @@
 		const updated = addRhythmHit(track, position);
 		if (updated === track) return;
 		updateTrack(trackId, () => updated);
-		playRhythmPercussion(track.timbre);
+		audio.playRhythmPercussion(track.timbre);
 	}
 
 	function handleRemoveHit(trackId: string, position: number): void {
@@ -191,7 +193,7 @@
 
 	function stopMorph(): void {
 		if (morphRafId !== undefined) {
-			cancelAnimationFrame(morphRafId);
+			clock.cancelAnimationFrame(morphRafId);
 			morphRafId = undefined;
 		}
 	}
@@ -199,18 +201,18 @@
 	function animateMorph(target: number): void {
 		stopMorph();
 		const from = morphProgress;
-		const start = performance.now();
+		const start = clock.now();
 		const tick = (now: number) => {
 			const ratio = Math.min(1, (now - start) / MORPH_DURATION_MS);
 			const eased = ratio * ratio * (3 - 2 * ratio);
 			morphProgress = from + (target - from) * eased;
 			if (ratio < 1) {
-				morphRafId = requestAnimationFrame(tick);
+				morphRafId = clock.requestAnimationFrame(tick);
 			} else {
 				morphRafId = undefined;
 			}
 		};
-		morphRafId = requestAnimationFrame(tick);
+		morphRafId = clock.requestAnimationFrame(tick);
 	}
 
 	function selectView(next: 'line' | 'circle'): void {

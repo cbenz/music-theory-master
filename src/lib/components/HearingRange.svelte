@@ -1,11 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import {
-		getSharedAudioContext,
-		playSeparateClicks as playClickPlan,
-		startContinuousTone,
-		type ContinuousTone
-	} from '#lib/audio/note-player.ts';
+	import { getAudioPort, type ContinuousTone } from '#lib/audio/ports.ts';
 	import {
 		HEARING_MAX_HZ,
 		HEARING_MIN_HZ,
@@ -27,6 +22,7 @@
 		class?: string;
 	} = $props();
 
+	const audio = getAudioPort();
 	const DISPLAY_MIN = 10;
 	const DISPLAY_MAX = 30000;
 	let currentFrequency = $state(untrack(() => frequency));
@@ -70,9 +66,9 @@
 			return;
 		}
 		stopTone();
-		const context = getSharedAudioContext();
+		const context = audio.getAudioContext();
 		if (!context) return;
-		tone = startContinuousTone(context, { frequencyHz: playable, volume: 0.12 });
+		tone = audio.startContinuousTone(context, { frequencyHz: playable, volume: 0.12 });
 		playing = true;
 	}
 
@@ -92,7 +88,7 @@
 
 	function playClicks() {
 		const plan = createSeparateClickPlan(4, 120);
-		playClickPlan(plan);
+		audio.playSeparateClicks(plan);
 	}
 
 	$effect(() => {

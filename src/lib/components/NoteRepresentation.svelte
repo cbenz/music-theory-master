@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
 	import PianoRoll from '#lib/components/representations/PianoRoll.svelte';
 	import StaffNotation from '#lib/components/representations/StaffNotation.svelte';
@@ -52,6 +52,7 @@
 		class?: string;
 	} = $props();
 
+	const audio = getAudioPort();
 	let localKeyboardNoteNames = $state<boolean | null>(null);
 	const canonical = $derived(normalizeRepresentation(representation));
 
@@ -107,7 +108,7 @@
 
 	function select(note: NoteInfo, options: { allowUnavailable?: boolean } = {}) {
 		if (disabled) return;
-		if (playable && (options.allowUnavailable || isAvailable(note))) playNoteInfo(note);
+		if (playable && (options.allowUnavailable || isAvailable(note))) audio.playNote(note);
 		if (
 			interactive &&
 			!readonly &&
@@ -121,7 +122,7 @@
 
 	function playTargetNote() {
 		if (disabled || !playTarget || !playable) return;
-		playNoteInfo(playTarget);
+		audio.playNote(playTarget);
 	}
 
 	const staffNotesForDisplay = $derived(

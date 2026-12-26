@@ -13,7 +13,7 @@
 	} from '#lib/domain/index.ts';
 	import { rhythmValueLabel } from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { playRhythmPattern } from '#lib/audio/rhythm-player.ts';
+	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 
 	let {
 		values,
@@ -33,10 +33,12 @@
 		showMeta?: boolean;
 	} = $props();
 
+	const audio = getAudioPort();
+	const clock = getClockPort();
 	let playing = $state(false);
 	let progress = $state(0);
 	let rafId: number | null = null;
-	let finishTimer: ReturnType<typeof setTimeout> | null = null;
+	let finishTimer: number | null = null;
 
 	const safeTempo = $derived(Math.min(RHYTHM_TEMPO_MAX, Math.max(RHYTHM_TEMPO_MIN, tempo || 60)));
 	const timeline = $derived(buildRhythmTimeline([...values], safeTempo));
@@ -55,11 +57,11 @@
 	}
 
 	function clearTimers() {
-		if (rafId !== null && typeof cancelAnimationFrame === 'function') {
-			cancelAnimationFrame(rafId);
+		if (rafId !== null) {
+			clock.cancelAnimationFrame(rafId);
 		}
 		rafId = null;
-		if (finishTimer !== null) clearTimeout(finishTimer);
+		if (finishTimer !== null) clock.clearTimeout(finishTimer);
 		finishTimer = null;
 	}
 
@@ -86,19 +88,19 @@
 		if (duration <= 0) return;
 		playing = true;
 		progress = 0;
-		playRhythmPattern([...values], safeTempo);
-		const startedAt = performance.now();
+		audio.playRhythmPattern([...values], safeTempo);
+		const startedAt = clock.now();
 		const tick = (now: number) => {
 			const ratio = Math.min(1, (now - startedAt) / 1000 / duration);
 			progress = ratio;
 			if (ratio < 1) {
-				rafId = requestAnimationFrame(tick);
+				rafId = clock.requestAnimationFrame(tick);
 			} else {
 				finish();
 			}
 		};
-		rafId = requestAnimationFrame(tick);
-		finishTimer = setTimeout(finish, duration * 1000 + 120);
+		rafId = clock.requestAnimationFrame(tick);
+		finishTimer = clock.setTimeout(finish, duration * 1000 + 120);
 	}
 
 	onDestroy(() => {

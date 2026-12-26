@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { playNoteInfo } from '#lib/audio/note-player.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
 	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
 	import PianoRoll from '#lib/components/representations/PianoRoll.svelte';
@@ -41,6 +41,7 @@
 		onselect: (note: NoteInfo) => void;
 	} = $props();
 
+	const audio = getAudioPort();
 	const notes = $derived(
 		noteIds && noteIds.length > 0
 			? noteIds
@@ -62,7 +63,7 @@
 
 	function select(note: NoteInfo) {
 		if (disabled || note.id === selectedId) return;
-		playNoteInfo(note);
+		audio.playNote(note);
 		onselect(note);
 	}
 </script>

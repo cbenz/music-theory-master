@@ -1,8 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import QuestionCard from './QuestionCard.svelte';
 import type { Question, QuizQuestionState } from '#lib/domain/index.ts';
 import { evaluateAnswer } from '#lib/domain/index.ts';
+import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
+import { createFakeAudioPort, createFakeClock } from '#lib/testing/ports.ts';
+
+beforeEach(() => {
+	configurePorts({ audio: createFakeAudioPort(), clock: createFakeClock(0) });
+});
+
+afterEach(() => {
+	resetPorts();
+});
 
 function stateFor(question: Question, answer: unknown): QuizQuestionState {
 	const evaluation = evaluateAnswer(question, answer);

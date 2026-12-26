@@ -1,16 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import EnvelopeExplorer from './EnvelopeExplorer.svelte';
 import HearingRange from './HearingRange.svelte';
 import SoundProperties from './SoundProperties.svelte';
 import StringExperiment from './StringExperiment.svelte';
+import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
+import {
+	createFakeAudioPort,
+	createFakeClock,
+	type FakeAudioPort,
+	type FakeClock
+} from '#lib/testing/ports.ts';
 
-vi.mock('#lib/audio/note-player.ts', () => ({
-	getSharedAudioContext: vi.fn(() => null),
-	playFrequencyHz: vi.fn(),
-	playSeparateClicks: vi.fn(),
-	startContinuousTone: vi.fn(() => ({ setFrequency: vi.fn(), setVolume: vi.fn(), stop: vi.fn() }))
-}));
+let audio: FakeAudioPort;
+let clock: FakeClock;
 
 beforeAll(() => {
 	const canvasContext = new Proxy(
@@ -29,11 +32,16 @@ beforeAll(() => {
 	vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
 		canvasContext as unknown as CanvasRenderingContext2D
 	);
-	vi.stubGlobal(
-		'requestAnimationFrame',
-		vi.fn(() => 1)
-	);
-	vi.stubGlobal('cancelAnimationFrame', vi.fn());
+});
+
+beforeEach(() => {
+	audio = createFakeAudioPort();
+	clock = createFakeClock(0);
+	configurePorts({ audio, clock });
+});
+
+afterEach(() => {
+	resetPorts();
 });
 
 describe('sound components', () => {
@@ -45,6 +53,8 @@ describe('sound components', () => {
 		expect(screen.getByTestId('hearing-range').getAttribute('data-region')).toBe('infrasound');
 		expect(screen.getByTestId('hearing-range-play').hasAttribute('disabled')).toBe(true);
 		expect(screen.getByTestId('hearing-range-region').textContent).toContain('Infrasound');
+		await fireEvent.click(screen.getByTestId('hearing-range-clicks'));
+		expect(audio.calls.some((call) => call.method === 'playSeparateClicks')).toBe(true);
 
 		await fireEvent.input(screen.getByTestId('hearing-range-slider'), {
 			target: { value: '21000' }
@@ -70,6 +80,7 @@ describe('sound components', () => {
 		expect(experiment.getAttribute('data-frequency')).toBe('880');
 		await fireEvent.click(screen.getByTestId('string-stop-open'));
 		expect(experiment.getAttribute('data-frequency')).toBe('220');
+		expect(clock.pendingFrames).toBeGreaterThan(0);
 	});
 
 	it('updates sound properties and refuses to synthesize inaudible frequencies', async () => {
