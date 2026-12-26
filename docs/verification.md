@@ -15,9 +15,12 @@ build and Playwright E2E. CI runs it on `main` and on every pull request.
   config change is cold; later runs reuse the cache.
 - Preview ports derive from `process.cwd()`, so separate worktrees do not share
   a Playwright preview server.
-- Commands are meant to run one at a time on this development machine. Several
-  worktrees running `pnpm verify` or the pre-commit tests concurrently contend
-  for the same few CPUs and inflate wall time and test timeouts.
+- Vitest is capped at `maxWorkers: 2` so one run does not saturate the
+  4-vCPU development machine when another worktree is testing.
+- Multiticket implementation runs should keep at most 2 implementer workers
+  active at once on this machine; additional workers wait. Beyond that, test
+  and E2E wall time inflates and timeouts become flaky (the component projects
+  keep a 10 s timeout for load spikes).
 
 ## Multiticket implementation runs
 

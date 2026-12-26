@@ -81,6 +81,8 @@ export default defineConfig({
 	],
 	test: {
 		expect: { requireAssertions: true },
+		// Keep one Vitest run from saturating a 4-vCPU machine when two worktrees test at once.
+		maxWorkers: 2,
 		projects: [
 			{
 				extends: './vite.config.ts',
