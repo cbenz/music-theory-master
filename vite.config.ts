@@ -5,7 +5,7 @@ import { withPwa } from '@vite-pwa/sveltekit';
 import adapter from '@sveltejs/adapter-static';
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
 	plugins: [
 		tailwindcss(),
 		withPwa(
@@ -73,9 +73,9 @@ export default defineConfig({
 			outdir: './src/lib/paraglide',
 			strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
 			emitTsDeclarations: true,
-			// Match paraglide-js CLI and production build so dev, check and build
-			// never overwrite each other's layout in the same outdir.
-			outputStructure: 'message-modules'
+			// Dev and tests use locale-modules (17 files instead of 2022 per-message
+			// modules); production builds keep message-modules for tree-shaking.
+			outputStructure: command === 'build' ? 'message-modules' : 'locale-modules'
 		}),
 		svelteTesting()
 	],
@@ -105,4 +105,4 @@ export default defineConfig({
 			}
 		]
 	}
-});
+}));
