@@ -75,6 +75,18 @@
 	);
 
 	const canSelect = $derived(interactive && !readonly && !disabled && onNoteSelect !== undefined);
+	const whiteSeparatorPercentages = $derived.by(() => {
+		const percentages: number[] = [];
+		for (let index = 0; index < whiteKeys.length - 1; index += 1) {
+			const key = whiteKeys[index];
+			const next = whiteKeys[index + 1];
+			if (!key || !next) continue;
+			if (isSelected(key) || isHighlighted(key) || isSelected(next) || isHighlighted(next))
+				continue;
+			percentages.push(((index + 1) / whiteKeys.length) * 100);
+		}
+		return percentages;
+	});
 	let dragging = $state(false);
 
 	function isSelected(key: { id: string; midi: number }): boolean {
@@ -165,13 +177,6 @@
 						: index === whiteKeys.length - 1
 							? 'rounded-r-lg rounded-bl-md'
 							: 'rounded-b-md',
-					index < whiteKeys.length - 1 &&
-					!isSelected(key) &&
-					!isHighlighted(key) &&
-					!isSelected(whiteKeys[index + 1]) &&
-					!isHighlighted(whiteKeys[index + 1])
-						? 'border-r border-border'
-						: '',
 					isKeyDisabled(key) ? 'key-disabled-hatched' : '',
 					isSelected(key)
 						? 'key-selected bg-background text-foreground'
@@ -254,6 +259,27 @@
 				{/if}
 			</button>
 		{/each}
+		{#if whiteSeparatorPercentages.length > 0}
+			<svg
+				class="pointer-events-none absolute inset-0 z-10 h-full w-full"
+				viewBox="0 0 100 100"
+				preserveAspectRatio="none"
+				shape-rendering="crispEdges"
+				aria-hidden="true"
+			>
+				{#each whiteSeparatorPercentages as percentage (percentage)}
+					<line
+						x1={percentage}
+						y1="0"
+						x2={percentage}
+						y2="100"
+						stroke="var(--color-border)"
+						stroke-width="1"
+						vector-effect="non-scaling-stroke"
+					/>
+				{/each}
+			</svg>
+		{/if}
 		<div
 			class="pointer-events-none absolute inset-0 z-30 rounded-lg border border-border"
 			aria-hidden="true"
