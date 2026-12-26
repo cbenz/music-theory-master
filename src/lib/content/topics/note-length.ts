@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'note-length',
 	parentId: 'notes',
-	title: 'Note length',
+
 	titleKey: 'topic_note_length',
 	draft: true,
 	activity: {

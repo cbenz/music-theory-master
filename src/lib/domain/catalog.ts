@@ -356,7 +356,7 @@ export type SectionQuiz = {
 export type Topic = {
 	id: string;
 	parentId?: string;
-	title: string;
+	title?: string;
 	titleKey?: string;
 	quizKind?: 'standard' | 'rhythm-tapping';
 	activity: MixedActivity;
@@ -365,7 +365,7 @@ export type Topic = {
 export type Section = {
 	id: string;
 	parentId?: string;
-	title: string;
+	title?: string;
 	titleKey?: string;
 	defaultExpanded?: boolean;
 	explore?: Explore[];

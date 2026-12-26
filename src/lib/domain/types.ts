@@ -31,7 +31,7 @@ export type RepresentationSpec = {
 
 export type ChoiceOption = {
 	id: string;
-	text: string;
+	text?: string;
 	messageKey?: string;
 };
 

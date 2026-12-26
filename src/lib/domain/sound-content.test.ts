@@ -92,8 +92,8 @@ describe('Sound & acoustics content', () => {
 		expect(blocks.some((block) => block.kind === 'hearing-range')).toBe(true);
 		expect(soundExplores().some((explore) => explore.toolId === 'hearing-range')).toBe(true);
 		const texts = topic.activity.pool.questions.map((question) => JSON.stringify(question));
-		expect(texts.join(' ')).toMatch(/20\s*Hz/);
-		expect(texts.join(' ')).toMatch(/20\s*kHz|20\s*000\s*Hz/i);
+		expect(texts.join(' ')).toMatch(/20_hz/);
+		expect(texts.join(' ')).toMatch(/20_khz|20_000_hz/i);
 	});
 
 	it('ships string experiments with open/stopped fractions and octave content', () => {

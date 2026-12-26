@@ -50,15 +50,32 @@ describe('shipped Topic content modules', () => {
 			.filter((module) => module.draft)
 			.map((module) => module.id);
 		expect(draftIds).toEqual(topicContentModules.map((module) => module.id));
+		const withoutLocalizedLiterals = (value: unknown): unknown => {
+			if (Array.isArray(value)) return value.map(withoutLocalizedLiterals);
+			if (!value || typeof value !== 'object') return value;
+			const record = value as Record<string, unknown>;
+			const result: Record<string, unknown> = {};
+			for (const [key, entry] of Object.entries(record)) {
+				if (
+					(typeof record.messageKey === 'string' && (key === 'text' || key === 'content')) ||
+					(typeof record.titleKey === 'string' && key === 'title')
+				) {
+					continue;
+				}
+				result[key] = withoutLocalizedLiterals(entry);
+			}
+			return result;
+		};
 		for (const referenceTopic of referenceCatalog.topics) {
 			const module = getTopicContentModule(referenceTopic.id);
 			expect(module, referenceTopic.id).toBeDefined();
 			expect(module?.draft).toBe(true);
 			const resolved = resolveTopicContent(module!);
+			const cleanReference = withoutLocalizedLiterals(referenceTopic) as typeof referenceTopic;
 			const poolById = new Map(
-				referenceTopic.activity.pool.questions.map((question) => [question.id, question])
+				cleanReference.activity.pool.questions.map((question) => [question.id, question])
 			);
-			const expectedSteps = referenceTopic.activity.tutorial.steps.map((step) => {
+			const expectedSteps = cleanReference.activity.tutorial.steps.map((step) => {
 				const legacy = step as typeof step & {
 					manipulationGate?: unknown;
 					miniQuiz?: { questionIds: string[] };
@@ -81,8 +98,12 @@ describe('shipped Topic content modules', () => {
 					...(checkpoint ? { checkpoint } : {})
 				};
 			});
-			expect(resolved.activity.tutorial.steps, referenceTopic.id).toEqual(expectedSteps);
-			expect(resolved.activity.pool, referenceTopic.id).toEqual(referenceTopic.activity.pool);
+			expect(withoutLocalizedLiterals(resolved.activity.tutorial.steps), referenceTopic.id).toEqual(
+				expectedSteps
+			);
+			expect(withoutLocalizedLiterals(resolved.activity.pool), referenceTopic.id).toEqual(
+				cleanReference.activity.pool
+			);
 			expect(resolved.activity.layer).toBe(referenceTopic.activity.layer);
 			expect(resolved.activity.requiresNotation).toBe(referenceTopic.activity.requiresNotation);
 		}

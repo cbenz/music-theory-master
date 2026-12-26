@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'note-names-world',
 	parentId: 'notes',
-	title: 'Around the world',
+
 	titleKey: 'topic_note_names_world',
 	draft: true,
 	activity: {
@@ -79,22 +79,22 @@ export default {
 						options: [
 							{
 								id: 'do',
-								text: 'do',
+
 								messageKey: 'notes_world_syllable_do'
 							},
 							{
 								id: 're',
-								text: 're',
+
 								messageKey: 'notes_world_syllable_re'
 							},
 							{
 								id: 'mi',
-								text: 'mi',
+
 								messageKey: 'notes_world_syllable_mi'
 							},
 							{
 								id: 'fa',
-								text: 'fa',
+
 								messageKey: 'notes_world_syllable_fa'
 							}
 						]
@@ -132,22 +132,22 @@ export default {
 					options: [
 						{
 							id: 'do',
-							text: 'do',
+
 							messageKey: 'notes_world_syllable_do'
 						},
 						{
 							id: 're',
-							text: 're',
+
 							messageKey: 'notes_world_syllable_re'
 						},
 						{
 							id: 'mi',
-							text: 'mi',
+
 							messageKey: 'notes_world_syllable_mi'
 						},
 						{
 							id: 'fa',
-							text: 'fa',
+
 							messageKey: 'notes_world_syllable_fa'
 						}
 					]
@@ -177,22 +177,22 @@ export default {
 					options: [
 						{
 							id: 'fa',
-							text: 'fa',
+
 							messageKey: 'notes_world_syllable_fa'
 						},
 						{
 							id: 'sol',
-							text: 'sol',
+
 							messageKey: 'notes_world_syllable_sol'
 						},
 						{
 							id: 'la',
-							text: 'la',
+
 							messageKey: 'notes_world_syllable_la'
 						},
 						{
 							id: 'si',
-							text: 'si',
+
 							messageKey: 'notes_world_syllable_si'
 						}
 					]
@@ -222,22 +222,22 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'notes_world_letter_c'
 						},
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'notes_world_letter_d'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'notes_world_letter_e'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'notes_world_letter_f'
 						}
 					]
@@ -267,22 +267,22 @@ export default {
 					options: [
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'notes_world_letter_a'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'notes_world_letter_b'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'notes_world_letter_g'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'notes_world_letter_e'
 						}
 					]

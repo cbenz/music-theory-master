@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'key-signatures',
 	parentId: 'scales-keys',
-	title: 'Key signatures',
+
 	titleKey: 'scales_topic_key_signatures',
 	draft: true,
 	activity: {
@@ -62,17 +62,17 @@ export default {
 						options: [
 							{
 								id: '0',
-								text: '0',
+
 								messageKey: 'scales_option_sharp_0'
 							},
 							{
 								id: '1',
-								text: '1',
+
 								messageKey: 'scales_option_sharp_1'
 							},
 							{
 								id: '2',
-								text: '2',
+
 								messageKey: 'scales_option_sharp_2'
 							}
 						]
@@ -127,17 +127,17 @@ export default {
 						options: [
 							{
 								id: 'C#',
-								text: 'C♯',
+
 								messageKey: 'scales_option_note_c_sharp'
 							},
 							{
 								id: 'F#',
-								text: 'F♯',
+
 								messageKey: 'scales_option_note_f_sharp'
 							},
 							{
 								id: 'G#',
-								text: 'G♯',
+
 								messageKey: 'scales_option_note_g_sharp'
 							}
 						]
@@ -175,17 +175,17 @@ export default {
 					options: [
 						{
 							id: '0',
-							text: '0',
+
 							messageKey: 'scales_option_sharp_0'
 						},
 						{
 							id: '1',
-							text: '1',
+
 							messageKey: 'scales_option_sharp_1'
 						},
 						{
 							id: '2',
-							text: '2',
+
 							messageKey: 'scales_option_sharp_2'
 						}
 					]
@@ -215,17 +215,17 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'scales_option_key_c'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'scales_option_key_f'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'scales_option_key_g'
 						}
 					]
@@ -255,17 +255,17 @@ export default {
 					options: [
 						{
 							id: 'C#',
-							text: 'C♯',
+
 							messageKey: 'scales_option_note_c_sharp'
 						},
 						{
 							id: 'F#',
-							text: 'F♯',
+
 							messageKey: 'scales_option_note_f_sharp'
 						},
 						{
 							id: 'G#',
-							text: 'G♯',
+
 							messageKey: 'scales_option_note_g_sharp'
 						}
 					]
@@ -295,17 +295,17 @@ export default {
 					options: [
 						{
 							id: '1',
-							text: '1',
+
 							messageKey: 'scales_option_flat_1'
 						},
 						{
 							id: '2',
-							text: '2',
+
 							messageKey: 'scales_option_flat_2'
 						},
 						{
 							id: '3',
-							text: '3',
+
 							messageKey: 'scales_option_flat_3'
 						}
 					]

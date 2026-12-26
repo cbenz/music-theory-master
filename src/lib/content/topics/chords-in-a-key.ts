@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'chords-in-a-key',
 	parentId: 'harmony-progressions',
-	title: 'Chords in a key',
+
 	titleKey: 'harmony_topic_chords_in_a_key',
 	draft: true,
 	activity: {
@@ -66,17 +66,17 @@ export default {
 						options: [
 							{
 								id: 'c-major',
-								text: 'C major',
+
 								messageKey: 'harmony_option_c_major'
 							},
 							{
 								id: 'd-minor',
-								text: 'D minor',
+
 								messageKey: 'harmony_option_d_minor'
 							},
 							{
 								id: 'g-major',
-								text: 'G major',
+
 								messageKey: 'harmony_option_g_major'
 							}
 						]
@@ -135,17 +135,17 @@ export default {
 						options: [
 							{
 								id: 'e-minor',
-								text: 'E minor',
+
 								messageKey: 'harmony_option_e_minor'
 							},
 							{
 								id: 'a-minor',
-								text: 'A minor',
+
 								messageKey: 'harmony_option_a_minor'
 							},
 							{
 								id: 'b-diminished',
-								text: 'B diminished',
+
 								messageKey: 'harmony_option_b_diminished'
 							}
 						]
@@ -183,17 +183,17 @@ export default {
 					options: [
 						{
 							id: 'c-major',
-							text: 'C major',
+
 							messageKey: 'harmony_option_c_major'
 						},
 						{
 							id: 'd-minor',
-							text: 'D minor',
+
 							messageKey: 'harmony_option_d_minor'
 						},
 						{
 							id: 'g-major',
-							text: 'G major',
+
 							messageKey: 'harmony_option_g_major'
 						}
 					]
@@ -223,17 +223,17 @@ export default {
 					options: [
 						{
 							id: 'f-major',
-							text: 'F major',
+
 							messageKey: 'harmony_option_f_major'
 						},
 						{
 							id: 'g-major',
-							text: 'G major',
+
 							messageKey: 'harmony_option_g_major'
 						},
 						{
 							id: 'a-minor',
-							text: 'A minor',
+
 							messageKey: 'harmony_option_a_minor'
 						}
 					]
@@ -263,17 +263,17 @@ export default {
 					options: [
 						{
 							id: 'e-minor',
-							text: 'E minor',
+
 							messageKey: 'harmony_option_e_minor'
 						},
 						{
 							id: 'a-minor',
-							text: 'A minor',
+
 							messageKey: 'harmony_option_a_minor'
 						},
 						{
 							id: 'b-diminished',
-							text: 'B diminished',
+
 							messageKey: 'harmony_option_b_diminished'
 						}
 					]
@@ -303,17 +303,17 @@ export default {
 					options: [
 						{
 							id: 'f-major',
-							text: 'F major',
+
 							messageKey: 'harmony_option_f_major'
 						},
 						{
 							id: 'g-major',
-							text: 'G major',
+
 							messageKey: 'harmony_option_g_major'
 						},
 						{
 							id: 'c-major',
-							text: 'C major',
+
 							messageKey: 'harmony_option_c_major'
 						}
 					]

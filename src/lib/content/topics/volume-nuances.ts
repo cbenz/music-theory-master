@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'volume-nuances',
 	parentId: 'notes',
-	title: 'Volume and nuances',
+
 	titleKey: 'topic_volume_nuances',
 	draft: true,
 	activity: {
@@ -77,22 +77,22 @@ export default {
 						options: [
 							{
 								id: 'very-soft',
-								text: 'very-soft',
+
 								messageKey: 'notes_volume_option_very_soft'
 							},
 							{
 								id: 'soft',
-								text: 'soft',
+
 								messageKey: 'notes_volume_option_soft'
 							},
 							{
 								id: 'moderate',
-								text: 'moderate',
+
 								messageKey: 'notes_volume_option_moderate'
 							},
 							{
 								id: 'very-loud',
-								text: 'very-loud',
+
 								messageKey: 'notes_volume_option_very_loud'
 							}
 						]
@@ -129,22 +129,22 @@ export default {
 					options: [
 						{
 							id: 'very-soft',
-							text: 'very-soft',
+
 							messageKey: 'notes_volume_option_very_soft'
 						},
 						{
 							id: 'soft',
-							text: 'soft',
+
 							messageKey: 'notes_volume_option_soft'
 						},
 						{
 							id: 'moderate',
-							text: 'moderate',
+
 							messageKey: 'notes_volume_option_moderate'
 						},
 						{
 							id: 'very-loud',
-							text: 'very-loud',
+
 							messageKey: 'notes_volume_option_very_loud'
 						}
 					]
@@ -173,22 +173,22 @@ export default {
 					options: [
 						{
 							id: 'louder',
-							text: 'louder',
+
 							messageKey: 'notes_volume_option_louder'
 						},
 						{
 							id: 'quieter',
-							text: 'quieter',
+
 							messageKey: 'notes_volume_option_quieter'
 						},
 						{
 							id: 'higher',
-							text: 'higher',
+
 							messageKey: 'notes_volume_option_higher'
 						},
 						{
 							id: 'lower',
-							text: 'lower',
+
 							messageKey: 'notes_volume_option_lower'
 						}
 					]
@@ -217,22 +217,22 @@ export default {
 					options: [
 						{
 							id: 'pp',
-							text: 'pp',
+
 							messageKey: 'notes_volume_nuance_pp'
 						},
 						{
 							id: 'p',
-							text: 'p',
+
 							messageKey: 'notes_volume_nuance_p'
 						},
 						{
 							id: 'mf',
-							text: 'mf',
+
 							messageKey: 'notes_volume_nuance_mf'
 						},
 						{
 							id: 'ff',
-							text: 'ff',
+
 							messageKey: 'notes_volume_nuance_ff'
 						}
 					]
@@ -261,22 +261,22 @@ export default {
 					options: [
 						{
 							id: 'pp',
-							text: 'pp',
+
 							messageKey: 'notes_volume_nuance_pp'
 						},
 						{
 							id: 'p',
-							text: 'p',
+
 							messageKey: 'notes_volume_nuance_p'
 						},
 						{
 							id: 'mp',
-							text: 'mp',
+
 							messageKey: 'notes_volume_nuance_mp'
 						},
 						{
 							id: 'f',
-							text: 'f',
+
 							messageKey: 'notes_volume_nuance_f'
 						}
 					]

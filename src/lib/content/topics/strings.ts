@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'strings',
 	parentId: 'sound-acoustics',
-	title: 'Strings and ratios',
+
 	titleKey: 'strings_title',
 	draft: true,
 	activity: {
@@ -42,22 +42,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'What happens to a string pitch when you stop it exactly at its middle?',
 						payload: {
 							options: [
 								{
 									id: 'octave',
-									text: 'It rises by one octave',
+
 									messageKey: 'content_opt_it_rises_by_one_octave_9857156f'
 								},
 								{
 									id: 'fifth',
-									text: 'It rises by a perfect fifth',
+
 									messageKey: 'content_opt_it_rises_by_a_perfect_fifth_bfcfbd04'
 								},
 								{
 									id: 'lower',
-									text: 'It drops by one octave',
+
 									messageKey: 'content_opt_it_drops_by_one_octave_4b60a170'
 								}
 							]
@@ -70,7 +69,6 @@ export default {
 					},
 					representations: ['waveform', 'spectrum'],
 					hint: {
-						text: 'Halving the vibrating length doubles the frequency, an octave higher.',
 						messageKey: 'content_hint_halving_the_vibrating_length_doubles_the_877a84a9'
 					},
 					parameters: {
@@ -78,17 +76,17 @@ export default {
 						options: [
 							{
 								id: 'octave',
-								text: 'It rises by one octave',
+
 								messageKey: 'content_opt_it_rises_by_one_octave_9857156f'
 							},
 							{
 								id: 'fifth',
-								text: 'It rises by a perfect fifth',
+
 								messageKey: 'content_opt_it_rises_by_a_perfect_fifth_bfcfbd04'
 							},
 							{
 								id: 'lower',
-								text: 'It drops by one octave',
+
 								messageKey: 'content_opt_it_drops_by_one_octave_4b60a170'
 							}
 						]
@@ -124,22 +122,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'An open string vibrates at 220 Hz. What is the frequency when stopped at half its length?',
 						payload: {
 							options: [
 								{
 									id: '440',
-									text: '440 Hz',
+
 									messageKey: 'content_opt_440_hz_d0066ab9'
 								},
 								{
 									id: '110',
-									text: '110 Hz',
+
 									messageKey: 'content_opt_110_hz_55d11524'
 								},
 								{
 									id: '660',
-									text: '660 Hz',
+
 									messageKey: 'content_opt_660_hz_0446d1d9'
 								}
 							]
@@ -152,7 +149,6 @@ export default {
 					},
 					representations: ['waveform', 'spectrum'],
 					hint: {
-						text: 'Halving the length doubles the frequency.',
 						messageKey: 'content_hint_halving_the_length_doubles_the_frequency_3ebc144d'
 					},
 					parameters: {
@@ -160,17 +156,17 @@ export default {
 						options: [
 							{
 								id: '440',
-								text: '440 Hz',
+
 								messageKey: 'content_opt_440_hz_d0066ab9'
 							},
 							{
 								id: '110',
-								text: '110 Hz',
+
 								messageKey: 'content_opt_110_hz_55d11524'
 							},
 							{
 								id: '660',
-								text: '660 Hz',
+
 								messageKey: 'content_opt_660_hz_0446d1d9'
 							}
 						]
@@ -192,22 +188,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What happens to a string pitch when you stop it exactly at its middle?',
 					payload: {
 						options: [
 							{
 								id: 'octave',
-								text: 'It rises by one octave',
+
 								messageKey: 'content_opt_it_rises_by_one_octave_9857156f'
 							},
 							{
 								id: 'fifth',
-								text: 'It rises by a perfect fifth',
+
 								messageKey: 'content_opt_it_rises_by_a_perfect_fifth_bfcfbd04'
 							},
 							{
 								id: 'lower',
-								text: 'It drops by one octave',
+
 								messageKey: 'content_opt_it_drops_by_one_octave_4b60a170'
 							}
 						]
@@ -220,7 +215,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'Halving the vibrating length doubles the frequency, an octave higher.',
 					messageKey: 'content_hint_halving_the_vibrating_length_doubles_the_877a84a9'
 				},
 				parameters: {
@@ -228,17 +222,17 @@ export default {
 					options: [
 						{
 							id: 'octave',
-							text: 'It rises by one octave',
+
 							messageKey: 'content_opt_it_rises_by_one_octave_9857156f'
 						},
 						{
 							id: 'fifth',
-							text: 'It rises by a perfect fifth',
+
 							messageKey: 'content_opt_it_rises_by_a_perfect_fifth_bfcfbd04'
 						},
 						{
 							id: 'lower',
-							text: 'It drops by one octave',
+
 							messageKey: 'content_opt_it_drops_by_one_octave_4b60a170'
 						}
 					]
@@ -252,22 +246,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Stopping a string at one third of its length multiplies the frequency by what ratio?',
 					payload: {
 						options: [
 							{
 								id: 'three',
-								text: '3×',
+
 								messageKey: 'content_opt_3_441b314b'
 							},
 							{
 								id: 'two',
-								text: '2×',
+
 								messageKey: 'content_opt_2_26abeae5'
 							},
 							{
 								id: 'four',
-								text: '4×',
+
 								messageKey: 'content_opt_4_8f47c150'
 							}
 						]
@@ -280,7 +273,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'Frequency is inversely proportional to the vibrating length: 1/(1/3) = 3.',
 					messageKey: 'content_hint_frequency_is_inversely_proportional_to_t_2d368fcb'
 				},
 				parameters: {
@@ -288,17 +280,17 @@ export default {
 					options: [
 						{
 							id: 'three',
-							text: '3×',
+
 							messageKey: 'content_opt_3_441b314b'
 						},
 						{
 							id: 'two',
-							text: '2×',
+
 							messageKey: 'content_opt_2_26abeae5'
 						},
 						{
 							id: 'four',
-							text: '4×',
+
 							messageKey: 'content_opt_4_8f47c150'
 						}
 					]
@@ -312,22 +304,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'An open string vibrates at 220 Hz. What is the frequency when stopped at half its length?',
 					payload: {
 						options: [
 							{
 								id: '440',
-								text: '440 Hz',
+
 								messageKey: 'content_opt_440_hz_d0066ab9'
 							},
 							{
 								id: '110',
-								text: '110 Hz',
+
 								messageKey: 'content_opt_110_hz_55d11524'
 							},
 							{
 								id: '660',
-								text: '660 Hz',
+
 								messageKey: 'content_opt_660_hz_0446d1d9'
 							}
 						]
@@ -340,7 +331,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'Halving the length doubles the frequency.',
 					messageKey: 'content_hint_halving_the_length_doubles_the_frequency_3ebc144d'
 				},
 				parameters: {
@@ -348,17 +338,17 @@ export default {
 					options: [
 						{
 							id: '440',
-							text: '440 Hz',
+
 							messageKey: 'content_opt_440_hz_d0066ab9'
 						},
 						{
 							id: '110',
-							text: '110 Hz',
+
 							messageKey: 'content_opt_110_hz_55d11524'
 						},
 						{
 							id: '660',
-							text: '660 Hz',
+
 							messageKey: 'content_opt_660_hz_0446d1d9'
 						}
 					]
@@ -372,22 +362,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which string experiment produces an octave above the open string?',
 					payload: {
 						options: [
 							{
 								id: 'half',
-								text: 'Stopping it at 1/2 of its length',
+
 								messageKey: 'content_opt_stopping_it_at_1_2_of_its_length_c451725e'
 							},
 							{
 								id: 'third',
-								text: 'Stopping it at 1/3 of its length',
+
 								messageKey: 'content_opt_stopping_it_at_1_3_of_its_length_6ea355ce'
 							},
 							{
 								id: 'quarter',
-								text: 'Stopping it at 1/4 of its length',
+
 								messageKey: 'content_opt_stopping_it_at_1_4_of_its_length_ec3481d3'
 							}
 						]
@@ -400,7 +389,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'Half the length gives twice the frequency: an octave.',
 					messageKey: 'content_hint_half_the_length_gives_twice_the_frequenc_21fdaf24'
 				},
 				parameters: {
@@ -408,17 +396,17 @@ export default {
 					options: [
 						{
 							id: 'half',
-							text: 'Stopping it at 1/2 of its length',
+
 							messageKey: 'content_opt_stopping_it_at_1_2_of_its_length_c451725e'
 						},
 						{
 							id: 'third',
-							text: 'Stopping it at 1/3 of its length',
+
 							messageKey: 'content_opt_stopping_it_at_1_3_of_its_length_6ea355ce'
 						},
 						{
 							id: 'quarter',
-							text: 'Stopping it at 1/4 of its length',
+
 							messageKey: 'content_opt_stopping_it_at_1_4_of_its_length_ec3481d3'
 						}
 					]

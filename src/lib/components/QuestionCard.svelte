@@ -143,8 +143,8 @@
 		consumedQuestionId = question.id;
 	}
 
-	function choiceLabel(option: { id: string; text: string; messageKey?: string }): string {
-		return optionText(option, { question, noteNaming }) || option.text;
+	function choiceLabel(option: { id: string; text?: string; messageKey?: string }): string {
+		return optionText(option, { question, noteNaming });
 	}
 
 	function choiceTone(optionId: string): AnswerButtonToneValue {

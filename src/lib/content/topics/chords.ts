@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'chords',
 	parentId: 'chords-section',
-	title: 'Chords',
+
 	titleKey: 'activity_tutorial_chords',
 	draft: true,
 	activity: {
@@ -18,7 +18,6 @@ export default {
 		{
 			id: 'chords-step-1',
 			body: {
-				text: 'A chord is a set of notes that sound together. A triad stacks two thirds on top of a root, for example C, E and G for C major, or A, C and E for A minor. Listen to both and notice the different colour.',
 				messageKey: 'tutorial_chords_step_1_text'
 			},
 			blocks: [
@@ -42,22 +41,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Which notes make up a C major triad?',
 						payload: {
 							options: [
 								{
 									id: 'c-e-g',
-									text: 'C, E, G',
+
 									messageKey: 'content_opt_c_e_g_ad2b4bf8'
 								},
 								{
 									id: 'c-eb-g',
-									text: 'C, E♭, G',
+
 									messageKey: 'content_opt_c_e_g_fa7f2f6b'
 								},
 								{
 									id: 'c-e-gb',
-									text: 'C, E, G♭',
+
 									messageKey: 'content_opt_c_e_g_869a6b2b'
 								}
 							]
@@ -74,17 +72,17 @@ export default {
 						options: [
 							{
 								id: 'c-e-g',
-								text: 'C, E, G',
+
 								messageKey: 'content_opt_c_e_g_ad2b4bf8'
 							},
 							{
 								id: 'c-eb-g',
-								text: 'C, E♭, G',
+
 								messageKey: 'content_opt_c_e_g_fa7f2f6b'
 							},
 							{
 								id: 'c-e-gb',
-								text: 'C, E, G♭',
+
 								messageKey: 'content_opt_c_e_g_869a6b2b'
 							}
 						]
@@ -95,7 +93,6 @@ export default {
 		{
 			id: 'chords-step-2',
 			body: {
-				text: 'Triads come in four qualities. Major and minor are the most common; diminished has a narrow fifth and augmented a wide fifth. Compare B diminished (B, D, F) with F augmented (F, A, C♯), and keep the spelling of every note.',
 				messageKey: 'tutorial_chords_step_2_text'
 			},
 			blocks: [
@@ -119,22 +116,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Which interval separates the root and the fifth of a diminished triad?',
 						payload: {
 							options: [
 								{
 									id: 'diminished-fifth',
-									text: 'A diminished fifth',
+
 									messageKey: 'content_opt_a_diminished_fifth_39704624'
 								},
 								{
 									id: 'perfect-fifth',
-									text: 'A perfect fifth',
+
 									messageKey: 'content_opt_a_perfect_fifth_62ab25cd'
 								},
 								{
 									id: 'augmented-fifth',
-									text: 'An augmented fifth',
+
 									messageKey: 'content_opt_an_augmented_fifth_67935a0b'
 								}
 							]
@@ -151,17 +147,17 @@ export default {
 						options: [
 							{
 								id: 'diminished-fifth',
-								text: 'A diminished fifth',
+
 								messageKey: 'content_opt_a_diminished_fifth_39704624'
 							},
 							{
 								id: 'perfect-fifth',
-								text: 'A perfect fifth',
+
 								messageKey: 'content_opt_a_perfect_fifth_62ab25cd'
 							},
 							{
 								id: 'augmented-fifth',
-								text: 'An augmented fifth',
+
 								messageKey: 'content_opt_an_augmented_fifth_67935a0b'
 							}
 						]
@@ -172,7 +168,6 @@ export default {
 		{
 			id: 'chords-step-3',
 			body: {
-				text: 'Add a seventh on top of a triad and you get a seventh chord. The main four are major seventh, dominant seventh, minor seventh and half-diminished seventh. Listen to C major seventh, G dominant seventh and D minor seventh.',
 				messageKey: 'tutorial_chords_step_3_text'
 			},
 			blocks: [
@@ -200,22 +195,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Which chord symbol names a dominant seventh chord?',
 						payload: {
 							options: [
 								{
 									id: 'g7',
-									text: 'G7',
+
 									messageKey: 'content_opt_g7_cde5d983'
 								},
 								{
 									id: 'gmaj7',
-									text: 'Gmaj7',
+
 									messageKey: 'content_opt_gmaj7_72c38d84'
 								},
 								{
 									id: 'gm7',
-									text: 'Gm7',
+
 									messageKey: 'content_opt_gm7_42abddec'
 								}
 							]
@@ -232,17 +226,17 @@ export default {
 						options: [
 							{
 								id: 'g7',
-								text: 'G7',
+
 								messageKey: 'content_opt_g7_cde5d983'
 							},
 							{
 								id: 'gmaj7',
-								text: 'Gmaj7',
+
 								messageKey: 'content_opt_gmaj7_72c38d84'
 							},
 							{
 								id: 'gm7',
-								text: 'Gm7',
+
 								messageKey: 'content_opt_gm7_42abddec'
 							}
 						]
@@ -253,7 +247,6 @@ export default {
 		{
 			id: 'chords-step-4',
 			body: {
-				text: 'An inversion moves the lowest note up an octave while keeping the same chord. C major in first inversion has E in the bass and is written C/E; in second inversion G is in the bass and it is written C/G. Flip through the inversions and listen to how the bass changes.',
 				messageKey: 'tutorial_chords_step_4_text'
 			},
 			blocks: [
@@ -277,22 +270,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'In the first inversion of a C major triad, which note is in the bass?',
 						payload: {
 							options: [
 								{
 									id: 'e',
-									text: 'E',
+
 									messageKey: 'content_opt_e_e0184ade'
 								},
 								{
 									id: 'g',
-									text: 'G',
+
 									messageKey: 'content_opt_g_a36a6718'
 								},
 								{
 									id: 'c',
-									text: 'C',
+
 									messageKey: 'content_opt_c_32096c2e'
 								}
 							]
@@ -309,17 +301,17 @@ export default {
 						options: [
 							{
 								id: 'e',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'g',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'c',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							}
 						]
@@ -342,7 +334,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord.',
 					messageKey: 'content_stmt_identify_this_chord_926fbb13'
 				},
 				expectedAnswer: {
@@ -354,7 +345,6 @@ export default {
 				},
 				representations: ['keyboard', 'staff', 'degrees'],
 				hint: {
-					text: 'The notes are spaced in major then minor thirds.',
 					messageKey: 'content_hint_the_notes_are_spaced_in_major_then_minor_150394cb'
 				},
 				parameters: {
@@ -375,7 +365,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord.',
 					messageKey: 'content_stmt_identify_this_chord_926fbb13'
 				},
 				expectedAnswer: {
@@ -387,7 +376,6 @@ export default {
 				},
 				representations: ['keyboard', 'staff', 'degrees'],
 				hint: {
-					text: 'The lowest note is a lowered B.',
 					messageKey: 'content_hint_the_lowest_note_is_a_lowered_b_fcffd9ef'
 				},
 				parameters: {
@@ -408,22 +396,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which notes make up a C major triad?',
 					payload: {
 						options: [
 							{
 								id: 'c-e-g',
-								text: 'C, E, G',
+
 								messageKey: 'content_opt_c_e_g_ad2b4bf8'
 							},
 							{
 								id: 'c-eb-g',
-								text: 'C, E♭, G',
+
 								messageKey: 'content_opt_c_e_g_fa7f2f6b'
 							},
 							{
 								id: 'c-e-gb',
-								text: 'C, E, G♭',
+
 								messageKey: 'content_opt_c_e_g_869a6b2b'
 							}
 						]
@@ -440,17 +427,17 @@ export default {
 					options: [
 						{
 							id: 'c-e-g',
-							text: 'C, E, G',
+
 							messageKey: 'content_opt_c_e_g_ad2b4bf8'
 						},
 						{
 							id: 'c-eb-g',
-							text: 'C, E♭, G',
+
 							messageKey: 'content_opt_c_e_g_fa7f2f6b'
 						},
 						{
 							id: 'c-e-gb',
-							text: 'C, E, G♭',
+
 							messageKey: 'content_opt_c_e_g_869a6b2b'
 						}
 					]
@@ -465,22 +452,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which interval separates the root and the fifth of a diminished triad?',
 					payload: {
 						options: [
 							{
 								id: 'diminished-fifth',
-								text: 'A diminished fifth',
+
 								messageKey: 'content_opt_a_diminished_fifth_39704624'
 							},
 							{
 								id: 'perfect-fifth',
-								text: 'A perfect fifth',
+
 								messageKey: 'content_opt_a_perfect_fifth_62ab25cd'
 							},
 							{
 								id: 'augmented-fifth',
-								text: 'An augmented fifth',
+
 								messageKey: 'content_opt_an_augmented_fifth_67935a0b'
 							}
 						]
@@ -497,17 +483,17 @@ export default {
 					options: [
 						{
 							id: 'diminished-fifth',
-							text: 'A diminished fifth',
+
 							messageKey: 'content_opt_a_diminished_fifth_39704624'
 						},
 						{
 							id: 'perfect-fifth',
-							text: 'A perfect fifth',
+
 							messageKey: 'content_opt_a_perfect_fifth_62ab25cd'
 						},
 						{
 							id: 'augmented-fifth',
-							text: 'An augmented fifth',
+
 							messageKey: 'content_opt_an_augmented_fifth_67935a0b'
 						}
 					]
@@ -522,22 +508,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which chord symbol names a dominant seventh chord?',
 					payload: {
 						options: [
 							{
 								id: 'g7',
-								text: 'G7',
+
 								messageKey: 'content_opt_g7_cde5d983'
 							},
 							{
 								id: 'gmaj7',
-								text: 'Gmaj7',
+
 								messageKey: 'content_opt_gmaj7_72c38d84'
 							},
 							{
 								id: 'gm7',
-								text: 'Gm7',
+
 								messageKey: 'content_opt_gm7_42abddec'
 							}
 						]
@@ -554,17 +539,17 @@ export default {
 					options: [
 						{
 							id: 'g7',
-							text: 'G7',
+
 							messageKey: 'content_opt_g7_cde5d983'
 						},
 						{
 							id: 'gmaj7',
-							text: 'Gmaj7',
+
 							messageKey: 'content_opt_gmaj7_72c38d84'
 						},
 						{
 							id: 'gm7',
-							text: 'Gm7',
+
 							messageKey: 'content_opt_gm7_42abddec'
 						}
 					]
@@ -579,22 +564,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'In the first inversion of a C major triad, which note is in the bass?',
 					payload: {
 						options: [
 							{
 								id: 'e',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'g',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'c',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							}
 						]
@@ -611,17 +595,17 @@ export default {
 					options: [
 						{
 							id: 'e',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'g',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						},
 						{
 							id: 'c',
-							text: 'C',
+
 							messageKey: 'content_opt_c_32096c2e'
 						}
 					]
@@ -636,7 +620,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord: Ebaug',
 					payload: {
 						kind: 'identify-chord',
 						chord: {
@@ -728,22 +711,22 @@ export default {
 						options: [
 							{
 								id: 'Bb|augmented|1',
-								text: 'B♭ augmented, first inversion',
+
 								messageKey: 'content_opt_b_augmented_first_inversion_443eda60'
 							},
 							{
 								id: 'Eb|augmented|2',
-								text: 'E♭ augmented, second inversion',
+
 								messageKey: 'content_opt_e_augmented_second_inversion_e0a4ee18'
 							},
 							{
 								id: 'F#|augmented|1',
-								text: 'F♯ augmented, first inversion',
+
 								messageKey: 'content_opt_f_augmented_first_inversion_d82f56b0'
 							},
 							{
 								id: 'Eb|augmented|1',
-								text: 'E♭ augmented, first inversion',
+
 								messageKey: 'content_opt_e_augmented_first_inversion_e2390f6c'
 							}
 						]
@@ -764,22 +747,22 @@ export default {
 					options: [
 						{
 							id: 'Bb|augmented|1',
-							text: 'B♭ augmented, first inversion',
+
 							messageKey: 'content_opt_b_augmented_first_inversion_443eda60'
 						},
 						{
 							id: 'Eb|augmented|2',
-							text: 'E♭ augmented, second inversion',
+
 							messageKey: 'content_opt_e_augmented_second_inversion_e0a4ee18'
 						},
 						{
 							id: 'F#|augmented|1',
-							text: 'F♯ augmented, first inversion',
+
 							messageKey: 'content_opt_f_augmented_first_inversion_d82f56b0'
 						},
 						{
 							id: 'Eb|augmented|1',
-							text: 'E♭ augmented, first inversion',
+
 							messageKey: 'content_opt_e_augmented_first_inversion_e2390f6c'
 						}
 					]
@@ -794,7 +777,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord: Em',
 					payload: {
 						kind: 'identify-chord',
 						chord: {
@@ -886,22 +868,22 @@ export default {
 						options: [
 							{
 								id: 'Eb|minor|2',
-								text: 'E♭ minor, second inversion',
+
 								messageKey: 'content_opt_e_minor_second_inversion_cbb6a079'
 							},
 							{
 								id: 'F#|minor|2',
-								text: 'F♯ minor, second inversion',
+
 								messageKey: 'content_opt_f_minor_second_inversion_b7a6f960'
 							},
 							{
 								id: 'E|minor|2',
-								text: 'E minor, second inversion',
+
 								messageKey: 'content_opt_e_minor_second_inversion_cf0dd64f'
 							},
 							{
 								id: 'E|minor|1',
-								text: 'E minor, first inversion',
+
 								messageKey: 'content_opt_e_minor_first_inversion_185325a7'
 							}
 						]
@@ -922,22 +904,22 @@ export default {
 					options: [
 						{
 							id: 'Eb|minor|2',
-							text: 'E♭ minor, second inversion',
+
 							messageKey: 'content_opt_e_minor_second_inversion_cbb6a079'
 						},
 						{
 							id: 'F#|minor|2',
-							text: 'F♯ minor, second inversion',
+
 							messageKey: 'content_opt_f_minor_second_inversion_b7a6f960'
 						},
 						{
 							id: 'E|minor|2',
-							text: 'E minor, second inversion',
+
 							messageKey: 'content_opt_e_minor_second_inversion_cf0dd64f'
 						},
 						{
 							id: 'E|minor|1',
-							text: 'E minor, first inversion',
+
 							messageKey: 'content_opt_e_minor_first_inversion_185325a7'
 						}
 					]
@@ -952,7 +934,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord: C',
 					payload: {
 						kind: 'identify-chord',
 						chord: {
@@ -1044,22 +1025,22 @@ export default {
 						options: [
 							{
 								id: 'C|major|0',
-								text: 'C major, root position',
+
 								messageKey: 'content_opt_c_major_root_position_8e82179b'
 							},
 							{
 								id: 'C|augmented|0',
-								text: 'C augmented, root position',
+
 								messageKey: 'content_opt_c_augmented_root_position_c5d597ce'
 							},
 							{
 								id: 'B|major|0',
-								text: 'B major, root position',
+
 								messageKey: 'content_opt_b_major_root_position_cc8fbb4f'
 							},
 							{
 								id: 'C|diminished|0',
-								text: 'C diminished, root position',
+
 								messageKey: 'content_opt_c_diminished_root_position_6bcf4c78'
 							}
 						]
@@ -1080,22 +1061,22 @@ export default {
 					options: [
 						{
 							id: 'C|major|0',
-							text: 'C major, root position',
+
 							messageKey: 'content_opt_c_major_root_position_8e82179b'
 						},
 						{
 							id: 'C|augmented|0',
-							text: 'C augmented, root position',
+
 							messageKey: 'content_opt_c_augmented_root_position_c5d597ce'
 						},
 						{
 							id: 'B|major|0',
-							text: 'B major, root position',
+
 							messageKey: 'content_opt_b_major_root_position_cc8fbb4f'
 						},
 						{
 							id: 'C|diminished|0',
-							text: 'C diminished, root position',
+
 							messageKey: 'content_opt_c_diminished_root_position_6bcf4c78'
 						}
 					]
@@ -1110,7 +1091,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord: C#dim',
 					payload: {
 						kind: 'identify-chord',
 						chord: {
@@ -1202,22 +1182,22 @@ export default {
 						options: [
 							{
 								id: 'Eb|diminished|1',
-								text: 'E♭ diminished, first inversion',
+
 								messageKey: 'content_opt_e_diminished_first_inversion_914d0023'
 							},
 							{
 								id: 'F#|diminished|1',
-								text: 'F♯ diminished, first inversion',
+
 								messageKey: 'content_opt_f_diminished_first_inversion_e29ca159'
 							},
 							{
 								id: 'C#|diminished|1',
-								text: 'C♯ diminished, first inversion',
+
 								messageKey: 'content_opt_c_diminished_first_inversion_67fc20ee'
 							},
 							{
 								id: 'C#|major|1',
-								text: 'C♯ major, first inversion',
+
 								messageKey: 'content_opt_c_major_first_inversion_a0e4e2d9'
 							}
 						]
@@ -1238,22 +1218,22 @@ export default {
 					options: [
 						{
 							id: 'Eb|diminished|1',
-							text: 'E♭ diminished, first inversion',
+
 							messageKey: 'content_opt_e_diminished_first_inversion_914d0023'
 						},
 						{
 							id: 'F#|diminished|1',
-							text: 'F♯ diminished, first inversion',
+
 							messageKey: 'content_opt_f_diminished_first_inversion_e29ca159'
 						},
 						{
 							id: 'C#|diminished|1',
-							text: 'C♯ diminished, first inversion',
+
 							messageKey: 'content_opt_c_diminished_first_inversion_67fc20ee'
 						},
 						{
 							id: 'C#|major|1',
-							text: 'C♯ major, first inversion',
+
 							messageKey: 'content_opt_c_major_first_inversion_a0e4e2d9'
 						}
 					]
@@ -1268,7 +1248,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord: Ebm7b5',
 					payload: {
 						kind: 'identify-chord',
 						chord: {
@@ -1384,22 +1363,22 @@ export default {
 						options: [
 							{
 								id: 'Eb|half-diminished7|1',
-								text: 'E♭ half-diminished 7, first inversion',
+
 								messageKey: 'content_opt_e_half_diminished_7_first_inversion_3a8ac07a'
 							},
 							{
 								id: 'Eb|half-diminished7|0',
-								text: 'E♭ half-diminished 7, root position',
+
 								messageKey: 'content_opt_e_half_diminished_7_root_position_f442ba89'
 							},
 							{
 								id: 'Eb|half-diminished7|2',
-								text: 'E♭ half-diminished 7, second inversion',
+
 								messageKey: 'content_opt_e_half_diminished_7_second_inversion_0a418cc0'
 							},
 							{
 								id: 'Ab|half-diminished7|1',
-								text: 'A♭ half-diminished 7, first inversion',
+
 								messageKey: 'content_opt_a_half_diminished_7_first_inversion_dc0593e2'
 							}
 						]
@@ -1420,22 +1399,22 @@ export default {
 					options: [
 						{
 							id: 'Eb|half-diminished7|1',
-							text: 'E♭ half-diminished 7, first inversion',
+
 							messageKey: 'content_opt_e_half_diminished_7_first_inversion_3a8ac07a'
 						},
 						{
 							id: 'Eb|half-diminished7|0',
-							text: 'E♭ half-diminished 7, root position',
+
 							messageKey: 'content_opt_e_half_diminished_7_root_position_f442ba89'
 						},
 						{
 							id: 'Eb|half-diminished7|2',
-							text: 'E♭ half-diminished 7, second inversion',
+
 							messageKey: 'content_opt_e_half_diminished_7_second_inversion_0a418cc0'
 						},
 						{
 							id: 'Ab|half-diminished7|1',
-							text: 'A♭ half-diminished 7, first inversion',
+
 							messageKey: 'content_opt_a_half_diminished_7_first_inversion_dc0593e2'
 						}
 					]
@@ -1450,7 +1429,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord: E7',
 					payload: {
 						kind: 'identify-chord',
 						chord: {
@@ -1566,22 +1544,22 @@ export default {
 						options: [
 							{
 								id: 'F#|dominant7|2',
-								text: 'F♯ dominant 7, second inversion',
+
 								messageKey: 'content_opt_f_dominant_7_second_inversion_8cb40bbd'
 							},
 							{
 								id: 'E|dominant7|2',
-								text: 'E dominant 7, second inversion',
+
 								messageKey: 'content_opt_e_dominant_7_second_inversion_03278470'
 							},
 							{
 								id: 'A|dominant7|2',
-								text: 'A dominant 7, second inversion',
+
 								messageKey: 'content_opt_a_dominant_7_second_inversion_e31ce2a6'
 							},
 							{
 								id: 'Eb|dominant7|2',
-								text: 'E♭ dominant 7, second inversion',
+
 								messageKey: 'content_opt_e_dominant_7_second_inversion_3d4ffc2a'
 							}
 						]
@@ -1602,22 +1580,22 @@ export default {
 					options: [
 						{
 							id: 'F#|dominant7|2',
-							text: 'F♯ dominant 7, second inversion',
+
 							messageKey: 'content_opt_f_dominant_7_second_inversion_8cb40bbd'
 						},
 						{
 							id: 'E|dominant7|2',
-							text: 'E dominant 7, second inversion',
+
 							messageKey: 'content_opt_e_dominant_7_second_inversion_03278470'
 						},
 						{
 							id: 'A|dominant7|2',
-							text: 'A dominant 7, second inversion',
+
 							messageKey: 'content_opt_a_dominant_7_second_inversion_e31ce2a6'
 						},
 						{
 							id: 'Eb|dominant7|2',
-							text: 'E♭ dominant 7, second inversion',
+
 							messageKey: 'content_opt_e_dominant_7_second_inversion_3d4ffc2a'
 						}
 					]
@@ -1632,7 +1610,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord: Cmaj7',
 					payload: {
 						kind: 'identify-chord',
 						chord: {
@@ -1748,22 +1725,22 @@ export default {
 						options: [
 							{
 								id: 'C|major7|0',
-								text: 'C major 7, root position',
+
 								messageKey: 'content_opt_c_major_7_root_position_29da2e56'
 							},
 							{
 								id: 'C|major7|3',
-								text: 'C major 7, third inversion',
+
 								messageKey: 'content_opt_c_major_7_third_inversion_b8fea4c5'
 							},
 							{
 								id: 'D|major7|3',
-								text: 'D major 7, third inversion',
+
 								messageKey: 'content_opt_d_major_7_third_inversion_cef01974'
 							},
 							{
 								id: 'F#|major7|3',
-								text: 'F♯ major 7, third inversion',
+
 								messageKey: 'content_opt_f_major_7_third_inversion_1ab646b7'
 							}
 						]
@@ -1784,22 +1761,22 @@ export default {
 					options: [
 						{
 							id: 'C|major7|0',
-							text: 'C major 7, root position',
+
 							messageKey: 'content_opt_c_major_7_root_position_29da2e56'
 						},
 						{
 							id: 'C|major7|3',
-							text: 'C major 7, third inversion',
+
 							messageKey: 'content_opt_c_major_7_third_inversion_b8fea4c5'
 						},
 						{
 							id: 'D|major7|3',
-							text: 'D major 7, third inversion',
+
 							messageKey: 'content_opt_d_major_7_third_inversion_cef01974'
 						},
 						{
 							id: 'F#|major7|3',
-							text: 'F♯ major 7, third inversion',
+
 							messageKey: 'content_opt_f_major_7_third_inversion_1ab646b7'
 						}
 					]
@@ -1814,7 +1791,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Identify this chord: C#m7',
 					payload: {
 						kind: 'identify-chord',
 						chord: {
@@ -1930,22 +1906,22 @@ export default {
 						options: [
 							{
 								id: 'F#|minor7|0',
-								text: 'F♯ minor 7, root position',
+
 								messageKey: 'content_opt_f_minor_7_root_position_51a6c050'
 							},
 							{
 								id: 'A|minor7|0',
-								text: 'A minor 7, root position',
+
 								messageKey: 'content_opt_a_minor_7_root_position_544fb656'
 							},
 							{
 								id: 'C#|minor7|0',
-								text: 'C♯ minor 7, root position',
+
 								messageKey: 'content_opt_c_minor_7_root_position_d24d9279'
 							},
 							{
 								id: 'C#|minor7|2',
-								text: 'C♯ minor 7, second inversion',
+
 								messageKey: 'content_opt_c_minor_7_second_inversion_d5ac4d0f'
 							}
 						]
@@ -1966,22 +1942,22 @@ export default {
 					options: [
 						{
 							id: 'F#|minor7|0',
-							text: 'F♯ minor 7, root position',
+
 							messageKey: 'content_opt_f_minor_7_root_position_51a6c050'
 						},
 						{
 							id: 'A|minor7|0',
-							text: 'A minor 7, root position',
+
 							messageKey: 'content_opt_a_minor_7_root_position_544fb656'
 						},
 						{
 							id: 'C#|minor7|0',
-							text: 'C♯ minor 7, root position',
+
 							messageKey: 'content_opt_c_minor_7_root_position_d24d9279'
 						},
 						{
 							id: 'C#|minor7|2',
-							text: 'C♯ minor 7, second inversion',
+
 							messageKey: 'content_opt_c_minor_7_second_inversion_d5ac4d0f'
 						}
 					]
@@ -1996,7 +1972,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build E♭ augmented, first inversion.',
 					payload: {
 						kind: 'construct-chord',
 						target: {
@@ -2176,32 +2151,32 @@ export default {
 					options: [
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'B#4',
-							text: 'B♯4',
+
 							messageKey: 'content_opt_b_4_07ccccff'
 						},
 						{
 							id: 'Bbb4',
-							text: 'B♭♭4',
+
 							messageKey: 'content_opt_b_4_93c5dc4f'
 						},
 						{
 							id: 'Eb5',
-							text: 'E♭5',
+
 							messageKey: 'content_opt_e_5_802a5e9c'
 						},
 						{
 							id: 'E5',
-							text: 'E5',
+
 							messageKey: 'content_opt_e5_9a86054e'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -2217,7 +2192,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build E minor, second inversion.',
 					payload: {
 						kind: 'construct-chord',
 						target: {
@@ -2397,32 +2371,32 @@ export default {
 					options: [
 						{
 							id: 'E5',
-							text: 'E5',
+
 							messageKey: 'content_opt_e5_9a86054e'
 						},
 						{
 							id: 'Eb5',
-							text: 'E♭5',
+
 							messageKey: 'content_opt_e_5_802a5e9c'
 						},
 						{
 							id: 'Bbb4',
-							text: 'B♭♭4',
+
 							messageKey: 'content_opt_b_4_93c5dc4f'
 						},
 						{
 							id: 'G5',
-							text: 'G5',
+
 							messageKey: 'content_opt_g5_75cc572d'
 						},
 						{
 							id: 'Gbb5',
-							text: 'G♭♭5',
+
 							messageKey: 'content_opt_g_5_a8afa132'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -2438,7 +2412,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build C major, root position.',
 					payload: {
 						kind: 'construct-chord',
 						target: {
@@ -2618,32 +2591,32 @@ export default {
 					options: [
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'Gbb4',
-							text: 'G♭♭4',
+
 							messageKey: 'content_opt_g_4_e4ca9f1f'
 						},
 						{
 							id: 'Cbb4',
-							text: 'C♭♭4',
+
 							messageKey: 'content_opt_c_4_8b3ce742'
 						},
 						{
 							id: 'E#4',
-							text: 'E♯4',
+
 							messageKey: 'content_opt_e_4_5555af95'
 						}
 					],
@@ -2659,7 +2632,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build C♯ diminished, first inversion.',
 					payload: {
 						kind: 'construct-chord',
 						target: {
@@ -2839,32 +2811,32 @@ export default {
 					options: [
 						{
 							id: 'C#5',
-							text: 'C♯5',
+
 							messageKey: 'content_opt_c_5_eee3479d'
 						},
 						{
 							id: 'G#4',
-							text: 'G♯4',
+
 							messageKey: 'content_opt_g_4_ec54daec'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						},
 						{
 							id: 'Eb4',
-							text: 'E♭4',
+
 							messageKey: 'content_opt_e_4_34ca5c07'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						}
 					],
@@ -2880,7 +2852,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build E♭ half-diminished 7, first inversion.',
 					payload: {
 						kind: 'construct-chord',
 						target: {
@@ -3096,37 +3067,37 @@ export default {
 					options: [
 						{
 							id: 'E5',
-							text: 'E5',
+
 							messageKey: 'content_opt_e5_9a86054e'
 						},
 						{
 							id: 'Ebb5',
-							text: 'E♭♭5',
+
 							messageKey: 'content_opt_e_5_b04582af'
 						},
 						{
 							id: 'Gb4',
-							text: 'G♭4',
+
 							messageKey: 'content_opt_g_4_c87cb3db'
 						},
 						{
 							id: 'D5',
-							text: 'D5',
+
 							messageKey: 'content_opt_d5_d5183bf9'
 						},
 						{
 							id: 'Db5',
-							text: 'D♭5',
+
 							messageKey: 'content_opt_d_5_5bcd61e4'
 						},
 						{
 							id: 'Eb5',
-							text: 'E♭5',
+
 							messageKey: 'content_opt_e_5_802a5e9c'
 						},
 						{
 							id: 'Bbb4',
-							text: 'B♭♭4',
+
 							messageKey: 'content_opt_b_4_93c5dc4f'
 						}
 					],
@@ -3142,7 +3113,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build E dominant 7, second inversion.',
 					payload: {
 						kind: 'construct-chord',
 						target: {
@@ -3358,37 +3328,37 @@ export default {
 					options: [
 						{
 							id: 'D#5',
-							text: 'D♯5',
+
 							messageKey: 'content_opt_d_5_6d225c3b'
 						},
 						{
 							id: 'D5',
-							text: 'D5',
+
 							messageKey: 'content_opt_d5_d5183bf9'
 						},
 						{
 							id: 'E5',
-							text: 'E5',
+
 							messageKey: 'content_opt_e5_9a86054e'
 						},
 						{
 							id: 'Db5',
-							text: 'D♭5',
+
 							messageKey: 'content_opt_d_5_5bcd61e4'
 						},
 						{
 							id: 'Gb5',
-							text: 'G♭5',
+
 							messageKey: 'content_opt_g_5_d8b962a2'
 						},
 						{
 							id: 'G#5',
-							text: 'G♯5',
+
 							messageKey: 'content_opt_g_5_b726adab'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -3404,7 +3374,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build C major 7, third inversion.',
 					payload: {
 						kind: 'construct-chord',
 						target: {
@@ -3620,37 +3589,37 @@ export default {
 					options: [
 						{
 							id: 'C5',
-							text: 'C5',
+
 							messageKey: 'content_opt_c5_fbeff728'
 						},
 						{
 							id: 'Bbb4',
-							text: 'B♭♭4',
+
 							messageKey: 'content_opt_b_4_93c5dc4f'
 						},
 						{
 							id: 'G5',
-							text: 'G5',
+
 							messageKey: 'content_opt_g5_75cc572d'
 						},
 						{
 							id: 'E5',
-							text: 'E5',
+
 							messageKey: 'content_opt_e5_9a86054e'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						},
 						{
 							id: 'Cb5',
-							text: 'C♭5',
+
 							messageKey: 'content_opt_c_5_6b1097c6'
 						},
 						{
 							id: 'B##4',
-							text: 'B♯♯4',
+
 							messageKey: 'content_opt_b_4_d247f473'
 						}
 					],
@@ -3666,7 +3635,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Build C♯ minor 7, root position.',
 					payload: {
 						kind: 'construct-chord',
 						target: {
@@ -3882,37 +3850,37 @@ export default {
 					options: [
 						{
 							id: 'G#4',
-							text: 'G♯4',
+
 							messageKey: 'content_opt_g_4_ec54daec'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						},
 						{
 							id: 'C#4',
-							text: 'C♯4',
+
 							messageKey: 'content_opt_c_4_2b943c11'
 						},
 						{
 							id: 'Gb4',
-							text: 'G♭4',
+
 							messageKey: 'content_opt_g_4_c87cb3db'
 						},
 						{
 							id: 'B#4',
-							text: 'B♯4',
+
 							messageKey: 'content_opt_b_4_07ccccff'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						}
 					],
@@ -3928,7 +3896,6 @@ export default {
 				production: 'play',
 				format: 'fix',
 				statement: {
-					text: 'One note in this chord is wrong. Fix it so it matches E♭ augmented, first inversion.',
 					payload: {
 						kind: 'fix-chord',
 						target: {
@@ -4124,22 +4091,22 @@ export default {
 					options: [
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						},
 						{
 							id: 'B##4',
-							text: 'B♯♯4',
+
 							messageKey: 'content_opt_b_4_d247f473'
 						},
 						{
 							id: 'Ebb5',
-							text: 'E♭♭5',
+
 							messageKey: 'content_opt_e_5_b04582af'
 						},
 						{
 							id: 'E#5',
-							text: 'E♯5',
+
 							messageKey: 'content_opt_e_5_25687c24'
 						}
 					],
@@ -4155,7 +4122,6 @@ export default {
 				production: 'play',
 				format: 'fix',
 				statement: {
-					text: 'One note in this chord is wrong. Fix it so it matches E minor, second inversion.',
 					payload: {
 						kind: 'fix-chord',
 						target: {
@@ -4351,22 +4317,22 @@ export default {
 					options: [
 						{
 							id: 'E#5',
-							text: 'E♯5',
+
 							messageKey: 'content_opt_e_5_25687c24'
 						},
 						{
 							id: 'Bbb4',
-							text: 'B♭♭4',
+
 							messageKey: 'content_opt_b_4_93c5dc4f'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						},
 						{
 							id: 'Gbb5',
-							text: 'G♭♭5',
+
 							messageKey: 'content_opt_g_5_a8afa132'
 						}
 					],
@@ -4382,7 +4348,6 @@ export default {
 				production: 'play',
 				format: 'fix',
 				statement: {
-					text: 'One note in this chord is wrong. Fix it so it matches C major, root position.',
 					payload: {
 						kind: 'fix-chord',
 						target: {
@@ -4578,22 +4543,22 @@ export default {
 					options: [
 						{
 							id: 'C#4',
-							text: 'C♯4',
+
 							messageKey: 'content_opt_c_4_2b943c11'
 						},
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'Cb4',
-							text: 'C♭4',
+
 							messageKey: 'content_opt_c_4_80c1d0c9'
 						},
 						{
 							id: 'G#4',
-							text: 'G♯4',
+
 							messageKey: 'content_opt_g_4_ec54daec'
 						}
 					],
@@ -4609,7 +4574,6 @@ export default {
 				production: 'play',
 				format: 'fix',
 				statement: {
-					text: 'One note in this chord is wrong. Fix it so it matches C♯ diminished, first inversion.',
 					payload: {
 						kind: 'fix-chord',
 						target: {
@@ -4805,22 +4769,22 @@ export default {
 					options: [
 						{
 							id: 'Eb4',
-							text: 'E♭4',
+
 							messageKey: 'content_opt_e_4_34ca5c07'
 						},
 						{
 							id: 'Gb4',
-							text: 'G♭4',
+
 							messageKey: 'content_opt_g_4_c87cb3db'
 						},
 						{
 							id: 'E##4',
-							text: 'E♯♯4',
+
 							messageKey: 'content_opt_e_4_06141e57'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						}
 					],
@@ -4836,7 +4800,6 @@ export default {
 				production: 'play',
 				format: 'fix',
 				statement: {
-					text: 'One note in this chord is wrong. Fix it so it matches E♭ half-diminished 7, first inversion.',
 					payload: {
 						kind: 'fix-chord',
 						target: {
@@ -5068,22 +5031,22 @@ export default {
 					options: [
 						{
 							id: 'Dbb5',
-							text: 'D♭♭5',
+
 							messageKey: 'content_opt_d_5_09bc370f'
 						},
 						{
 							id: 'Gb4',
-							text: 'G♭4',
+
 							messageKey: 'content_opt_g_4_c87cb3db'
 						},
 						{
 							id: 'D#5',
-							text: 'D♯5',
+
 							messageKey: 'content_opt_d_5_6d225c3b'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -5099,7 +5062,6 @@ export default {
 				production: 'play',
 				format: 'fix',
 				statement: {
-					text: 'One note in this chord is wrong. Fix it so it matches E dominant 7, second inversion.',
 					payload: {
 						kind: 'fix-chord',
 						target: {
@@ -5331,22 +5293,22 @@ export default {
 					options: [
 						{
 							id: 'Db5',
-							text: 'D♭5',
+
 							messageKey: 'content_opt_d_5_5bcd61e4'
 						},
 						{
 							id: 'E5',
-							text: 'E5',
+
 							messageKey: 'content_opt_e5_9a86054e'
 						},
 						{
 							id: 'Dbb5',
-							text: 'D♭♭5',
+
 							messageKey: 'content_opt_d_5_09bc370f'
 						},
 						{
 							id: 'D#5',
-							text: 'D♯5',
+
 							messageKey: 'content_opt_d_5_6d225c3b'
 						}
 					],
@@ -5362,7 +5324,6 @@ export default {
 				production: 'play',
 				format: 'fix',
 				statement: {
-					text: 'One note in this chord is wrong. Fix it so it matches C major 7, third inversion.',
 					payload: {
 						kind: 'fix-chord',
 						target: {
@@ -5594,22 +5555,22 @@ export default {
 					options: [
 						{
 							id: 'C#5',
-							text: 'C♯5',
+
 							messageKey: 'content_opt_c_5_eee3479d'
 						},
 						{
 							id: 'G5',
-							text: 'G5',
+
 							messageKey: 'content_opt_g5_75cc572d'
 						},
 						{
 							id: 'B##4',
-							text: 'B♯♯4',
+
 							messageKey: 'content_opt_b_4_d247f473'
 						},
 						{
 							id: 'Bb4',
-							text: 'B♭4',
+
 							messageKey: 'content_opt_b_4_3aaa8313'
 						}
 					],
@@ -5625,7 +5586,6 @@ export default {
 				production: 'play',
 				format: 'fix',
 				statement: {
-					text: 'One note in this chord is wrong. Fix it so it matches C♯ minor 7, root position.',
 					payload: {
 						kind: 'fix-chord',
 						target: {
@@ -5857,22 +5817,22 @@ export default {
 					options: [
 						{
 							id: 'E##4',
-							text: 'E♯♯4',
+
 							messageKey: 'content_opt_e_4_06141e57'
 						},
 						{
 							id: 'Gb4',
-							text: 'G♭4',
+
 							messageKey: 'content_opt_g_4_c87cb3db'
 						},
 						{
 							id: 'G#4',
-							text: 'G♯4',
+
 							messageKey: 'content_opt_g_4_ec54daec'
 						},
 						{
 							id: 'Eb4',
-							text: 'E♭4',
+
 							messageKey: 'content_opt_e_4_34ca5c07'
 						}
 					],

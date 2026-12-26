@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'rhythmic-notation',
 	parentId: 'rhythm-meter',
-	title: 'rhythm_topic_rhythmic_notation',
+
 	titleKey: 'rhythm_topic_rhythmic_notation',
 	draft: true,
 	activity: {
@@ -123,17 +123,17 @@ export default {
 						options: [
 							{
 								id: 'quarter',
-								text: '♩ Quarter note',
+
 								messageKey: 'rhythm_option_symbol_quarter'
 							},
 							{
 								id: 'eighth',
-								text: '♪ Eighth note',
+
 								messageKey: 'rhythm_option_symbol_eighth'
 							},
 							{
 								id: 'half',
-								text: '𝅗𝅥 Half note',
+
 								messageKey: 'rhythm_option_symbol_half'
 							}
 						]
@@ -167,17 +167,17 @@ export default {
 					options: [
 						{
 							id: 'quarter',
-							text: '♩ Quarter note',
+
 							messageKey: 'rhythm_option_symbol_quarter'
 						},
 						{
 							id: 'eighth',
-							text: '♪ Eighth note',
+
 							messageKey: 'rhythm_option_symbol_eighth'
 						},
 						{
 							id: 'half',
-							text: '𝅗𝅥 Half note',
+
 							messageKey: 'rhythm_option_symbol_half'
 						}
 					]
@@ -203,17 +203,17 @@ export default {
 					options: [
 						{
 							id: 'quarter',
-							text: '♩ Quarter note',
+
 							messageKey: 'rhythm_option_symbol_quarter'
 						},
 						{
 							id: 'eighth',
-							text: '♪ Eighth note',
+
 							messageKey: 'rhythm_option_symbol_eighth'
 						},
 						{
 							id: 'half',
-							text: '𝅗𝅥 Half note',
+
 							messageKey: 'rhythm_option_symbol_half'
 						}
 					]
@@ -239,17 +239,17 @@ export default {
 					options: [
 						{
 							id: 'quarter',
-							text: '♩ Quarter note',
+
 							messageKey: 'rhythm_option_symbol_quarter'
 						},
 						{
 							id: 'eighth',
-							text: '♪ Eighth note',
+
 							messageKey: 'rhythm_option_symbol_eighth'
 						},
 						{
 							id: 'half',
-							text: '𝅗𝅥 Half note',
+
 							messageKey: 'rhythm_option_symbol_half'
 						}
 					]

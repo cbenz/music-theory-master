@@ -137,13 +137,15 @@
 	>
 		<h2 class="text-lg font-semibold">{m.bench_answer_buttons_title()}</h2>
 		<div class="flex flex-wrap gap-2">
-			<AnswerButton tone="default">Default</AnswerButton>
-			<AnswerButton tone="selected">Selected</AnswerButton>
-			<AnswerButton tone="correct" data-testid="bench-answer-button-correct">Correct</AnswerButton>
-			<AnswerButton tone="incorrect" data-testid="bench-answer-button-incorrect">
-				Incorrect
+			<AnswerButton tone="default">{m.bench_answer_button_default()}</AnswerButton>
+			<AnswerButton tone="selected">{m.bench_answer_button_selected()}</AnswerButton>
+			<AnswerButton tone="correct" data-testid="bench-answer-button-correct">
+				{m.bench_answer_button_correct()}
 			</AnswerButton>
-			<AnswerButton disabled>Disabled</AnswerButton>
+			<AnswerButton tone="incorrect" data-testid="bench-answer-button-incorrect">
+				{m.bench_answer_button_incorrect()}
+			</AnswerButton>
+			<AnswerButton disabled>{m.bench_answer_button_disabled()}</AnswerButton>
 		</div>
 	</section>
 

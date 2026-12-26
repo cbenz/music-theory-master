@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'note-names',
 	parentId: 'notes',
-	title: 'Note names',
+
 	titleKey: 'topic_note_names',
 	draft: true,
 	activity: {
@@ -63,17 +63,17 @@ export default {
 							options: [
 								{
 									id: 'D',
-									text: 'D',
+
 									messageKey: 'content_opt_d_50c9e8d5'
 								},
 								{
 									id: 'E',
-									text: 'E',
+
 									messageKey: 'content_opt_e_e0184ade'
 								},
 								{
 									id: 'F',
-									text: 'F',
+
 									messageKey: 'content_opt_f_e69f20e9'
 								}
 							]
@@ -143,17 +143,17 @@ export default {
 						options: [
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							}
 						]
@@ -185,17 +185,17 @@ export default {
 						options: [
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							}
 						]
@@ -227,17 +227,17 @@ export default {
 						options: [
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							}
 						]
@@ -269,17 +269,17 @@ export default {
 						options: [
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							}
 						]
@@ -306,22 +306,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which note name comes right after C?',
 					payload: {
 						options: [
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							}
 						]
@@ -338,17 +337,17 @@ export default {
 					options: [
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						}
 					],
@@ -364,22 +363,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'On the treble staff, which note sits on the bottom line?',
 					payload: {
 						options: [
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							}
 						]
@@ -396,17 +394,17 @@ export default {
 					options: [
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						}
 					],
@@ -422,22 +420,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'In C major, which scale degree is G?',
 					payload: {
 						options: [
 							{
 								id: '4',
-								text: '4',
+
 								messageKey: 'content_opt_4_1b645389'
 							},
 							{
 								id: '5',
-								text: '5',
+
 								messageKey: 'content_opt_5_ac3478d6'
 							},
 							{
 								id: '6',
-								text: '6',
+
 								messageKey: 'content_opt_6_c1dfd96e'
 							}
 						]
@@ -454,17 +451,17 @@ export default {
 					options: [
 						{
 							id: '4',
-							text: '4',
+
 							messageKey: 'content_opt_4_1b645389'
 						},
 						{
 							id: '5',
-							text: '5',
+
 							messageKey: 'content_opt_5_ac3478d6'
 						},
 						{
 							id: '6',
-							text: '6',
+
 							messageKey: 'content_opt_6_c1dfd96e'
 						}
 					]
@@ -479,7 +476,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What is the name of the note shown?',
 					payload: {
 						kind: 'identify-note',
 						note: {
@@ -495,37 +491,37 @@ export default {
 						options: [
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							}
 						]
@@ -546,37 +542,37 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'content_opt_c_32096c2e'
 						},
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						},
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'content_opt_a_6dcd4ce2'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'content_opt_b_ae4f281d'
 						}
 					],
@@ -592,7 +588,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What is the name of the note shown?',
 					payload: {
 						kind: 'identify-note',
 						note: {
@@ -608,37 +603,37 @@ export default {
 						options: [
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							}
 						]
@@ -659,37 +654,37 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'content_opt_c_32096c2e'
 						},
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						},
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'content_opt_a_6dcd4ce2'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'content_opt_b_ae4f281d'
 						}
 					],
@@ -705,7 +700,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What is the name of the note shown?',
 					payload: {
 						kind: 'identify-note',
 						note: {
@@ -721,37 +715,37 @@ export default {
 						options: [
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							}
 						]
@@ -772,37 +766,37 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'content_opt_c_32096c2e'
 						},
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						},
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'content_opt_a_6dcd4ce2'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'content_opt_b_ae4f281d'
 						}
 					],
@@ -818,7 +812,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What is the name of the note shown?',
 					payload: {
 						kind: 'identify-note',
 						note: {
@@ -834,37 +827,37 @@ export default {
 						options: [
 							{
 								id: 'C',
-								text: 'C',
+
 								messageKey: 'content_opt_c_32096c2e'
 							},
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'F',
-								text: 'F',
+
 								messageKey: 'content_opt_f_e69f20e9'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							},
 							{
 								id: 'A',
-								text: 'A',
+
 								messageKey: 'content_opt_a_6dcd4ce2'
 							},
 							{
 								id: 'B',
-								text: 'B',
+
 								messageKey: 'content_opt_b_ae4f281d'
 							}
 						]
@@ -885,37 +878,37 @@ export default {
 					options: [
 						{
 							id: 'C',
-							text: 'C',
+
 							messageKey: 'content_opt_c_32096c2e'
 						},
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'F',
-							text: 'F',
+
 							messageKey: 'content_opt_f_e69f20e9'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						},
 						{
 							id: 'A',
-							text: 'A',
+
 							messageKey: 'content_opt_a_6dcd4ce2'
 						},
 						{
 							id: 'B',
-							text: 'B',
+
 							messageKey: 'content_opt_b_ae4f281d'
 						}
 					],
@@ -931,7 +924,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Find and click G4 on the representation.',
 					payload: {
 						kind: 'construct-note',
 						target: {
@@ -1032,37 +1024,37 @@ export default {
 					options: [
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'F4',
-							text: 'F4',
+
 							messageKey: 'content_opt_f4_d0d65e61'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -1078,7 +1070,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Find and click C4 on the representation.',
 					payload: {
 						kind: 'construct-note',
 						target: {
@@ -1179,37 +1170,37 @@ export default {
 					options: [
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'F4',
-							text: 'F4',
+
 							messageKey: 'content_opt_f4_d0d65e61'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -1225,7 +1216,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Find and click B4 on the representation.',
 					payload: {
 						kind: 'construct-note',
 						target: {
@@ -1326,37 +1316,37 @@ export default {
 					options: [
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'F4',
-							text: 'F4',
+
 							messageKey: 'content_opt_f4_d0d65e61'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -1372,7 +1362,6 @@ export default {
 				production: 'play',
 				format: 'construct',
 				statement: {
-					text: 'Find and click A4 on the representation.',
 					payload: {
 						kind: 'construct-note',
 						target: {
@@ -1473,37 +1462,37 @@ export default {
 					options: [
 						{
 							id: 'C4',
-							text: 'C4',
+
 							messageKey: 'content_opt_c4_aaa025b3'
 						},
 						{
 							id: 'D4',
-							text: 'D4',
+
 							messageKey: 'content_opt_d4_0a7d078d'
 						},
 						{
 							id: 'E4',
-							text: 'E4',
+
 							messageKey: 'content_opt_e4_84809286'
 						},
 						{
 							id: 'F4',
-							text: 'F4',
+
 							messageKey: 'content_opt_f4_d0d65e61'
 						},
 						{
 							id: 'G4',
-							text: 'G4',
+
 							messageKey: 'content_opt_g4_57c24c56'
 						},
 						{
 							id: 'A4',
-							text: 'A4',
+
 							messageKey: 'content_opt_a4_de69a629'
 						},
 						{
 							id: 'B4',
-							text: 'B4',
+
 							messageKey: 'content_opt_b4_c6400eae'
 						}
 					],
@@ -1519,7 +1508,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Name this note.',
 					messageKey: 'content_stmt_name_this_note_bbea9810'
 				},
 				expectedAnswer: {
@@ -1531,7 +1519,6 @@ export default {
 				},
 				representations: ['staff', 'keyboard', 'grid', 'solfege'],
 				hint: {
-					text: 'On the treble staff, the bottom line is E.',
 					messageKey: 'content_hint_on_the_treble_staff_the_bottom_line_is_e_c613d0fc'
 				},
 				parameters: {
@@ -1549,7 +1536,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Name this altered note.',
 					messageKey: 'content_stmt_name_this_altered_note_e8700491'
 				},
 				expectedAnswer: {
@@ -1561,7 +1547,6 @@ export default {
 				},
 				representations: ['staff', 'keyboard', 'grid', 'solfege'],
 				hint: {
-					text: 'The sharp sign raises F by one semitone.',
 					messageKey: 'content_hint_the_sharp_sign_raises_f_by_one_semitone_3c12a833'
 				},
 				parameters: {
@@ -1581,7 +1566,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Name this altered note.',
 					messageKey: 'content_stmt_name_this_altered_note_e8700491'
 				},
 				expectedAnswer: {
@@ -1593,7 +1577,6 @@ export default {
 				},
 				representations: ['staff', 'keyboard', 'grid', 'solfege'],
 				hint: {
-					text: 'The flat sign lowers B by one semitone.',
 					messageKey: 'content_hint_the_flat_sign_lowers_b_by_one_semitone_8cecb496'
 				},
 				parameters: {

@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'tempo-metronome',
 	parentId: 'rhythm-meter',
-	title: 'rhythm_topic_tempo_metronome',
+
 	titleKey: 'rhythm_topic_tempo_metronome',
 	draft: true,
 	activity: {
@@ -175,17 +175,17 @@ export default {
 					options: [
 						{
 							id: 'one-beat-per-second',
-							text: 'One beat per second',
+
 							messageKey: 'rhythm_option_one_beat_per_second'
 						},
 						{
 							id: 'two-beats-per-second',
-							text: 'Two beats per second',
+
 							messageKey: 'rhythm_option_two_beats_per_second'
 						},
 						{
 							id: 'one-beat-per-minute',
-							text: 'One beat per minute',
+
 							messageKey: 'rhythm_option_one_beat_per_minute'
 						}
 					]

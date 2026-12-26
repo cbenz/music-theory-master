@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'dotted-triplets',
 	parentId: 'rhythm-meter',
-	title: 'rhythm_topic_dotted_triplets',
+
 	titleKey: 'rhythm_topic_dotted_triplets',
 	draft: true,
 	activity: {
@@ -123,17 +123,17 @@ export default {
 						options: [
 							{
 								id: 'two',
-								text: '2',
+
 								messageKey: 'rhythm_option_count_2'
 							},
 							{
 								id: 'three',
-								text: '3',
+
 								messageKey: 'rhythm_option_count_3'
 							},
 							{
 								id: 'four',
-								text: '4',
+
 								messageKey: 'rhythm_option_count_4'
 							}
 						]
@@ -213,17 +213,17 @@ export default {
 					options: [
 						{
 							id: 'two',
-							text: '2',
+
 							messageKey: 'rhythm_option_count_2'
 						},
 						{
 							id: 'three',
-							text: '3',
+
 							messageKey: 'rhythm_option_count_3'
 						},
 						{
 							id: 'four',
-							text: '4',
+
 							messageKey: 'rhythm_option_count_4'
 						}
 					]
@@ -249,17 +249,17 @@ export default {
 					options: [
 						{
 							id: 'quarter-plus-eighth',
-							text: 'One quarter note plus one eighth note',
+
 							messageKey: 'rhythm_option_quarter_plus_eighth'
 						},
 						{
 							id: 'two-quarters',
-							text: 'Two quarter notes',
+
 							messageKey: 'rhythm_option_two_quarters'
 						},
 						{
 							id: 'one-eighth',
-							text: 'One eighth note',
+
 							messageKey: 'rhythm_option_one_eighth'
 						}
 					]

@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'intervals-ratios',
 	parentId: 'intervals-section',
-	title: 'Interval ratios and temperament',
+
 	titleKey: 'activity_tutorial_intervals_ratios',
 	draft: true,
 	activity: {
@@ -17,7 +17,6 @@ export default {
 		{
 			id: 'intervals-ratio-step-1',
 			body: {
-				text: 'On the physical layer, an interval is a ratio between two frequencies. An octave is 2:1, a perfect fifth 3:2, a perfect fourth 4:3 and a just major third 5:4. When two strings vibrate in a simple ratio, their waves line up regularly. Listen to the fifth below and notice how stable it sounds.',
 				messageKey: 'tutorial_intervals_ratios_step_1_text'
 			},
 			blocks: [
@@ -38,23 +37,22 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Which frequency ratio corresponds to an octave?',
 						messageKey: 'mini_quiz_intervals_ratio_q1',
 						payload: {
 							options: [
 								{
 									id: '2:1',
-									text: '2:1',
+
 									messageKey: 'mini_quiz_intervals_ratio_q1_2_1'
 								},
 								{
 									id: '3:2',
-									text: '3:2',
+
 									messageKey: 'mini_quiz_intervals_ratio_q1_3_2'
 								},
 								{
 									id: '4:3',
-									text: '4:3',
+
 									messageKey: 'mini_quiz_intervals_ratio_q1_4_3'
 								}
 							]
@@ -70,17 +68,17 @@ export default {
 						options: [
 							{
 								id: '2:1',
-								text: '2:1',
+
 								messageKey: 'mini_quiz_intervals_ratio_q1_2_1'
 							},
 							{
 								id: '3:2',
-								text: '3:2',
+
 								messageKey: 'mini_quiz_intervals_ratio_q1_3_2'
 							},
 							{
 								id: '4:3',
-								text: '4:3',
+
 								messageKey: 'mini_quiz_intervals_ratio_q1_4_3'
 							}
 						]
@@ -91,7 +89,6 @@ export default {
 		{
 			id: 'intervals-ratio-step-2',
 			body: {
-				text: 'In equal temperament, the twelve semitones of an octave are spaced equally. The perfect fifth is close to 3:2, but slightly narrower, and the major third is wider than the just 5:4 ratio. Build a major third below and compare the keyboard and the degrees.',
 				messageKey: 'tutorial_intervals_ratios_step_2_text'
 			},
 			blocks: [
@@ -112,23 +109,22 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Which simple ratio corresponds to a perfect fifth?',
 						messageKey: 'mini_quiz_intervals_ratio_q2',
 						payload: {
 							options: [
 								{
 									id: '3:2',
-									text: '3:2',
+
 									messageKey: 'mini_quiz_intervals_ratio_q2_3_2'
 								},
 								{
 									id: '5:4',
-									text: '5:4',
+
 									messageKey: 'mini_quiz_intervals_ratio_q2_5_4'
 								},
 								{
 									id: '2:1',
-									text: '2:1',
+
 									messageKey: 'mini_quiz_intervals_ratio_q2_2_1'
 								}
 							]
@@ -144,17 +140,17 @@ export default {
 						options: [
 							{
 								id: '3:2',
-								text: '3:2',
+
 								messageKey: 'mini_quiz_intervals_ratio_q2_3_2'
 							},
 							{
 								id: '5:4',
-								text: '5:4',
+
 								messageKey: 'mini_quiz_intervals_ratio_q2_5_4'
 							},
 							{
 								id: '2:1',
-								text: '2:1',
+
 								messageKey: 'mini_quiz_intervals_ratio_q2_2_1'
 							}
 						]
@@ -176,23 +172,22 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which frequency ratio corresponds to an octave?',
 					messageKey: 'mini_quiz_intervals_ratio_q1',
 					payload: {
 						options: [
 							{
 								id: '2:1',
-								text: '2:1',
+
 								messageKey: 'mini_quiz_intervals_ratio_q1_2_1'
 							},
 							{
 								id: '3:2',
-								text: '3:2',
+
 								messageKey: 'mini_quiz_intervals_ratio_q1_3_2'
 							},
 							{
 								id: '4:3',
-								text: '4:3',
+
 								messageKey: 'mini_quiz_intervals_ratio_q1_4_3'
 							}
 						]
@@ -208,17 +203,17 @@ export default {
 					options: [
 						{
 							id: '2:1',
-							text: '2:1',
+
 							messageKey: 'mini_quiz_intervals_ratio_q1_2_1'
 						},
 						{
 							id: '3:2',
-							text: '3:2',
+
 							messageKey: 'mini_quiz_intervals_ratio_q1_3_2'
 						},
 						{
 							id: '4:3',
-							text: '4:3',
+
 							messageKey: 'mini_quiz_intervals_ratio_q1_4_3'
 						}
 					]
@@ -232,23 +227,22 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which simple ratio corresponds to a perfect fifth?',
 					messageKey: 'mini_quiz_intervals_ratio_q2',
 					payload: {
 						options: [
 							{
 								id: '3:2',
-								text: '3:2',
+
 								messageKey: 'mini_quiz_intervals_ratio_q2_3_2'
 							},
 							{
 								id: '5:4',
-								text: '5:4',
+
 								messageKey: 'mini_quiz_intervals_ratio_q2_5_4'
 							},
 							{
 								id: '2:1',
-								text: '2:1',
+
 								messageKey: 'mini_quiz_intervals_ratio_q2_2_1'
 							}
 						]
@@ -264,17 +258,17 @@ export default {
 					options: [
 						{
 							id: '3:2',
-							text: '3:2',
+
 							messageKey: 'mini_quiz_intervals_ratio_q2_3_2'
 						},
 						{
 							id: '5:4',
-							text: '5:4',
+
 							messageKey: 'mini_quiz_intervals_ratio_q2_5_4'
 						},
 						{
 							id: '2:1',
-							text: '2:1',
+
 							messageKey: 'mini_quiz_intervals_ratio_q2_2_1'
 						}
 					]
@@ -288,7 +282,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which simple ratio corresponds to a just major third?',
 					messageKey: 'quiz_intervals_ratio_major_third_prompt',
 					payload: {
 						kind: 'concept-choice',
@@ -296,17 +289,17 @@ export default {
 						options: [
 							{
 								id: '5:4',
-								text: '5:4',
+
 								messageKey: 'quiz_intervals_ratio_major_third_option_5_4'
 							},
 							{
 								id: '4:3',
-								text: '4:3',
+
 								messageKey: 'quiz_intervals_ratio_major_third_option_4_3'
 							},
 							{
 								id: '2:1',
-								text: '2:1',
+
 								messageKey: 'quiz_intervals_ratio_major_third_option_2_1'
 							}
 						]
@@ -324,17 +317,17 @@ export default {
 					options: [
 						{
 							id: '5:4',
-							text: '5:4',
+
 							messageKey: 'quiz_intervals_ratio_major_third_option_5_4'
 						},
 						{
 							id: '4:3',
-							text: '4:3',
+
 							messageKey: 'quiz_intervals_ratio_major_third_option_4_3'
 						},
 						{
 							id: '2:1',
-							text: '2:1',
+
 							messageKey: 'quiz_intervals_ratio_major_third_option_2_1'
 						}
 					]
@@ -348,7 +341,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which simple ratio corresponds to a perfect fifth?',
 					messageKey: 'quiz_intervals_ratio_fifth_prompt',
 					payload: {
 						kind: 'concept-choice',
@@ -356,17 +348,17 @@ export default {
 						options: [
 							{
 								id: '3:2',
-								text: '3:2',
+
 								messageKey: 'quiz_intervals_ratio_fifth_option_3_2'
 							},
 							{
 								id: '2:1',
-								text: '2:1',
+
 								messageKey: 'quiz_intervals_ratio_fifth_option_2_1'
 							},
 							{
 								id: '5:4',
-								text: '5:4',
+
 								messageKey: 'quiz_intervals_ratio_fifth_option_5_4'
 							}
 						]
@@ -384,17 +376,17 @@ export default {
 					options: [
 						{
 							id: '3:2',
-							text: '3:2',
+
 							messageKey: 'quiz_intervals_ratio_fifth_option_3_2'
 						},
 						{
 							id: '2:1',
-							text: '2:1',
+
 							messageKey: 'quiz_intervals_ratio_fifth_option_2_1'
 						},
 						{
 							id: '5:4',
-							text: '5:4',
+
 							messageKey: 'quiz_intervals_ratio_fifth_option_5_4'
 						}
 					]
@@ -408,7 +400,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which simple ratio corresponds to an octave?',
 					messageKey: 'quiz_intervals_ratio_octave_prompt',
 					payload: {
 						kind: 'concept-choice',
@@ -416,17 +407,17 @@ export default {
 						options: [
 							{
 								id: '2:1',
-								text: '2:1',
+
 								messageKey: 'quiz_intervals_ratio_octave_option_2_1'
 							},
 							{
 								id: '3:2',
-								text: '3:2',
+
 								messageKey: 'quiz_intervals_ratio_octave_option_3_2'
 							},
 							{
 								id: '4:3',
-								text: '4:3',
+
 								messageKey: 'quiz_intervals_ratio_octave_option_4_3'
 							}
 						]
@@ -444,17 +435,17 @@ export default {
 					options: [
 						{
 							id: '2:1',
-							text: '2:1',
+
 							messageKey: 'quiz_intervals_ratio_octave_option_2_1'
 						},
 						{
 							id: '3:2',
-							text: '3:2',
+
 							messageKey: 'quiz_intervals_ratio_octave_option_3_2'
 						},
 						{
 							id: '4:3',
-							text: '4:3',
+
 							messageKey: 'quiz_intervals_ratio_octave_option_4_3'
 						}
 					]
@@ -468,7 +459,6 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Which simple ratio corresponds to a perfect fourth?',
 					messageKey: 'quiz_intervals_ratio_fourth_prompt',
 					payload: {
 						kind: 'concept-choice',
@@ -476,17 +466,17 @@ export default {
 						options: [
 							{
 								id: '4:3',
-								text: '4:3',
+
 								messageKey: 'quiz_intervals_ratio_fourth_option_4_3'
 							},
 							{
 								id: '3:2',
-								text: '3:2',
+
 								messageKey: 'quiz_intervals_ratio_fourth_option_3_2'
 							},
 							{
 								id: '5:4',
-								text: '5:4',
+
 								messageKey: 'quiz_intervals_ratio_fourth_option_5_4'
 							}
 						]
@@ -504,17 +494,17 @@ export default {
 					options: [
 						{
 							id: '4:3',
-							text: '4:3',
+
 							messageKey: 'quiz_intervals_ratio_fourth_option_4_3'
 						},
 						{
 							id: '3:2',
-							text: '3:2',
+
 							messageKey: 'quiz_intervals_ratio_fourth_option_3_2'
 						},
 						{
 							id: '5:4',
-							text: '5:4',
+
 							messageKey: 'quiz_intervals_ratio_fourth_option_5_4'
 						}
 					]

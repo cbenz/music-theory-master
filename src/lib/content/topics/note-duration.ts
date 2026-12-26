@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'note-duration',
 	parentId: 'rhythm-meter',
-	title: 'rhythm_topic_note_duration',
+
 	titleKey: 'rhythm_topic_note_duration',
 	draft: true,
 	activity: {
@@ -124,12 +124,12 @@ export default {
 						options: [
 							{
 								id: 'half',
-								text: 'Half note',
+
 								messageKey: 'rhythm_option_half_note'
 							},
 							{
 								id: 'quarter',
-								text: 'Quarter note',
+
 								messageKey: 'rhythm_option_quarter_note'
 							}
 						]
@@ -166,12 +166,12 @@ export default {
 					options: [
 						{
 							id: 'half',
-							text: 'Half note',
+
 							messageKey: 'rhythm_option_half_note'
 						},
 						{
 							id: 'quarter',
-							text: 'Quarter note',
+
 							messageKey: 'rhythm_option_quarter_note'
 						}
 					]
@@ -220,12 +220,12 @@ export default {
 					options: [
 						{
 							id: 'first',
-							text: 'The 0.5 s note',
+
 							messageKey: 'rhythm_option_short_note'
 						},
 						{
 							id: 'second',
-							text: 'The 2 s note',
+
 							messageKey: 'rhythm_option_long_note'
 						}
 					]

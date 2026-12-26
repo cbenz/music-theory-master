@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'note-representations',
 	parentId: 'notes',
-	title: 'Keyboard and note grid',
+
 	titleKey: 'topic_note_representations',
 	draft: true,
 	activity: {
@@ -104,17 +104,17 @@ export default {
 						options: [
 							{
 								id: 'D',
-								text: 'D',
+
 								messageKey: 'content_opt_d_50c9e8d5'
 							},
 							{
 								id: 'E',
-								text: 'E',
+
 								messageKey: 'content_opt_e_e0184ade'
 							},
 							{
 								id: 'G',
-								text: 'G',
+
 								messageKey: 'content_opt_g_a36a6718'
 							}
 						]
@@ -152,17 +152,17 @@ export default {
 					options: [
 						{
 							id: 'D',
-							text: 'D',
+
 							messageKey: 'content_opt_d_50c9e8d5'
 						},
 						{
 							id: 'E',
-							text: 'E',
+
 							messageKey: 'content_opt_e_e0184ade'
 						},
 						{
 							id: 'G',
-							text: 'G',
+
 							messageKey: 'content_opt_g_a36a6718'
 						}
 					]

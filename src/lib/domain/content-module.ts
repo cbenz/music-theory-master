@@ -38,7 +38,7 @@ export type TopicContentActivity = Omit<MixedActivity, 'topicId' | 'tutorial' | 
 export type TopicContentModule = {
 	id: string;
 	parentId: string;
-	title: string;
+	title?: string;
 	titleKey?: string;
 	quizKind?: 'standard' | 'rhythm-tapping';
 	/** Marks mechanically migrated content kept until its Topic is authored. */
@@ -90,7 +90,7 @@ export function resolveTopicContent(
 	return {
 		id: module.id,
 		parentId: module.parentId,
-		title: module.title,
+		title: module.title ?? module.titleKey ?? module.id,
 		...(module.titleKey !== undefined ? { titleKey: module.titleKey } : {}),
 		...(module.quizKind !== undefined ? { quizKind: module.quizKind } : {}),
 		activity: {
@@ -127,8 +127,10 @@ function validateModuleShape(input: unknown, issues: ValidationIssue[]): void {
 			issue('invalid-parent-id', 'Topic content module must have a parent Section', 'parentId')
 		);
 	}
-	if (!isNonEmptyString(input.title)) {
-		issues.push(issue('invalid-module-title', 'Topic content module must have a title', 'title'));
+	if (!isNonEmptyString(input.title) && !isNonEmptyString(input.titleKey)) {
+		issues.push(
+			issue('invalid-module-title', 'Topic content module must have a title or title key', 'title')
+		);
 	}
 	if (
 		input.quizKind !== undefined &&

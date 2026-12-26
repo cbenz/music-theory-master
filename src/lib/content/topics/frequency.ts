@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'frequency',
 	parentId: 'sound-acoustics',
-	title: 'Frequency',
+
 	titleKey: 'topic_frequency',
 	draft: true,
 	activity: {
@@ -17,7 +17,6 @@ export default {
 		{
 			id: 'vibration',
 			body: {
-				text: 'Every sound starts with a vibration. A drum skin, a guitar string or a column of air moves back and forth and pushes the air around it. Play the oscillator below: move the frequency and listen to how the vibration becomes a sound.',
 				messageKey: 'tutorial_vibration_step_vibration_text'
 			},
 			blocks: [
@@ -38,22 +37,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'What does a vibrating guitar string do to the air around it?',
 						payload: {
 							options: [
 								{
 									id: 'pushes-air',
-									text: 'It pushes the air back and forth',
+
 									messageKey: 'content_opt_it_pushes_the_air_back_and_forth_8f7f30d1'
 								},
 								{
 									id: 'leaves-air-still',
-									text: 'It leaves the air still',
+
 									messageKey: 'content_opt_it_leaves_the_air_still_de292635'
 								},
 								{
 									id: 'removes-air',
-									text: 'It removes the air around it',
+
 									messageKey: 'content_opt_it_removes_the_air_around_it_3a99997a'
 								}
 							]
@@ -70,17 +68,17 @@ export default {
 						options: [
 							{
 								id: 'pushes-air',
-								text: 'It pushes the air back and forth',
+
 								messageKey: 'content_opt_it_pushes_the_air_back_and_forth_8f7f30d1'
 							},
 							{
 								id: 'leaves-air-still',
-								text: 'It leaves the air still',
+
 								messageKey: 'content_opt_it_leaves_the_air_still_de292635'
 							},
 							{
 								id: 'removes-air',
-								text: 'It removes the air around it',
+
 								messageKey: 'content_opt_it_removes_the_air_around_it_3a99997a'
 							}
 						]
@@ -91,7 +89,6 @@ export default {
 		{
 			id: 'frequency',
 			body: {
-				text: 'Frequency is the number of vibrations per second, measured in hertz (Hz). Doubling the number of vibrations produces a wave that repeats twice as fast. Try 220 Hz, then 440 Hz, then 880 Hz: each doubling is one octave higher.',
 				messageKey: 'tutorial_vibration_step_frequency_text'
 			},
 			blocks: [
@@ -107,7 +104,6 @@ export default {
 		{
 			id: 'pitch',
 			body: {
-				text: 'Our ear hears frequency as pitch: more vibrations per second sound higher, fewer sound lower. That is why a short flute sounds bright and high while a large drum sounds deep and low. Listen to one last time and notice where the pitch sits.',
 				messageKey: 'tutorial_vibration_step_pitch_text'
 			},
 			blocks: [
@@ -134,22 +130,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What does a vibrating guitar string do to the air around it?',
 					payload: {
 						options: [
 							{
 								id: 'pushes-air',
-								text: 'It pushes the air back and forth',
+
 								messageKey: 'content_opt_it_pushes_the_air_back_and_forth_8f7f30d1'
 							},
 							{
 								id: 'leaves-air-still',
-								text: 'It leaves the air still',
+
 								messageKey: 'content_opt_it_leaves_the_air_still_de292635'
 							},
 							{
 								id: 'removes-air',
-								text: 'It removes the air around it',
+
 								messageKey: 'content_opt_it_removes_the_air_around_it_3a99997a'
 							}
 						]
@@ -166,17 +161,17 @@ export default {
 					options: [
 						{
 							id: 'pushes-air',
-							text: 'It pushes the air back and forth',
+
 							messageKey: 'content_opt_it_pushes_the_air_back_and_forth_8f7f30d1'
 						},
 						{
 							id: 'leaves-air-still',
-							text: 'It leaves the air still',
+
 							messageKey: 'content_opt_it_leaves_the_air_still_de292635'
 						},
 						{
 							id: 'removes-air',
-							text: 'It removes the air around it',
+
 							messageKey: 'content_opt_it_removes_the_air_around_it_3a99997a'
 						}
 					]
@@ -190,22 +185,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'A string vibrates faster. What happens to the pitch you hear?',
 					payload: {
 						options: [
 							{
 								id: 'higher-pitch',
-								text: 'The pitch sounds higher',
+
 								messageKey: 'content_opt_the_pitch_sounds_higher_2a9053eb'
 							},
 							{
 								id: 'lower-pitch',
-								text: 'The pitch sounds lower',
+
 								messageKey: 'content_opt_the_pitch_sounds_lower_d859eb8a'
 							},
 							{
 								id: 'same-pitch',
-								text: 'The pitch stays the same',
+
 								messageKey: 'content_opt_the_pitch_stays_the_same_434e33f9'
 							}
 						]
@@ -222,17 +216,17 @@ export default {
 					options: [
 						{
 							id: 'higher-pitch',
-							text: 'The pitch sounds higher',
+
 							messageKey: 'content_opt_the_pitch_sounds_higher_2a9053eb'
 						},
 						{
 							id: 'lower-pitch',
-							text: 'The pitch sounds lower',
+
 							messageKey: 'content_opt_the_pitch_sounds_lower_d859eb8a'
 						},
 						{
 							id: 'same-pitch',
-							text: 'The pitch stays the same',
+
 							messageKey: 'content_opt_the_pitch_stays_the_same_434e33f9'
 						}
 					]
@@ -246,7 +240,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Listen to the two pitches. Compare the second pitch with the first.',
 					payload: {
 						kind: 'compare-pitch',
 						firstFrequencyHz: 196,
@@ -267,17 +260,17 @@ export default {
 					options: [
 						{
 							id: 'higher',
-							text: 'Higher',
+
 							messageKey: 'content_opt_higher_062787aa'
 						},
 						{
 							id: 'lower',
-							text: 'Lower',
+
 							messageKey: 'content_opt_lower_b91eed4b'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -291,7 +284,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Listen to the two pitches. Compare the second pitch with the first.',
 					payload: {
 						kind: 'compare-pitch',
 						firstFrequencyHz: 523.25,
@@ -312,17 +304,17 @@ export default {
 					options: [
 						{
 							id: 'higher',
-							text: 'Higher',
+
 							messageKey: 'content_opt_higher_062787aa'
 						},
 						{
 							id: 'lower',
-							text: 'Lower',
+
 							messageKey: 'content_opt_lower_b91eed4b'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -336,7 +328,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Listen to the two pitches. Compare the second pitch with the first.',
 					payload: {
 						kind: 'compare-pitch',
 						firstFrequencyHz: 349.23,
@@ -357,17 +348,17 @@ export default {
 					options: [
 						{
 							id: 'higher',
-							text: 'Higher',
+
 							messageKey: 'content_opt_higher_062787aa'
 						},
 						{
 							id: 'lower',
-							text: 'Lower',
+
 							messageKey: 'content_opt_lower_b91eed4b'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]
@@ -381,7 +372,6 @@ export default {
 				production: 'designate',
 				format: 'discriminate',
 				statement: {
-					text: 'Listen to the two pitches. Compare the second pitch with the first.',
 					payload: {
 						kind: 'compare-pitch',
 						firstFrequencyHz: 349.23,
@@ -402,17 +392,17 @@ export default {
 					options: [
 						{
 							id: 'higher',
-							text: 'Higher',
+
 							messageKey: 'content_opt_higher_062787aa'
 						},
 						{
 							id: 'lower',
-							text: 'Lower',
+
 							messageKey: 'content_opt_lower_b91eed4b'
 						},
 						{
 							id: 'equal',
-							text: 'Equal',
+
 							messageKey: 'content_opt_equal_a472ce8d'
 						}
 					]

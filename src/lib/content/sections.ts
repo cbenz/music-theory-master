@@ -3,7 +3,7 @@ import type { Section } from '#lib/domain/catalog.ts';
 export const contentSections = [
 	{
 		id: 'sound-acoustics',
-		title: 'Sound & acoustics',
+
 		titleKey: 'topic_sound_acoustics',
 		explore: [
 			{
@@ -199,7 +199,7 @@ export const contentSections = [
 	},
 	{
 		id: 'notes',
-		title: 'Notes',
+
 		titleKey: 'section_notes',
 		quiz: {
 			id: 'quiz-notes-notation-recap',
@@ -241,7 +241,7 @@ export const contentSections = [
 	},
 	{
 		id: 'rhythm-meter',
-		title: 'Rhythm & meter',
+
 		titleKey: 'topic_rhythm_meter',
 		explore: [
 			{
@@ -328,7 +328,7 @@ export const contentSections = [
 	},
 	{
 		id: 'intervals-section',
-		title: 'Intervals',
+
 		titleKey: 'topic_intervals',
 		quiz: {
 			id: 'quiz-intervals-recap',
@@ -370,7 +370,7 @@ export const contentSections = [
 	},
 	{
 		id: 'scales-keys',
-		title: 'Scales & keys',
+
 		titleKey: 'topic_scales_keys',
 		explore: [
 			{
@@ -410,7 +410,7 @@ export const contentSections = [
 	},
 	{
 		id: 'chords-section',
-		title: 'Chords',
+
 		titleKey: 'topic_chords',
 		quiz: {
 			id: 'quiz-chords-recap',
@@ -439,7 +439,7 @@ export const contentSections = [
 	},
 	{
 		id: 'harmony-progressions',
-		title: 'Harmony & progressions',
+
 		titleKey: 'topic_harmony_progressions',
 		explore: [
 			{

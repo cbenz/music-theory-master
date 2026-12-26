@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import en from '../../../messages/en.json';
+import { contentSections, topicContentModules } from '#lib/content/index.ts';
 import fr from '../../../messages/fr.json';
 import { contentCatalog, type Question } from '#lib/domain/index.ts';
 import { questionOptions } from './labels.ts';
@@ -104,5 +105,35 @@ describe('question prompt figures derive notes and audio from payloads', () => {
 			kind: 'single',
 			frequencyHz: 440
 		});
+	});
+});
+
+describe('content localization source', () => {
+	it('keeps no literal text beside message keys in shipped content modules and Sections', () => {
+		const offenders: string[] = [];
+		function inspect(value: unknown, path: string) {
+			if (Array.isArray(value)) {
+				value.forEach((entry, index) => inspect(entry, `${path}[${index}]`));
+				return;
+			}
+			if (!value || typeof value !== 'object') return;
+			const record = value as Record<string, unknown>;
+			const hasMessageKey = typeof record.messageKey === 'string';
+			const hasTitleKey = typeof record.titleKey === 'string';
+			if (hasMessageKey) {
+				for (const field of ['text', 'content'] as const) {
+					if (typeof record[field] === 'string') {
+						offenders.push(`${path}.${field} beside ${String(record.messageKey)}`);
+					}
+				}
+			}
+			if (hasTitleKey && typeof record.title === 'string') {
+				offenders.push(`${path}.title beside ${String(record.titleKey)}`);
+			}
+			for (const [key, entry] of Object.entries(record)) inspect(entry, `${path}.${key}`);
+		}
+		inspect(topicContentModules, 'topics');
+		inspect(contentSections, 'sections');
+		expect(offenders).toEqual([]);
 	});
 });

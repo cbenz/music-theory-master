@@ -3,7 +3,7 @@ import type { TopicContentModule } from '#lib/domain/content-module.ts';
 export default {
 	id: 'interference-beating',
 	parentId: 'sound-acoustics',
-	title: 'Interference and beating',
+
 	titleKey: 'interference_beating_title',
 	draft: true,
 	activity: {
@@ -59,22 +59,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Two sine waves at 440 Hz and 444 Hz play together. What beat frequency do you hear?',
 						payload: {
 							options: [
 								{
 									id: 'four',
-									text: '4 Hz',
+
 									messageKey: 'content_opt_4_hz_6d5bd981'
 								},
 								{
 									id: 'two',
-									text: '2 Hz',
+
 									messageKey: 'content_opt_2_hz_7e2b4dd5'
 								},
 								{
 									id: 'eight',
-									text: '8 Hz',
+
 									messageKey: 'content_opt_8_hz_19bbe7c5'
 								}
 							]
@@ -87,7 +86,6 @@ export default {
 					},
 					representations: ['waveform', 'spectrum'],
 					hint: {
-						text: 'The beat frequency is the difference between the two frequencies: 444 − 440 = 4 Hz.',
 						messageKey: 'content_hint_the_beat_frequency_is_the_difference_bet_5d126d07'
 					},
 					parameters: {
@@ -95,17 +93,17 @@ export default {
 						options: [
 							{
 								id: 'four',
-								text: '4 Hz',
+
 								messageKey: 'content_opt_4_hz_6d5bd981'
 							},
 							{
 								id: 'two',
-								text: '2 Hz',
+
 								messageKey: 'content_opt_2_hz_7e2b4dd5'
 							},
 							{
 								id: 'eight',
-								text: '8 Hz',
+
 								messageKey: 'content_opt_8_hz_19bbe7c5'
 							}
 						]
@@ -158,22 +156,21 @@ export default {
 					production: 'name',
 					format: 'identify',
 					statement: {
-						text: 'Two identical sine waves are 180° out of phase. What happens when they combine?',
 						payload: {
 							options: [
 								{
 									id: 'cancel',
-									text: 'They cancel each other',
+
 									messageKey: 'content_opt_they_cancel_each_other_69e5ce01'
 								},
 								{
 									id: 'double',
-									text: 'They double in amplitude',
+
 									messageKey: 'content_opt_they_double_in_amplitude_8ebbbab4'
 								},
 								{
 									id: 'beat',
-									text: 'They produce beats',
+
 									messageKey: 'content_opt_they_produce_beats_3cc895d2'
 								}
 							]
@@ -186,7 +183,6 @@ export default {
 					},
 					representations: ['waveform', 'spectrum'],
 					hint: {
-						text: 'Equal waves opposite in phase interfere destructively and cancel.',
 						messageKey: 'content_hint_equal_waves_opposite_in_phase_interfere_db5ae91e'
 					},
 					parameters: {
@@ -194,17 +190,17 @@ export default {
 						options: [
 							{
 								id: 'cancel',
-								text: 'They cancel each other',
+
 								messageKey: 'content_opt_they_cancel_each_other_69e5ce01'
 							},
 							{
 								id: 'double',
-								text: 'They double in amplitude',
+
 								messageKey: 'content_opt_they_double_in_amplitude_8ebbbab4'
 							},
 							{
 								id: 'beat',
-								text: 'They produce beats',
+
 								messageKey: 'content_opt_they_produce_beats_3cc895d2'
 							}
 						]
@@ -226,22 +222,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Two sine waves at 440 Hz and 444 Hz play together. What beat frequency do you hear?',
 					payload: {
 						options: [
 							{
 								id: 'four',
-								text: '4 Hz',
+
 								messageKey: 'content_opt_4_hz_6d5bd981'
 							},
 							{
 								id: 'two',
-								text: '2 Hz',
+
 								messageKey: 'content_opt_2_hz_7e2b4dd5'
 							},
 							{
 								id: 'eight',
-								text: '8 Hz',
+
 								messageKey: 'content_opt_8_hz_19bbe7c5'
 							}
 						]
@@ -254,7 +249,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'The beat frequency is the difference between the two frequencies: 444 − 440 = 4 Hz.',
 					messageKey: 'content_hint_the_beat_frequency_is_the_difference_bet_5d126d07'
 				},
 				parameters: {
@@ -262,17 +256,17 @@ export default {
 					options: [
 						{
 							id: 'four',
-							text: '4 Hz',
+
 							messageKey: 'content_opt_4_hz_6d5bd981'
 						},
 						{
 							id: 'two',
-							text: '2 Hz',
+
 							messageKey: 'content_opt_2_hz_7e2b4dd5'
 						},
 						{
 							id: 'eight',
-							text: '8 Hz',
+
 							messageKey: 'content_opt_8_hz_19bbe7c5'
 						}
 					]
@@ -286,22 +280,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'How is the beat frequency of two close tones calculated?',
 					payload: {
 						options: [
 							{
 								id: 'difference',
-								text: 'The absolute difference between their frequencies',
+
 								messageKey: 'content_opt_the_absolute_difference_between_their_fr_67f85b9a'
 							},
 							{
 								id: 'sum',
-								text: 'The sum of their frequencies',
+
 								messageKey: 'content_opt_the_sum_of_their_frequencies_1b67b199'
 							},
 							{
 								id: 'average',
-								text: 'Their average frequency',
+
 								messageKey: 'content_opt_their_average_frequency_7c66a593'
 							}
 						]
@@ -314,7 +307,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'Beats occur at |f1 − f2|.',
 					messageKey: 'content_hint_beats_occur_at_f1_f2_805e703a'
 				},
 				parameters: {
@@ -322,17 +314,17 @@ export default {
 					options: [
 						{
 							id: 'difference',
-							text: 'The absolute difference between their frequencies',
+
 							messageKey: 'content_opt_the_absolute_difference_between_their_fr_67f85b9a'
 						},
 						{
 							id: 'sum',
-							text: 'The sum of their frequencies',
+
 							messageKey: 'content_opt_the_sum_of_their_frequencies_1b67b199'
 						},
 						{
 							id: 'average',
-							text: 'Their average frequency',
+
 							messageKey: 'content_opt_their_average_frequency_7c66a593'
 						}
 					]
@@ -346,22 +338,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'Two identical sine waves are 180° out of phase. What happens when they combine?',
 					payload: {
 						options: [
 							{
 								id: 'cancel',
-								text: 'They cancel each other',
+
 								messageKey: 'content_opt_they_cancel_each_other_69e5ce01'
 							},
 							{
 								id: 'double',
-								text: 'They double in amplitude',
+
 								messageKey: 'content_opt_they_double_in_amplitude_8ebbbab4'
 							},
 							{
 								id: 'beat',
-								text: 'They produce beats',
+
 								messageKey: 'content_opt_they_produce_beats_3cc895d2'
 							}
 						]
@@ -374,7 +365,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'Equal waves opposite in phase interfere destructively and cancel.',
 					messageKey: 'content_hint_equal_waves_opposite_in_phase_interfere_db5ae91e'
 				},
 				parameters: {
@@ -382,17 +372,17 @@ export default {
 					options: [
 						{
 							id: 'cancel',
-							text: 'They cancel each other',
+
 							messageKey: 'content_opt_they_cancel_each_other_69e5ce01'
 						},
 						{
 							id: 'double',
-							text: 'They double in amplitude',
+
 							messageKey: 'content_opt_they_double_in_amplitude_8ebbbab4'
 						},
 						{
 							id: 'beat',
-							text: 'They produce beats',
+
 							messageKey: 'content_opt_they_produce_beats_3cc895d2'
 						}
 					]
@@ -406,22 +396,21 @@ export default {
 				production: 'name',
 				format: 'identify',
 				statement: {
-					text: 'What causes the slow rise and fall in volume when two close frequencies mix?',
 					payload: {
 						options: [
 							{
 								id: 'interference',
-								text: 'Constructive and destructive interference',
+
 								messageKey: 'content_opt_constructive_and_destructive_interferenc_16c4776d'
 							},
 							{
 								id: 'pitch',
-								text: 'A slow change of pitch',
+
 								messageKey: 'content_opt_a_slow_change_of_pitch_e2243a8a'
 							},
 							{
 								id: 'amplitude',
-								text: 'A change of the room volume',
+
 								messageKey: 'content_opt_a_change_of_the_room_volume_3ae6b01f'
 							}
 						]
@@ -434,7 +423,6 @@ export default {
 				},
 				representations: ['waveform', 'spectrum'],
 				hint: {
-					text: 'The waves drift in and out of phase, reinforcing then cancelling.',
 					messageKey: 'content_hint_the_waves_drift_in_and_out_of_phase_rein_55310a0b'
 				},
 				parameters: {
@@ -442,17 +430,17 @@ export default {
 					options: [
 						{
 							id: 'interference',
-							text: 'Constructive and destructive interference',
+
 							messageKey: 'content_opt_constructive_and_destructive_interferenc_16c4776d'
 						},
 						{
 							id: 'pitch',
-							text: 'A slow change of pitch',
+
 							messageKey: 'content_opt_a_slow_change_of_pitch_e2243a8a'
 						},
 						{
 							id: 'amplitude',
-							text: 'A change of the room volume',
+
 							messageKey: 'content_opt_a_change_of_the_room_volume_3ae6b01f'
 						}
 					]
