@@ -135,7 +135,11 @@
 			const requestedId = pageQuizId();
 			const active = getActiveQuizSession(stored);
 			const activeCustom =
-				active && active.scope === 'custom' && active.customConfig && !active.completed
+				active &&
+				active.scope === 'custom' &&
+				active.customConfig &&
+				!active.customConfig.sourceTopicId &&
+				!active.completed
 					? active
 					: null;
 

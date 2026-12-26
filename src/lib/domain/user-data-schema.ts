@@ -688,6 +688,7 @@ function normalizeCustomQuizConfig(value: unknown): CustomQuizConfig {
 	const perception = normalizeAxis(classification.perception);
 	const production = normalizeAxis(classification.production);
 	const format = normalizeAxis(classification.format);
+	const sourceTopicId = typeof record.sourceTopicId === 'string' ? record.sourceTopicId.trim() : '';
 	return {
 		...(title ? { title } : {}),
 		generators: Array.isArray(record.generators)
@@ -727,7 +728,8 @@ function normalizeCustomQuizConfig(value: unknown): CustomQuizConfig {
 		difficulty:
 			typeof record.difficulty === 'string'
 				? (record.difficulty as CustomQuizConfig['difficulty'])
-				: 'all'
+				: 'all',
+		...(sourceTopicId ? { sourceTopicId } : {})
 	};
 }
 
@@ -780,10 +782,21 @@ function validateCustomQuizConfigShape(value: unknown, path: string): void {
 	if (value.title !== undefined && typeof value.title !== 'string') {
 		invalid(`${path}.title`, 'must be a string');
 	}
-	if (!Array.isArray(value.generators) || value.generators.length === 0) {
+	if (value.sourceTopicId !== undefined) {
+		if (typeof value.sourceTopicId !== 'string' || value.sourceTopicId.trim().length === 0) {
+			invalid(`${path}.sourceTopicId`, 'must be a non-empty string');
+		}
+	}
+	const hasSourceTopic =
+		typeof value.sourceTopicId === 'string' && value.sourceTopicId.trim().length > 0;
+	if (value.generators !== undefined && !Array.isArray(value.generators)) {
+		invalid(`${path}.generators`, 'must be an array');
+	}
+	const generators = Array.isArray(value.generators) ? value.generators : [];
+	if (!hasSourceTopic && generators.length === 0) {
 		invalid(`${path}.generators`, 'must be a non-empty array');
 	}
-	value.generators.forEach((generator, index) => {
+	generators.forEach((generator, index) => {
 		if (!isRecord(generator) || !isGeneratorKind(generator.kind)) {
 			invalid(`${path}.generators[${index}].kind`, 'must be a valid generator kind');
 		}

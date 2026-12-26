@@ -2011,5 +2011,6 @@
 	"custom_quiz_replay": "Play again",
 	"custom_quiz_axis_perception": "Perception",
 	"custom_quiz_axis_production": "Production",
-	"custom_quiz_axis_format": "Format"
+	"custom_quiz_axis_format": "Format",
+	"quiz_custom_mode_notice": "Editing length or difficulty turns this into a Custom quiz. Completing it will not validate the Topic, change its best score or contribute to its Awards."
 }

@@ -2,6 +2,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { page } from '$app/state';
 	import QuestionCard from './QuestionCard.svelte';
+	import FavoriteToggle from '#lib/components/catalog/FavoriteToggle.svelte';
 	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -17,7 +18,11 @@
 		createMixedQuizSession,
 		createRepresentationCollectionQuizSession,
 		createSectionQuizSession,
+		createTopicCustomQuizSession,
 		createTopicQuizSession,
+		CustomQuizValidationError,
+		customQuizIdFor,
+		isCustomQuizStarred,
 		getActiveQuizSession,
 		getActivityQuizSettings,
 		getCurrentQuestion,
@@ -36,6 +41,7 @@
 		QuizSessionDrawError,
 		resolveNoteNaming,
 		submitQuizAnswer,
+		topicCustomQuizConfig,
 		useHint,
 		_MIXED_QUIZ_DEFAULT_COUNT,
 		_SECTION_QUIZ_DEFAULT_COUNT,
@@ -85,8 +91,13 @@
 	let difficultyTouched = $state(false);
 	let settingsLength = $state(1);
 	let settingsDifficulty = $state<QuizDifficultyOption>('all');
+	let customStarError = $state<string | null>(null);
+	let dataRevision = $state(0);
 
-	const data = $derived(userDataStore.data ?? createDefaultUserData('en'));
+	const data = $derived.by(() => {
+		void dataRevision;
+		return userDataStore.data ?? createDefaultUserData('en');
+	});
 	const hideStaff = $derived(userDataStore.data?.settings.hideStaff === true);
 	const globalKeyboardNoteNames = $derived(userDataStore.data?.settings.keyboardNoteNames ?? true);
 	const keyboardNoteNamesOverride = $derived(topic?.activity.keyboardNoteNames ?? null);
@@ -140,6 +151,30 @@
 	const effectiveDifficulty = $derived(
 		difficultyTouched ? settingsDifficulty : defaultSettings.difficulty
 	);
+	const isTopicMode = $derived(mode === 'topic' && topic !== undefined);
+	const isCustomSettings = $derived(isTopicMode && (lengthTouched || difficultyTouched));
+	const requestedLength = $derived(
+		Number.isFinite(effectiveLength)
+			? Math.max(1, Math.trunc(effectiveLength))
+			: defaultSettings.length
+	);
+	const currentTopicCustomConfig = $derived.by(() => {
+		void dataRevision;
+		if (!topic || !isTopicMode) return null;
+		if (session?.scope === 'custom' && session.customConfig?.sourceTopicId === topic.id) {
+			return session.customConfig;
+		}
+		if (!isCustomSettings) return null;
+		return topicCustomQuizConfig(topic, {
+			length: requestedLength,
+			difficulty: effectiveDifficulty
+		});
+	});
+	const customStarred = $derived.by(() => {
+		void dataRevision;
+		const config = currentTopicCustomConfig;
+		return config ? isCustomQuizStarred(data, config) : false;
+	});
 
 	const currentQuestion = $derived(session ? getCurrentQuestion(session) : undefined);
 	const currentState = $derived(session ? getQuestionState(session) : undefined);
@@ -202,9 +237,10 @@
 			return candidate.scope === 'collection' && candidate.topicId === collection?.topicId;
 		}
 		return (
-			candidate.scope === 'topic' &&
-			candidate.topicId === (topic?.activity.topicId ?? '') &&
-			candidate.activityId === (topic?.activity.id ?? '')
+			(candidate.scope === 'topic' &&
+				candidate.topicId === (topic?.activity.topicId ?? '') &&
+				candidate.activityId === (topic?.activity.id ?? '')) ||
+			(candidate.scope === 'custom' && candidate.customConfig?.sourceTopicId === (topic?.id ?? ''))
 		);
 	}
 
@@ -219,6 +255,12 @@
 				if (active && sessionMatchesContext(active)) {
 					session = active;
 					hintOpen = false;
+					if (mode === 'topic' && active.scope === 'custom') {
+						lengthTouched = true;
+						difficultyTouched = true;
+						settingsLength = active.settings?.length ?? defaultSettings.length;
+						settingsDifficulty = active.settings?.difficulty ?? defaultSettings.difficulty;
+					}
 				}
 			}
 			initialized = true;
@@ -242,11 +284,9 @@
 		const currentData = userDataStore.data ?? createDefaultUserData('en');
 		const seed = randomSeed();
 		const now = new Date().toISOString();
-		const requestedLength = Number.isFinite(effectiveLength)
-			? Math.max(1, Math.trunc(effectiveLength))
-			: defaultSettings.length;
 		const difficulty = effectiveDifficulty;
 		poolError = null;
+		customStarError = null;
 		try {
 			if (mode === 'mixed') {
 				session = createMixedQuizSession(contentCatalog, currentData, {
@@ -270,12 +310,14 @@
 					now
 				});
 			} else if (topic) {
-				session = createTopicQuizSession(topic, currentData, {
-					seed,
-					count: requestedLength,
-					difficulty,
-					now
-				});
+				session = isCustomSettings
+					? createTopicCustomQuizSession(topic, currentData, {
+							seed,
+							length: requestedLength,
+							difficulty,
+							now
+						})
+					: createTopicQuizSession(topic, currentData, { seed, now });
 			}
 		} catch (error) {
 			if (error instanceof QuizSessionDrawError) {
@@ -290,6 +332,43 @@
 		}
 		hintOpen = false;
 		if (session) void userDataStore.setActiveQuizSession(session);
+	}
+
+	function customStarErrorText(error: CustomQuizValidationError): string {
+		const first = error.issues[0];
+		if (!first) return m.custom_quiz_error_generic();
+		if (first.code === 'invalid-custom-length') return m.custom_quiz_error_length();
+		if (first.code === 'insufficient-custom-pool') {
+			return m.quiz_pool_insufficient({
+				requested: first.requested ?? requestedLength,
+				available: first.available ?? 0
+			});
+		}
+		if (first.code === 'invalid-custom-representations') {
+			return m.custom_quiz_error_representation();
+		}
+		return m.custom_quiz_error_generic();
+	}
+
+	async function toggleCustomStar() {
+		const target = currentTopicCustomConfig;
+		if (!target) return;
+		customStarError = null;
+		try {
+			if (isCustomQuizStarred(data, target)) {
+				await userDataStore.unstarCustomQuiz(customQuizIdFor(target));
+			} else {
+				await userDataStore.starCustomQuiz(target);
+			}
+		} catch (error) {
+			if (error instanceof CustomQuizValidationError) {
+				customStarError = customStarErrorText(error);
+				return;
+			}
+			throw error;
+		} finally {
+			dataRevision += 1;
+		}
 	}
 
 	function answer(value: unknown) {
@@ -323,6 +402,8 @@
 				await userDataStore.recordQuizSession(contentCatalog, nextSession);
 			} else if (mode === 'collection') {
 				await userDataStore.recordRepresentationCollectionQuizSession(nextSession);
+			} else if (nextSession.scope === 'custom') {
+				await userDataStore.recordCustomQuizSession(nextSession);
 			} else {
 				await userDataStore.recordQuizSession(catalog, nextSession);
 			}
@@ -370,6 +451,21 @@
 </script>
 
 <div class="mx-auto flex w-full max-w-2xl flex-col gap-5" data-testid="quiz-flow">
+	{#if session?.scope === 'custom' && isTopicMode}
+		<div
+			class="flex items-start justify-between gap-3 rounded-lg border border-amber-300/60 bg-amber-50/60 p-3 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100"
+		>
+			<p class="leading-relaxed" role="status" data-testid="quiz-custom-mode-notice">
+				{m.quiz_custom_mode_notice()}
+			</p>
+			<FavoriteToggle
+				active={customStarred}
+				label={customStarred ? m.custom_quiz_unstar() : m.custom_quiz_star()}
+				testId="quiz-custom-star"
+				onToggle={() => void toggleCustomStar()}
+			/>
+		</div>
+	{/if}
 	{#if !session}
 		<header class="flex flex-col gap-2">
 			<p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">
@@ -388,11 +484,41 @@
 			</p>
 		{:else if initialized}
 			<Card.Root data-testid="quiz-settings">
-				<Card.Header class="gap-1">
-					<Card.Title>{m.quiz_settings_title()}</Card.Title>
-					<Card.Description>{m.quiz_settings_description()}</Card.Description>
+				<Card.Header>
+					<div class="flex items-start justify-between gap-3">
+						<div class="flex flex-col gap-1.5">
+							<Card.Title>{m.quiz_settings_title()}</Card.Title>
+							<Card.Description>{m.quiz_settings_description()}</Card.Description>
+						</div>
+						{#if currentTopicCustomConfig}
+							<FavoriteToggle
+								active={customStarred}
+								label={customStarred ? m.custom_quiz_unstar() : m.custom_quiz_star()}
+								testId="quiz-custom-star"
+								onToggle={() => void toggleCustomStar()}
+							/>
+						{/if}
+					</div>
 				</Card.Header>
 				<Card.Content class="flex flex-col gap-4">
+					{#if currentTopicCustomConfig}
+						<p
+							class="rounded-lg border border-amber-300/60 bg-amber-50/60 p-3 text-sm leading-relaxed text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100"
+							role="status"
+							data-testid="quiz-custom-mode-notice"
+						>
+							{m.quiz_custom_mode_notice()}
+						</p>
+					{/if}
+					{#if customStarError}
+						<p
+							class="text-sm font-medium text-destructive"
+							role="alert"
+							data-testid="quiz-custom-star-error"
+						>
+							{customStarError}
+						</p>
+					{/if}
 					<label class="flex flex-col gap-1.5 text-sm font-medium">
 						{m.quiz_settings_length()}
 						<Input

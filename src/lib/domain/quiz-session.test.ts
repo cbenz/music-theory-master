@@ -8,6 +8,7 @@ import {
 	createInMemoryAdapter,
 	createQuizSession,
 	createTopicQuizSession,
+	createTopicCustomQuizSession,
 	drawQuizQuestions,
 	getActiveQuizSession,
 	getActivityQuizSettings,
@@ -18,7 +19,9 @@ import {
 	goToNextQuestion,
 	isAudioOnlyQuestion,
 	loadUserData,
+	migrateUserData,
 	recordQuizSession,
+	recordCustomQuizSession,
 	saveUserData,
 	setActiveQuizSession,
 	submitQuizAnswer,
@@ -26,7 +29,8 @@ import {
 	contentCatalog,
 	type MixedActivity,
 	type Question,
-	type Topic
+	type Topic,
+	type UserData
 } from './index';
 
 function choiceQuestion(id: string, overrides: Partial<Question> = {}): Question {
@@ -127,12 +131,13 @@ describe('quiz session draw', () => {
 		expect(session.questions).toHaveLength(2);
 		expect(session.questions.every((question) => question.difficulty === 'hard')).toBe(true);
 
-		const edited = createTopicQuizSession(topic, data, {
+		const attemptedOverride = createTopicQuizSession(topic, data, {
 			seed: 3,
 			count: 3,
 			difficulty: 'all'
 		});
-		expect(edited.questions).toHaveLength(3);
+		expect(attemptedOverride.questions).toHaveLength(2);
+		expect(attemptedOverride.settings).toEqual({ length: 2, difficulty: 'hard' });
 	});
 });
 
@@ -290,5 +295,105 @@ describe('audio-only questions', () => {
 		expect(
 			isAudioOnlyQuestion(choiceQuestion('q-mixed', { representations: ['audio', 'keyboard'] }))
 		).toBe(false);
+	});
+});
+
+describe('Topic Quiz settings conversion to Custom quiz', () => {
+	it('keeps fixed Topic Quiz authored length and difficulty immutable', () => {
+		const questions = [
+			choiceQuestion('q-hard-1', { difficulty: 'hard' }),
+			choiceQuestion('q-hard-2', { difficulty: 'hard' }),
+			choiceQuestion('q-easy-1', { difficulty: 'easy' })
+		];
+		const topic = topicWith(questions, { length: 2, difficulty: 'hard' });
+		const session = createTopicQuizSession(topic, createDefaultUserData('en'), {
+			seed: 3,
+			count: 3,
+			difficulty: 'all'
+		});
+		expect(session.scope).toBe('topic');
+		expect(session.questions).toHaveLength(2);
+		expect(session.questions.every((question) => question.difficulty === 'hard')).toBe(true);
+		expect(session.settings).toEqual({ length: 2, difficulty: 'hard' });
+	});
+
+	it('creates an isolated Custom session with edited settings and never touches Topic progress or Awards', () => {
+		const questions = [
+			choiceQuestion('q-hard-1', { difficulty: 'hard' }),
+			choiceQuestion('q-hard-2', { difficulty: 'hard' }),
+			choiceQuestion('q-easy-1', { difficulty: 'easy' })
+		];
+		const topic = topicWith(questions, { length: 2, difficulty: 'hard' });
+		const base = createDefaultUserData('en');
+		const seeded: UserData = {
+			...base,
+			topicProgress: {
+				'note-names': {
+					topicId: 'note-names',
+					tutorial: { status: 'done', steps: {}, completedAtLeastOnce: true },
+					quiz: {
+						status: 'done',
+						attempts: 4,
+						successes: 4,
+						bestScore: 100,
+						completedAtLeastOnce: true,
+						recentSessions: []
+					}
+				}
+			},
+			topicAwards: { 'note-names': { streak: 4, tier: 'bronze' } }
+		};
+
+		let session = createTopicCustomQuizSession(topic, seeded, {
+			seed: 3,
+			length: 3,
+			difficulty: 'all'
+		});
+		expect(session.scope).toBe('custom');
+		expect(session.topicId).toBe('');
+		expect(session.questions).toHaveLength(3);
+		expect(session.settings).toEqual({ length: 3, difficulty: 'all' });
+		expect(session.customConfig?.sourceTopicId).toBe('note-names');
+		expect(session.customConfig?.length).toBe(3);
+		expect(session.customConfig?.difficulty).toBe('all');
+
+		for (let index = 0; index < session.questions.length; index += 1) {
+			session = submitQuizAnswer(session, 'yes');
+			session = goToNextQuestion(session);
+		}
+		expect(session.completed).toBe(true);
+
+		const recorded = recordCustomQuizSession(seeded, session, AT);
+		expect(recorded.topicProgress).toEqual(seeded.topicProgress);
+		expect(recorded.topicAwards).toEqual(seeded.topicAwards);
+		expect(Object.keys(recorded.questionSrs)).toHaveLength(3);
+		expect(recorded.favorites.customQuizzes).toEqual([]);
+
+		const viaDispatcher = recordQuizSession(contentCatalog, seeded, session, AT);
+		expect(viaDispatcher.topicProgress).toEqual(seeded.topicProgress);
+		expect(viaDispatcher.topicAwards).toEqual(seeded.topicAwards);
+	});
+
+	it('persists a Topic-derived Custom session for reload', () => {
+		const topic = topicWith([choiceQuestion('q-1'), choiceQuestion('q-2')], {
+			length: 2,
+			difficulty: 'easy'
+		});
+		const session = createTopicCustomQuizSession(topic, createDefaultUserData('en'), {
+			seed: 7,
+			length: 1,
+			difficulty: 'all'
+		});
+		const stored = setActiveQuizSession(createDefaultUserData('en'), session);
+		const loaded = migrateUserData(JSON.parse(JSON.stringify(stored)));
+		const restored = getActiveQuizSession(loaded);
+		expect(restored).toMatchObject({
+			scope: 'custom',
+			settings: { length: 1, difficulty: 'all' },
+			customConfig: { sourceTopicId: 'note-names', length: 1, difficulty: 'all' }
+		});
+		expect(restored?.questions.map((question) => question.id)).toEqual(
+			session.questions.map((question) => question.id)
+		);
 	});
 });

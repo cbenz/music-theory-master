@@ -2011,5 +2011,6 @@
 	"custom_quiz_replay": "Rejouer",
 	"custom_quiz_axis_perception": "Perception",
 	"custom_quiz_axis_production": "Production",
-	"custom_quiz_axis_format": "Format"
+	"custom_quiz_axis_format": "Format",
+	"quiz_custom_mode_notice": "Modifier la longueur ou la difficulté transforme ce quiz en quiz personnalisé. Le terminer ne validera pas le sujet, ne modifiera pas son meilleur score et ne comptera pas pour ses récompenses."
 }
