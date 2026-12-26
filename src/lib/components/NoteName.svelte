@@ -30,7 +30,7 @@
 
 <style>
 	.note-name-accidental {
-		margin-left: 0.18em;
+		margin-left: 0.1em;
 	}
 
 	.note-name-octave {
