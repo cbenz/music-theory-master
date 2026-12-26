@@ -345,6 +345,9 @@ describe('shipped Notes Section content', () => {
 		expect(lessons.map((lesson) => lesson.representation)).toEqual(
 			expect.arrayContaining(['keyboard', 'grid'])
 		);
-		expect((topic.explore ?? []).length).toBeGreaterThan(0);
+		const notesSection = contentCatalog.sections.find((section) => section.id === 'notes');
+		expect(
+			notesSection?.explore?.some((explore) => explore.id === 'explore-note-representations')
+		).toBe(true);
 	});
 });

@@ -312,7 +312,6 @@ export type Topic = {
 	titleKey?: string;
 	quizKind?: 'standard' | 'rhythm-tapping';
 	activity: MixedActivity;
-	explore?: Explore[];
 };
 
 export type Section = {
@@ -363,22 +362,25 @@ export function getChildTopics(catalog: ContentCatalog, sectionId: string): Topi
 	return catalog.topics.filter((topic) => topic.parentId === sectionId);
 }
 
-export function getTopicPath(catalog: ContentCatalog, topicId: string): Array<Section | Topic> {
-	const path: Array<Section | Topic> = [];
+export function getSectionPath(catalog: ContentCatalog, sectionId: string): Section[] {
+	const path: Section[] = [];
 	const seen = new Set<string>();
-	const topic = getTopic(catalog, topicId);
-	if (!topic) return path;
-	path.unshift(topic);
-
-	let parentId = topic.parentId;
-	while (parentId && !seen.has(parentId)) {
-		seen.add(parentId);
-		const section = getSection(catalog, parentId);
-		if (!section) break;
-		path.unshift(section);
-		parentId = section.parentId;
+	let current = getSection(catalog, sectionId);
+	while (current && !seen.has(current.id)) {
+		seen.add(current.id);
+		path.unshift(current);
+		current = current.parentId ? getSection(catalog, current.parentId) : undefined;
 	}
 	return path;
+}
+
+export function getTopicPath(catalog: ContentCatalog, topicId: string): Array<Section | Topic> {
+	const path: Array<Section | Topic> = [];
+	const topic = getTopic(catalog, topicId);
+	if (!topic) return path;
+	path.push(topic);
+	const sections = topic.parentId ? getSectionPath(catalog, topic.parentId) : [];
+	return [...sections, ...path];
 }
 
 export function getSectionDescendantTopics(catalog: ContentCatalog, sectionId: string): Topic[] {
@@ -405,10 +407,9 @@ export function getSectionDescendantTopics(catalog: ContentCatalog, sectionId: s
 export type ExploreLocation = {
 	explore: Explore;
 	section: Section;
-	topic?: Topic;
 };
 
-/** Resolves an Explore activity id from either a Section or a Topic. */
+/** Resolves an Explore activity id owned by a Section. */
 export function findExplore(
 	catalog: ContentCatalog,
 	exploreId: string
@@ -416,12 +417,6 @@ export function findExplore(
 	for (const section of catalog.sections) {
 		const explore = (section.explore ?? []).find((item) => item.id === exploreId);
 		if (explore) return { explore, section };
-	}
-	for (const topic of catalog.topics) {
-		const explore = (topic.explore ?? []).find((item) => item.id === exploreId);
-		if (!explore) continue;
-		const section = getSection(catalog, topic.parentId ?? '');
-		if (section) return { explore, section, topic };
 	}
 	return undefined;
 }
@@ -1574,9 +1569,14 @@ export function validateCatalog(catalog: ContentCatalog): ValidationIssue[] {
 	for (const topic of catalog.topics) {
 		const path = `topics.${topic.id}`;
 		const activity = topic.activity;
-		for (const [index, explore] of (topic.explore ?? []).entries()) {
-			registerActivityId(explore.id, `${path}.explore.${index}`, 'explore');
-			validateExplore(explore, `${path}.explore.${index}`, issues);
+		if ((topic as { explore?: unknown }).explore !== undefined) {
+			issues.push(
+				issue(
+					'topic-explore-not-allowed',
+					`Topic ${topic.id} must not carry Explore activities; Explore belongs to Sections`,
+					`${path}.explore`
+				)
+			);
 		}
 		if (!activity) {
 			issues.push(

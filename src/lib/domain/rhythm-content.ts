@@ -437,7 +437,6 @@ function topic(input: {
 	layer: Layer;
 	steps: Step[];
 	pool: Question[];
-	explore?: Explore[];
 }): Topic {
 	const activity: MixedActivity = {
 		id: input.activityId,
@@ -454,8 +453,7 @@ function topic(input: {
 		parentId: 'rhythm-meter',
 		title: input.titleKey,
 		titleKey: input.titleKey,
-		activity,
-		...(input.explore ? { explore: input.explore } : {})
+		activity
 	};
 }
 
@@ -495,16 +493,7 @@ const NOTE_DURATION_TOPIC = topic({
 			miniQuizIds: ['rhythm-duration-q1', 'rhythm-duration-q2']
 		})
 	],
-	pool: NOTE_DURATION_POOL,
-	explore: [
-		explore(
-			'explore-rhythm-duration',
-			'explore_rhythm_duration_title',
-			'explore_rhythm_duration_description',
-			'rhythm-duration',
-			'physical'
-		)
-	]
+	pool: NOTE_DURATION_POOL
 });
 
 const TEMPO_TOPIC = topic({
@@ -546,16 +535,7 @@ const TEMPO_TOPIC = topic({
 			miniQuizIds: ['rhythm-tempo-q1', 'rhythm-tempo-q2']
 		})
 	],
-	pool: TEMPO_POOL,
-	explore: [
-		explore(
-			'explore-rhythm-tempo',
-			'explore_rhythm_tempo_title',
-			'explore_rhythm_tempo_description',
-			'rhythm-tempo',
-			'physical'
-		)
-	]
+	pool: TEMPO_POOL
 });
 
 const MEASURES_TOPIC = topic({
@@ -597,16 +577,7 @@ const MEASURES_TOPIC = topic({
 			miniQuizIds: ['rhythm-measure-q1', 'rhythm-measure-q3']
 		})
 	],
-	pool: MEASURES_POOL,
-	explore: [
-		explore(
-			'explore-rhythm-measure',
-			'explore_rhythm_measure_title',
-			'explore_rhythm_measure_description',
-			'rhythm-measure',
-			'physical'
-		)
-	]
+	pool: MEASURES_POOL
 });
 
 const RHYTHMIC_VALUES_TOPIC = topic({
@@ -648,16 +619,7 @@ const RHYTHMIC_VALUES_TOPIC = topic({
 			miniQuizIds: ['rhythm-values-q1', 'rhythm-values-q2']
 		})
 	],
-	pool: RHYTHMIC_VALUES_POOL,
-	explore: [
-		explore(
-			'explore-rhythm-values',
-			'explore_rhythm_values_title',
-			'explore_rhythm_values_description',
-			'rhythm-values',
-			'physical'
-		)
-	]
+	pool: RHYTHMIC_VALUES_POOL
 });
 
 const RHYTHMIC_NOTATION_TOPIC = topic({
@@ -880,6 +842,34 @@ export const RHYTHM_SECTION_EXPLORERS: Explore[] = [
 		'explore_rhythm_tracks_title',
 		'explore_rhythm_tracks_description',
 		'rhythm-tracks',
+		'physical'
+	),
+	explore(
+		'explore-rhythm-duration',
+		'explore_rhythm_duration_title',
+		'explore_rhythm_duration_description',
+		'rhythm-duration',
+		'physical'
+	),
+	explore(
+		'explore-rhythm-tempo',
+		'explore_rhythm_tempo_title',
+		'explore_rhythm_tempo_description',
+		'rhythm-tempo',
+		'physical'
+	),
+	explore(
+		'explore-rhythm-measure',
+		'explore_rhythm_measure_title',
+		'explore_rhythm_measure_description',
+		'rhythm-measure',
+		'physical'
+	),
+	explore(
+		'explore-rhythm-values',
+		'explore_rhythm_values_title',
+		'explore_rhythm_values_description',
+		'rhythm-values',
 		'physical'
 	)
 ];

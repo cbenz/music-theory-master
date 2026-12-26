@@ -5,7 +5,6 @@ import {
 	createDefaultUserData,
 	createRepresentationCollectionQuizSession,
 	getQuestionSrs,
-	getGuidedPathTopics,
 	getMixedQuizTopics,
 	getRepresentationCollection,
 	getRepresentationCollectionByQuizId,
@@ -231,15 +230,13 @@ describe('virtual representation collection derivation', () => {
 		}
 	});
 
-	it('excludes virtual collections and their quizzes from the Guided path and Mixed quiz', () => {
+	it('excludes virtual collections and their quizzes from the Mixed quiz', () => {
 		const collections = getRepresentationCollections(contentCatalog);
-		const pathIds = new Set(getGuidedPathTopics(contentCatalog).map((topic) => topic.id));
 		const data = createDefaultUserData('en');
 		for (const collection of collections) {
-			expect(pathIds.has(collection.id)).toBe(false);
-			expect(pathIds.has(collection.topicId)).toBe(false);
 			const mixedTopics = getMixedQuizTopics(contentCatalog, data).map((topic) => topic.id);
 			expect(mixedTopics).not.toContain(collection.id);
+			expect(mixedTopics).not.toContain(collection.topicId);
 		}
 	});
 });

@@ -18,7 +18,7 @@ export * from './random';
 export * from './catalog';
 export * from './tutorial';
 export * from './completion';
-export * from './guided-path';
+export * from './navigation';
 export * from './content';
 export * from './quiz';
 export * from './representation-collections';
