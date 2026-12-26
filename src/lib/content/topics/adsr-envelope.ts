@@ -33,9 +33,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'audio'],
-			miniQuiz: {
-				questionIds: ['adsr-envelope-q1', 'adsr-envelope-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'adsr-envelope-shape-checkpoint',
+					topicId: 'adsr-envelope',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which ADSR stage sets how long the sound takes to rise to its peak level?',
+						payload: {
+							options: [
+								{
+									id: 'attack',
+									text: 'Attack (A)',
+									messageKey: 'content_opt_attack_a_cfbfc007'
+								},
+								{
+									id: 'decay',
+									text: 'Decay (D)',
+									messageKey: 'content_opt_decay_d_78dcf64d'
+								},
+								{
+									id: 'release',
+									text: 'Release (R)',
+									messageKey: 'content_opt_release_r_741c3eef'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_adsr_stage_sets_how_long_the_sound_18c03f8d'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'attack'
+					},
+					representations: ['waveform', 'audio'],
+					hint: {
+						text: 'Attack controls the rise time along the horizontal time axis.',
+						messageKey: 'content_hint_attack_controls_the_rise_time_along_the_962059bf'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'attack',
+								text: 'Attack (A)',
+								messageKey: 'content_opt_attack_a_cfbfc007'
+							},
+							{
+								id: 'decay',
+								text: 'Decay (D)',
+								messageKey: 'content_opt_decay_d_78dcf64d'
+							},
+							{
+								id: 'release',
+								text: 'Release (R)',
+								messageKey: 'content_opt_release_r_741c3eef'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -57,9 +115,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'audio'],
-			miniQuiz: {
-				questionIds: ['adsr-envelope-q3', 'adsr-envelope-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'adsr-envelope-loop-checkpoint',
+					topicId: 'adsr-envelope',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which stage controls how long the sound fades away after the hold?',
+						payload: {
+							options: [
+								{
+									id: 'release',
+									text: 'Release (R)',
+									messageKey: 'content_opt_release_r_741c3eef'
+								},
+								{
+									id: 'decay',
+									text: 'Decay (D)',
+									messageKey: 'content_opt_decay_d_78dcf64d'
+								},
+								{
+									id: 'attack',
+									text: 'Attack (A)',
+									messageKey: 'content_opt_attack_a_cfbfc007'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_stage_controls_how_long_the_sound_a1f9d7e6'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'release'
+					},
+					representations: ['waveform', 'audio'],
+					hint: {
+						text: 'Release is the fade-out time after the sustain stage.',
+						messageKey: 'content_hint_release_is_the_fade_out_time_after_the_s_37966273'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'release',
+								text: 'Release (R)',
+								messageKey: 'content_opt_release_r_741c3eef'
+							},
+							{
+								id: 'decay',
+								text: 'Decay (D)',
+								messageKey: 'content_opt_decay_d_78dcf64d'
+							},
+							{
+								id: 'attack',
+								text: 'Attack (A)',
+								messageKey: 'content_opt_attack_a_cfbfc007'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

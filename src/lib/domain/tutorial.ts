@@ -1,6 +1,6 @@
 import {
 	getTopic,
-	selectMiniQuizQuestions,
+	type ManipulationGate,
 	type MixedActivity,
 	type ContentCatalog,
 	type Question,
@@ -16,13 +16,14 @@ export type ManipulationObservation = {
 	interactions?: readonly string[];
 };
 
-export type MiniQuizEvaluation = {
+export type StepCheckpointEvaluation = {
 	passed: boolean;
-	results: Record<string, boolean>;
+	result?: boolean;
 };
 
 export type CompleteStepOptions = ManipulationObservation & {
-	answers?: Record<string, unknown>;
+	/** Answer to the Step's optional authored checkpoint Question. */
+	answer?: unknown;
 	at?: string;
 };
 
@@ -71,7 +72,7 @@ export function isTutorialComplete(topic: Topic, data: UserData): boolean {
 	const progress = getTutorialProgress(data, topic.id);
 	if (progress?.status === 'done') return true;
 	const steps = progress?.steps ?? {};
-	return topic.activity.tutorial.steps.every((step) => isTutorialStepComplete(steps[step.id]));
+	return topic.activity.tutorial.steps.every((step) => isTutorialStepReached(steps[step.id]));
 }
 
 export function isTutorialStepUnlocked(topic: Topic, data: UserData, stepId: string): boolean {
@@ -96,12 +97,24 @@ export type ManipulationGateRequirement =
 	| { met: false; kind: 'more-interactions' };
 
 /** Describes what a Step manipulation gate still requires. */
+export function getStepCheckpointQuestion(step: Step): Question | undefined {
+	return step.checkpoint?.question;
+}
+
+export function getStepCheckpointAction(step: Step): ManipulationGate | undefined {
+	return step.checkpoint?.action;
+}
+
+export function isStepGated(step: Step): boolean {
+	return step.checkpoint?.action !== undefined || step.checkpoint?.question !== undefined;
+}
+
 export function getManipulationGateRequirement(
 	step: Step,
 	playedNotes: readonly string[] = [],
 	interactions: readonly string[] = []
 ): ManipulationGateRequirement {
-	const gate = step.manipulationGate;
+	const gate = step.checkpoint?.action;
 	if (!gate) return { met: true };
 	const distinct = new Set(playedNotes);
 	const requiredNotes = gate.requiredNotes ?? [];
@@ -127,15 +140,16 @@ export function isManipulationGateMet(
 	return getManipulationGateRequirement(step, playedNotes, interactions).met;
 }
 
-export function isMiniQuizRevealed(
+export function isStepCheckpointRevealed(
 	step: Step,
 	playedNotes: readonly string[] = [],
 	state?: TutorialStepProgress,
 	interactions: readonly string[] = []
 ): boolean {
-	if (!step.miniQuiz) return false;
+	const question = step.checkpoint?.question;
+	if (!question) return false;
 	if (isTutorialStepComplete(state)) return true;
-	if (!step.manipulationGate) return true;
+	if (!step.checkpoint?.action) return true;
 	return isManipulationGateMet(step, playedNotes, interactions);
 }
 
@@ -143,27 +157,15 @@ export function isAnswerCorrect(question: Question, answer: unknown): boolean {
 	return evaluateAnswer(question, answer).status === 'correct';
 }
 
-export function getMiniQuizQuestions(activity: MixedActivity, step: Step): Question[] {
-	if (!step.miniQuiz) {
-		throw new Error(`Tutorial step ${step.id} has no mini-quiz`);
-	}
-	return selectMiniQuizQuestions(activity.pool, step.miniQuiz);
+export function evaluateStepCheckpoint(step: Step, answer: unknown): StepCheckpointEvaluation {
+	const question = step.checkpoint?.question;
+	if (!question) return { passed: true };
+	const correct = isAnswerCorrect(question, answer);
+	return { passed: correct, result: correct };
 }
 
-export function evaluateMiniQuiz(
-	activity: MixedActivity,
-	step: Step,
-	answers: Record<string, unknown>
-): MiniQuizEvaluation {
-	const questions = getMiniQuizQuestions(activity, step);
-	const results: Record<string, boolean> = {};
-	let passed = true;
-	for (const question of questions) {
-		const correct = isAnswerCorrect(question, answers[question.id]);
-		results[question.id] = correct;
-		if (!correct) passed = false;
-	}
-	return { passed, results };
+export function isTutorialStepReached(state: TutorialStepProgress | undefined): boolean {
+	return state?.reached === true || isTutorialStepComplete(state);
 }
 
 function withTutorialProgress(
@@ -190,7 +192,7 @@ function advanceTutorial(
 	at: string
 ): TutorialProgressState {
 	const tutorialSteps = topic.activity.tutorial.steps;
-	const allComplete = tutorialSteps.every((step) => isTutorialStepComplete(steps[step.id]));
+	const allComplete = tutorialSteps.every((step) => isTutorialStepReached(steps[step.id]));
 	const status = existing?.status === 'done' || allComplete ? 'done' : 'in-progress';
 	const index = tutorialSteps.findIndex((step) => step.id === stepId);
 	const nextStep = tutorialSteps[index + 1] ?? tutorialSteps[index];
@@ -233,11 +235,20 @@ export function visitTutorialStep(
 	const existing = getTutorialProgress(data, topic.id) ?? emptyTutorialState();
 	const steps = cloneSteps(existing);
 	steps[stepId] = { ...steps[stepId], reached: true };
+	const allReached = topic.activity.tutorial.steps.every((candidate) =>
+		isTutorialStepReached(steps[candidate.id])
+	);
 	const tutorial: TutorialProgressState = {
 		...existing,
-		status: existing.status === 'done' ? 'done' : 'in-progress',
+		status: existing.status === 'done' || allReached ? 'done' : 'in-progress',
 		currentStepId: stepId,
 		steps,
+		completedAtLeastOnce: existing.completedAtLeastOnce === true || allReached,
+		...(allReached
+			? { completedAt: existing.completedAt ?? timestamp }
+			: existing.completedAt
+				? { completedAt: existing.completedAt }
+				: {}),
 		lastPracticedAt: timestamp
 	};
 	return withTutorialProgress(data, topic.id, tutorial);
@@ -279,13 +290,18 @@ function completeStepUnchecked(
 	if (!arePrerequisitesComplete(data, topic.id, prerequisiteStepIds)) {
 		throw new Error(`Tutorial step ${stepId} is locked until the previous step is complete`);
 	}
-	if (!isManipulationGateMet(step, options.playedNotes, options.interactions)) {
+	if (
+		step.checkpoint?.action &&
+		!isManipulationGateMet(step, options.playedNotes, options.interactions)
+	) {
 		throw new Error(`Tutorial step ${stepId} is locked until its manipulation is complete`);
 	}
-	if (step.miniQuiz) {
-		const evaluation = evaluateMiniQuiz(activity, step, options.answers ?? {});
+	if (step.checkpoint?.question) {
+		const evaluation = evaluateStepCheckpoint(step, options.answer);
 		if (!evaluation.passed) {
-			throw new Error(`Tutorial step ${stepId} is locked until its mini-quiz is passed`);
+			throw new Error(
+				`Tutorial step ${stepId} is locked until its checkpoint question is answered correctly`
+			);
 		}
 	}
 	const timestamp = defaultTimestamp(options.at);

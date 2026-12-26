@@ -13,10 +13,8 @@ import {
 	getTopicPath,
 	isRepresentation,
 	normalizeRepresentation,
-	selectMiniQuizQuestions,
 	validateCatalog,
 	type MixedActivity,
-	type QuestionPool,
 	type ContentCatalog,
 	type Question,
 	type Topic
@@ -40,9 +38,10 @@ function question(overrides: Partial<Question> = {}): Question {
 }
 
 function activity(overrides: Partial<MixedActivity> = {}): MixedActivity {
+	const topicId = overrides.topicId ?? 'note-names';
 	return {
 		id: 'activity-note-names',
-		topicId: 'note-names',
+		topicId,
 		layer: 'cultural',
 		tradition: 'western-common-practice',
 		requiresNotation: false,
@@ -52,7 +51,7 @@ function activity(overrides: Partial<MixedActivity> = {}): MixedActivity {
 					id: 'step-1',
 					blocks: [{ kind: 'text', content: 'Play a note' }],
 					representations: ['keyboard', 'grid'],
-					miniQuiz: { questionIds: ['q1'], allowSkip: true }
+					checkpoint: { question: question({ id: 'checkpoint-q', topicId }) }
 				}
 			]
 		},
@@ -113,8 +112,7 @@ describe('representation registry', () => {
 								{
 									id: 'step-1',
 									blocks: [],
-									representations: ['piano-roll'],
-									miniQuiz: { questionIds: ['q2'], allowSkip: true }
+									representations: ['piano-roll']
 								}
 							]
 						},
@@ -400,19 +398,29 @@ describe('question facets, hint and pool contracts', () => {
 		expect(codes).toContain('empty-question-statement');
 	});
 
-	it('validates mini-quiz subsets against the shared Question pool', () => {
-		const pool: QuestionPool = {
-			questions: [question({ id: 'q1' }), question({ id: 'q2' }), question({ id: 'q3' })]
-		};
-
-		expect(
-			selectMiniQuizQuestions(pool, { questionIds: ['q2', 'q1'], allowSkip: true }).map(
-				(item) => item.id
-			)
-		).toEqual(['q2', 'q1']);
-		expect(() =>
-			selectMiniQuizQuestions(pool, { questionIds: ['missing'], allowSkip: true })
-		).toThrow(/unknown/i);
+	it('validates authored Step checkpoints independently from the Question pool', () => {
+		const valid = catalog({
+			topics: [
+				topic({
+					activity: activity({
+						tutorial: {
+							steps: [
+								{
+									id: 'step-1',
+									blocks: [],
+									representations: ['keyboard'],
+									checkpoint: {
+										action: { requiredNotes: ['C4'] },
+										question: question({ id: 'step-checkpoint-q' })
+									}
+								}
+							]
+						}
+					})
+				})
+			]
+		});
+		expect(validateCatalog(valid)).toEqual([]);
 
 		const invalid = catalog({
 			topics: [
@@ -424,22 +432,97 @@ describe('question facets, hint and pool contracts', () => {
 									id: 'step-1',
 									blocks: [],
 									representations: ['keyboard'],
-									miniQuiz: {
-										questionIds: ['q1', 'q1', 'missing'],
-										allowSkip: false as never
-									}
-								}
+									checkpoint: {}
+								},
+								{
+									id: 'step-2',
+									blocks: [],
+									representations: ['keyboard'],
+									checkpoint: { question: question({ id: 'q1' }) }
+								},
+								{
+									id: 'step-3',
+									blocks: [],
+									representations: ['keyboard'],
+									miniQuiz: { questionIds: ['q1'], allowSkip: true }
+								} as never
 							]
-						},
-						pool
+						}
 					})
 				})
 			]
 		});
 		const codes = validateCatalog(invalid).map((issue) => issue.code);
-		expect(codes).toContain('mini-quiz-must-allow-skip');
-		expect(codes).toContain('duplicate-mini-quiz-question');
-		expect(codes).toContain('invalid-mini-quiz-subset');
+		expect(codes).toContain('empty-step-checkpoint');
+		expect(codes).toContain('checkpoint-question-in-pool');
+		expect(codes).toContain('legacy-mini-quiz-not-allowed');
+	});
+
+	it('validates Tutorial links to another Tutorial and rejects self or missing targets', () => {
+		const linked = catalog({
+			topics: [
+				topic({
+					activity: activity({
+						tutorial: {
+							steps: [
+								{
+									id: 'step-1',
+									blocks: [{ kind: 'text', content: 'Read the statement.' }],
+									representations: ['keyboard'],
+									tutorialLink: { topicId: 'other', messageKey: 'pilot_step_1_body' }
+								}
+							]
+						}
+					})
+				}),
+				topic({
+					id: 'other',
+					parentId: 'notes',
+					title: 'Other',
+					activity: activity({
+						id: 'activity-other',
+						topicId: 'other',
+						pool: { questions: [question({ id: 'q-other', topicId: 'other' })] }
+					})
+				})
+			]
+		});
+		expect(validateCatalog(linked)).toEqual([]);
+
+		const invalid = catalog({
+			topics: [
+				topic({
+					activity: activity({
+						tutorial: {
+							steps: [
+								{
+									id: 'step-self',
+									blocks: [],
+									representations: ['keyboard'],
+									tutorialLink: { topicId: 'note-names', text: 'Self' }
+								},
+								{
+									id: 'step-missing',
+									blocks: [],
+									representations: ['keyboard'],
+									tutorialLink: { topicId: 'missing', text: 'Missing' }
+								},
+								{
+									id: 'step-empty',
+									blocks: [],
+									representations: ['keyboard'],
+									tutorialLink: { topicId: 'other' }
+								}
+							]
+						}
+					})
+				})
+			]
+		});
+		const codes = validateCatalog(invalid).map((issue) => issue.code);
+		expect(codes).toContain('tutorial-link-to-self');
+		expect(codes).toContain('unknown-tutorial-link-topic');
+		expect(codes).toContain('empty-tutorial-link');
 	});
 
 	it('rejects duplicate question ids in a Topic pool', () => {
@@ -478,7 +561,7 @@ describe('representation combinations and lessons', () => {
 							blocks: [],
 							representations: stepRepresentations,
 							representationLessons: options.representationLessons as never,
-							miniQuiz: { questionIds: ['q1'], allowSkip: true }
+							checkpoint: { question: question({ id: 'checkpoint-q' }) }
 						}
 					]
 				},
@@ -640,7 +723,9 @@ describe('representation combinations and lessons', () => {
 									blocks: [],
 									representations: ['keyboard'],
 									representationLessons: [{ representation: 'keyboard', mode: 'write' }],
-									miniQuiz: { questionIds: ['q-other'], allowSkip: true }
+									checkpoint: {
+										question: question({ id: 'checkpoint-other', topicId: 'other' })
+									}
 								}
 							]
 						},

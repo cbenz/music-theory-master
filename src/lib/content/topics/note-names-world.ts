@@ -54,9 +54,52 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'grid', 'solfege'],
-			miniQuiz: {
-				questionIds: ['note-names-world-d-re', 'note-names-world-sol-g'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					topicId: 'note-names-world',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					representations: ['keyboard', 'grid', 'solfege'],
+					id: 'note-names-world-practice-checkpoint',
+					statement: {
+						messageKey: 'notes_world_d_re_prompt'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 're'
+					},
+					hint: {
+						messageKey: 'notes_world_d_re_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'do',
+								text: 'do',
+								messageKey: 'notes_world_syllable_do'
+							},
+							{
+								id: 're',
+								text: 're',
+								messageKey: 'notes_world_syllable_re'
+							},
+							{
+								id: 'mi',
+								text: 'mi',
+								messageKey: 'notes_world_syllable_mi'
+							},
+							{
+								id: 'fa',
+								text: 'fa',
+								messageKey: 'notes_world_syllable_fa'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

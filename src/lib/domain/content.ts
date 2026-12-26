@@ -26,6 +26,20 @@ function normalizeQuestion(question: Question, topicId?: string): Question {
 	return { ...question, parameters };
 }
 
+function normalizeSteps(steps: Topic['activity']['tutorial']['steps'], topicId: string) {
+	return steps.map((step) =>
+		step.checkpoint?.question
+			? {
+					...step,
+					checkpoint: {
+						...step.checkpoint,
+						question: normalizeQuestion(step.checkpoint.question, topicId)
+					}
+				}
+			: step
+	);
+}
+
 function normalizeTopic(topic: Topic): Topic {
 	if (topic.id === 'note-names') {
 		// Keep the direct note-identification questions first in practice, and
@@ -39,6 +53,9 @@ function normalizeTopic(topic: Topic): Topic {
 			activity: {
 				...topic.activity,
 				keyboardNoteNames: false,
+				tutorial: {
+					steps: normalizeSteps(topic.activity.tutorial.steps, topic.id)
+				},
 				pool: {
 					questions: [...noteQuestions, ...otherQuestions].map((question) =>
 						normalizeQuestion(question, topic.id)
@@ -51,6 +68,9 @@ function normalizeTopic(topic: Topic): Topic {
 		...topic,
 		activity: {
 			...topic.activity,
+			tutorial: {
+				steps: normalizeSteps(topic.activity.tutorial.steps, topic.id)
+			},
 			pool: {
 				questions: topic.activity.pool.questions.map((question) =>
 					normalizeQuestion(question, topic.id)

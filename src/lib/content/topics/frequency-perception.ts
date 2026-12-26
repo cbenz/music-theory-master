@@ -38,9 +38,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'audio'],
-			miniQuiz: {
-				questionIds: ['frequency-perception-q1', 'frequency-perception-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'frequency-perception-pitch-checkpoint',
+					topicId: 'frequency-perception',
+					layer: 'psychoacoustic',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'How does the brain perceive frequency?',
+						payload: {
+							options: [
+								{
+									id: 'pitch',
+									text: 'As pitch',
+									messageKey: 'content_opt_as_pitch_f882e305'
+								},
+								{
+									id: 'loudness',
+									text: 'As loudness',
+									messageKey: 'content_opt_as_loudness_3b995108'
+								},
+								{
+									id: 'timbre',
+									text: 'As timbre',
+									messageKey: 'content_opt_as_timbre_607efa26'
+								}
+							]
+						},
+						messageKey: 'content_stmt_how_does_the_brain_perceive_frequency_5693e8e0'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'pitch'
+					},
+					representations: ['audio', 'waveform'],
+					hint: {
+						text: 'Frequency is heard as pitch; a higher frequency sounds higher.',
+						messageKey: 'content_hint_frequency_is_heard_as_pitch_a_higher_fre_4db9ba1c'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'pitch',
+								text: 'As pitch',
+								messageKey: 'content_opt_as_pitch_f882e305'
+							},
+							{
+								id: 'loudness',
+								text: 'As loudness',
+								messageKey: 'content_opt_as_loudness_3b995108'
+							},
+							{
+								id: 'timbre',
+								text: 'As timbre',
+								messageKey: 'content_opt_as_timbre_607efa26'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -63,9 +121,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'audio'],
-			miniQuiz: {
-				questionIds: ['frequency-perception-q3', 'frequency-perception-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'frequency-perception-octaves-checkpoint',
+					topicId: 'frequency-perception',
+					layer: 'psychoacoustic',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which two frequencies are one octave apart?',
+						payload: {
+							options: [
+								{
+									id: '220-440',
+									text: '220 Hz and 440 Hz',
+									messageKey: 'content_opt_220_hz_and_440_hz_c1cd4dbb'
+								},
+								{
+									id: '220-330',
+									text: '220 Hz and 330 Hz',
+									messageKey: 'content_opt_220_hz_and_330_hz_95a69f12'
+								},
+								{
+									id: '220-660',
+									text: '220 Hz and 660 Hz',
+									messageKey: 'content_opt_220_hz_and_660_hz_672ab9d3'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_two_frequencies_are_one_octave_apa_c6cf6c03'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: '220-440'
+					},
+					representations: ['audio', 'waveform'],
+					hint: {
+						text: 'An octave doubles the frequency.',
+						messageKey: 'content_hint_an_octave_doubles_the_frequency_0374d9ae'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: '220-440',
+								text: '220 Hz and 440 Hz',
+								messageKey: 'content_opt_220_hz_and_440_hz_c1cd4dbb'
+							},
+							{
+								id: '220-330',
+								text: '220 Hz and 330 Hz',
+								messageKey: 'content_opt_220_hz_and_330_hz_95a69f12'
+							},
+							{
+								id: '220-660',
+								text: '220 Hz and 660 Hz',
+								messageKey: 'content_opt_220_hz_and_660_hz_672ab9d3'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

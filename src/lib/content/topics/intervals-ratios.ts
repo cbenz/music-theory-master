@@ -29,9 +29,63 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'degrees', 'audio', 'waveform'],
-			miniQuiz: {
-				questionIds: ['intervals-ratio-q1'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'intervals-ratio-step-1-checkpoint',
+					topicId: 'intervals-ratios',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which frequency ratio corresponds to an octave?',
+						messageKey: 'mini_quiz_intervals_ratio_q1',
+						payload: {
+							options: [
+								{
+									id: '2:1',
+									text: '2:1',
+									messageKey: 'mini_quiz_intervals_ratio_q1_2_1'
+								},
+								{
+									id: '3:2',
+									text: '3:2',
+									messageKey: 'mini_quiz_intervals_ratio_q1_3_2'
+								},
+								{
+									id: '4:3',
+									text: '4:3',
+									messageKey: 'mini_quiz_intervals_ratio_q1_4_3'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: '2:1'
+					},
+					representations: ['keyboard', 'degrees', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: '2:1',
+								text: '2:1',
+								messageKey: 'mini_quiz_intervals_ratio_q1_2_1'
+							},
+							{
+								id: '3:2',
+								text: '3:2',
+								messageKey: 'mini_quiz_intervals_ratio_q1_3_2'
+							},
+							{
+								id: '4:3',
+								text: '4:3',
+								messageKey: 'mini_quiz_intervals_ratio_q1_4_3'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -49,9 +103,63 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'degrees', 'audio', 'waveform'],
-			miniQuiz: {
-				questionIds: ['intervals-ratio-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'intervals-ratio-step-2-checkpoint',
+					topicId: 'intervals-ratios',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which simple ratio corresponds to a perfect fifth?',
+						messageKey: 'mini_quiz_intervals_ratio_q2',
+						payload: {
+							options: [
+								{
+									id: '3:2',
+									text: '3:2',
+									messageKey: 'mini_quiz_intervals_ratio_q2_3_2'
+								},
+								{
+									id: '5:4',
+									text: '5:4',
+									messageKey: 'mini_quiz_intervals_ratio_q2_5_4'
+								},
+								{
+									id: '2:1',
+									text: '2:1',
+									messageKey: 'mini_quiz_intervals_ratio_q2_2_1'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: '3:2'
+					},
+					representations: ['keyboard', 'degrees', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: '3:2',
+								text: '3:2',
+								messageKey: 'mini_quiz_intervals_ratio_q2_3_2'
+							},
+							{
+								id: '5:4',
+								text: '5:4',
+								messageKey: 'mini_quiz_intervals_ratio_q2_5_4'
+							},
+							{
+								id: '2:1',
+								text: '2:1',
+								messageKey: 'mini_quiz_intervals_ratio_q2_2_1'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

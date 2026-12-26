@@ -33,13 +33,51 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'grid', 'degrees'],
-			manipulationGate: {
-				requiredNotes: ['F4'],
-				minDistinctNotes: 2
-			},
-			miniQuiz: {
-				questionIds: ['key-signatures-g-major-sharps', 'key-signatures-f-major-flat'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					requiredNotes: ['F4'],
+					minDistinctNotes: 2
+				},
+				question: {
+					id: 'key-signatures-sharps-checkpoint',
+					topicId: 'key-signatures',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'scales_q_key_g_sharps'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: '1'
+					},
+					representations: ['keyboard', 'degrees'],
+					hint: {
+						messageKey: 'scales_q_key_g_sharps_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: '0',
+								text: '0',
+								messageKey: 'scales_option_sharp_0'
+							},
+							{
+								id: '1',
+								text: '1',
+								messageKey: 'scales_option_sharp_1'
+							},
+							{
+								id: '2',
+								text: '2',
+								messageKey: 'scales_option_sharp_2'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -60,13 +98,51 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'degrees'],
-			manipulationGate: {
-				requiredNotes: ['B4'],
-				minDistinctNotes: 2
-			},
-			miniQuiz: {
-				questionIds: ['key-signatures-d-major-raised', 'key-signatures-f-major-flats'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					requiredNotes: ['B4'],
+					minDistinctNotes: 2
+				},
+				question: {
+					id: 'key-signatures-flats-checkpoint',
+					topicId: 'key-signatures',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'scales_q_key_d_raised'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'F#'
+					},
+					representations: ['keyboard', 'degrees'],
+					hint: {
+						messageKey: 'scales_q_key_d_raised_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'C#',
+								text: 'C♯',
+								messageKey: 'scales_option_note_c_sharp'
+							},
+							{
+								id: 'F#',
+								text: 'F♯',
+								messageKey: 'scales_option_note_f_sharp'
+							},
+							{
+								id: 'G#',
+								text: 'G♯',
+								messageKey: 'scales_option_note_g_sharp'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

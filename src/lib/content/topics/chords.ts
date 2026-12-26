@@ -32,9 +32,64 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'staff', 'degrees', 'audio'],
-			miniQuiz: {
-				questionIds: ['chords-q1'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'chords-step-1-checkpoint',
+					topicId: 'chords',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which notes make up a C major triad?',
+						payload: {
+							options: [
+								{
+									id: 'c-e-g',
+									text: 'C, E, G',
+									messageKey: 'content_opt_c_e_g_ad2b4bf8'
+								},
+								{
+									id: 'c-eb-g',
+									text: 'C, E♭, G',
+									messageKey: 'content_opt_c_e_g_fa7f2f6b'
+								},
+								{
+									id: 'c-e-gb',
+									text: 'C, E, G♭',
+									messageKey: 'content_opt_c_e_g_869a6b2b'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_notes_make_up_a_c_major_triad_a779f28a'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'c-e-g'
+					},
+					representations: ['keyboard', 'staff', 'degrees', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'c-e-g',
+								text: 'C, E, G',
+								messageKey: 'content_opt_c_e_g_ad2b4bf8'
+							},
+							{
+								id: 'c-eb-g',
+								text: 'C, E♭, G',
+								messageKey: 'content_opt_c_e_g_fa7f2f6b'
+							},
+							{
+								id: 'c-e-gb',
+								text: 'C, E, G♭',
+								messageKey: 'content_opt_c_e_g_869a6b2b'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -54,9 +109,64 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'staff', 'degrees', 'audio'],
-			miniQuiz: {
-				questionIds: ['chords-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'chords-step-2-checkpoint',
+					topicId: 'chords',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which interval separates the root and the fifth of a diminished triad?',
+						payload: {
+							options: [
+								{
+									id: 'diminished-fifth',
+									text: 'A diminished fifth',
+									messageKey: 'content_opt_a_diminished_fifth_39704624'
+								},
+								{
+									id: 'perfect-fifth',
+									text: 'A perfect fifth',
+									messageKey: 'content_opt_a_perfect_fifth_62ab25cd'
+								},
+								{
+									id: 'augmented-fifth',
+									text: 'An augmented fifth',
+									messageKey: 'content_opt_an_augmented_fifth_67935a0b'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_interval_separates_the_root_and_th_7f2c2c09'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'diminished-fifth'
+					},
+					representations: ['keyboard', 'staff', 'degrees', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'diminished-fifth',
+								text: 'A diminished fifth',
+								messageKey: 'content_opt_a_diminished_fifth_39704624'
+							},
+							{
+								id: 'perfect-fifth',
+								text: 'A perfect fifth',
+								messageKey: 'content_opt_a_perfect_fifth_62ab25cd'
+							},
+							{
+								id: 'augmented-fifth',
+								text: 'An augmented fifth',
+								messageKey: 'content_opt_an_augmented_fifth_67935a0b'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -80,9 +190,64 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'staff', 'degrees', 'audio'],
-			miniQuiz: {
-				questionIds: ['chords-q3'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'chords-step-3-checkpoint',
+					topicId: 'chords',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which chord symbol names a dominant seventh chord?',
+						payload: {
+							options: [
+								{
+									id: 'g7',
+									text: 'G7',
+									messageKey: 'content_opt_g7_cde5d983'
+								},
+								{
+									id: 'gmaj7',
+									text: 'Gmaj7',
+									messageKey: 'content_opt_gmaj7_72c38d84'
+								},
+								{
+									id: 'gm7',
+									text: 'Gm7',
+									messageKey: 'content_opt_gm7_42abddec'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_chord_symbol_names_a_dominant_seve_8f287aac'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'g7'
+					},
+					representations: ['keyboard', 'staff', 'degrees', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'g7',
+								text: 'G7',
+								messageKey: 'content_opt_g7_cde5d983'
+							},
+							{
+								id: 'gmaj7',
+								text: 'Gmaj7',
+								messageKey: 'content_opt_gmaj7_72c38d84'
+							},
+							{
+								id: 'gm7',
+								text: 'Gm7',
+								messageKey: 'content_opt_gm7_42abddec'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -102,9 +267,64 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'staff', 'degrees', 'audio'],
-			miniQuiz: {
-				questionIds: ['chords-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'chords-step-4-checkpoint',
+					topicId: 'chords',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'In the first inversion of a C major triad, which note is in the bass?',
+						payload: {
+							options: [
+								{
+									id: 'e',
+									text: 'E',
+									messageKey: 'content_opt_e_e0184ade'
+								},
+								{
+									id: 'g',
+									text: 'G',
+									messageKey: 'content_opt_g_a36a6718'
+								},
+								{
+									id: 'c',
+									text: 'C',
+									messageKey: 'content_opt_c_32096c2e'
+								}
+							]
+						},
+						messageKey: 'content_stmt_in_the_first_inversion_of_a_c_major_tria_5bdbdc2c'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'e'
+					},
+					representations: ['keyboard', 'staff', 'degrees', 'audio'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'e',
+								text: 'E',
+								messageKey: 'content_opt_e_e0184ade'
+							},
+							{
+								id: 'g',
+								text: 'G',
+								messageKey: 'content_opt_g_a36a6718'
+							},
+							{
+								id: 'c',
+								text: 'C',
+								messageKey: 'content_opt_c_32096c2e'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

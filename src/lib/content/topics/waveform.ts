@@ -48,9 +48,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['waveform-q1', 'waveform-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'waveform-notes-checkpoint',
+					topicId: 'waveform',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'What is the difference between a musical note and noise?',
+						payload: {
+							options: [
+								{
+									id: 'periodic',
+									text: 'A note repeats a regular wave; noise is irregular',
+									messageKey: 'content_opt_a_note_repeats_a_regular_wave_noise_is_i_375c8961'
+								},
+								{
+									id: 'frequency',
+									text: 'A note has no frequency and noise has one',
+									messageKey: 'content_opt_a_note_has_no_frequency_and_noise_has_on_93826e39'
+								},
+								{
+									id: 'loud',
+									text: 'A note is always louder than noise',
+									messageKey: 'content_opt_a_note_is_always_louder_than_noise_0c2e7152'
+								}
+							]
+						},
+						messageKey: 'content_stmt_what_is_the_difference_between_a_musical_2e04c3ad'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'periodic'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'A periodic wave repeats the same shape; noise has no stable repeating pattern.',
+						messageKey: 'content_hint_a_periodic_wave_repeats_the_same_shape_n_3b1d3389'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'periodic',
+								text: 'A note repeats a regular wave; noise is irregular',
+								messageKey: 'content_opt_a_note_repeats_a_regular_wave_noise_is_i_375c8961'
+							},
+							{
+								id: 'frequency',
+								text: 'A note has no frequency and noise has one',
+								messageKey: 'content_opt_a_note_has_no_frequency_and_noise_has_on_93826e39'
+							},
+							{
+								id: 'loud',
+								text: 'A note is always louder than noise',
+								messageKey: 'content_opt_a_note_is_always_louder_than_noise_0c2e7152'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -89,9 +147,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['waveform-q3', 'waveform-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'waveform-noise-checkpoint',
+					topicId: 'waveform',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which view shows how a waveform changes over time?',
+						payload: {
+							options: [
+								{
+									id: 'waveform',
+									text: 'The waveform',
+									messageKey: 'content_opt_the_waveform_fadffd7b'
+								},
+								{
+									id: 'spectrum',
+									text: 'The spectrum',
+									messageKey: 'content_opt_the_spectrum_262633bd'
+								},
+								{
+									id: 'spectrogram',
+									text: 'The spectrogram',
+									messageKey: 'content_opt_the_spectrogram_d4c9036e'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_view_shows_how_a_waveform_changes_4103881b'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'waveform'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'The waveform is amplitude against time.',
+						messageKey: 'content_hint_the_waveform_is_amplitude_against_time_6cb6468e'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'waveform',
+								text: 'The waveform',
+								messageKey: 'content_opt_the_waveform_fadffd7b'
+							},
+							{
+								id: 'spectrum',
+								text: 'The spectrum',
+								messageKey: 'content_opt_the_spectrum_262633bd'
+							},
+							{
+								id: 'spectrogram',
+								text: 'The spectrogram',
+								messageKey: 'content_opt_the_spectrogram_d4c9036e'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

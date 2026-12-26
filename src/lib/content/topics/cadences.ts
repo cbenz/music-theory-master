@@ -37,13 +37,51 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'grid', 'degrees'],
-			manipulationGate: {
-				requiredNotes: ['G4'],
-				minDistinctNotes: 2
-			},
-			miniQuiz: {
-				questionIds: ['cadences-i-iv-v-i', 'cadences-perfect-resolution'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					requiredNotes: ['G4'],
+					minDistinctNotes: 2
+				},
+				question: {
+					id: 'cadences-perfect-checkpoint',
+					topicId: 'cadences',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'harmony_q_cadence_i_iv_v_i'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'c-f-g-c'
+					},
+					representations: ['keyboard', 'degrees'],
+					hint: {
+						messageKey: 'harmony_q_cadence_i_iv_v_i_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'c-f-g-c',
+								text: 'C – F – G – C',
+								messageKey: 'harmony_option_c_f_g_c'
+							},
+							{
+								id: 'c-g-a-f',
+								text: 'C – G – Am – F',
+								messageKey: 'harmony_option_c_g_am_f'
+							},
+							{
+								id: 'c-d-g-c',
+								text: 'C – Dm – G – C',
+								messageKey: 'harmony_option_c_dm_g_c'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -68,13 +106,51 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'degrees'],
-			manipulationGate: {
-				requiredNotes: ['C4'],
-				minDistinctNotes: 2
-			},
-			miniQuiz: {
-				questionIds: ['cadences-deceptive-name', 'cadences-return-home'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					requiredNotes: ['C4'],
+					minDistinctNotes: 2
+				},
+				question: {
+					id: 'cadences-deceptive-checkpoint',
+					topicId: 'cadences',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'harmony_q_cadence_deceptive_name'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'deceptive'
+					},
+					representations: ['keyboard', 'degrees'],
+					hint: {
+						messageKey: 'harmony_q_cadence_deceptive_name_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'perfect',
+								text: 'Perfect cadence',
+								messageKey: 'harmony_option_cadence_perfect'
+							},
+							{
+								id: 'deceptive',
+								text: 'Deceptive cadence',
+								messageKey: 'harmony_option_cadence_deceptive'
+							},
+							{
+								id: 'half',
+								text: 'Half cadence',
+								messageKey: 'harmony_option_cadence_half'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

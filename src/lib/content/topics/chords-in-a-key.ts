@@ -37,13 +37,51 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'grid', 'degrees'],
-			manipulationGate: {
-				requiredNotes: ['C4'],
-				minDistinctNotes: 3
-			},
-			miniQuiz: {
-				questionIds: ['chords-in-key-degree-one', 'chords-in-key-degree-five'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					requiredNotes: ['C4'],
+					minDistinctNotes: 3
+				},
+				question: {
+					id: 'chords-in-key-triad-checkpoint',
+					topicId: 'chords-in-a-key',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'harmony_q_chord_degree_one'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'c-major'
+					},
+					representations: ['keyboard', 'degrees'],
+					hint: {
+						messageKey: 'harmony_q_chord_degree_one_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'c-major',
+								text: 'C major',
+								messageKey: 'harmony_option_c_major'
+							},
+							{
+								id: 'd-minor',
+								text: 'D minor',
+								messageKey: 'harmony_option_d_minor'
+							},
+							{
+								id: 'g-major',
+								text: 'G major',
+								messageKey: 'harmony_option_g_major'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -68,13 +106,51 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'degrees'],
-			manipulationGate: {
-				requiredNotes: ['G4'],
-				minDistinctNotes: 2
-			},
-			miniQuiz: {
-				questionIds: ['chords-in-key-degree-six', 'chords-in-key-degree-four'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					requiredNotes: ['G4'],
+					minDistinctNotes: 2
+				},
+				question: {
+					id: 'chords-in-key-progression-checkpoint',
+					topicId: 'chords-in-a-key',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'harmony_q_chord_degree_six'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'a-minor'
+					},
+					representations: ['keyboard', 'degrees'],
+					hint: {
+						messageKey: 'harmony_q_chord_degree_six_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'e-minor',
+								text: 'E minor',
+								messageKey: 'harmony_option_e_minor'
+							},
+							{
+								id: 'a-minor',
+								text: 'A minor',
+								messageKey: 'harmony_option_a_minor'
+							},
+							{
+								id: 'b-diminished',
+								text: 'B diminished',
+								messageKey: 'harmony_option_b_diminished'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

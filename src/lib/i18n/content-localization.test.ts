@@ -6,7 +6,12 @@ import { questionOptions } from './labels.ts';
 import { promptAudio, promptNotes } from './question-labels.ts';
 
 function allQuestions(): Question[] {
-	return contentCatalog.topics.flatMap((topic) => topic.activity.pool.questions);
+	return contentCatalog.topics.flatMap((topic) => [
+		...topic.activity.pool.questions,
+		...topic.activity.tutorial.steps.flatMap((step) =>
+			step.checkpoint?.question ? [step.checkpoint.question] : []
+		)
+	]);
 }
 
 function findQuestion(id: string): Question {

@@ -6,7 +6,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Popover from '#lib/components/ui/popover/index.ts';
 	import { Progress } from '#lib/components/ui/progress/index.ts';
-	import MiniQuizCard from '#lib/components/tutorial/MiniQuizCard.svelte';
+	import CheckpointCard from '#lib/components/tutorial/CheckpointCard.svelte';
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
 	import EnvelopeExplorer from '#lib/components/EnvelopeExplorer.svelte';
 	import HearingRange from '#lib/components/HearingRange.svelte';
@@ -29,19 +29,21 @@
 	import TutorialOscillator from '#lib/components/TutorialOscillator.svelte';
 	import {
 		contentCatalog,
-		evaluateMiniQuiz,
 		getEffectiveRepresentations,
 		getNextSectionTutorialAfterTopic,
 		getMiniQuizAnswers,
 		getRepresentationCollectionProgress,
 		getRepresentationCollectionResumeStep,
 		getRepresentationCollections,
+		getStepCheckpointQuestion,
 		getTopic,
 		getTutorialProgress,
 		getTutorialResumeStep,
 		getManipulationGateRequirement,
+		isAnswerCorrect,
 		isNotationNudgeVisible,
-		isMiniQuizRevealed,
+		isStepCheckpointRevealed,
+		isStepGated,
 		isTutorialStepComplete,
 		normalizeRepresentation,
 		noteFromId,
@@ -127,26 +129,36 @@
 				: progress?.steps[currentStep.id]
 			: undefined
 	);
-	const stepComplete = $derived(isTutorialStepComplete(stepState));
 	const stepPassed = $derived(stepState?.passed === true);
 	const stepSkipped = $derived(stepState?.skipped === true);
+	const stepComplete = $derived(isTutorialStepComplete(stepState));
+	const checkpointQuestion = $derived(
+		currentStep ? getStepCheckpointQuestion(currentStep) : undefined
+	);
 	const gateRequirement = $derived(
 		currentStep ? getManipulationGateRequirement(currentStep, playedNotes, interactions) : null
 	);
 	const gateMet = $derived(gateRequirement?.met === true);
 	const answers = $derived.by((): Record<string, unknown> =>
-		data && currentStep ? getMiniQuizAnswers(data, scopeId, currentStep.id) : {}
+		data && currentStep && !stepSkipped ? getMiniQuizAnswers(data, scopeId, currentStep.id) : {}
 	);
-	const miniQuizEvaluation = $derived(
-		activity && currentStep?.miniQuiz ? evaluateMiniQuiz(activity, currentStep, answers) : undefined
+	const checkpointAnswer = $derived(
+		checkpointQuestion ? answers[checkpointQuestion.id] : undefined
 	);
-	const miniQuizRevealed = $derived(
-		currentStep ? isMiniQuizRevealed(currentStep, playedNotes, stepState, interactions) : false
+	const checkpointPassed = $derived(
+		checkpointQuestion && checkpointAnswer !== undefined
+			? isAnswerCorrect(checkpointQuestion, checkpointAnswer)
+			: false
+	);
+	const checkpointRevealed = $derived(
+		currentStep
+			? isStepCheckpointRevealed(currentStep, playedNotes, stepState, interactions)
+			: false
 	);
 	const ready = $derived(
 		!currentStep
 			? false
-			: stepComplete || (gateMet && (!currentStep.miniQuiz || miniQuizEvaluation?.passed === true))
+			: stepPassed || (!stepSkipped && gateMet && (!checkpointQuestion || checkpointPassed))
 	);
 	const hasPrevious = $derived(currentIndex > 0);
 	const isLastStep = $derived(currentIndex === steps.length - 1);
@@ -182,7 +194,7 @@
 		if (stepComplete) {
 			return stepSkipped ? m.tutorial_action_hint_skipped() : m.pilot_instruction_done();
 		}
-		if (!currentStep.manipulationGate) {
+		if (!currentStep.checkpoint?.action) {
 			return statementText(currentStep.instruction);
 		}
 		if (gateMet) return m.pilot_instruction_done();
@@ -204,17 +216,18 @@
 
 	const actionHint = $derived.by(() => {
 		if (!currentStep || finished) return '';
-		if (stepComplete) {
-			return stepSkipped ? m.tutorial_action_hint_skipped() : m.tutorial_action_hint_complete();
-		}
+		if (stepSkipped) return m.tutorial_action_hint_skipped();
+		if (stepPassed) return m.tutorial_action_hint_complete();
 		if (!gateMet) return '';
-		if (currentStep.miniQuiz && miniQuizEvaluation?.passed !== true) {
+		if (checkpointQuestion && !checkpointPassed) {
 			return m.tutorial_action_hint_mini_quiz();
 		}
 		return m.tutorial_action_hint_ready();
 	});
 
-	const showSkip = $derived(!finished && currentStep !== undefined && !stepComplete);
+	const showSkip = $derived(
+		!finished && currentStep !== undefined && isStepGated(currentStep) && !stepPassed
+	);
 
 	const representationCollections = $derived(getRepresentationCollections(contentCatalog));
 	const helpRepresentation = $derived.by(() => {
@@ -343,8 +356,8 @@
 	}
 
 	async function goNext() {
-		if (!currentStep) return;
-		if (stepComplete) {
+		if (!currentStep || stepSkipped) return;
+		if (stepPassed) {
 			if (isLastStep) {
 				finished = true;
 				return;
@@ -360,7 +373,7 @@
 		await completeStep(currentStep.id, {
 			playedNotes,
 			interactions,
-			answers
+			answer: checkpointAnswer
 		});
 		if (isLastStep) {
 			finished = true;
@@ -575,184 +588,205 @@
 			</div>
 
 			{#each currentStep.blocks as block, index (`${currentStep.id}-${index}`)}
-				{#if block.kind === 'note-playground'}
-					<NotePlayground
-						noteIds={block.notes}
-						octave={block.octave ?? 4}
-						representations={stepRepresentations}
-						{naming}
-						{globalKeyboardNoteNames}
-						{keyboardNoteNamesOverride}
-						allowKeyboardNoteNamesToggle
-						selectedId={selectedNoteId}
-						onselect={handleNoteSelect}
-					/>
-				{:else if block.kind === 'rhythm-duration'}
-					<RhythmDuration
-						values={block.values}
-						tempo={block.tempo}
-						oninteract={() => handleInteraction(`block-${index}`)}
-					/>
-				{:else if block.kind === 'rhythm-metronome'}
-					<RhythmMetronome
-						tempo={block.tempo}
-						minTempo={block.minTempo}
-						maxTempo={block.maxTempo}
-						beats={block.beats}
-						oninteract={() => handleInteraction(`block-${index}`)}
-					/>
-				{:else if block.kind === 'rhythm-measure'}
-					<RhythmMeasure
-						timeSignature={block.timeSignature}
-						tempo={block.tempo}
-						values={block.values}
-						allowedValues={block.allowedValues}
-						oninteract={() => handleInteraction(`block-${index}`)}
-					/>
-				{:else if block.kind === 'rhythm-pattern'}
-					<RhythmPattern
-						values={block.values}
-						tempo={block.tempo}
-						notation={block.notation}
-						editable={block.editable}
-						palette={block.palette}
-						showTempo={block.showTempo}
-						oninteract={() => handleInteraction(`block-${index}`)}
-					/>
-				{:else if block.kind === 'rhythm-tapping'}
-					<RhythmTappingQuiz
-						tempo={block.tempo}
-						tolerance={block.tolerance}
-						attempts={block.attempts}
-						metronome={block.metronome}
-						mode="tutorial"
-						testId="tutorial-rhythm-tapping"
-						oninteract={() => handleInteraction(`block-${index}`)}
-					/>
-				{:else if block.kind === 'frequency-note-slider'}
-					<FrequencyNoteSlider
-						minFrequency={block.minFrequency}
-						maxFrequency={block.maxFrequency}
-						initialFrequency={block.initialFrequency}
-						snapped={block.snapped}
-						{naming}
-					/>
-				{:else if block.kind === 'note-frequency-buttons'}
-					<NoteFrequencyButtons
-						notes={block.notes}
-						initialNoteId={block.initialNoteId}
-						showHz={block.showHz}
-						{naming}
-					/>
-				{:else if block.kind === 'note-length-slider'}
-					<NoteLengthSlider
-						minSeconds={block.minSeconds}
-						maxSeconds={block.maxSeconds}
-						initialSeconds={block.initialSeconds}
-					/>
-				{:else if block.kind === 'volume-nuances'}
-					<VolumeNuances initialAmplitude={block.initialAmplitude} noteId={block.noteId} {naming} />
-				{:else if block.kind === 'text'}
-					<p class="text-sm leading-relaxed">{textBlockContent(block)}</p>
-				{:else if block.kind === 'oscillator'}
-					<TutorialOscillator
-						frequency={block.frequency}
-						minFrequency={block.minFrequency}
-						maxFrequency={block.maxFrequency}
-					/>
-				{:else if block.kind === 'note' && noteFromId(block.noteId)}
-					<SynchronizedNoteRepresentations
-						representations={stepRepresentations}
-						notes={noteFromId(block.noteId) ? [noteFromId(block.noteId)!] : []}
-						highlightId={selectedNoteId ?? block.noteId}
-						interactive
-						showNoteNames={!stepRepresentations.includes('staff')}
-						noteNaming={naming}
-						{globalKeyboardNoteNames}
-						{keyboardNoteNamesOverride}
-						allowKeyboardNoteNamesToggle
-						onNoteSelect={handleNoteSelect}
-					/>
-				{:else if block.kind === 'chord' && parseChordSymbol(block.symbol ?? 'C')}
-					<div class="flex flex-col gap-3" data-testid="synchronized-representations">
-						{#each stepRepresentations as representation (representation)}
-							<section
-								class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
-								data-representation={representation}
-							>
-								<ChordRepresentation
-									{representation}
-									chord={parseChordSymbol(block.symbol ?? 'C')!}
-								/>
-							</section>
-						{/each}
-					</div>
-				{:else if block.kind === 'sound-lab'}
-					<SoundLab
-						mode={block.mode}
-						frequencyA={block.frequencyA}
-						frequencyB={block.frequencyB}
-						preset={block.preset}
-						views={block.views}
-						oscillators={block.oscillators}
-						representations={stepRepresentations}
-						editable={false}
-					/>
-				{:else if block.kind === 'sound-properties'}
-					<SoundProperties
-						frequency={block.frequency}
-						amplitude={block.amplitude}
-						waveform={block.waveform}
-						showControls={block.showControls !== false}
-					/>
-				{:else if block.kind === 'hearing-range'}
-					<HearingRange frequency={block.frequency} />
-				{:else if block.kind === 'string-experiment'}
-					<StringExperiment
-						fundamental={block.fundamental}
-						stoppedFraction={block.stoppedFraction}
-					/>
-				{:else if block.kind === 'envelope'}
-					<EnvelopeExplorer
-						attack={block.attack}
-						decay={block.decay}
-						sustain={block.sustain}
-						release={block.release}
-						preset={block.preset}
-						frequency={block.frequency}
-						showControls={block.showControls !== false}
-						allowPresets={block.showControls !== false}
-						loop={block.loop === true}
-					/>
-				{:else if block.kind === 'interval'}
-					<IntervalExplorer
-						mode={block.mode ?? 'identify'}
-						representations={stepRepresentationSpec}
-						requiresNotation={activity?.requiresNotation ?? false}
-						{hideStaff}
-						activeRepresentations={stepRepresentations}
-						initialNatureId={block.natureId}
-						initialRootNoteId={block.rootNoteId}
-						noteNaming={naming}
-					/>
-				{/if}
+				<div
+					class="min-w-0"
+					data-testid="step-block"
+					data-block-kind={block.kind}
+					data-block-index={index}
+				>
+					{#if block.kind === 'note-playground'}
+						<NotePlayground
+							noteIds={block.notes}
+							octave={block.octave ?? 4}
+							representations={stepRepresentations}
+							{naming}
+							{globalKeyboardNoteNames}
+							{keyboardNoteNamesOverride}
+							allowKeyboardNoteNamesToggle
+							selectedId={selectedNoteId}
+							onselect={handleNoteSelect}
+						/>
+					{:else if block.kind === 'rhythm-duration'}
+						<RhythmDuration
+							values={block.values}
+							tempo={block.tempo}
+							oninteract={() => handleInteraction(`block-${index}`)}
+						/>
+					{:else if block.kind === 'rhythm-metronome'}
+						<RhythmMetronome
+							tempo={block.tempo}
+							minTempo={block.minTempo}
+							maxTempo={block.maxTempo}
+							beats={block.beats}
+							oninteract={() => handleInteraction(`block-${index}`)}
+						/>
+					{:else if block.kind === 'rhythm-measure'}
+						<RhythmMeasure
+							timeSignature={block.timeSignature}
+							tempo={block.tempo}
+							values={block.values}
+							allowedValues={block.allowedValues}
+							oninteract={() => handleInteraction(`block-${index}`)}
+						/>
+					{:else if block.kind === 'rhythm-pattern'}
+						<RhythmPattern
+							values={block.values}
+							tempo={block.tempo}
+							notation={block.notation}
+							editable={block.editable}
+							palette={block.palette}
+							showTempo={block.showTempo}
+							oninteract={() => handleInteraction(`block-${index}`)}
+						/>
+					{:else if block.kind === 'rhythm-tapping'}
+						<RhythmTappingQuiz
+							tempo={block.tempo}
+							tolerance={block.tolerance}
+							attempts={block.attempts}
+							metronome={block.metronome}
+							mode="tutorial"
+							testId="tutorial-rhythm-tapping"
+							oninteract={() => handleInteraction(`block-${index}`)}
+						/>
+					{:else if block.kind === 'frequency-note-slider'}
+						<FrequencyNoteSlider
+							minFrequency={block.minFrequency}
+							maxFrequency={block.maxFrequency}
+							initialFrequency={block.initialFrequency}
+							snapped={block.snapped}
+							{naming}
+						/>
+					{:else if block.kind === 'note-frequency-buttons'}
+						<NoteFrequencyButtons
+							notes={block.notes}
+							initialNoteId={block.initialNoteId}
+							showHz={block.showHz}
+							{naming}
+						/>
+					{:else if block.kind === 'note-length-slider'}
+						<NoteLengthSlider
+							minSeconds={block.minSeconds}
+							maxSeconds={block.maxSeconds}
+							initialSeconds={block.initialSeconds}
+						/>
+					{:else if block.kind === 'volume-nuances'}
+						<VolumeNuances
+							initialAmplitude={block.initialAmplitude}
+							noteId={block.noteId}
+							{naming}
+						/>
+					{:else if block.kind === 'text'}
+						<p class="text-sm leading-relaxed">{textBlockContent(block)}</p>
+					{:else if block.kind === 'oscillator'}
+						<TutorialOscillator
+							frequency={block.frequency}
+							minFrequency={block.minFrequency}
+							maxFrequency={block.maxFrequency}
+						/>
+					{:else if block.kind === 'note' && noteFromId(block.noteId)}
+						<SynchronizedNoteRepresentations
+							representations={stepRepresentations}
+							notes={noteFromId(block.noteId) ? [noteFromId(block.noteId)!] : []}
+							highlightId={selectedNoteId ?? block.noteId}
+							interactive
+							showNoteNames={!stepRepresentations.includes('staff')}
+							noteNaming={naming}
+							{globalKeyboardNoteNames}
+							{keyboardNoteNamesOverride}
+							allowKeyboardNoteNamesToggle
+							onNoteSelect={handleNoteSelect}
+						/>
+					{:else if block.kind === 'chord' && parseChordSymbol(block.symbol ?? 'C')}
+						<div class="flex flex-col gap-3" data-testid="synchronized-representations">
+							{#each stepRepresentations as representation (representation)}
+								<section
+									class="flex flex-col gap-2 rounded-lg border bg-card/40 p-3"
+									data-representation={representation}
+								>
+									<ChordRepresentation
+										{representation}
+										chord={parseChordSymbol(block.symbol ?? 'C')!}
+									/>
+								</section>
+							{/each}
+						</div>
+					{:else if block.kind === 'sound-lab'}
+						<SoundLab
+							mode={block.mode}
+							frequencyA={block.frequencyA}
+							frequencyB={block.frequencyB}
+							preset={block.preset}
+							views={block.views}
+							oscillators={block.oscillators}
+							representations={stepRepresentations}
+							editable={false}
+						/>
+					{:else if block.kind === 'sound-properties'}
+						<SoundProperties
+							frequency={block.frequency}
+							amplitude={block.amplitude}
+							waveform={block.waveform}
+							showControls={block.showControls !== false}
+						/>
+					{:else if block.kind === 'hearing-range'}
+						<HearingRange frequency={block.frequency} />
+					{:else if block.kind === 'string-experiment'}
+						<StringExperiment
+							fundamental={block.fundamental}
+							stoppedFraction={block.stoppedFraction}
+						/>
+					{:else if block.kind === 'envelope'}
+						<EnvelopeExplorer
+							attack={block.attack}
+							decay={block.decay}
+							sustain={block.sustain}
+							release={block.release}
+							preset={block.preset}
+							frequency={block.frequency}
+							showControls={block.showControls !== false}
+							allowPresets={block.showControls !== false}
+							loop={block.loop === true}
+						/>
+					{:else if block.kind === 'interval'}
+						<IntervalExplorer
+							mode={block.mode ?? 'identify'}
+							representations={stepRepresentationSpec}
+							requiresNotation={activity?.requiresNotation ?? false}
+							{hideStaff}
+							activeRepresentations={stepRepresentations}
+							initialNatureId={block.natureId}
+							initialRootNoteId={block.rootNoteId}
+							noteNaming={naming}
+						/>
+					{/if}
+				</div>
 			{/each}
 		</div>
 
-		{#if currentStep.miniQuiz && activity}
-			<MiniQuizCard
-				{activity}
-				step={currentStep}
+		{#if currentStep.tutorialLink}
+			<a
+				href={resolve('/topics/[topicId]/tutorial', { topicId: currentStep.tutorialLink.topicId })}
+				class={buttonVariants({ variant: 'outline' }) + ' w-fit no-underline'}
+				data-testid="tutorial-link"
+				data-link-topic-id={currentStep.tutorialLink.topicId}
+			>
+				{statementText(currentStep.tutorialLink)}
+			</a>
+		{/if}
+
+		{#if checkpointQuestion}
+			<CheckpointCard
+				question={checkpointQuestion}
 				noteNaming={naming}
 				{hideStaff}
 				{globalKeyboardNoteNames}
 				{keyboardNoteNamesOverride}
-				{answers}
-				revealed={miniQuizRevealed}
+				answer={stepSkipped ? undefined : checkpointAnswer}
+				revealed={checkpointRevealed}
 				locked={stepComplete}
 				passed={stepPassed}
 				skipped={stepSkipped}
-				onanswer={handleAnswer}
+				onanswer={(answer) => handleAnswer(checkpointQuestion.id, answer)}
 			/>
 		{/if}
 
@@ -792,7 +826,7 @@
 							{m.tutorial_skip()}
 						</Button>
 					{/if}
-					{#if ready || stepComplete}
+					{#if ready}
 						<Button onclick={goNext} data-testid="tutorial-next">
 							{m.tutorial_next()}
 						</Button>

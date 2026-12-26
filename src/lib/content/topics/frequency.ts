@@ -29,9 +29,63 @@ export default {
 				}
 			],
 			representations: ['audio'],
-			miniQuiz: {
-				questionIds: ['vibration-q1', 'vibration-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'vibration-checkpoint',
+					topicId: 'frequency',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'What does a vibrating guitar string do to the air around it?',
+						payload: {
+							options: [
+								{
+									id: 'pushes-air',
+									text: 'It pushes the air back and forth',
+									messageKey: 'content_opt_it_pushes_the_air_back_and_forth_8f7f30d1'
+								},
+								{
+									id: 'leaves-air-still',
+									text: 'It leaves the air still',
+									messageKey: 'content_opt_it_leaves_the_air_still_de292635'
+								},
+								{
+									id: 'removes-air',
+									text: 'It removes the air around it',
+									messageKey: 'content_opt_it_removes_the_air_around_it_3a99997a'
+								}
+							]
+						},
+						messageKey: 'content_stmt_what_does_a_vibrating_guitar_string_do_t_d83caa68'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'pushes-air'
+					},
+					representations: ['audio', 'waveform'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'pushes-air',
+								text: 'It pushes the air back and forth',
+								messageKey: 'content_opt_it_pushes_the_air_back_and_forth_8f7f30d1'
+							},
+							{
+								id: 'leaves-air-still',
+								text: 'It leaves the air still',
+								messageKey: 'content_opt_it_leaves_the_air_still_de292635'
+							},
+							{
+								id: 'removes-air',
+								text: 'It removes the air around it',
+								messageKey: 'content_opt_it_removes_the_air_around_it_3a99997a'
+							}
+						]
+					}
+				}
 			}
 		},
 		{

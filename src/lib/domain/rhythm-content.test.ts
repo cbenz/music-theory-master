@@ -194,7 +194,7 @@ describe('rhythm block validation in the catalogue', () => {
 			id: 'bad-gate',
 			blocks: [{ kind: 'rhythm-pattern', values: [{ value: 'quarter' }] }],
 			representations: ['grid'],
-			manipulationGate: { minInteractions: 0 }
+			checkpoint: { action: { minInteractions: 0 } }
 		});
 		expect(validateCatalog(invalidGate).map((issue) => issue.code)).toContain(
 			'invalid-manipulation-gate'
