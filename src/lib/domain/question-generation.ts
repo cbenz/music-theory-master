@@ -33,11 +33,7 @@ import {
 } from './object-generators';
 import { stableQuestionId } from './questions';
 import { createSeededRandom, type SeededRandom } from './random';
-import {
-	isCanonicalRepresentation,
-	normalizeRepresentation,
-	normalizeRepresentationList
-} from './representations';
+import { normalizeRepresentationList } from './representations';
 import {
 	RHYTHM_VALUE_LIBRARY,
 	rhythmValueId,
@@ -231,7 +227,7 @@ function selectDiscriminateSet(
 	const pool = [...unique.values()];
 	if (pool.length < candidateCount) return undefined;
 	const { metrics, ascending, extreme } = extremeMetric(pool, predicate);
-	const metricAt = (index: number) => metrics[index]!;
+	const metricAt = (index: number) => metrics[index];
 	const targetPool = pool.filter((_, index) => metricAt(index) === extreme);
 	const distractors = pool.filter((_, index) =>
 		ascending ? metricAt(index) < extreme : metricAt(index) > extreme

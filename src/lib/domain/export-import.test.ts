@@ -6,7 +6,6 @@ import {
 	exportUserData,
 	getTopic,
 	importUserData,
-	migrateUserData,
 	recordExploreVisit,
 	recordQuizResult,
 	setHideStaff,

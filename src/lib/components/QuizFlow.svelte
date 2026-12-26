@@ -4,7 +4,6 @@
 	import QuestionCard from './QuestionCard.svelte';
 	import QuizResultRecap from './QuizResultRecap.svelte';
 	import { QuizSessionController } from './quiz-session-controller.svelte.ts';
-	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import FavoriteToggle from '#lib/components/catalog/FavoriteToggle.svelte';
 	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
@@ -45,7 +44,6 @@
 		SECTION_QUIZ_DEFAULT_COUNT,
 		type ContentCatalog,
 		type NoteNaming,
-		type Question,
 		type QuizDifficultyOption,
 		type QuizSettings,
 		type QuizSession,
@@ -58,7 +56,6 @@
 		difficultyLabel,
 		questionAnswerLabel,
 		questionText,
-		questionTypeLabel,
 		representationCollectionTitle,
 		sectionTitle,
 		topicTitle
@@ -192,6 +189,8 @@
 
 	const controller = new QuizSessionController({
 		setActive: (nextSession) => userDataStore.setActiveQuizSession(nextSession),
+		clearActive: () => userDataStore.clearActiveQuizSession(),
+		clearOnComplete: true,
 		onComplete: async (nextSession) => {
 			if (mode === 'mixed') {
 				await userDataStore.recordMixedQuizSession(nextSession);
@@ -543,7 +542,7 @@
 			{globalKeyboardNoteNames}
 			{keyboardNoteNamesOverride}
 			{hintOpen}
-			onHintOpenChange={(open) => controller.handleHintOpen(open)}
+			onHintOpenChange={(open: boolean) => controller.handleHintOpen(open)}
 			onAnswer={(value) => controller.answer(value)}
 		/>
 

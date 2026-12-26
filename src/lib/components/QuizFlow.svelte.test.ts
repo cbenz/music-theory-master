@@ -166,7 +166,10 @@ beforeEach(() => {
 async function completeQuiz(): Promise<void> {
 	for (;;) {
 		const active = store.data?.activeQuizSession;
-		if (!active) throw new Error('expected an active quiz session');
+		if (!active) {
+			await waitFor(() => expect(screen.queryByTestId('quiz-result-score')).toBeTruthy());
+			return;
+		}
 		if (active.completed) return;
 		const expected = String(active.questions[active.currentIndex]?.expectedAnswer.value);
 		const choice = screen.getByTestId<HTMLButtonElement>(`choice-${expected}`);
@@ -428,6 +431,7 @@ describe('QuizFlow Topic Quiz custom conversion', () => {
 		await waitFor(() => expect(screen.getByTestId('quiz-result-score')).toBeTruthy());
 		expect(store.recordQuizSession).toHaveBeenCalled();
 		expect(store.recordCustomQuizSession).not.toHaveBeenCalled();
+		expect(store.data?.activeQuizSession).toBeNull();
 		expect(store.data?.topicProgress['note-names']?.quiz.bestScore).toBe(100);
 		expect(store.data?.topicAwards['note-names']?.streak).toBe(2);
 	}, 20_000);

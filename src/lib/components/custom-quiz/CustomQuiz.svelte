@@ -6,7 +6,6 @@
 	import QuizResultRecap from '#lib/components/QuizResultRecap.svelte';
 	import { QuizSessionController } from '#lib/components/quiz-session-controller.svelte.ts';
 	import ReportFlag from '#lib/components/ReportFlag.svelte';
-	import { answerFeedbackTextClass } from '#lib/components/answer-button-tone.ts';
 	import FavoriteToggle from '#lib/components/catalog/FavoriteToggle.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -43,9 +42,7 @@
 		type CustomQuizValidationIssue,
 		type GeneratorKind,
 		type GeneratorSpec,
-		type Question,
 		type QuizDifficultyOption,
-		type QuizSession,
 		type UserData
 	} from '#lib/domain/index.ts';
 	import {
@@ -59,7 +56,6 @@
 		questionAnswerLabel,
 		questionFormatLabel,
 		questionText,
-		questionTypeLabel,
 		rhythmValueLabel
 	} from '#lib/i18n/labels.ts';
 	import {
@@ -89,7 +85,6 @@
 	let view = $state<'builder' | 'preparation' | 'session'>('builder');
 	let config = $state<CustomQuizConfig>(cloneConfig(defaultCustomQuizConfig()));
 	let editingStarredId = $state<string | null>(null);
-	let editingOriginal = $state<CustomQuizConfig | null>(null);
 	let selectedStarredId = $state<string | null>(null);
 	let validationIssues = $state<CustomQuizValidationIssue[]>([]);
 
@@ -219,7 +214,6 @@
 			await userDataStore.modifyStarredCustomQuiz(previousId, next);
 			if (editingStarredId === previousId) {
 				editingStarredId = null;
-				editingOriginal = null;
 			}
 		}
 	}
@@ -415,7 +409,7 @@
 		return issues;
 	}
 
-	async function startSession(targetConfig: CustomQuizConfig) {
+	function startSession(targetConfig: CustomQuizConfig) {
 		if (validateAndReport(targetConfig).length > 0) return;
 		try {
 			const currentData = userDataStore.data ?? resolvedData;
@@ -443,7 +437,6 @@
 			await userDataStore.unstarCustomQuiz(id);
 			if (editingStarredId === id) {
 				editingStarredId = null;
-				editingOriginal = null;
 			}
 			if (view === 'preparation') {
 				selectedStarredId = null;
@@ -467,7 +460,6 @@
 		if (!selectedStarredQuiz) return;
 		config = cloneConfig(selectedStarredQuiz.config);
 		editingStarredId = selectedStarredQuiz.id;
-		editingOriginal = cloneConfig(selectedStarredQuiz.config);
 		selectedStarredId = null;
 		validationIssues = [];
 		view = 'builder';
@@ -486,11 +478,11 @@
 		controller.hintOpen = false;
 	}
 
-	async function replay() {
+	function replay() {
 		if (!session) return;
 		const targetConfig = session.customConfig ?? config;
 		controller.session = null;
-		await startSession(targetConfig);
+		startSession(targetConfig);
 	}
 </script>
 
@@ -1240,7 +1232,7 @@
 					{globalKeyboardNoteNames}
 					keyboardNoteNamesOverride={null}
 					{hintOpen}
-					onHintOpenChange={(open) => controller.handleHintOpen(open)}
+					onHintOpenChange={(open: boolean) => controller.handleHintOpen(open)}
 					onAnswer={(value) => controller.answer(value)}
 				/>
 

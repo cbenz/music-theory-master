@@ -45,12 +45,12 @@
 		)
 	);
 	const uniqueOrderedNotes = $derived.by(() => {
-		const seen = new Set<string>();
+		const seen: string[] = [];
 		const unique: RepresentationNote[] = [];
 		for (const note of orderedNotes) {
 			const key = `${note.id}-${note.midi}`;
-			if (seen.has(key)) continue;
-			seen.add(key);
+			if (seen.includes(key)) continue;
+			seen.push(key);
 			unique.push(note);
 		}
 		return unique;

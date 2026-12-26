@@ -10,15 +10,7 @@ import {
 } from './catalog';
 import { isGeneratorKind, validateGenerator } from './object-generators';
 import { isRepresentation, normalizeRepresentation } from './representations';
-import type {
-	Answer,
-	ExploreVisit,
-	Favorites,
-	Locale,
-	ProgressStatus,
-	UserData,
-	UserSettings
-} from './types';
+import type { Answer, Favorites, Locale, ProgressStatus, UserData, UserSettings } from './types';
 import type { CustomQuizConfig, CustomQuizStats, StarredCustomQuiz } from './custom-quiz';
 
 export const CURRENT_USER_DATA_VERSION = 10;
@@ -121,14 +113,6 @@ function normalizeQuestionSnapshot(value: unknown): Question {
 			: {}),
 		...(isRecord(value.hint) ? { hint: clone(value.hint) } : {}),
 		...(isRecord(value.parameters) ? { parameters: clone(value.parameters) } : {})
-	};
-}
-
-function normalizeReviewItem(value: unknown): unknown {
-	if (!isRecord(value) || !isRecord(value.question)) return value;
-	return {
-		...value,
-		question: normalizeQuestionSnapshot(value.question)
 	};
 }
 
