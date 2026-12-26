@@ -150,7 +150,7 @@ function answerAll(
 }
 
 describe('virtual representation collection derivation', () => {
-	it('derives Sheet music, Piano keyboard and Note grid collections from tagged lessons', () => {
+	it('derives Sheet music, Piano keyboard and Piano roll collections from tagged lessons', () => {
 		const collections = getRepresentationCollections(contentCatalog);
 		expect(collections.map((collection) => collection.representation)).toEqual([
 			'staff',
@@ -165,7 +165,7 @@ describe('virtual representation collection derivation', () => {
 		expect(collections.map((collection) => collection.title)).toEqual([
 			'Sheet music',
 			'Piano keyboard',
-			'Note grid'
+			'Piano roll'
 		]);
 
 		for (const collection of collections) {

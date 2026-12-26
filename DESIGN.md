@@ -225,7 +225,7 @@ Elevation comes from fine borders and small shadows, with the radial page wash p
 
 **Star and Favorites** — character: single pattern. The star control sits at the top right of the Custom quiz builder and session, and on starred Topic rows. Favorites page separates starred Topics and starred Custom quizzes. Unstarring deletes a Custom quiz configuration.
 
-**Visual bench** — character: working surface. A preview route renders PianoKeyboard, PianoRoll, NoteSelector, ChordSelector, staff, AnswerButton tones and question/step states across variants so drift is visible before release. It is a tool, not a learner-facing page.
+**Visual bench** — character: working surface. The `/bench` preview route renders PianoKeyboard, PianoRoll, NoteSelector, ChordSelector, staff, AnswerButton tones and question/step states across variants so drift is visible before release. It is a tool, not a learner-facing page.
 
 ## Do's and Don'ts
 

@@ -21,6 +21,8 @@
 		allowKeyboardNoteNamesToggle = false,
 		playable = true,
 		showPlayButton = true,
+		readonly = false,
+		disabled = false,
 		onNoteSelect,
 		class: className = ''
 	}: {
@@ -35,6 +37,8 @@
 		allowKeyboardNoteNamesToggle?: boolean;
 		playable?: boolean;
 		showPlayButton?: boolean;
+		readonly?: boolean;
+		disabled?: boolean;
 		onNoteSelect?: (note: NoteInfo) => void;
 		class?: string;
 	} = $props();
@@ -79,6 +83,8 @@
 					{notes}
 					highlightId={activeId}
 					interactive={interactive || onNoteSelect !== undefined}
+					{readonly}
+					{disabled}
 					{showNoteNames}
 					{noteNaming}
 					{globalKeyboardNoteNames}

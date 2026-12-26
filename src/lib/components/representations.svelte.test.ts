@@ -3,12 +3,23 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 vi.mock('#lib/audio/note-player.ts', () => ({
 	playNoteInfo: vi.fn(),
-	playFrequencyHz: vi.fn()
+	playFrequencyHz: vi.fn(),
+	playChordNotes: vi.fn()
 }));
+vi.mock('#lib/representation/staff-adapter.ts', () => ({
+	renderStaff: vi.fn(() => ({ destroy: () => {} }))
+}));
+import ChordSelector from './ChordSelector.svelte';
+import NoteSelector from './NoteSelector.svelte';
 import NotationNudge from './NotationNudge.svelte';
 import RepresentationToggles from './RepresentationToggles.svelte';
 import SynchronizedNoteRepresentations from './SynchronizedNoteRepresentations.svelte';
+import VisualBench from './VisualBench.svelte';
+import PianoKeyboard from './representations/PianoKeyboard.svelte';
+import PianoRoll from './representations/PianoRoll.svelte';
+import StaffNotation from './representations/StaffNotation.svelte';
 import { notesInOctave } from '#lib/domain/index.ts';
+import { renderStaff } from '#lib/representation/staff-adapter.ts';
 
 describe('synchronized representations', () => {
 	it('keeps keyboard and grid selection synchronized in interactive mode', async () => {
@@ -54,5 +65,209 @@ describe('synchronized representations', () => {
 		unmount();
 		render(NotationNudge, { visible: false });
 		expect(screen.queryByTestId('notation-nudge')).toBeNull();
+	});
+});
+
+describe('PianoKeyboard', () => {
+	it('labels black keys with accidentals and emits the selected note', async () => {
+		const onNoteSelect = vi.fn();
+		render(PianoKeyboard, {
+			notes: notesInOctave(4),
+			allowAllKeys: true,
+			onNoteSelect
+		});
+
+		const sharpKey = screen.getByTestId('piano-key-C#4');
+		expect(sharpKey.textContent).toContain('C♯');
+		expect(sharpKey.getAttribute('aria-label')).toBe('C♯4');
+		await fireEvent.click(screen.getByTestId('piano-key-C4'));
+		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
+	});
+
+	it('shows the selected key and refuses interaction when readonly or disabled', async () => {
+		const onNoteSelect = vi.fn();
+		const { rerender } = render(PianoKeyboard, {
+			notes: notesInOctave(4),
+			selectedIds: ['D4'],
+			onNoteSelect
+		});
+		expect(screen.getByTestId('piano-key-D4').getAttribute('aria-pressed')).toBe('true');
+
+		await rerender({
+			notes: notesInOctave(4),
+			selectedIds: ['D4'],
+			readonly: true,
+			onNoteSelect
+		});
+		await fireEvent.click(screen.getByTestId('piano-key-C4'));
+		expect(onNoteSelect).not.toHaveBeenCalled();
+		expect(screen.getByTestId('piano-keyboard').getAttribute('data-readonly')).toBe('true');
+
+		await rerender({
+			notes: notesInOctave(4),
+			selectedIds: ['D4'],
+			disabled: true,
+			onNoteSelect
+		});
+		expect(screen.getByTestId('piano-key-C4').hasAttribute('disabled')).toBe(true);
+		await fireEvent.click(screen.getByTestId('piano-key-C4'));
+		expect(onNoteSelect).not.toHaveBeenCalled();
+		expect(screen.getByTestId('piano-keyboard').getAttribute('data-disabled')).toBe('true');
+	});
+});
+
+describe('PianoRoll', () => {
+	it('renders pitch rows and respects readonly and disabled', async () => {
+		const onNoteSelect = vi.fn();
+		const { rerender } = render(PianoRoll, {
+			notes: notesInOctave(4),
+			showNoteNames: true,
+			onNoteSelect
+		});
+		expect(screen.getByTestId('piano-roll')).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('piano-roll-cell-E4'));
+		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'E4' }));
+
+		await rerender({ notes: notesInOctave(4), readonly: true, onNoteSelect });
+		await fireEvent.click(screen.getByTestId('piano-roll-cell-E4'));
+		expect(onNoteSelect).toHaveBeenCalledTimes(1);
+
+		await rerender({ notes: notesInOctave(4), disabled: true, onNoteSelect });
+		expect(screen.getByTestId('piano-roll-cell-E4').hasAttribute('disabled')).toBe(true);
+	});
+});
+
+describe('StaffNotation', () => {
+	it('renders through the staff adapter and blocks readonly interaction', () => {
+		const onNoteSelect = vi.fn();
+		render(StaffNotation, {
+			notes: [{ id: 'C4', name: 'C', octave: 4 }],
+			selectedIds: ['C4'],
+			readonly: true,
+			onNoteSelect
+		});
+		expect(screen.getByTestId('staff-notation').getAttribute('data-readonly')).toBe('true');
+		expect(renderStaff).toHaveBeenCalledWith(
+			expect.any(HTMLElement),
+			expect.objectContaining({ interactive: false, selectedIds: ['C4'] })
+		);
+	});
+});
+
+describe('NoteSelector', () => {
+	it('reports note and accidental selections and respects readonly and disabled', async () => {
+		const onSelect = vi.fn();
+		const { rerender } = render(NoteSelector, {
+			allowAccidentals: true,
+			onSelect
+		});
+		await fireEvent.click(screen.getByTestId('note-note-C'));
+		expect(onSelect).toHaveBeenLastCalledWith({ name: 'C' });
+		await rerender({ allowAccidentals: true, selected: { name: 'C' }, onSelect });
+		await fireEvent.click(screen.getByTestId('accidental-note-sharp'));
+		expect(onSelect).toHaveBeenLastCalledWith({ name: 'C', accidental: 1 });
+
+		await rerender({ allowAccidentals: true, readonly: true, onSelect });
+		await fireEvent.click(screen.getByTestId('note-note-D'));
+		expect(onSelect).toHaveBeenCalledTimes(2);
+
+		await rerender({ allowAccidentals: true, disabled: true, onSelect });
+		expect(screen.getByTestId('note-note-D').hasAttribute('disabled')).toBe(true);
+	});
+
+	it('rejects an incompatible representation pair', () => {
+		render(NoteSelector, {
+			representation: 'grid',
+			onSelect: vi.fn()
+		});
+		expect(screen.getByTestId('note-selector-incompatible')).toBeTruthy();
+	});
+});
+
+describe('ChordSelector', () => {
+	it('selects multiple notes and validates against the expected set', async () => {
+		const onSelect = vi.fn();
+		const onValidate = vi.fn();
+		render(ChordSelector, {
+			notes: notesInOctave(4),
+			expectedIds: ['C4', 'E4', 'G4'],
+			onSelect,
+			onValidate
+		});
+
+		await fireEvent.click(screen.getByTestId('chord-key-C4'));
+		await fireEvent.click(screen.getByTestId('chord-key-E4'));
+		expect(screen.getByTestId('chord-key-C4').getAttribute('aria-pressed')).toBe('true');
+		expect(onSelect).toHaveBeenLastCalledWith(['C4', 'E4']);
+
+		await fireEvent.click(screen.getByTestId('chord-key-E4'));
+		expect(onSelect).toHaveBeenLastCalledWith(['C4']);
+
+		await fireEvent.click(screen.getByTestId('chord-key-E4'));
+		await fireEvent.click(screen.getByTestId('chord-key-G4'));
+		await fireEvent.click(screen.getByTestId('chord-validate'));
+		expect(onValidate).toHaveBeenLastCalledWith(['C4', 'E4', 'G4'], true);
+		expect(screen.getByTestId('chord-feedback').textContent).toBe('Correct');
+	});
+
+	it('reports an incorrect chord and blocks readonly, disabled and incompatible states', async () => {
+		const onValidate = vi.fn();
+		const { rerender } = render(ChordSelector, {
+			notes: notesInOctave(4),
+			expectedIds: ['C4', 'E4', 'G4'],
+			selectedIds: ['C4', 'E4'],
+			onValidate
+		});
+		await fireEvent.click(screen.getByTestId('chord-validate'));
+		expect(onValidate).toHaveBeenLastCalledWith(['C4', 'E4'], false);
+		expect(screen.getByTestId('chord-feedback').getAttribute('data-correct')).toBe('false');
+
+		const onSelect = vi.fn();
+		await rerender({
+			notes: notesInOctave(4),
+			readonly: true,
+			onSelect
+		});
+		await fireEvent.click(screen.getByTestId('chord-key-C4'));
+		expect(onSelect).not.toHaveBeenCalled();
+
+		await rerender({
+			notes: notesInOctave(4),
+			disabled: true,
+			onSelect
+		});
+		expect(screen.getByTestId('chord-key-C4').hasAttribute('disabled')).toBe(true);
+
+		await rerender({ notes: notesInOctave(4), representation: 'audio', onSelect });
+		expect(screen.getByTestId('chord-selector-incompatible')).toBeTruthy();
+	});
+
+	it('renders the staff surface through the shared StaffNotation component', () => {
+		render(ChordSelector, {
+			notes: notesInOctave(4),
+			representation: 'staff',
+			selectedIds: ['C4']
+		});
+		expect(screen.getByTestId('chord-staff')).toBeTruthy();
+	});
+});
+
+describe('VisualBench', () => {
+	it('renders every Representation, Answer control and AnswerButton variant', () => {
+		render(VisualBench);
+		for (const testId of [
+			'bench-keyboard',
+			'bench-keyboard-readonly',
+			'bench-keyboard-disabled',
+			'bench-piano-roll',
+			'bench-staff',
+			'bench-note-selector',
+			'bench-chord-selector',
+			'bench-answer-buttons'
+		]) {
+			expect(screen.getByTestId(testId)).toBeTruthy();
+		}
+		expect(screen.getByTestId('bench-answer-button-correct')).toBeTruthy();
+		expect(screen.getByTestId('bench-answer-button-incorrect')).toBeTruthy();
 	});
 });

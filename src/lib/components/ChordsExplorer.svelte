@@ -1,13 +1,15 @@
 <script lang="ts">
 	import ChordRepresentation from '#lib/components/ChordRepresentation.svelte';
+	import NoteSelector from '#lib/components/NoteSelector.svelte';
 	import {
 		buildChord,
-		CHORD_ROOTS,
 		CHORD_TYPES,
 		getChordType,
 		normalizeRepresentationList,
+		parseChordRoot,
 		resolveRepresentation,
 		type ChordType,
+		type NoteName,
 		type Representation,
 		type RepresentationSpec
 	} from '#lib/domain/index.ts';
@@ -42,8 +44,20 @@
 	const triads = CHORD_TYPES.filter((definition) => definition.family === 'triad');
 	const sevenths = CHORD_TYPES.filter((definition) => definition.family === 'seventh');
 
+	const selectedRoot = $derived.by(() => {
+		const parsed = parseChordRoot(root);
+		return parsed ? { name: parsed.letter, accidental: parsed.accidental } : null;
+	});
+
 	function rootLabel(value: string): string {
 		return value.replaceAll('#', '♯').replaceAll('b', '♭');
+	}
+
+	function selectRoot(answer: { name: NoteName; accidental?: number }) {
+		const accidental = answer.accidental ?? 0;
+		root = `${answer.name}${
+			accidental > 0 ? '#'.repeat(accidental) : accidental < 0 ? 'b'.repeat(-accidental) : ''
+		}`;
 	}
 
 	function selectType(next: ChordType) {
@@ -62,23 +76,15 @@
 		<h2 id="chord-root-heading" class="text-sm font-medium text-muted-foreground">
 			{m.explore_chords_root_label()}
 		</h2>
-		<div class="flex flex-wrap gap-1.5" data-testid="chord-root-options">
-			{#each CHORD_ROOTS as candidate (candidate)}
-				<button
-					type="button"
-					class={[
-						'min-w-10 rounded-md border px-2.5 py-1 text-sm font-medium transition-colors',
-						root === candidate
-							? 'border-primary bg-primary text-primary-foreground'
-							: 'bg-card text-foreground hover:bg-accent'
-					]}
-					aria-pressed={root === candidate}
-					data-testid={`chord-root-${candidate}`}
-					onclick={() => (root = candidate)}
-				>
-					{rootLabel(candidate)}
-				</button>
-			{/each}
+		<div data-testid="chord-root-options">
+			<NoteSelector
+				selected={selectedRoot}
+				allowAccidentals
+				allowNatural
+				accidentalDisplay="symbols"
+				testIdPrefix="chord-root"
+				onSelect={selectRoot}
+			/>
 		</div>
 	</section>
 
