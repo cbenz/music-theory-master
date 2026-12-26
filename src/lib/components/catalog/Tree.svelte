@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { ChevronRight } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -275,23 +276,23 @@
 				: 'border-transparent hover:bg-muted/60'
 		].join(' ')}
 	>
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="flex flex-col gap-2 sm:flex-row sm:items-start">
 			<div class="min-w-0 flex-1">
 				<div class="flex flex-wrap items-center gap-2">
 					<a
 						href={resolve('/topics/[topicId]', { topicId: topic.id })}
-						class="truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
+						class="min-w-0 text-sm leading-snug font-medium break-words text-foreground underline-offset-4 hover:underline"
 						data-testid={`topic-title-${topic.id}`}
 					>
 						{topicTitle(topic)}
 					</a>
 					<TopicProgressIndicators data={resolvedData} topicId={topic.id} />
 				</div>
-				<p class="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+				<p class="mt-0.5 text-xs leading-relaxed break-words text-muted-foreground">
 					{activityDescription(topic.activity)}
 				</p>
 			</div>
-			<div class="flex flex-wrap items-center gap-1.5">
+			<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
 				<FavoriteToggle
 					active={isFavoriteTopic(resolvedData, topic.id)}
 					label={isFavoriteTopic(resolvedData, topic.id)
@@ -366,19 +367,17 @@
 							toggleSection(REPRESENTATIONS_SECTION_ID);
 						}}
 					>
-						<span
+						<ChevronRight
 							class={[
-								'inline-block w-3 text-muted-foreground transition-transform duration-200',
+								'h-4 w-4 text-muted-foreground transition-transform duration-200',
 								isExpanded(REPRESENTATIONS_SECTION_ID) ? 'rotate-90' : ''
 							]}
 							aria-hidden="true"
-						>
-							›
-						</span>
+						/>
 					</button>
 					<a
 						href={resolve('/sections/[sectionId]', { sectionId: REPRESENTATIONS_SECTION_ID })}
-						class="truncate text-base font-semibold text-foreground underline-offset-4 hover:underline"
+						class="min-w-0 text-base leading-snug font-semibold break-words text-foreground underline-offset-4 hover:underline"
 						data-testid="section-title-representations"
 						onclick={(event) => event.stopPropagation()}
 					>
@@ -409,23 +408,23 @@
 											: 'border-transparent hover:bg-muted/60'
 									].join(' ')}
 								>
-									<div class="flex flex-wrap items-center gap-2">
+									<div class="flex flex-col gap-2 sm:flex-row sm:items-start">
 										<div class="min-w-0 flex-1">
 											<div class="flex flex-wrap items-center gap-2">
 												<a
 													href={resolve('/topics/[topicId]', { topicId: collection.topicId })}
-													class="truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
+													class="min-w-0 text-sm leading-snug font-medium break-words text-foreground underline-offset-4 hover:underline"
 													data-testid={`collection-title-${collection.id}`}
 												>
 													{representationCollectionTitle(collection)}
 												</a>
 												<StatusDot status={collectionProgress(collection).status} />
 											</div>
-											<p class="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+											<p class="mt-0.5 text-xs leading-relaxed break-words text-muted-foreground">
 												{m.collection_description()}
 											</p>
 										</div>
-										<div class="flex flex-wrap items-center gap-1.5">
+										<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
 											<TreeAction
 												title={m.activity_kind_tutorial()}
 												description={m.collection_tutorial_description({
@@ -495,26 +494,26 @@
 							toggleSection(section.id);
 						}}
 					>
-						<span
+						<ChevronRight
 							class={[
-								'inline-block w-3 text-muted-foreground transition-transform duration-200',
+								'h-4 w-4 text-muted-foreground transition-transform duration-200',
 								isExpanded(section.id) ? 'rotate-90' : ''
 							]}
 							aria-hidden="true"
-						>
-							›
-						</span>
+						/>
 					</button>
 					<a
 						href={resolve('/sections/[sectionId]', { sectionId: section.id })}
-						class="truncate text-base font-semibold text-foreground underline-offset-4 hover:underline"
+						class="min-w-0 text-base leading-snug font-semibold break-words text-foreground underline-offset-4 hover:underline"
 						data-testid={`section-title-${section.id}`}
 						onclick={(event) => event.stopPropagation()}
 					>
 						{sectionTitle(section)}
 					</a>
 				</div>
-				<div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+				<div
+					class="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:shrink-0 sm:justify-end"
+				>
 					{#if sectionTutorialTarget(section)}
 						<TreeAction
 							title={m.section_tutorial_title()}
