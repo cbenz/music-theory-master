@@ -18,6 +18,7 @@ export * from './persistence';
 export * from './questions';
 export * from './object-generators';
 export * from './question-generation';
+export * from './content-module';
 export * from './random';
 export * from './catalog';
 export * from './tutorial';
