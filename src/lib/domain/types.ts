@@ -135,12 +135,6 @@ export type ReviewItem = {
 	lastResult?: 'pass' | 'fail';
 };
 
-export type PinnedQuestion = {
-	id: string;
-	question: Question;
-	pinnedAt: string;
-};
-
 export type NoteNaming = 'letters' | 'solfege';
 
 export type UserSettings = {
@@ -211,7 +205,6 @@ export type UserData = {
 	/** Recorded visits of Explore activities. */
 	exploreVisits: Record<string, ExploreVisit>;
 	reviewItems: ReviewItem[];
-	pinnedQuestions: PinnedQuestion[];
 	/** Tutorial mini-quiz answers kept for review, keyed by tutorial scope and step. */
 	miniQuizAnswers: Record<string, Record<string, Record<string, unknown>>>;
 	/** Starred Topics and future Custom quiz favorites. */

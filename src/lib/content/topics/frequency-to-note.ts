@@ -57,9 +57,55 @@ export default {
 				}
 			],
 			representations: ['keyboard', 'audio'],
-			miniQuiz: {
-				questionIds: ['frequency-to-note-A4', 'frequency-to-note-D4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'frequency-to-note-a4-checkpoint',
+					topicId: 'frequency-to-note',
+					layer: 'psychoacoustic',
+					perception: 'hear',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'notes_frequency_to_note_prompt',
+						payload: {
+							frequencyHz: 440
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'A4'
+					},
+					representations: ['keyboard', 'grid', 'audio'],
+					hint: {
+						messageKey: 'notes_frequency_to_note_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						frequencyHz: 440,
+						noteId: 'A4',
+						noteNameOptions: true,
+						messageParams: {
+							frequency: '440'
+						},
+						options: [
+							{
+								id: 'A4',
+								text: 'A4',
+								messageKey: 'content_opt_a4_de69a629'
+							},
+							{
+								id: 'G4',
+								text: 'G4',
+								messageKey: 'content_opt_g4_57c24c56'
+							},
+							{
+								id: 'B4',
+								text: 'B4',
+								messageKey: 'content_opt_b4_c6400eae'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

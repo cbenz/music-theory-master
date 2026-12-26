@@ -36,9 +36,65 @@ export default {
 				'chromatic-circle',
 				'solfege'
 			],
-			miniQuiz: {
-				questionIds: ['staff-reading-q1'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'staff-reading-clefs-checkpoint',
+					topicId: 'staff-reading',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which pitch does the treble clef place on the second line from the bottom?',
+						messageKey: 'mini_quiz_staff_reading_q1',
+						payload: {
+							options: [
+								{
+									id: 'G4',
+									text: 'G4',
+									messageKey: 'mini_quiz_staff_reading_q1_g4'
+								},
+								{
+									id: 'E4',
+									text: 'E4',
+									messageKey: 'mini_quiz_staff_reading_q1_e4'
+								},
+								{
+									id: 'C4',
+									text: 'C4',
+									messageKey: 'mini_quiz_staff_reading_q1_c4'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'G4'
+					},
+					representations: ['staff', 'keyboard', 'degrees'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'G4',
+								text: 'G4',
+								messageKey: 'mini_quiz_staff_reading_q1_g4'
+							},
+							{
+								id: 'E4',
+								text: 'E4',
+								messageKey: 'mini_quiz_staff_reading_q1_e4'
+							},
+							{
+								id: 'C4',
+								text: 'C4',
+								messageKey: 'mini_quiz_staff_reading_q1_c4'
+							}
+						],
+						noteNameOptions: true
+					}
+				}
 			},
 			representationLessons: [
 				{
@@ -68,9 +124,64 @@ export default {
 				'chromatic-circle',
 				'solfege'
 			],
-			miniQuiz: {
-				questionIds: ['staff-reading-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'staff-reading-accidentals-checkpoint',
+					topicId: 'staff-reading',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'What does a sharp sign do to the written note?',
+						messageKey: 'mini_quiz_staff_reading_q2',
+						payload: {
+							options: [
+								{
+									id: 'raises',
+									text: 'Raises it by one semitone',
+									messageKey: 'mini_quiz_staff_reading_q2_raises'
+								},
+								{
+									id: 'lowers',
+									text: 'Lowers it by one semitone',
+									messageKey: 'mini_quiz_staff_reading_q2_lowers'
+								},
+								{
+									id: 'octave',
+									text: 'Raises it by one octave',
+									messageKey: 'mini_quiz_staff_reading_q2_octave'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'raises'
+					},
+					representations: ['staff', 'keyboard', 'degrees'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'raises',
+								text: 'Raises it by one semitone',
+								messageKey: 'mini_quiz_staff_reading_q2_raises'
+							},
+							{
+								id: 'lowers',
+								text: 'Lowers it by one semitone',
+								messageKey: 'mini_quiz_staff_reading_q2_lowers'
+							},
+							{
+								id: 'octave',
+								text: 'Raises it by one octave',
+								messageKey: 'mini_quiz_staff_reading_q2_octave'
+							}
+						]
+					}
+				}
 			},
 			representationLessons: [
 				{
@@ -100,9 +211,64 @@ export default {
 				'chromatic-circle',
 				'solfege'
 			],
-			miniQuiz: {
-				questionIds: ['staff-reading-q3'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'staff-reading-note-values-checkpoint',
+					topicId: 'staff-reading',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'How many quarter notes equal one half note?',
+						messageKey: 'mini_quiz_staff_reading_q3',
+						payload: {
+							options: [
+								{
+									id: '2',
+									text: '2',
+									messageKey: 'mini_quiz_staff_reading_q3_2'
+								},
+								{
+									id: '3',
+									text: '3',
+									messageKey: 'mini_quiz_staff_reading_q3_3'
+								},
+								{
+									id: '4',
+									text: '4',
+									messageKey: 'mini_quiz_staff_reading_q3_4'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: '2'
+					},
+					representations: ['staff', 'keyboard', 'degrees'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: '2',
+								text: '2',
+								messageKey: 'mini_quiz_staff_reading_q3_2'
+							},
+							{
+								id: '3',
+								text: '3',
+								messageKey: 'mini_quiz_staff_reading_q3_3'
+							},
+							{
+								id: '4',
+								text: '4',
+								messageKey: 'mini_quiz_staff_reading_q3_4'
+							}
+						]
+					}
+				}
 			},
 			representationLessons: [
 				{

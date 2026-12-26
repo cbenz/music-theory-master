@@ -29,9 +29,63 @@ export default {
 				}
 			],
 			representations: ['audio', 'keyboard', 'degrees', 'chromatic-circle'],
-			miniQuiz: {
-				questionIds: ['intervals-consonance-q1'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'intervals-consonance-step-1-checkpoint',
+					topicId: 'intervals-consonance',
+					layer: 'psychoacoustic',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Two close frequencies played together create slow beats because of what?',
+						messageKey: 'mini_quiz_intervals_consonance_q1',
+						payload: {
+							options: [
+								{
+									id: 'interference',
+									text: 'Wave interference',
+									messageKey: 'mini_quiz_intervals_consonance_q1_interference'
+								},
+								{
+									id: 'loudness',
+									text: 'Higher loudness',
+									messageKey: 'mini_quiz_intervals_consonance_q1_loudness'
+								},
+								{
+									id: 'octave',
+									text: 'An octave shift',
+									messageKey: 'mini_quiz_intervals_consonance_q1_octave'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'interference'
+					},
+					representations: ['audio', 'keyboard', 'degrees'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'interference',
+								text: 'Wave interference',
+								messageKey: 'mini_quiz_intervals_consonance_q1_interference'
+							},
+							{
+								id: 'loudness',
+								text: 'Higher loudness',
+								messageKey: 'mini_quiz_intervals_consonance_q1_loudness'
+							},
+							{
+								id: 'octave',
+								text: 'An octave shift',
+								messageKey: 'mini_quiz_intervals_consonance_q1_octave'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -49,9 +103,63 @@ export default {
 				}
 			],
 			representations: ['audio', 'keyboard', 'degrees', 'chromatic-circle'],
-			miniQuiz: {
-				questionIds: ['intervals-consonance-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'intervals-consonance-step-2-checkpoint',
+					topicId: 'intervals-consonance',
+					layer: 'psychoacoustic',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which interval is usually heard as the most stable in isolation?',
+						messageKey: 'mini_quiz_intervals_consonance_q2',
+						payload: {
+							options: [
+								{
+									id: 'octave',
+									text: 'An octave',
+									messageKey: 'mini_quiz_intervals_consonance_q2_octave'
+								},
+								{
+									id: 'tritone',
+									text: 'A tritone',
+									messageKey: 'mini_quiz_intervals_consonance_q2_tritone'
+								},
+								{
+									id: 'minor-second',
+									text: 'A minor second',
+									messageKey: 'mini_quiz_intervals_consonance_q2_minor_second'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'octave'
+					},
+					representations: ['audio', 'keyboard', 'chromatic-circle'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'octave',
+								text: 'An octave',
+								messageKey: 'mini_quiz_intervals_consonance_q2_octave'
+							},
+							{
+								id: 'tritone',
+								text: 'A tritone',
+								messageKey: 'mini_quiz_intervals_consonance_q2_tritone'
+							},
+							{
+								id: 'minor-second',
+								text: 'A minor second',
+								messageKey: 'mini_quiz_intervals_consonance_q2_minor_second'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

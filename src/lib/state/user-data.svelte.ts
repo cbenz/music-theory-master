@@ -9,7 +9,6 @@ import {
 	loadUserData,
 	importUserData as parseImportedUserData,
 	passReviewItem as passReviewItemInData,
-	pinQuestion as pinQuestionInData,
 	getMiniQuizAnswers,
 	recordExploreVisit as recordExploreVisitInData,
 	recordRhythmTappingSession as recordRhythmTappingSessionInData,
@@ -34,7 +33,6 @@ import {
 	skipTutorialStep as skipTutorialStepInData,
 	visitRepresentationCollectionStep as visitRepresentationCollectionStepInData,
 	visitTutorialStep as visitTutorialStepInData,
-	unpinQuestion as unpinQuestionInData,
 	type Locale,
 	type NoteNaming,
 	type PersistenceAdapter,
@@ -43,7 +41,6 @@ import {
 	type CompleteStepOptions,
 	type ContentCatalog,
 	type CustomQuizConfig,
-	type Question,
 	type QuizSession
 } from '#lib/domain/index.ts';
 
@@ -243,20 +240,6 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = recordRhythmTappingSessionInData(contentCatalog, this.data, topicId, result);
-		await this.#persist();
-	}
-
-	async pinQuestion(question: Question): Promise<void> {
-		await this.init();
-		if (!this.data) return;
-		this.data = pinQuestionInData(this.data, question);
-		await this.#persist();
-	}
-
-	async unpinQuestion(pinnedId: string): Promise<void> {
-		await this.init();
-		if (!this.data) return;
-		this.data = unpinQuestionInData(this.data, pinnedId);
 		await this.#persist();
 	}
 

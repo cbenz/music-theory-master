@@ -125,8 +125,7 @@ const MIGRATIONS: Record<number, Migration> = {
 			? { hideStaff: document.settings.hideStaff === true }
 			: { hideStaff: false },
 		progress: isRecord(document.progress) ? document.progress : {},
-		reviewItems: Array.isArray(document.reviewItems) ? document.reviewItems : [],
-		pinnedQuestions: Array.isArray(document.pinnedQuestions) ? document.pinnedQuestions : []
+		reviewItems: Array.isArray(document.reviewItems) ? document.reviewItems : []
 	}),
 	// Version 1 -> 2: progress records gain per-step tutorial state; existing records stay valid.
 	1: (document) => ({
@@ -142,7 +141,7 @@ const MIGRATIONS: Record<number, Migration> = {
 	// Version 3 -> 4: add per-Topic progress, shared per-Question SRS,
 	// Section quiz progress, Explore visits and note-naming settings).
 	3: (document) => migrateLegacyDataToV4(document),
-	// Version 4 -> 5: convert review/pinned snapshots to Questions, move any
+	// Version 4 -> 5: convert review snapshots to Questions, move any
 	// remaining Section quiz progress out of `progress`, and drop legacy fields.
 	4: (document) => finalizeV5(document),
 	// Version 5 -> 6: persist tutorial mini-quiz answers in the user data document.
@@ -169,12 +168,13 @@ const MIGRATIONS: Record<number, Migration> = {
 		version: 9,
 		topicAwards: isRecord(document.topicAwards) ? document.topicAwards : {}
 	}),
-	// Version 9 -> 10: store starred Custom quizzes beside starred Topics.
-	9: (document) => ({
-		...document,
-		version: 10,
-		favorites: normalizeFavorites(document.favorites)
-	})
+	// Version 9 -> 10: drop pinned questions and store starred Custom quizzes
+	// beside starred Topics.
+	9: (document) => {
+		const rest = { ...document };
+		delete rest.pinnedQuestions;
+		return { ...rest, version: 10, favorites: normalizeFavorites(document.favorites) };
+	}
 };
 
 function migrateLegacyTutorialSteps(progress: unknown): unknown {
@@ -483,9 +483,6 @@ function finalizeV5(document: JsonRecord): JsonRecord {
 	const reviewItems = Array.isArray(document.reviewItems)
 		? document.reviewItems.map((item) => normalizeReviewItem(item))
 		: [];
-	const pinnedQuestions = Array.isArray(document.pinnedQuestions)
-		? document.pinnedQuestions.map((item) => normalizePinnedQuestion(item))
-		: [];
 
 	return {
 		version: 5,
@@ -495,8 +492,7 @@ function finalizeV5(document: JsonRecord): JsonRecord {
 		sectionQuizProgress,
 		questionSrs: isRecord(document.questionSrs) ? document.questionSrs : {},
 		exploreVisits: isRecord(document.exploreVisits) ? document.exploreVisits : {},
-		reviewItems,
-		pinnedQuestions
+		reviewItems
 	};
 }
 
@@ -588,14 +584,6 @@ function normalizeQuestionSnapshot(value: unknown): Question {
 }
 
 function normalizeReviewItem(value: unknown): unknown {
-	if (!isRecord(value) || !isRecord(value.question)) return value;
-	return {
-		...value,
-		question: normalizeQuestionSnapshot(value.question)
-	};
-}
-
-function normalizePinnedQuestion(value: unknown): unknown {
 	if (!isRecord(value) || !isRecord(value.question)) return value;
 	return {
 		...value,
@@ -957,21 +945,6 @@ function validateReviewItems(value: unknown): void {
 	});
 }
 
-function validatePinnedQuestions(value: unknown): void {
-	if (!Array.isArray(value)) invalid('pinnedQuestions', 'must be an array');
-	value.forEach((item, index) => {
-		const path = `pinnedQuestions[${index}]`;
-		if (!isRecord(item)) invalid(path, 'must be an object');
-		if (typeof item.id !== 'string' || item.id.length === 0) {
-			invalid(`${path}.id`, 'must be a non-empty string');
-		}
-		validateQuestionSnapshot(item.question, `${path}.question`);
-		if (typeof item.pinnedAt !== 'string') {
-			invalid(`${path}.pinnedAt`, 'must be a string');
-		}
-	});
-}
-
 function validateTutorialProgressState(value: unknown, path: string): void {
 	if (!isRecord(value)) invalid(path, 'must be an object');
 	if (!isProgressStatus(value.status)) invalid(`${path}.status`, 'must be a valid progress status');
@@ -1167,7 +1140,6 @@ function normalizeUserData(document: JsonRecord): UserData {
 	if (document.questionSrs !== undefined) validateQuestionSrs(document.questionSrs);
 	if (document.exploreVisits !== undefined) validateExploreVisits(document.exploreVisits);
 	if (document.reviewItems !== undefined) validateReviewItems(document.reviewItems);
-	if (document.pinnedQuestions !== undefined) validatePinnedQuestions(document.pinnedQuestions);
 	if (document.miniQuizAnswers !== undefined) validateMiniQuizAnswers(document.miniQuizAnswers);
 	if (document.favorites !== undefined) validateFavorites(document.favorites);
 	validateActiveQuizSession(document.activeQuizSession);
@@ -1194,7 +1166,6 @@ function normalizeUserData(document: JsonRecord): UserData {
 		questionSrs: isRecord(document.questionSrs) ? document.questionSrs : {},
 		exploreVisits: isRecord(document.exploreVisits) ? document.exploreVisits : {},
 		reviewItems: Array.isArray(document.reviewItems) ? document.reviewItems : [],
-		pinnedQuestions: Array.isArray(document.pinnedQuestions) ? document.pinnedQuestions : [],
 		miniQuizAnswers: isRecord(document.miniQuizAnswers) ? document.miniQuizAnswers : {},
 		favorites: normalizeFavorites(document.favorites),
 		activeQuizSession: normalizeActiveQuizSession(document.activeQuizSession)
@@ -1216,7 +1187,6 @@ export function createDefaultUserData(locale: Locale = 'en'): UserData {
 		questionSrs: {},
 		exploreVisits: {},
 		reviewItems: [],
-		pinnedQuestions: [],
 		miniQuizAnswers: {},
 		favorites: { topicIds: [], customQuizzes: [] },
 		activeQuizSession: null

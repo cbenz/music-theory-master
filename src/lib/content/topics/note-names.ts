@@ -44,13 +44,53 @@ export default {
 					mode: 'read'
 				}
 			],
-			manipulationGate: {
-				requiredNotes: ['C4'],
-				minDistinctNotes: 2
-			},
-			miniQuiz: {
-				questionIds: ['note-names-mini-q1', 'note-names-mini-q2'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					requiredNotes: ['C4'],
+					minDistinctNotes: 2
+				},
+				question: {
+					id: 'note-names-explore-checkpoint',
+					topicId: 'note-names',
+					layer: 'cultural',
+					tradition: 'western-common-practice',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'pilot_q1',
+						payload: {
+							options: [
+								{
+									id: 'D',
+									text: 'D',
+									messageKey: 'content_opt_d_50c9e8d5'
+								},
+								{
+									id: 'E',
+									text: 'E',
+									messageKey: 'content_opt_e_e0184ade'
+								},
+								{
+									id: 'F',
+									text: 'F',
+									messageKey: 'content_opt_f_e69f20e9'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'D'
+					},
+					representations: ['keyboard', 'grid'],
+					parameters: {
+						noteNameOptions: true
+					},
+					hint: {
+						messageKey: 'pilot_q1_hint'
+					}
+				}
 			}
 		},
 		{

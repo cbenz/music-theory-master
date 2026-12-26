@@ -34,9 +34,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'audio'],
-			miniQuiz: {
-				questionIds: ['volume-q1', 'volume-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'volume-amplitude-checkpoint',
+					topicId: 'volume',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'You increase the amplitude of a sound. What do you hear?',
+						payload: {
+							options: [
+								{
+									id: 'louder',
+									text: 'It sounds louder',
+									messageKey: 'content_opt_it_sounds_louder_416d2790'
+								},
+								{
+									id: 'higher',
+									text: 'It sounds higher',
+									messageKey: 'content_opt_it_sounds_higher_c8fdb7f9'
+								},
+								{
+									id: 'longer',
+									text: 'It lasts longer',
+									messageKey: 'content_opt_it_lasts_longer_223f2254'
+								}
+							]
+						},
+						messageKey: 'content_stmt_you_increase_the_amplitude_of_a_sound_wh_00463aba'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'louder'
+					},
+					representations: ['waveform', 'audio'],
+					hint: {
+						text: 'Amplitude controls loudness, not pitch.',
+						messageKey: 'content_hint_amplitude_controls_loudness_not_pitch_43e3f8c1'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'louder',
+								text: 'It sounds louder',
+								messageKey: 'content_opt_it_sounds_louder_416d2790'
+							},
+							{
+								id: 'higher',
+								text: 'It sounds higher',
+								messageKey: 'content_opt_it_sounds_higher_c8fdb7f9'
+							},
+							{
+								id: 'longer',
+								text: 'It lasts longer',
+								messageKey: 'content_opt_it_lasts_longer_223f2254'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -68,9 +126,67 @@ export default {
 				}
 			],
 			representations: ['waveform', 'spectrum', 'audio'],
-			miniQuiz: {
-				questionIds: ['volume-q3', 'volume-q4'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'volume-compare-checkpoint',
+					topicId: 'volume',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which control changes loudness without changing pitch?',
+						payload: {
+							options: [
+								{
+									id: 'amplitude',
+									text: 'Amplitude',
+									messageKey: 'content_opt_amplitude_15b948e1'
+								},
+								{
+									id: 'frequency',
+									text: 'Frequency',
+									messageKey: 'content_opt_frequency_89836a87'
+								},
+								{
+									id: 'waveform',
+									text: 'Waveform shape',
+									messageKey: 'content_opt_waveform_shape_afafad6f'
+								}
+							]
+						},
+						messageKey: 'content_stmt_which_control_changes_loudness_without_c_d35baba1'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'amplitude'
+					},
+					representations: ['waveform', 'spectrum'],
+					hint: {
+						text: 'Frequency sets pitch; amplitude sets volume.',
+						messageKey: 'content_hint_frequency_sets_pitch_amplitude_sets_volu_bcf6eaac'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'amplitude',
+								text: 'Amplitude',
+								messageKey: 'content_opt_amplitude_15b948e1'
+							},
+							{
+								id: 'frequency',
+								text: 'Frequency',
+								messageKey: 'content_opt_frequency_89836a87'
+							},
+							{
+								id: 'waveform',
+								text: 'Waveform shape',
+								messageKey: 'content_opt_waveform_shape_afafad6f'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

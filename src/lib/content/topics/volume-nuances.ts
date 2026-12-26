@@ -53,9 +53,51 @@ export default {
 				}
 			],
 			representations: ['audio', 'waveform'],
-			miniQuiz: {
-				questionIds: ['volume-nuances-ff', 'volume-nuances-amplitude'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					topicId: 'volume-nuances',
+					layer: 'psychoacoustic',
+					perception: 'hear',
+					production: 'name',
+					format: 'identify',
+					representations: ['audio', 'waveform'],
+					id: 'volume-nuances-practice-checkpoint',
+					statement: {
+						messageKey: 'notes_volume_ff_prompt'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'very-loud'
+					},
+					hint: {
+						messageKey: 'notes_volume_ff_hint'
+					},
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'very-soft',
+								text: 'very-soft',
+								messageKey: 'notes_volume_option_very_soft'
+							},
+							{
+								id: 'soft',
+								text: 'soft',
+								messageKey: 'notes_volume_option_soft'
+							},
+							{
+								id: 'moderate',
+								text: 'moderate',
+								messageKey: 'notes_volume_option_moderate'
+							},
+							{
+								id: 'very-loud',
+								text: 'very-loud',
+								messageKey: 'notes_volume_option_very_loud'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

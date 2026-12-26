@@ -53,8 +53,10 @@ export default {
 					mode: 'read'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				}
 			}
 		},
 		{
@@ -111,12 +113,33 @@ export default {
 					mode: 'manipulate'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
-			},
-			miniQuiz: {
-				questionIds: ['rhythm-values-q1', 'rhythm-values-q2'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				},
+				question: {
+					id: 'values-build-checkpoint',
+					topicId: 'rhythmic-values',
+					layer: 'physical',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'rhythm_q_value_half_beats'
+					},
+					expectedAnswer: {
+						type: 'number',
+						value: 2
+					},
+					representations: ['grid'],
+					parameters: {
+						kind: 'number',
+						min: 0,
+						max: 20,
+						step: 0.1,
+						unit: 'beats'
+					}
+				}
 			}
 		}
 	],

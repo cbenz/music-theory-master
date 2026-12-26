@@ -48,8 +48,10 @@ export default {
 					mode: 'read'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				}
 			}
 		},
 		{
@@ -97,12 +99,46 @@ export default {
 					mode: 'manipulate'
 				}
 			],
-			manipulationGate: {
-				minInteractions: 1
-			},
-			miniQuiz: {
-				questionIds: ['rhythm-triplet-q3', 'rhythm-dotted-q1'],
-				allowSkip: true
+			checkpoint: {
+				action: {
+					minInteractions: 1
+				},
+				question: {
+					id: 'triplet-values-checkpoint',
+					topicId: 'dotted-triplets',
+					layer: 'cultural',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						messageKey: 'rhythm_q_triplet_eighths_per_quarter'
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'three'
+					},
+					representations: ['grid'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'two',
+								text: '2',
+								messageKey: 'rhythm_option_count_2'
+							},
+							{
+								id: 'three',
+								text: '3',
+								messageKey: 'rhythm_option_count_3'
+							},
+							{
+								id: 'four',
+								text: '4',
+								messageKey: 'rhythm_option_count_4'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

@@ -31,9 +31,63 @@ export default {
 				}
 			],
 			representations: ['audio', 'keyboard', 'degrees'],
-			miniQuiz: {
-				questionIds: ['chords-consonance-q1'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'chords-consonance-step-1-checkpoint',
+					topicId: 'chords-consonance',
+					layer: 'psychoacoustic',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Why does a major triad sound consonant?',
+						messageKey: 'mini_quiz_chords_consonance_q1',
+						payload: {
+							options: [
+								{
+									id: 'overtones',
+									text: 'Its notes share many overtones',
+									messageKey: 'mini_quiz_chords_consonance_q1_overtones'
+								},
+								{
+									id: 'loudness',
+									text: 'Its notes have equal loudness',
+									messageKey: 'mini_quiz_chords_consonance_q1_loudness'
+								},
+								{
+									id: 'duration',
+									text: 'Its notes have the same duration',
+									messageKey: 'mini_quiz_chords_consonance_q1_duration'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'overtones'
+					},
+					representations: ['audio', 'keyboard', 'degrees'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'overtones',
+								text: 'Its notes share many overtones',
+								messageKey: 'mini_quiz_chords_consonance_q1_overtones'
+							},
+							{
+								id: 'loudness',
+								text: 'Its notes have equal loudness',
+								messageKey: 'mini_quiz_chords_consonance_q1_loudness'
+							},
+							{
+								id: 'duration',
+								text: 'Its notes have the same duration',
+								messageKey: 'mini_quiz_chords_consonance_q1_duration'
+							}
+						]
+					}
+				}
 			}
 		},
 		{
@@ -49,9 +103,63 @@ export default {
 				}
 			],
 			representations: ['audio', 'keyboard', 'degrees'],
-			miniQuiz: {
-				questionIds: ['chords-consonance-q2'],
-				allowSkip: true
+			checkpoint: {
+				question: {
+					id: 'chords-consonance-step-2-checkpoint',
+					topicId: 'chords-consonance',
+					layer: 'psychoacoustic',
+					perception: 'read',
+					production: 'name',
+					format: 'identify',
+					statement: {
+						text: 'Which triad contains a clashing tritone between its root and fifth?',
+						messageKey: 'mini_quiz_chords_consonance_q2',
+						payload: {
+							options: [
+								{
+									id: 'diminished',
+									text: 'A diminished triad',
+									messageKey: 'mini_quiz_chords_consonance_q2_diminished'
+								},
+								{
+									id: 'major',
+									text: 'A major triad',
+									messageKey: 'mini_quiz_chords_consonance_q2_major'
+								},
+								{
+									id: 'minor',
+									text: 'A minor triad',
+									messageKey: 'mini_quiz_chords_consonance_q2_minor'
+								}
+							]
+						}
+					},
+					expectedAnswer: {
+						type: 'choice',
+						value: 'diminished'
+					},
+					representations: ['audio', 'keyboard', 'degrees'],
+					parameters: {
+						kind: 'choice',
+						options: [
+							{
+								id: 'diminished',
+								text: 'A diminished triad',
+								messageKey: 'mini_quiz_chords_consonance_q2_diminished'
+							},
+							{
+								id: 'major',
+								text: 'A major triad',
+								messageKey: 'mini_quiz_chords_consonance_q2_major'
+							},
+							{
+								id: 'minor',
+								text: 'A minor triad',
+								messageKey: 'mini_quiz_chords_consonance_q2_minor'
+							}
+						]
+					}
+				}
 			}
 		}
 	],

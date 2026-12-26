@@ -146,7 +146,7 @@ describe('user data schema', () => {
 });
 
 describe('legacy user data migration', () => {
-	it('preserves progress, review items, pinned questions, locale and settings without legacy fields', () => {
+	it('preserves progress, review items, locale and settings while dropping pinned questions', () => {
 		const legacy = legacyV3Fixture();
 		const migrated = migrateUserData(legacy);
 
@@ -159,7 +159,7 @@ describe('legacy user data migration', () => {
 		});
 		expect('progress' in migrated).toBe(false);
 		expect(migrated.reviewItems).toHaveLength(1);
-		expect(migrated.pinnedQuestions).toHaveLength(1);
+		expect('pinnedQuestions' in migrated).toBe(false);
 		expect(migrated.reviewItems[0]).toMatchObject({
 			id: 'review-legacy-question',
 			intervalIndex: 1,
@@ -175,11 +175,6 @@ describe('legacy user data migration', () => {
 				expectedAnswer: { type: 'choice', value: 'higher' },
 				representations: ['audio']
 			}
-		});
-		expect(migrated.pinnedQuestions[0]).toMatchObject({
-			id: 'legacy-question',
-			question: { id: 'legacy-question', topicId: 'frequency' },
-			pinnedAt: '2026-12-20T10:06:00.000Z'
 		});
 	});
 
@@ -231,8 +226,7 @@ describe('legacy user data migration', () => {
 			topicProgress: {},
 			questionSrs: {},
 			exploreVisits: {},
-			reviewItems: [],
-			pinnedQuestions: []
+			reviewItems: []
 		});
 		expect(migrated.sectionQuizProgress['quiz-intervals-recap']).toMatchObject({
 			status: 'done',
@@ -242,6 +236,41 @@ describe('legacy user data migration', () => {
 			completedAtLeastOnce: true
 		});
 		expect('progress' in migrated).toBe(false);
+	});
+
+	it('drops pinned questions and keeps the rest of a version 9 document', () => {
+		const migrated = migrateUserData({
+			version: 9,
+			locale: 'en',
+			settings: { hideStaff: false, noteNaming: 'letters', keyboardNoteNames: true },
+			topicProgress: {},
+			sectionQuizProgress: {},
+			topicAwards: {},
+			questionSrs: {},
+			exploreVisits: {},
+			reviewItems: [],
+			pinnedQuestions: [
+				{
+					id: 'pinned-1',
+					question: {
+						id: 'pinned-1',
+						topicId: 'frequency',
+						layer: 'psychoacoustic',
+						statement: { text: 'Pinned prompt' },
+						expectedAnswer: { type: 'choice', value: 'higher' },
+						representations: ['audio']
+					},
+					pinnedAt: '2026-12-20T10:06:00.000Z'
+				}
+			],
+			miniQuizAnswers: {},
+			favorites: { topicIds: ['frequency'] },
+			activeQuizSession: null
+		});
+
+		expect(migrated.version).toBe(CURRENT_USER_DATA_VERSION);
+		expect(migrated).not.toHaveProperty('pinnedQuestions');
+		expect(migrated.favorites).toEqual({ topicIds: ['frequency'], customQuizzes: [] });
 	});
 
 	it('seeds one shared spaced-repetition record per Question from legacy Review items', () => {

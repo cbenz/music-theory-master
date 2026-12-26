@@ -122,7 +122,6 @@ describe('topic favorites', () => {
 			questionSrs: {},
 			exploreVisits: {},
 			reviewItems: [],
-			pinnedQuestions: [],
 			miniQuizAnswers: {}
 		});
 		expect(migrated.favorites).toEqual({ topicIds: [], customQuizzes: [] });
