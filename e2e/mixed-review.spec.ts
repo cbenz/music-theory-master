@@ -179,5 +179,39 @@ test.describe('Mixed quiz and due review', () => {
 		await expect(page.getByTestId('review-feedback')).toHaveAttribute('data-correct', 'true');
 		await expect(page.getByTestId('review-next-schedule')).toContainText('3');
 		await expect(dueBadge).toHaveText('0');
+
+		// Reloading keeps the updated shared schedule and leaves Topic progress untouched.
+		await page.reload();
+		await expect(page.getByTestId('review-page')).toBeVisible();
+		await expect(page.getByTestId('due-count-badge')).toHaveText('0');
+		const persisted = await page.evaluate(async () => {
+			return await new Promise<{
+				reviewItems: Array<{ intervalIndex: number; dueAt: string; lastResult?: string }>;
+				questionSrs: Record<string, { intervalIndex: number; dueAt: string; lastResult?: string }>;
+				topicProgress: Record<
+					string,
+					{ tutorial: { status: string }; quiz: { attempts: number; bestScore?: number } }
+				>;
+			}>((resolve, reject) => {
+				const request = indexedDB.open('music-theory-master-v3', 1);
+				request.onerror = () => reject(request.error ?? new Error('open failed'));
+				request.onsuccess = () => {
+					const database = request.result;
+					const transaction = database.transaction('documents', 'readonly');
+					const get = transaction.objectStore('documents').get('user-data-v3');
+					get.onerror = () => reject(get.error ?? new Error('read failed'));
+					get.onsuccess = () => resolve(get.result as never);
+				};
+			});
+		});
+		expect(persisted.reviewItems[0]).toMatchObject({ intervalIndex: 1, lastResult: 'pass' });
+		expect(persisted.questionSrs[questionIds[0]]).toMatchObject({
+			intervalIndex: 1,
+			lastResult: 'pass',
+			dueAt: persisted.reviewItems[0]?.dueAt
+		});
+		expect(persisted.topicProgress.frequency?.quiz.attempts).toBe(0);
+		expect(persisted.topicProgress.frequency?.quiz.bestScore).toBeUndefined();
+		expect(persisted.topicProgress.frequency?.tutorial.status).toBe('done');
 	});
 });

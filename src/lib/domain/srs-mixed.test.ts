@@ -375,3 +375,54 @@ describe('Mixed quiz composition and order', () => {
 		).toBe(false);
 	});
 });
+
+describe('per-Topic Quiz reads the shared SRS schedule', () => {
+	it('orders due and fragile Questions first in a Topic Quiz session', () => {
+		const questions = [
+			miniQuestion('q-healthy'),
+			miniQuestion('q-new-1'),
+			miniQuestion('q-fragile'),
+			miniQuestion('q-due'),
+			miniQuestion('q-new-2')
+		];
+		const data: UserData = {
+			...createDefaultUserData('en'),
+			questionSrs: {
+				'q-healthy': {
+					questionId: 'q-healthy',
+					intervalIndex: 2,
+					dueAt: '2027-01-10T10:00:00.000Z',
+					lastResult: 'pass'
+				},
+				'q-fragile': {
+					questionId: 'q-fragile',
+					intervalIndex: 0,
+					dueAt: '2027-01-10T10:00:00.000Z',
+					lastResult: 'fail'
+				},
+				'q-due': {
+					questionId: 'q-due',
+					intervalIndex: 1,
+					dueAt: '2026-12-20T10:00:00.000Z',
+					lastResult: 'pass'
+				}
+			}
+		};
+		const topic: Topic = {
+			id: 'note-names',
+			title: 'Note names',
+			activity: { ...activityWith(questions), topicId: 'note-names' }
+		};
+		const session = createTopicQuizSession(topic, data, {
+			seed: 1,
+			now: '2026-12-22T10:00:00.000Z'
+		});
+		expect(session.questions.map((question) => question.id)).toEqual([
+			'q-due',
+			'q-fragile',
+			'q-new-1',
+			'q-new-2',
+			'q-healthy'
+		]);
+	});
+});
