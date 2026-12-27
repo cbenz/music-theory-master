@@ -30,8 +30,12 @@ One screen of a **Tutorial**: an ordered flow of blocks (text, non-interactive i
 **Mini-quiz**:
 The optional checkpoint of a **Step**, made of at most one **Question** tied to the information shown at that **Step** rather than drawn from the Topic's **Question pool**. Passing it unlocks the next **Step**, without advancing on its own and keeps the selected answer visible on revisit; a skipped checkpoint is remembered as skipped, awards no points and shows no answer; its answers are not counted in **Progress** or in spaced review.
 
+**Interactive block**:
+A block of a **Tutorial Step** that lets the learner manipulate a notion directly, such as a frequency slider, a multi-octave keyboard, a piano roll without timeline or a movable staff note. It may embed a **Representation** and reports observations to the Step checkpoint, but it is neither a **Representation** nor an **Answer control**.
+_Avoid_: Playground, challenge.
+
 **Quiz**:
-The scored mode of an **Activity**, drawing **Questions** from the Topic's **Question pool** and recording attempts and successes in **Progress**. A session draws its Questions at start, without duplicate Questions even non-consecutive; the pool is validated before the session starts. A Topic's fixed Quiz has the length and difficulty authored by its content; changing them starts a **Custom quiz**, which no longer validates the Topic.
+The scored mode of an **Activity**, drawing **Questions** from the Topic's **Question pool** and recording attempts and successes in **Progress**. A session draws its Questions at start, without duplicate Questions even non-consecutive; the pool is validated before the session starts. A Topic's fixed Quiz mixes the question types of its content with the length and difficulty authored by its content; narrowing question types, length or difficulty starts a **Custom quiz**, which no longer validates the Topic.
 
 **Quiz session**:
 One run of a **Quiz** (Topic, Section, Mixed, Review or Custom), drawn at start with a seed, with its Question order and answer state persisted for reload.
@@ -72,8 +76,20 @@ The set of **Question templates** an **Activity** draws from to generate the **Q
 **Hint**:
 Optional help attached to a **Question** (shown next to the prompt) that explains or nudges without giving the answer. Using a Hint reduces that Question's score by 10 points.
 
+**Pitch class**:
+A note name with its accidental, without octave, for example F sharp or D flat. A pitch-class answer names a note independently of its register; a pitched object includes its octave.
+
+**Chord symbol**:
+A chord described without octave as a root pitch class plus a quality.
+
 **Answer control**:
-The UI control that collects a **Production** response, built around a **Representation** component chosen through a capability matrix, for example NoteSelector with NoteButtons or PianoKeyboard and ChordSelector. Each Question carries its own Answer control.
+The response contract of a **Question**: the shape of the expected **Production** and the **Representations** that can carry it, chosen through a capability matrix. It is realised by a **Selector** or a **Builder**; each Question carries its own Answer control.
+
+**Selector**:
+An **Answer control** UI that picks one or more components of an answer at pitch-class level, without octave: a note name and/or accidental (NoteSelector), an interval number and/or quality (IntervalSelector), or a chord root and/or quality (ChordSelector).
+
+**Builder**:
+An **Answer control** UI that builds a complete pitched musical object, octave required, by selecting notes on a construction **Representation** such as the piano keyboard or the pitch-row piano roll: NoteBuilder, IntervalBuilder, ChordBuilder. Octaves are chosen on the Representation, never through a numeric input.
 
 **Representation**:
 A surface used to present or manipulate musical notions, such as **Sheet music**, piano keyboard, piano roll, fretboard, waveform, spectrum, chromatic circle, scale degrees, solfège, or audio only. A **Tutorial Step** or **Question** may declare one or several **Representations** shown together and synchronized on the same note or selection.
@@ -82,8 +98,11 @@ A surface used to present or manipulate musical notions, such as **Sheet music**
 Staff notation as a **Representation**, with reading and writing.
 
 **Piano roll**:
-A pitch-by-time grid where pitch is a row and duration a horizontal length, used to read and manipulate notes and rhythmic values. It is reserved for pitch-and-time displays; selecting a single note uses the note picker.
+A pitch-by-time grid where pitch is a row and duration a horizontal length, used to read and manipulate notes and rhythmic values. Without a timeline it acts as a pitch-row picker, where each displayed row is a full-width virtual event for a **Builder**; selecting a single pitch class uses a **Selector**.
 _Former name_: Note grid.
+
+**Rhythm mode**:
+A mode of a pitch-bearing Representation where pitch is ignored: the piano roll collapses to a single row and the staff to a single line without a clef. Notes remain selectable and editable; sound is supplied outside the Representation, for example as a percussion timbre or a reference note.
 
 **Representation lesson**:
 A **Step** or block of a **Tutorial** that teaches how to read or manipulate one **Representation** for a given notion. It is tagged by that Representation and appears both in its Topic's Tutorial and in the virtual tutorial of that Representation.
