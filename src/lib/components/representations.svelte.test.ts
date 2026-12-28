@@ -971,6 +971,154 @@ describe('VisualBench', () => {
 		}
 	});
 
+	it('mirrors piano roll raw props in Props and drives the live roll', async () => {
+		render(VisualBench);
+		const props = screen.getByTestId('bench-piano-roll-props');
+		for (const testId of [
+			'bench-roll-selectable-switch',
+			'bench-roll-editable-switch',
+			'bench-roll-disabled-switch',
+			'bench-roll-allow-resize-switch',
+			'bench-roll-allow-move-switch',
+			'bench-roll-highlight-switch',
+			'bench-roll-duration-input',
+			'bench-roll-snap-step-input',
+			'bench-roll-default-duration-input',
+			'bench-roll-mode-pitched',
+			'bench-roll-mode-rhythm',
+			'bench-roll-scale-beats',
+			'bench-roll-displayed-C4'
+		]) {
+			expect(screen.getByTestId(testId)).toBeTruthy();
+		}
+		expect(props.querySelector('select')).toBeNull();
+		expect(props.querySelector('[data-testid^="bench-roll-example-"]')).toBeNull();
+
+		const live = screen.getByTestId('bench-roll-live-props');
+		expect(live.textContent).toContain("selectedEventIds={['E4']}");
+		const roll = document.querySelector<HTMLElement>(
+			'[data-testid="bench-roll-diatonic"][data-timeline="true"]'
+		)!;
+
+		await fireEvent.click(screen.getByTestId('bench-roll-allow-resize-switch'));
+		expect(live.textContent).toContain('allowResize={false}');
+		await fireEvent.click(screen.getByTestId('bench-roll-allow-move-switch'));
+		expect(live.textContent).toContain('allowMove={false}');
+
+		await fireEvent.input(screen.getByTestId('bench-roll-duration-input'), {
+			target: { value: '8' }
+		});
+		expect(live.textContent).toContain('duration={8}');
+		expect(roll.getAttribute('data-duration')).toBe('8');
+		await fireEvent.input(screen.getByTestId('bench-roll-snap-step-input'), {
+			target: { value: '0.5' }
+		});
+		expect(live.textContent).toContain('snapStep={0.5}');
+
+		await fireEvent.click(screen.getByTestId('bench-roll-mode-rhythm'));
+		expect(live.textContent).toContain('mode="rhythm"');
+		expect(roll.getAttribute('data-mode')).toBe('rhythm');
+		await fireEvent.click(screen.getByTestId('bench-roll-mode-pitched'));
+
+		await fireEvent.click(screen.getByTestId('bench-roll-displayed-C4'));
+		expect(live.textContent).toContain('displayedNoteIds={');
+		expect(screen.queryByTestId('bench-roll-diatonic-row-C4')).toBeNull();
+		await fireEvent.click(screen.getByTestId('bench-roll-displayed-clear'));
+		expect(screen.getByTestId('bench-roll-diatonic-row-C4')).toBeTruthy();
+		expect(live.textContent).not.toContain('displayedNoteIds');
+
+		await fireEvent.click(screen.getByTestId('bench-roll-highlight-switch'));
+		expect(live.textContent).toContain("highlightedEventIds={['C4', 'G4']}");
+		await fireEvent.click(screen.getByTestId('bench-roll-selectable-switch'));
+		expect(live.textContent).toContain('selectable={false}');
+		await fireEvent.click(screen.getByTestId('bench-roll-editable-switch'));
+		expect(live.textContent).toContain('editable');
+		await fireEvent.click(screen.getByTestId('bench-roll-disabled-switch'));
+		expect(live.textContent).toContain('disabled');
+
+		await fireEvent.click(screen.getByTestId('bench-roll-reset'));
+		expect(live.textContent).toBe('showNoteNames');
+		expect(roll.getAttribute('data-mode')).toBe('pitched');
+		expect(roll.getAttribute('data-duration')).toBe('3');
+	});
+
+	it('renders usable piano roll examples with local callbacks', async () => {
+		render(VisualBench);
+		const examples = [
+			['viewer', 'Viewer'],
+			['editor', 'Editor'],
+			['dictation', 'Fill-in-the-blanks dictation'],
+			['selection', 'Selection'],
+			['highlight', 'Highlight'],
+			['readonly-selectable', 'Readonly selectable'],
+			['disabled', 'Disabled'],
+			['rhythm', 'Rhythm mode'],
+			['d-major', 'D-major filtered rows']
+		] as const;
+		for (const [id, label] of examples) {
+			expect(screen.getByTestId(`bench-roll-example-${id}`).textContent).toContain(label);
+			expect(screen.getByTestId(`bench-roll-example-${id}-roll`)).toBeTruthy();
+		}
+
+		expect(screen.getByTestId('bench-roll-example-viewer-roll').getAttribute('data-editable')).toBe(
+			'false'
+		);
+		expect(
+			screen.getByTestId('bench-roll-example-dictation-roll').getAttribute('data-editable')
+		).toBe('true');
+		expect(
+			screen
+				.getByTestId('bench-roll-example-dictation-cell-dictation-given-c4')
+				.getAttribute('data-readonly')
+		).toBe('true');
+		expect(
+			screen.getByTestId('bench-roll-example-disabled-roll').getAttribute('data-disabled')
+		).toBe('true');
+		expect(
+			screen
+				.getByTestId('bench-roll-example-selection-cell-selection-c4-b')
+				.getAttribute('data-selected')
+		).toBe('true');
+		expect(
+			screen.getByTestId('bench-roll-example-highlight-cell-C4').getAttribute('data-highlighted')
+		).toBe('true');
+		expect(
+			screen
+				.getByTestId('bench-roll-example-readonly-selectable-cell-readonly-E4')
+				.getAttribute('data-readonly')
+		).toBe('true');
+		expect(
+			screen.queryByTestId('bench-roll-example-readonly-selectable-cell-readonly-E4-resize-right')
+		).toBeNull();
+
+		const rhythmRoll = screen.getByTestId('bench-roll-example-rhythm-roll');
+		expect(rhythmRoll.getAttribute('data-mode')).toBe('rhythm');
+		expect(screen.getByTestId('bench-roll-example-rhythm-roll-row-rhythm')).toBeTruthy();
+		expect(screen.queryByTestId('bench-roll-example-rhythm-roll-row-C4')).toBeNull();
+
+		for (const rowId of ['D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C#4']) {
+			expect(screen.getByTestId(`bench-roll-example-d-major-roll-row-${rowId}`)).toBeTruthy();
+		}
+		expect(screen.queryByTestId('bench-roll-example-d-major-roll-row-C4')).toBeNull();
+		expect(screen.queryByTestId('bench-roll-example-d-major-roll-row-G#4')).toBeNull();
+		expect(screen.getByTestId('bench-roll-example-d-major-cell-d-major-d4')).toBeTruthy();
+		expect(screen.queryByTestId('bench-roll-example-d-major-cell-d-major-hidden-c4')).toBeNull();
+
+		const editorBar = screen.getByTestId('bench-roll-example-editor-cell-E4');
+		await fireEvent.click(editorBar);
+		expect(editorBar.getAttribute('data-selected')).toBe('true');
+		await fireEvent.keyDown(editorBar, { key: 'ArrowRight' });
+		expect(screen.getByTestId('bench-roll-example-editor-cell-E4').getAttribute('data-start')).toBe(
+			'1.25'
+		);
+		await fireEvent.click(screen.getByTestId('bench-roll-example-editor-roll-delete'));
+		expect(screen.queryByTestId('bench-roll-example-editor-cell-E4')).toBeNull();
+
+		const selectionBar = screen.getByTestId('bench-roll-example-selection-cell-selection-c4-a');
+		await fireEvent.click(selectionBar);
+		expect(selectionBar.getAttribute('data-selected')).toBe('true');
+	});
+
 	it('derives the Generator x Properties matrix from the object-properties registry', async () => {
 		const original = OBJECT_PROPERTIES.duration.selectable;
 		try {
