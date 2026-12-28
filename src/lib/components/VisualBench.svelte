@@ -11,6 +11,7 @@
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
 	import type { RepresentationNote, TimeScale } from './representations/piano-layout.ts';
+	import type { StaffClef, StaffMode } from '#lib/representation/staff-adapter.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
@@ -92,6 +93,7 @@
 		disabledIds: 'disabledIds',
 		timeScale: 'timeScale',
 		clef: 'clef',
+		mode: 'mode',
 		chord: 'chord'
 	} as const;
 
@@ -317,7 +319,8 @@
 	let staffEditable = $state(false);
 	let staffDisabled = $state(false);
 	let staffChord = $state(false);
-	let staffClef = $state<'treble' | 'bass' | 'alto'>('treble');
+	let staffClef = $state<StaffClef>('treble');
+	let staffMode = $state<StaffMode>('pitched');
 
 	const staffLiveTitle = $derived.by(() => {
 		const parts: string[] = [];
@@ -327,6 +330,7 @@
 		if (staffChord) parts.push('chord');
 		if (staffSelected.length) parts.push(`selectedIds={${formatPropIds(staffSelected)}}`);
 		if (staffClef !== 'treble') parts.push(`clef="${staffClef}"`);
+		if (staffMode !== 'pitched') parts.push(`mode="${staffMode}"`);
 		return parts.join(' ') || 'default';
 	});
 
@@ -341,6 +345,7 @@
 		staffDisabled = false;
 		staffChord = false;
 		staffClef = 'treble';
+		staffMode = 'pitched';
 	}
 </script>
 
@@ -767,6 +772,7 @@
 				editable={staffEditable}
 				chord={staffChord}
 				clef={staffClef}
+				mode={staffMode}
 				containerTestId="bench-staff-live"
 				onNoteSelect={(noteId: string) => toggleStaffSelected(noteId)}
 			/>
@@ -821,7 +827,7 @@
 				<Tabs.Root
 					value={staffClef}
 					onValueChange={(value: string) => {
-						if (value === 'treble' || value === 'bass' || value === 'alto') {
+						if (value === 'treble' || value === 'bass' || value === 'alto' || value === 'none') {
 							staffClef = value;
 						}
 					}}
@@ -835,6 +841,29 @@
 						</Tabs.Trigger>
 						<Tabs.Trigger value="alto" data-testid="bench-staff-clef-alto">
 							{m.bench_clef_alto()}
+						</Tabs.Trigger>
+						<Tabs.Trigger value="none" data-testid="bench-staff-clef-none">
+							{m.bench_clef_none()}
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			</div>
+			<div class="flex flex-wrap items-center gap-2">
+				<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.mode}</code>
+				<Tabs.Root
+					value={staffMode}
+					onValueChange={(value: string) => {
+						if (value === 'pitched' || value === 'rhythm') {
+							staffMode = value;
+						}
+					}}
+				>
+					<Tabs.List aria-label={BENCH_PROPS.mode}>
+						<Tabs.Trigger value="pitched" data-testid="bench-staff-mode-pitched">
+							{m.bench_mode_pitched()}
+						</Tabs.Trigger>
+						<Tabs.Trigger value="rhythm" data-testid="bench-staff-mode-rhythm">
+							{m.bench_mode_rhythm()}
 						</Tabs.Trigger>
 					</Tabs.List>
 				</Tabs.Root>

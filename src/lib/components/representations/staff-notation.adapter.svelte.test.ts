@@ -1,0 +1,91 @@
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { describe, expect, it, vi } from 'vitest';
+import StaffNotation from './StaffNotation.svelte';
+
+const notes = [
+	{ id: 'C4', name: 'C', octave: 4 },
+	{ id: 'E4', name: 'E', octave: 4 }
+];
+
+function svg(container: HTMLElement): SVGSVGElement {
+	const element = container.querySelector('svg');
+	if (!element) throw new Error('expected staff svg');
+	return element;
+}
+
+describe('StaffNotation adapter', () => {
+	it('renders treble, bass and alto clefs and hides the clef for clef none', async () => {
+		const { rerender } = render(StaffNotation, { notes, clef: 'treble' });
+		expect(svg(screen.getByTestId('staff-notation')).querySelectorAll('.vf-clef')).toHaveLength(1);
+		expect(
+			svg(screen.getByTestId('staff-notation')).querySelectorAll('.vf-stave path')
+		).toHaveLength(5);
+
+		await rerender({ notes, clef: 'none' });
+		expect(svg(screen.getByTestId('staff-notation')).querySelectorAll('.vf-clef')).toHaveLength(0);
+		expect(
+			svg(screen.getByTestId('staff-notation')).querySelectorAll('.vf-stave path')
+		).toHaveLength(5);
+	});
+
+	it('renders rhythm mode as one clef-less line with pitch-ignoring notes', () => {
+		render(StaffNotation, {
+			notes: [
+				{ id: 'C4', name: 'C', octave: 4 },
+				{ id: 'F#5', name: 'F', octave: 5, accidental: 1 },
+				{ id: 'A3', name: 'A', octave: 3 }
+			],
+			clef: 'treble',
+			mode: 'rhythm'
+		});
+		const staff = svg(screen.getByTestId('staff-notation'));
+		expect(staff.querySelectorAll('.vf-clef')).toHaveLength(0);
+		expect(staff.querySelectorAll('.vf-stave path')).toHaveLength(1);
+		expect(staff.querySelectorAll('[data-staff-note]')).toHaveLength(3);
+		expect(staff.querySelectorAll('.vf-accidental')).toHaveLength(0);
+		const noteYs = [...staff.querySelectorAll('.vf-notehead text')].map((node) =>
+			node.getAttribute('y')
+		);
+		expect(noteYs).toHaveLength(3);
+		expect(new Set(noteYs).size).toBe(1);
+	});
+
+	it('prevents native text selection and keeps keyboard activation on notes', async () => {
+		const onNoteSelect = vi.fn();
+		render(StaffNotation, {
+			notes,
+			selectable: true,
+			onNoteSelect
+		});
+		const wrapper = screen.getByTestId('staff-notation');
+		const canvas = wrapper.querySelector('div')!;
+		expect(wrapper.className).toContain('select-none');
+		expect(canvas.style.userSelect).toBe('none');
+
+		const staff = svg(wrapper);
+		const note = staff.querySelector<SVGElement>('[data-staff-note="C4"]')!;
+		expect(note.getAttribute('role')).toBe('button');
+		expect(note.getAttribute('tabindex')).toBe('0');
+		expect(note.classList.contains('staff-note')).toBe(true);
+		expect(note.querySelector('.vf-notehead')?.classList.contains('staff-notehead')).toBe(true);
+
+		await fireEvent.click(note);
+		expect(onNoteSelect).toHaveBeenLastCalledWith('C4');
+		await fireEvent.keyDown(note, { key: 'Enter' });
+		expect(onNoteSelect).toHaveBeenCalledTimes(2);
+		await fireEvent.keyDown(note, { key: ' ' });
+		expect(onNoteSelect).toHaveBeenCalledTimes(3);
+	});
+
+	it('does not make notes interactive when disabled even with a callback', () => {
+		render(StaffNotation, {
+			notes,
+			selectable: true,
+			disabled: true,
+			onNoteSelect: vi.fn()
+		});
+		expect(screen.getByTestId('staff-notation').querySelectorAll('[role="button"]')).toHaveLength(
+			0
+		);
+	});
+});

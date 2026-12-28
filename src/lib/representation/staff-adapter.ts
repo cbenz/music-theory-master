@@ -1,4 +1,5 @@
 import { Accidental, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow';
+
 export type StaffAdapterNote = {
 	id: string;
 	name: string;
@@ -6,9 +7,13 @@ export type StaffAdapterNote = {
 	accidental?: number;
 };
 
+export type StaffClef = 'treble' | 'bass' | 'alto' | 'none';
+export type StaffMode = 'pitched' | 'rhythm';
+
 export type StaffRenderOptions = {
 	notes: StaffAdapterNote[];
-	clef?: 'treble' | 'bass' | 'alto';
+	clef?: StaffClef;
+	mode?: StaffMode;
 	selectedId?: string | null;
 	selectedIds?: string[];
 	interactive?: boolean;
@@ -21,6 +26,9 @@ export type StaffRenderOptions = {
 export type StaffRenderHandle = {
 	destroy: () => void;
 };
+
+// The first line of a one-line VexFlow stave sits at the top-line position, F5.
+const RHYTHM_LINE_KEY = 'f/5';
 
 function toVexFlowKey(note: StaffAdapterNote): string {
 	return `${note.name.toLowerCase()}/${note.octave}`;
@@ -35,19 +43,23 @@ export function renderStaff(
 	options: StaffRenderOptions
 ): StaffRenderHandle {
 	container.innerHTML = '';
+	container.style.userSelect = 'none';
+	container.style.setProperty('-webkit-user-select', 'none');
 
 	if (options.notes.length === 0) {
 		return { destroy: () => {} };
 	}
 
+	const mode = options.mode ?? 'pitched';
+	const clef = mode === 'rhythm' ? 'none' : (options.clef ?? 'treble');
 	const width = options.width ?? Math.max(320, options.notes.length * 76 + 110);
 	const height = options.height ?? 180;
 	const renderer = new Renderer(container, Renderer.Backends.SVG);
 	renderer.resize(width, height);
 	const context = renderer.getContext();
 
-	const stave = new Stave(10, 32, width - 20);
-	stave.addClef(options.clef ?? 'treble');
+	const stave = new Stave(10, 32, width - 20, mode === 'rhythm' ? { numLines: 1 } : undefined);
+	if (clef !== 'none') stave.addClef(clef);
 	stave.setContext(context).draw();
 
 	function accidentalSymbol(note: StaffAdapterNote): string | undefined {
@@ -60,11 +72,17 @@ export function renderStaff(
 		return match?.[1];
 	}
 
-	const staveNotes = options.chord
+	function noteKey(note: StaffAdapterNote): string {
+		return mode === 'rhythm' ? RHYTHM_LINE_KEY : toVexFlowKey(note);
+	}
+
+	const selectedIds = options.selectedIds ?? (options.selectedId ? [options.selectedId] : []);
+	const renderAsChord = options.chord && mode !== 'rhythm';
+	const staveNotes = renderAsChord
 		? [
 				(() => {
 					const staveNote = new StaveNote({
-						keys: options.notes.map((note) => toVexFlowKey(note)),
+						keys: options.notes.map((note) => noteKey(note)),
 						duration: 'q'
 					});
 					options.notes.forEach((note, index) => {
@@ -78,14 +96,13 @@ export function renderStaff(
 			]
 		: options.notes.map((note) => {
 				const staveNote = new StaveNote({
-					keys: [toVexFlowKey(note)],
+					keys: [noteKey(note)],
 					duration: 'q'
 				});
-				const accidental = accidentalSymbol(note);
+				const accidental = mode === 'rhythm' ? undefined : accidentalSymbol(note);
 				if (accidental) {
 					staveNote.addModifier(new Accidental(accidental), 0);
 				}
-				const selectedIds = options.selectedIds ?? (options.selectedId ? [options.selectedId] : []);
 				if (selectedIds.includes(note.id)) {
 					staveNote.setStyle({ fillStyle: '#2563eb', strokeStyle: '#2563eb' });
 				}
@@ -93,7 +110,7 @@ export function renderStaff(
 			});
 
 	const voice = new Voice({
-		numBeats: Math.max(options.chord ? 4 : staveNotes.length, 4),
+		numBeats: Math.max(renderAsChord ? 4 : staveNotes.length, 4),
 		beatValue: 4
 	});
 	voice.setMode(Voice.Mode.SOFT);
@@ -101,7 +118,7 @@ export function renderStaff(
 	new Formatter().joinVoices([voice]).format([voice], Math.max(120, width - 150));
 	voice.draw(context, stave);
 
-	if (options.chord) {
+	if (renderAsChord) {
 		const chordElement = staveNotes[0]?.getSVGElement();
 		if (chordElement) {
 			const noteIds = options.notes.map((note) => note.id).join(' ');
@@ -115,6 +132,8 @@ export function renderStaff(
 			if (!note || !element) return;
 			element.setAttribute('data-note-id', note.id);
 			element.setAttribute('data-staff-note', note.id);
+			element.classList.add('staff-note');
+			element.querySelector('.vf-notehead')?.classList.add('staff-notehead');
 			if (options.interactive) {
 				element.setAttribute('role', 'button');
 				element.setAttribute('tabindex', '0');
