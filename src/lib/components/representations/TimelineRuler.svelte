@@ -15,7 +15,7 @@
 		start?: number;
 		/** Time axis end, in the caller's unit. */
 		end: number;
-		/** Number of beats in a bar when scale is "bars". */
+		/** Beat subdivisions drawn inside each bar when scale is "bars". */
 		beatsPerBar?: number;
 		/** Intermediate ticks drawn inside each main unit when scale is "beats" or "seconds". */
 		subdivisions?: number;
@@ -50,13 +50,13 @@
 				addSubdivisions(beat, 1);
 			}
 		} else {
-			const barLength = Math.max(1, beatsPerBar);
-			const barCount = Math.ceil(total / barLength - epsilon);
+			const beatsPerBarSafe = Math.max(1, beatsPerBar);
+			const barCount = Math.ceil(total - epsilon);
 			for (let barIndex = 0; barIndex < barCount; barIndex += 1) {
-				const barStart = start + barIndex * barLength;
+				const barStart = start + barIndex;
 				list.push({ position: barStart, label: String(barIndex + 1), major: true });
-				for (let beat = 1; beat < barLength; beat += 1) {
-					const beatPosition = barStart + beat;
+				for (let beat = 1; beat < beatsPerBarSafe; beat += 1) {
+					const beatPosition = barStart + beat / beatsPerBarSafe;
 					if (beatPosition < end - epsilon) list.push({ position: beatPosition, major: false });
 				}
 			}

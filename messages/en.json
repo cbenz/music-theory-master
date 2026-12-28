@@ -2036,5 +2036,6 @@
 	"custom_quiz_constraint_frequency_notes": "Note ids",
 	"custom_quiz_constraint_list_placeholder": "Comma-separated values",
 	"custom_quiz_constraint_duration_modifiers": "Modifiers",
-	"bench_regenerate": "Regenerate"
+	"bench_regenerate": "Regenerate",
+	"piano_roll_rhythm_row": "Rhythm"
 }

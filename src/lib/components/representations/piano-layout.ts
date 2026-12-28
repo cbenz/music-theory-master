@@ -4,6 +4,20 @@ export type RepresentationNote = NoteInfo | SpelledNote;
 
 export type TimeScale = 'seconds' | 'beats' | 'bars';
 
+export type PianoRollMode = 'pitched' | 'rhythm';
+
+export type PianoRollEvent = {
+	/** Stable event identifier, distinct even for events sharing a pitch. */
+	id: string;
+	note: RepresentationNote;
+	/** Start position on the time axis, in the active time scale unit. */
+	start: number;
+	/** Duration on the time axis, in the active time scale unit. */
+	duration: number;
+	/** Pre-filled event protected from move, resize and delete in editing mode. */
+	readonly?: boolean;
+};
+
 export type PianoKey = {
 	id: string;
 	name: string;

@@ -10,7 +10,11 @@
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
-	import type { RepresentationNote, TimeScale } from './representations/piano-layout.ts';
+	import type {
+		PianoRollEvent,
+		RepresentationNote,
+		TimeScale
+	} from './representations/piano-layout.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
@@ -89,6 +93,7 @@
 		showSelectionOrder: 'showSelectionOrder',
 		noteNaming: 'noteNaming',
 		highlightedIds: 'highlightedIds',
+		highlightedEventIds: 'highlightedEventIds',
 		disabledIds: 'disabledIds',
 		timeScale: 'timeScale',
 		clef: 'clef',
@@ -107,15 +112,15 @@
 	}
 
 	const rollEvents = [
-		{ note: noteFrom(notes, 'C4'), start: 0, duration: 1 },
-		{ note: noteFrom(notes, 'E4'), start: 1, duration: 2 },
-		{ note: noteFrom(notes, 'G4'), start: 2, duration: 1 }
+		{ id: 'C4', note: noteFrom(notes, 'C4'), start: 0, duration: 1 },
+		{ id: 'E4', note: noteFrom(notes, 'E4'), start: 1, duration: 2 },
+		{ id: 'G4', note: noteFrom(notes, 'G4'), start: 2, duration: 1 }
 	];
 	const chromaticRollEvents = [
-		{ note: noteFrom(chromaticNotes, 'C4'), start: 0, duration: 1 },
-		{ note: noteFrom(chromaticNotes, 'C#4'), start: 1, duration: 1 },
-		{ note: noteFrom(chromaticNotes, 'E4'), start: 2, duration: 2 },
-		{ note: noteFrom(chromaticNotes, 'G4'), start: 4, duration: 1 }
+		{ id: 'C4', note: noteFrom(chromaticNotes, 'C4'), start: 0, duration: 1 },
+		{ id: 'C#4', note: noteFrom(chromaticNotes, 'C#4'), start: 1, duration: 1 },
+		{ id: 'E4', note: noteFrom(chromaticNotes, 'E4'), start: 2, duration: 2 },
+		{ id: 'G4', note: noteFrom(chromaticNotes, 'G4'), start: 4, duration: 1 }
 	];
 
 	const generatedNotePool = [
@@ -665,7 +670,9 @@
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollHighlight} data-testid="bench-roll-highlight-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.highlightedIds}</code>
+					<code class="font-mono text-xs text-muted-foreground">
+						{BENCH_PROPS.highlightedEventIds}
+					</code>
 				</label>
 			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -717,9 +724,9 @@
 			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_diatonic()}</h3>
 			<PianoRoll
 				{notes}
-				bars={rollEvents}
-				selectedIds={rollSelected}
-				highlightedIds={rollHighlightedIds}
+				events={rollEvents}
+				selectedEventIds={rollSelected}
+				highlightedEventIds={rollHighlightedIds}
 				disabled={rollDisabled}
 				selectable={rollSelectable}
 				editable={rollEditable}
@@ -728,16 +735,16 @@
 				timeScale={rollTimeScale}
 				testIdPrefix="bench-roll-cell"
 				containerTestId="bench-roll-diatonic"
-				onNoteSelect={(note: RepresentationNote) => toggleRollSelected(note.id)}
+				onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
 			/>
 		</div>
 		<div class="flex flex-col gap-2" data-testid="bench-roll-chromatic">
 			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_chromatic()}</h3>
 			<PianoRoll
 				notes={chromaticNotes}
-				bars={chromaticRollEvents}
-				selectedIds={rollSelected}
-				highlightedIds={rollHighlightedIds}
+				events={chromaticRollEvents}
+				selectedEventIds={rollSelected}
+				highlightedEventIds={rollHighlightedIds}
 				disabled={rollDisabled}
 				selectable={rollSelectable}
 				editable={rollEditable}
@@ -746,7 +753,7 @@
 				timeScale={rollTimeScale}
 				testIdPrefix="bench-roll-chromatic-cell"
 				containerTestId="bench-roll-chromatic"
-				onNoteSelect={(note: RepresentationNote) => toggleRollSelected(note.id)}
+				onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
 			/>
 		</div>
 	</BenchSection>
