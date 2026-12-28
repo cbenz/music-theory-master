@@ -32,6 +32,7 @@ export type StaffNoteMove = {
 
 export type StaffRenderOptions = {
 	notes: StaffAdapterNote[];
+	noteKeys?: readonly string[];
 	clef?: StaffClef;
 	mode?: StaffMode;
 	selectedId?: string | null;
@@ -135,6 +136,7 @@ export function renderStaff(
 	}
 
 	const selectedIds = options.selectedIds ?? (options.selectedId ? [options.selectedId] : []);
+	const noteKeys = options.notes.map((note, index) => options.noteKeys?.[index] ?? note.id);
 	const renderAsChord = options.chord && mode !== 'rhythm';
 	const editable = Boolean(options.editable && options.onNoteMove && !renderAsChord);
 	let suppressClick = false;
@@ -148,7 +150,7 @@ export function renderStaff(
 			suppressClickTimer = null;
 		}, 0);
 	};
-	const makeNoteInteractive = (element: SVGElement, note: StaffAdapterNote) => {
+	const makeNoteInteractive = (element: SVGElement, note: StaffAdapterNote, key: string) => {
 		if (!options.interactive) return;
 		element.setAttribute('role', 'button');
 		element.setAttribute('tabindex', '0');
@@ -158,14 +160,14 @@ export function renderStaff(
 				suppressClick = false;
 				return;
 			}
-			if (event.shiftKey) options.onNoteClick?.(note.id, { additive: true });
-			else options.onNoteClick?.(note.id);
+			if (event.shiftKey) options.onNoteClick?.(key, { additive: true });
+			else options.onNoteClick?.(key);
 		});
 		element.addEventListener('keydown', (event) => {
 			if (event.key === 'Enter' || event.key === ' ') {
 				event.preventDefault();
-				if (event.shiftKey) options.onNoteClick?.(note.id, { additive: true });
-				else options.onNoteClick?.(note.id);
+				if (event.shiftKey) options.onNoteClick?.(key, { additive: true });
+				else options.onNoteClick?.(key);
 			}
 		});
 	};
@@ -182,14 +184,14 @@ export function renderStaff(
 						if (accidental) {
 							staveNote.addModifier(new Accidental(accidental), index);
 						}
-						if (selectedIds.includes(note.id)) {
+						if (selectedIds.includes(noteKeys[index] ?? note.id)) {
 							staveNote.setKeyStyle(index, { fillStyle: '#2563eb', strokeStyle: '#2563eb' });
 						}
 					});
 					return staveNote;
 				})()
 			]
-		: options.notes.map((note) => {
+		: options.notes.map((note, index) => {
 				const staveNote = new StaveNote({
 					keys: [noteKey(note)],
 					duration: durationCode(note),
@@ -199,7 +201,7 @@ export function renderStaff(
 				if (accidental) {
 					staveNote.addModifier(new Accidental(accidental), 0);
 				}
-				if (selectedIds.includes(note.id)) {
+				if (selectedIds.includes(noteKeys[index] ?? note.id)) {
 					staveNote.setStyle({ fillStyle: '#2563eb', strokeStyle: '#2563eb' });
 				}
 				return staveNote;
@@ -248,7 +250,7 @@ export function renderStaff(
 		const chordStaveNote = staveNotes[0];
 		const chordElement = chordStaveNote?.getSVGElement();
 		if (chordElement) {
-			const noteIds = options.notes.map((note) => note.id).join(' ');
+			const noteIds = noteKeys.join(' ');
 			chordElement.setAttribute('data-note-id', noteIds);
 			chordElement.setAttribute('data-staff-chord', noteIds);
 			// VexFlow's chord-level hit rect covers every note and would swallow
@@ -277,13 +279,14 @@ export function renderStaff(
 				hit.setAttribute('opacity', '0');
 				hit.setAttribute('pointer-events', 'auto');
 				hit.setAttribute('class', 'staff-note-hit');
+				const key = noteKeys[index] ?? note.id;
 				hit.setAttribute('data-note-id', note.id);
-				hit.setAttribute('data-staff-note', note.id);
+				hit.setAttribute('data-staff-note', key);
 				applyPointerCursor(hit, {
 					disabled: options.disabled,
 					selectable: options.interactive
 				});
-				makeNoteInteractive(hit, note);
+				makeNoteInteractive(hit, note, key);
 				element.appendChild(hit);
 			});
 		}
@@ -293,8 +296,9 @@ export function renderStaff(
 			const element = staveNote.getSVGElement();
 			if (!note || !element) return;
 			noteElements.set(index, element);
+			const key = noteKeys[index] ?? note.id;
 			element.setAttribute('data-note-id', note.id);
-			element.setAttribute('data-staff-note', note.id);
+			element.setAttribute('data-staff-note', key);
 			if (options.noteOffsetPx !== undefined) {
 				element.setAttribute('transform', `translate(0 ${options.noteOffsetPx})`);
 			}
@@ -305,7 +309,7 @@ export function renderStaff(
 				draggable: editable,
 				selectable: options.interactive
 			});
-			makeNoteInteractive(element, note);
+			makeNoteInteractive(element, note, key);
 			if (editable) {
 				element.classList.add('staff-note-draggable');
 				element.style.touchAction = 'none';

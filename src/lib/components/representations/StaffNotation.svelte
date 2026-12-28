@@ -9,8 +9,10 @@
 	} from '#lib/representation/staff-adapter.ts';
 	import SelectionMarquee from './SelectionMarquee.svelte';
 	import {
+		commitSelectionIntent,
 		selectionRectFromPoints,
 		selectionRectsIntersect,
+		uniqueSelectionKeys,
 		type MarqueeBox,
 		type SelectionOptions,
 		type SelectionRect
@@ -65,6 +67,7 @@
 			(onSelectionChange !== undefined || onNoteSelect !== undefined)
 	);
 	const resolvedClef = $derived<StaffClef>(mode === 'rhythm' ? 'none' : clef);
+	const noteKeys = $derived(uniqueSelectionKeys(notes));
 
 	type BoxGesture = {
 		startX: number;
@@ -117,22 +120,12 @@
 	}
 
 	function commitBoxSelection(ids: readonly string[], additive: boolean) {
-		if (onSelectionChange) {
-			onSelectionChange(ids, additive ? { additive: true } : undefined);
-			return;
-		}
-		const selected = new Set(selectedIds);
-		if (additive) {
-			for (const id of ids) {
-				if (!selected.has(id)) onNoteSelect?.(id, { additive: true });
-			}
-			return;
-		}
-		if (ids.length === 0) return;
-		if (ids.length === selectedIds.length && ids.every((id) => selected.has(id))) return;
-		ids.forEach((id, index) => {
-			if (index === 0) onNoteSelect?.(id);
-			else onNoteSelect?.(id, { additive: true });
+		commitSelectionIntent({
+			hitIds: ids,
+			selectedIds,
+			additive,
+			onSelectionChange,
+			onSelect: (id, options) => onNoteSelect?.(id, options)
 		});
 	}
 
@@ -209,6 +202,7 @@
 			handle?.destroy();
 			handle = renderStaff(staffContainer, {
 				notes: notes.map((note) => ({ ...note })),
+				noteKeys,
 				selectedIds: [...selectedIds],
 				interactive: canSelect,
 				editable: editable && !disabled,

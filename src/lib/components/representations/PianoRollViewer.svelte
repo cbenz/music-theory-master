@@ -18,6 +18,7 @@
 	} from './piano-layout.ts';
 	import SelectionMarquee from './SelectionMarquee.svelte';
 	import {
+		commitSelectionIntent,
 		selectionRectFromPoints,
 		selectionRectsIntersect,
 		type MarqueeBox,
@@ -287,56 +288,27 @@
 
 	function commitBoxSelection(ids: readonly string[], additive: boolean, kind: 'events' | 'notes') {
 		if (kind === 'events') {
-			if (onEventSelectionChange) {
-				onEventSelectionChange(ids, additive ? { additive: true } : undefined);
-				return;
-			}
-			if (onSelectionChange) {
-				onSelectionChange(ids, additive ? { additive: true } : undefined);
-				return;
-			}
-			const selected = new Set(selectedEventIds);
-			const hits = ids
-				.map((id) => renderedEvents.find((event) => event.id === id))
-				.filter((event): event is PianoRollEvent => event !== undefined);
-			if (additive) {
-				for (const event of hits) {
-					if (!selected.has(event.id)) onEventClick?.(event, { additive: true });
+			commitSelectionIntent({
+				hitIds: ids,
+				selectedIds: selectedEventIds,
+				additive,
+				onSelectionChange: onEventSelectionChange ?? onSelectionChange,
+				onSelect: (id, options) => {
+					const event = renderedEvents.find((candidate) => candidate.id === id);
+					if (event) onEventClick?.(event, options);
 				}
-				return;
-			}
-			if (hits.length === 0) return;
-			if (
-				hits.length === selectedEventIds.length &&
-				hits.every((event) => selected.has(event.id))
-			) {
-				return;
-			}
-			hits.forEach((event, index) => {
-				if (index === 0) onEventClick?.(event);
-				else onEventClick?.(event, { additive: true });
 			});
 			return;
 		}
-		if (onSelectionChange) {
-			onSelectionChange(ids, additive ? { additive: true } : undefined);
-			return;
-		}
-		const selected = new Set(selectedIds);
-		const hits = ids
-			.map((id) => notes.find((note) => note.id === id))
-			.filter((note): note is RepresentationNote => note !== undefined);
-		if (additive) {
-			for (const note of hits) {
-				if (!selected.has(note.id)) onNoteSelect?.(note, { additive: true });
+		commitSelectionIntent({
+			hitIds: ids,
+			selectedIds,
+			additive,
+			onSelectionChange,
+			onSelect: (id, options) => {
+				const note = notes.find((candidate) => candidate.id === id);
+				if (note) onNoteSelect?.(note, options);
 			}
-			return;
-		}
-		if (hits.length === 0) return;
-		if (hits.length === selectedIds.length && hits.every((note) => selected.has(note.id))) return;
-		hits.forEach((note, index) => {
-			if (index === 0) onNoteSelect?.(note);
-			else onNoteSelect?.(note, { additive: true });
 		});
 	}
 

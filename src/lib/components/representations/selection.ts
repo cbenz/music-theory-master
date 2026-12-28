@@ -67,3 +67,47 @@ export function selectionAfterBox(
 	if (!additive) return [...new Set(hitIds)];
 	return [...new Set([...initialIds, ...hitIds])];
 }
+
+/** Gives each repeated item id a distinct selection key (`C4`, `C4#1`, ...). */
+export function uniqueSelectionKeys(items: readonly { id: string }[]): string[] {
+	const seen = new Map<string, number>();
+	return items.map((item) => {
+		const count = seen.get(item.id) ?? 0;
+		seen.set(item.id, count + 1);
+		return count === 0 ? item.id : `${item.id}#${count}`;
+	});
+}
+
+/** Commits box-selection hits through the bulk callback or the single-item fallback. */
+export function commitSelectionIntent({
+	hitIds,
+	selectedIds,
+	additive,
+	onSelectionChange,
+	onSelect
+}: {
+	hitIds: readonly string[];
+	selectedIds: readonly string[];
+	additive: boolean;
+	onSelectionChange?: (ids: readonly string[], options?: SelectionOptions) => void;
+	onSelect?: (id: string, options?: SelectionOptions) => void;
+}): void {
+	if (onSelectionChange) {
+		onSelectionChange(hitIds, additive ? { additive: true } : undefined);
+		return;
+	}
+	if (!onSelect) return;
+	const selected = new Set(selectedIds);
+	if (additive) {
+		for (const id of hitIds) {
+			if (!selected.has(id)) onSelect(id, { additive: true });
+		}
+		return;
+	}
+	if (hitIds.length === 0) return;
+	if (hitIds.length === selectedIds.length && hitIds.every((id) => selected.has(id))) return;
+	hitIds.forEach((id, index) => {
+		if (index === 0) onSelect(id);
+		else onSelect(id, { additive: true });
+	});
+}

@@ -317,6 +317,27 @@ describe('StaffNotation adapter', () => {
 		expect(onSelectionChange).toHaveBeenLastCalledWith(['C4'], undefined);
 	});
 
+	it('keeps repeated notes individually selectable', async () => {
+		const onNoteSelect = vi.fn();
+		render(StaffNotation, {
+			notes: [
+				{ id: 'C4', name: 'C', octave: 4 },
+				{ id: 'C4', name: 'C', octave: 4 }
+			],
+			selectable: true,
+			selectedIds: ['C4#1'],
+			onNoteSelect
+		});
+		const staff = svg(screen.getByTestId('staff-notation'));
+		const notes = [...staff.querySelectorAll<SVGElement>('[data-staff-note]')];
+		expect(notes.map((note) => note.getAttribute('data-staff-note'))).toEqual(['C4', 'C4#1']);
+		expect(notes[0]?.getAttribute('fill')).toBeNull();
+		expect(notes[1]?.getAttribute('fill')).toBe('#2563eb');
+
+		await fireEvent.click(notes[1]);
+		expect(onNoteSelect).toHaveBeenLastCalledWith('C4#1');
+	});
+
 	it('clears the selection when clicking the staff background', () => {
 		const onSelectionChange = vi.fn();
 		render(StaffNotation, { notes, selectable: true, onSelectionChange });
