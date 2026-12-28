@@ -1259,8 +1259,10 @@ describe('VisualBench', () => {
 
 		const live = screen.getByTestId('bench-roll-live-props');
 		expect(live.textContent).toContain("selectedEventIds={['E4']}");
+		expect(screen.queryByTestId('bench-roll-chromatic')).toBeNull();
+		expect(screen.getAllByTestId('bench-roll-live')).toHaveLength(1);
 		const roll = document.querySelector<HTMLElement>(
-			'[data-testid="bench-roll-diatonic"][data-timeline="true"]'
+			'[data-testid="bench-roll-live"][data-timeline="true"]'
 		)!;
 
 		await fireEvent.click(screen.getByTestId('bench-roll-allow-resize-switch'));
@@ -1285,9 +1287,9 @@ describe('VisualBench', () => {
 
 		await fireEvent.click(screen.getByTestId('bench-roll-displayed-C4'));
 		expect(live.textContent).toContain('displayedNoteIds={');
-		expect(screen.queryByTestId('bench-roll-diatonic-row-C4')).toBeNull();
+		expect(screen.queryByTestId('bench-roll-live-row-C4')).toBeNull();
 		await fireEvent.click(screen.getByTestId('bench-roll-displayed-clear'));
-		expect(screen.getByTestId('bench-roll-diatonic-row-C4')).toBeTruthy();
+		expect(screen.getByTestId('bench-roll-live-row-C4')).toBeTruthy();
 		expect(live.textContent).not.toContain('displayedNoteIds');
 
 		await fireEvent.click(screen.getByTestId('bench-roll-highlight-switch'));
@@ -1302,7 +1304,7 @@ describe('VisualBench', () => {
 		await fireEvent.click(screen.getByTestId('bench-roll-reset'));
 		expect(live.textContent).toBe('showNoteNames');
 		expect(roll.getAttribute('data-mode')).toBe('pitched');
-		expect(roll.getAttribute('data-duration')).toBe('3');
+		expect(roll.getAttribute('data-duration')).toBe('5');
 	});
 
 	it('keeps canonical beat values, converts bars through beatsPerBar and keeps a separate seconds set', async () => {
@@ -1322,7 +1324,7 @@ describe('VisualBench', () => {
 		await fireEvent.click(screen.getByTestId('bench-roll-scale-seconds'));
 		expect(live.textContent).toContain('timeScale="seconds"');
 		expect(screen.getByTestId('bench-roll-cell-C4').getAttribute('data-duration')).toBe('0.5');
-		expect(screen.getByTestId('bench-roll-cell-E4').getAttribute('data-duration')).toBe('1.25');
+		expect(screen.getByTestId('bench-roll-cell-E4').getAttribute('data-duration')).toBe('1');
 		const secondsExample = screen.getByTestId('bench-roll-example-seconds-roll');
 		expect(secondsExample.getAttribute('data-duration')).toBe('3');
 		expect(
