@@ -1594,7 +1594,7 @@ describe('VisualBench', () => {
 				.getByTestId('bench-roll-example-d-major-roll-rows')
 				.querySelectorAll<HTMLElement>('[data-row-id]')
 		].map((row) => row.dataset.rowId);
-		expect(dMajorRows).toEqual(['D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C#5']);
+		expect(dMajorRows).toEqual(['C#5', 'B4', 'A4', 'G4', 'F#4', 'E4', 'D4']);
 		expect(screen.queryByTestId('bench-roll-example-d-major-roll-row-C#4')).toBeNull();
 		expect(screen.queryByTestId('bench-roll-example-d-major-roll-row-C4')).toBeNull();
 		expect(screen.queryByTestId('bench-roll-example-d-major-roll-row-G#4')).toBeNull();
