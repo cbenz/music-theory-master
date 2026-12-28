@@ -7,6 +7,7 @@ import {
 	type Step,
 	type Topic
 } from './catalog';
+import { spelledNoteFromId } from './intervals';
 import { evaluateAnswer } from './quiz';
 import { clone, emptyQuizState, emptyTutorialState } from './shared';
 import type { TutorialProgressState, TutorialStepProgress, UserData } from './types';
@@ -14,7 +15,32 @@ import type { TutorialProgressState, TutorialStepProgress, UserData } from './ty
 export type ManipulationObservation = {
 	playedNotes?: readonly string[];
 	interactions?: readonly string[];
+	/** Extra pitch classes explicitly observed, as semitone numbers or note ids. */
+	pitchClasses?: readonly (string | number)[];
+	/** Explicit result emitted by a paired block that compares two notes. */
+	octaveMatch?: boolean;
+	/** Signed movement in semitones from the block's reference note. */
+	semitoneDistance?: number;
 };
+
+export type ManipulationObservationInput = ManipulationObservation | readonly string[] | undefined;
+
+function normalizeObservation(
+	input: ManipulationObservationInput = {},
+	interactions: readonly string[] = []
+): ManipulationObservation {
+	if (Array.isArray(input)) {
+		return { playedNotes: input, interactions };
+	}
+	if (input && typeof input === 'object') {
+		const observation = input as ManipulationObservation;
+		return {
+			...observation,
+			...(interactions.length > 0 && observation.interactions === undefined ? { interactions } : {})
+		};
+	}
+	return { interactions };
+}
 
 export type StepCheckpointEvaluation = {
 	passed: boolean;
@@ -93,8 +119,12 @@ export function getTutorialResumeStep(topic: Topic, data: UserData): Step | unde
 export type ManipulationGateRequirement =
 	| { met: true }
 	| { met: false; kind: 'missing-note'; noteId: string }
+	| { met: false; kind: 'more-pitch-classes' }
+	| { met: false; kind: 'octave-match' }
 	| { met: false; kind: 'more-distinct-notes' }
-	| { met: false; kind: 'more-interactions' };
+	| { met: false; kind: 'more-octaves' }
+	| { met: false; kind: 'more-interactions' }
+	| { met: false; kind: 'more-semitone-distance' };
 
 /** Describes what a Step manipulation gate still requires. */
 export function getStepCheckpointQuestion(step: Step): Question | undefined {
@@ -109,19 +139,95 @@ export function isStepGated(step: Step): boolean {
 	return step.checkpoint?.action !== undefined || step.checkpoint?.question !== undefined;
 }
 
-export function getManipulationGateRequirement(
-	step: Step,
-	playedNotes: readonly string[] = [],
-	interactions: readonly string[] = []
+function parsedNotes(observation: ManipulationObservation) {
+	return (observation.playedNotes ?? [])
+		.map((noteId) => spelledNoteFromId(noteId))
+		.filter((note): note is NonNullable<typeof note> => note !== undefined);
+}
+
+function observedPitchClasses(observation: ManipulationObservation): Set<number> {
+	const pitchClasses = new Set<number>();
+	for (const note of parsedNotes(observation)) pitchClasses.add(note.pitchClass);
+	for (const value of observation.pitchClasses ?? []) {
+		if (typeof value === 'number' && Number.isInteger(value)) {
+			pitchClasses.add(((value % 12) + 12) % 12);
+		} else if (typeof value === 'string') {
+			const note = spelledNoteFromId(value);
+			if (note) pitchClasses.add(note.pitchClass);
+		}
+	}
+	return pitchClasses;
+}
+
+function hasOctaveMatch(
+	gate: NonNullable<ManipulationGate['octaveMatch']>,
+	observation: ManipulationObservation
+): boolean {
+	if (gate === false) return true;
+	if (observation.octaveMatch === true) return true;
+	const notes = parsedNotes(observation);
+	if (gate === true) {
+		return notes.some((first, index) =>
+			notes
+				.slice(index + 1)
+				.some(
+					(second) =>
+						first.pitchClass === second.pitchClass && Math.abs(first.midi - second.midi) === 12
+				)
+		);
+	}
+	const semitones = gate.semitones ?? 12;
+	const reference = gate.referenceNoteId ? spelledNoteFromId(gate.referenceNoteId) : undefined;
+	if (reference) {
+		return notes.some(
+			(note) => note.pitchClass === reference.pitchClass && note.midi - reference.midi === semitones
+		);
+	}
+	return notes.some((first, index) =>
+		notes
+			.slice(index + 1)
+			.some(
+				(second) =>
+					first.pitchClass === second.pitchClass && Math.abs(first.midi - second.midi) === semitones
+			)
+	);
+}
+
+/** Evaluates every declarative manipulation gate predicate on one normalized observation. */
+export function evaluateManipulationGate(
+	gate: ManipulationGate,
+	observation: ManipulationObservation = {}
+): boolean {
+	return getManipulationGateRequirementForGate(gate, observation).met;
+}
+
+function getManipulationGateRequirementForGate(
+	gate: ManipulationGate,
+	rawObservation: ManipulationObservation
 ): ManipulationGateRequirement {
-	const gate = step.checkpoint?.action;
-	if (!gate) return { met: true };
+	const observation = normalizeObservation(rawObservation);
+	const playedNotes = observation.playedNotes ?? [];
+	const interactions = observation.interactions ?? [];
 	const distinct = new Set(playedNotes);
 	const requiredNotes = gate.requiredNotes ?? [];
 	const missing = requiredNotes.find((noteId) => !distinct.has(noteId));
 	if (missing) return { met: false, kind: 'missing-note', noteId: missing };
+	if (gate.pitchClassCount !== undefined) {
+		if (observedPitchClasses(observation).size < gate.pitchClassCount) {
+			return { met: false, kind: 'more-pitch-classes' };
+		}
+	}
+	if (gate.octaveMatch !== undefined && !hasOctaveMatch(gate.octaveMatch, observation)) {
+		return { met: false, kind: 'octave-match' };
+	}
 	if (gate.minDistinctNotes !== undefined && distinct.size < gate.minDistinctNotes) {
 		return { met: false, kind: 'more-distinct-notes' };
+	}
+	if (gate.minOctaves !== undefined) {
+		const octaves = parsedNotes(observation).map((note) => note.octave);
+		if (octaves.length === 0 || Math.max(...octaves) - Math.min(...octaves) + 1 < gate.minOctaves) {
+			return { met: false, kind: 'more-octaves' };
+		}
 	}
 	if (gate.minInteractions !== undefined) {
 		const distinctInteractions = new Set(interactions);
@@ -129,15 +235,41 @@ export function getManipulationGateRequirement(
 			return { met: false, kind: 'more-interactions' };
 		}
 	}
+	if (gate.minSemitoneDistance !== undefined) {
+		const notes = parsedNotes(observation);
+		const distance =
+			observation.semitoneDistance !== undefined
+				? Math.abs(observation.semitoneDistance)
+				: notes.length > 0
+					? Math.max(...notes.map((note) => note.midi)) -
+						Math.min(...notes.map((note) => note.midi))
+					: 0;
+		if (distance < gate.minSemitoneDistance) {
+			return { met: false, kind: 'more-semitone-distance' };
+		}
+	}
 	return { met: true };
+}
+
+export function getManipulationGateRequirement(
+	step: Step,
+	observationOrNotes: ManipulationObservationInput = {},
+	interactions: readonly string[] = []
+): ManipulationGateRequirement {
+	const gate = step.checkpoint?.action;
+	if (!gate) return { met: true };
+	return getManipulationGateRequirementForGate(
+		gate,
+		normalizeObservation(observationOrNotes, interactions)
+	);
 }
 
 export function isManipulationGateMet(
 	step: Step,
-	playedNotes: readonly string[] = [],
+	observationOrNotes: ManipulationObservationInput = {},
 	interactions: readonly string[] = []
 ): boolean {
-	return getManipulationGateRequirement(step, playedNotes, interactions).met;
+	return getManipulationGateRequirement(step, observationOrNotes, interactions).met;
 }
 
 export function isStepCheckpointRevealed(
@@ -288,7 +420,13 @@ function completeStepUnchecked(
 	}
 	if (
 		step.checkpoint?.action &&
-		!isManipulationGateMet(step, options.playedNotes, options.interactions)
+		!isManipulationGateMet(step, {
+			playedNotes: options.playedNotes,
+			interactions: options.interactions,
+			pitchClasses: options.pitchClasses,
+			octaveMatch: options.octaveMatch,
+			semitoneDistance: options.semitoneDistance
+		})
 	) {
 		throw new Error(`Tutorial step ${stepId} is locked until its manipulation is complete`);
 	}
