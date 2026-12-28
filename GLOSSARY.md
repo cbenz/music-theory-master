@@ -97,8 +97,12 @@ A surface used to present or manipulate musical notions, such as **Sheet music**
 **Sheet music**:
 Staff notation as a **Representation**, with reading and writing.
 
+**Note event**:
+A note placed on the time axis of a **Piano roll** with a start and a duration, selectable and editable as one item. It is distinct from a pitch row: several **Note events** can share a pitch, and each occupies a span of time.
+_Avoid_: Bar, cell, note (when referring to an event).
+
 **Piano roll**:
-A pitch-by-time grid where pitch is a row and duration a horizontal length, used to read and manipulate notes and rhythmic values. Without a timeline it acts as a pitch-row picker, where each displayed row is a full-width virtual event for a **Builder**; selecting a single pitch class uses a **Selector**.
+A pitch-by-time grid where pitch is a row and duration a horizontal length, used to read and manipulate **Note events** and rhythmic values. Without a timeline it can act as a pitch-row picker, where each displayed row is a full-width virtual event for a **Builder** and selecting a single pitch class uses a **Selector**, or show a full-width list of **Note events** whose selection targets the events themselves.
 _Former name_: Note grid.
 
 **Rhythm mode**:
