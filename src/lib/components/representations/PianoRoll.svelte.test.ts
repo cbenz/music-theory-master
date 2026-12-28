@@ -96,6 +96,43 @@ describe('PianoRollViewer', () => {
 		expect(screen.queryByTestId('piano-roll-cell-c4-resize-left')).toBeNull();
 	});
 
+	it('hides the pitch label column in rhythm mode', () => {
+		renderViewer({
+			notes: octave,
+			events: [{ id: 'c4', note: note('C4'), start: 0, duration: 2 }],
+			mode: 'rhythm',
+			timelineTotal: 4
+		});
+		const row = screen.getByTestId('piano-roll-row-rhythm');
+		expect(row.querySelector('.sr-only')).toBeNull();
+		expect(row.textContent?.trim()).toBe('');
+		const rulerRow =
+			screen.getByTestId('piano-roll-ruler').parentElement?.parentElement?.parentElement;
+		expect(rulerRow?.querySelector('span.w-10')).toBeNull();
+	});
+
+	it('marks overlapping rhythm events as errors and leaves pitched overlaps valid', async () => {
+		const events = [
+			{ id: 'a', note: note('C4'), start: 0, duration: 2 },
+			{ id: 'b', note: note('G4'), start: 1, duration: 1 },
+			{ id: 'c', note: note('E4'), start: 2, duration: 1 }
+		];
+		const { rerender } = renderRoll({ notes: octave, events, mode: 'rhythm', duration: 4 });
+		const a = screen.getByTestId('piano-roll-cell-a');
+		const b = screen.getByTestId('piano-roll-cell-b');
+		const c = screen.getByTestId('piano-roll-cell-c');
+		expect(a.getAttribute('data-overlap')).toBe('true');
+		expect(a.className).toContain('border-destructive');
+		expect(b.getAttribute('data-overlap')).toBe('true');
+		expect(b.className).toContain('border-destructive');
+		expect(c.getAttribute('data-overlap')).toBeNull();
+		expect(c.className).toContain('border-primary/60');
+
+		await rerender({ notes: octave, events, mode: 'pitched', duration: 4 });
+		expect(screen.getByTestId('piano-roll-cell-a').getAttribute('data-overlap')).toBeNull();
+		expect(screen.getByTestId('piano-roll-cell-b').getAttribute('data-overlap')).toBeNull();
+	});
+
 	it('exposes pointer and keyboard intents as callbacks without owning state', async () => {
 		const onEventClick = vi.fn();
 		const onEventKeyDown = vi.fn();
@@ -301,6 +338,95 @@ describe('PianoRoll editing', () => {
 				start: 0
 			})
 		);
+	});
+
+	it('trims drawn rhythm events to the free gap before the next event', () => {
+		const onEventCreate = vi.fn();
+		renderRoll({
+			notes: octave,
+			mode: 'rhythm',
+			events: [{ id: 'existing', note: note('G4'), start: 2, duration: 2 }],
+			editable: true,
+			snapStep: 0.25,
+			duration: 4,
+			onEventCreate
+		});
+		const lane = screen.getByTestId('piano-roll-lane-rhythm');
+		mockRect(lane, { width: 400 });
+		firePointer(lane, 'pointerdown', { clientX: 20, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 300, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 300, clientY: 10 });
+
+		expect(onEventCreate).toHaveBeenCalledWith(expect.objectContaining({ start: 0, duration: 2 }));
+
+		onEventCreate.mockClear();
+		firePointer(lane, 'pointerdown', { clientX: 210, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 210, clientY: 10 });
+		expect(onEventCreate).not.toHaveBeenCalled();
+	});
+
+	it('blocks moving and resizing rhythm events into overlaps', () => {
+		const onEventUpdate = vi.fn();
+		renderRoll({
+			notes: octave,
+			mode: 'rhythm',
+			events: [
+				{ id: 'e1', note: note('C4'), start: 0, duration: 1 },
+				{ id: 'e2', note: note('G4'), start: 2, duration: 1 }
+			],
+			selectedEventIds: ['e1'],
+			editable: true,
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		const bar = screen.getByTestId('piano-roll-cell-e1');
+		const lane = bar.closest('[data-piano-roll-lane]')!;
+		mockRect(lane, { width: 400 });
+
+		firePointer(bar, 'pointerdown', { clientX: 0, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 150, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 150, clientY: 10 });
+		expect(onEventUpdate).not.toHaveBeenCalled();
+
+		const right = screen.getByTestId('piano-roll-cell-e1-resize-right');
+		firePointer(right, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 250, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 250, clientY: 10 });
+		expect(onEventUpdate).not.toHaveBeenCalled();
+
+		firePointer(bar, 'pointerdown', { clientX: 0, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 300, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 300, clientY: 10 });
+		expect(onEventUpdate).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'e1', start: 3, duration: 1 })
+		);
+		onEventUpdate.mockClear();
+
+		firePointer(right, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 200, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 200, clientY: 10 });
+		expect(onEventUpdate).toHaveBeenCalledWith(expect.objectContaining({ id: 'e1', duration: 2 }));
+	});
+
+	it('blocks keyboard moves and resizes that would overlap in rhythm mode', async () => {
+		const onEventUpdate = vi.fn();
+		renderRoll({
+			notes: octave,
+			mode: 'rhythm',
+			events: [
+				{ id: 'e1', note: note('C4'), start: 1, duration: 1 },
+				{ id: 'e2', note: note('G4'), start: 1.5, duration: 1 }
+			],
+			editable: true,
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		const bar = screen.getByTestId('piano-roll-cell-e1');
+		await fireEvent.keyDown(bar, { key: 'ArrowRight' });
+		await fireEvent.keyDown(bar, { key: 'ArrowRight', shiftKey: true });
+		expect(onEventUpdate).not.toHaveBeenCalled();
 	});
 
 	it('only moves in time in rhythm mode', () => {

@@ -10,7 +10,11 @@
 		RepresentationNote,
 		TimeScale
 	} from './piano-layout.ts';
-	import { buildPianoRollPitchRows, isAccidentalRepresentationNote } from './piano-layout.ts';
+	import {
+		buildPianoRollPitchRows,
+		findOverlappingEventIds,
+		isAccidentalRepresentationNote
+	} from './piano-layout.ts';
 	import type { SelectionOptions } from './selection.ts';
 	import TimelineRuler from './TimelineRuler.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -104,6 +108,7 @@
 	let containerElement = $state<HTMLElement | null>(null);
 
 	const isTimeline = $derived(events !== undefined);
+	const isRhythm = $derived(isTimeline && mode === 'rhythm');
 	const pitchRows = $derived(
 		buildPianoRollPitchRows(notes, {
 			displayedNoteIds,
@@ -115,6 +120,9 @@
 		pitchRows.map((row) => row.note).filter((note): note is RepresentationNote => note !== null)
 	);
 	const renderedEvents = $derived(events ?? []);
+	const overlappingEventIds = $derived(
+		isRhythm ? findOverlappingEventIds(renderedEvents) : new Set<string>()
+	);
 	const eventTimelineExtent = $derived(
 		Math.max(0, ...renderedEvents.map((event) => event.start + event.duration))
 	);
@@ -158,6 +166,10 @@
 
 	function isEventHighlighted(event: PianoRollEvent): boolean {
 		return highlightedEventIdSet.has(event.id);
+	}
+
+	function isEventOverlapping(event: PianoRollEvent): boolean {
+		return overlappingEventIds.has(event.id);
 	}
 
 	function isSelected(note: RepresentationNote): boolean {
@@ -311,7 +323,9 @@
 				data-testid={`${containerTestId}-timeline`}
 			>
 				<div class="flex items-center gap-2 px-2" aria-hidden="true">
-					<span class="w-10 shrink-0"></span>
+					{#if !isRhythm}
+						<span class="w-10 shrink-0"></span>
+					{/if}
 					<div class="flex min-w-0 flex-1 items-center">
 						<div
 							class="min-w-0"
@@ -343,23 +357,21 @@
 							data-row-id={row.key}
 							data-testid={`${containerTestId}-row-${row.key}`}
 						>
-							<span
-								class={[
-									'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-xs font-semibold',
-									row.note && isAccidentalRepresentationNote(row.note)
-										? 'border-foreground bg-foreground text-background'
-										: 'border-border bg-background text-muted-foreground'
-								]}
-							>
-								{#if row.note}
+							{#if row.note}
+								<span
+									class={[
+										'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-xs font-semibold',
+										isAccidentalRepresentationNote(row.note)
+											? 'border-foreground bg-foreground text-background'
+											: 'border-border bg-background text-muted-foreground'
+									]}
+								>
 									<NoteName
 										note={showNoteNames ? row.note.name : row.note.id}
 										naming={noteNaming}
 									/>
-								{:else}
-									<span class="sr-only">{m.piano_roll_rhythm_row()}</span>
-								{/if}
-							</span>
+								</span>
+							{/if}
 							<div
 								role="group"
 								aria-label={row.note
@@ -374,7 +386,10 @@
 									<button
 										type="button"
 										class={[
-											'group absolute top-0 bottom-0 min-w-2 touch-none rounded-sm border border-primary/60 bg-primary/15 px-1 text-xs leading-none text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+											'group absolute top-0 bottom-0 min-w-2 touch-none rounded-sm border px-1 text-xs leading-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+											isEventOverlapping(event)
+												? 'border-destructive bg-destructive/15 text-destructive'
+												: 'border-primary/60 bg-primary/15 text-foreground',
 											event.id === '__draft__' ? 'border-dashed opacity-80' : '',
 											isEventSelected(event) ? 'roll-bar-selected' : '',
 											isEventHighlighted(event) ? 'roll-bar-highlighted' : '',
@@ -398,6 +413,7 @@
 										data-selected={isEventSelected(event) ? 'true' : undefined}
 										data-highlighted={isEventHighlighted(event) ? 'true' : undefined}
 										data-readonly={event.readonly ? 'true' : undefined}
+										data-overlap={isEventOverlapping(event) ? 'true' : undefined}
 										data-draft={event.id === '__draft__' ? 'true' : undefined}
 										{disabled}
 										onpointerdown={(pointer) => handleEventPointerDown(event, row.key, pointer)}

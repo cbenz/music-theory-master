@@ -113,6 +113,27 @@ export type PianoRollPitchRow = {
 	note: RepresentationNote | null;
 };
 
+export function eventsOverlap(left: PianoRollEvent, right: PianoRollEvent): boolean {
+	return left.start < right.start + right.duration && right.start < left.start + left.duration;
+}
+
+export function findOverlappingEventIds(events: readonly PianoRollEvent[]): Set<string> {
+	const ids = new Set<string>();
+	for (let index = 0; index < events.length; index += 1) {
+		const left = events[index];
+		if (!left) continue;
+		for (let otherIndex = index + 1; otherIndex < events.length; otherIndex += 1) {
+			const right = events[otherIndex];
+			if (!right) continue;
+			if (eventsOverlap(left, right)) {
+				ids.add(left.id);
+				ids.add(right.id);
+			}
+		}
+	}
+	return ids;
+}
+
 export function isAccidentalRepresentationNote(note: RepresentationNote): boolean {
 	const spelled = spelledNoteFromId(note.id);
 	if (spelled) return spelled.accidental !== 0;

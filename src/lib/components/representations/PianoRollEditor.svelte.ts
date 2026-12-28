@@ -1,9 +1,10 @@
-import type {
-	PianoRollEvent,
-	PianoRollMode,
-	PianoRollPitchRow,
-	RepresentationNote,
-	TimeScale
+import {
+	eventsOverlap,
+	type PianoRollEvent,
+	type PianoRollMode,
+	type PianoRollPitchRow,
+	type RepresentationNote,
+	type TimeScale
 } from './piano-layout.ts';
 import type { SelectionOptions } from './selection.ts';
 
@@ -159,12 +160,37 @@ export class PianoRollEditor {
 			: defaultSnapStep(layout.timeScale, layout.beatsPerBar);
 	}
 
+	private rhythmMaxDuration(layout: PianoRollEditorLayout, start: number): number {
+		let max = layout.explicitDuration ? Math.max(0, layout.timelineTotal - start) : Infinity;
+		for (const event of this.config.getEvents()) {
+			if (event.start <= start && start < event.start + event.duration) return 0;
+			if (event.start > start) max = Math.min(max, event.start - start);
+		}
+		return max;
+	}
+
+	private overlapsInRhythm(
+		layout: PianoRollEditorLayout,
+		candidate: PianoRollEvent,
+		ignoreId?: string
+	): boolean {
+		if (layout.mode !== 'rhythm') return false;
+		const ignored = ignoreId ?? candidate.id;
+		return this.config
+			.getEvents()
+			.some((event) => event.id !== ignored && eventsOverlap(candidate, event));
+	}
+
 	private defaultDrawDuration(layout: PianoRollEditorLayout, start: number): number {
 		const minimum = this.minimumDuration(layout);
 		const maxDuration = layout.explicitDuration
 			? Math.max(minimum, layout.timelineTotal - start)
 			: Infinity;
-		return clean(Math.min(maxDuration, Math.max(minimum, layout.defaultDuration)));
+		let duration = clean(Math.min(maxDuration, Math.max(minimum, layout.defaultDuration)));
+		if (layout.mode === 'rhythm') {
+			duration = clean(Math.min(duration, this.rhythmMaxDuration(layout, start)));
+		}
+		return duration;
 	}
 
 	private timeAt(clientX: number, lane: HTMLElement): number {
@@ -225,11 +251,13 @@ export class PianoRollEditor {
 		this.clearGesture();
 		const pointerTime = this.timeAt(pointer.clientX, lane);
 		const start = clamp(snapValue(pointerTime, layout.snapStep, 'floor'), 0, layout.timelineTotal);
+		const duration = this.defaultDrawDuration(layout, start);
+		if (!(duration > 0)) return;
 		this.draft = {
 			id: '__draft__',
 			note,
 			start,
-			duration: this.defaultDrawDuration(layout, start)
+			duration
 		};
 		this.gesture = {
 			kind: 'draw',
@@ -336,12 +364,17 @@ export class PianoRollEditor {
 			if (layout.explicitDuration) {
 				duration = Math.min(duration, Math.max(minimum, layout.timelineTotal - gesture.start));
 			}
-			this.draft = {
-				id: '__draft__',
-				note: gesture.note,
-				start: gesture.start,
-				duration: clean(duration)
-			};
+			if (layout.mode === 'rhythm') {
+				duration = Math.min(duration, this.rhythmMaxDuration(layout, gesture.start));
+			}
+			if (duration > 0) {
+				this.draft = {
+					id: '__draft__',
+					note: gesture.note,
+					start: gesture.start,
+					duration: clean(duration)
+				};
+			}
 			return;
 		}
 
@@ -375,7 +408,9 @@ export class PianoRollEditor {
 			}
 
 			const preview = { ...gesture.event, start: clean(nextStart), note: nextNote };
-			gesture.preview = sameEvent(preview, gesture.event) ? null : preview;
+			const unchanged = sameEvent(preview, gesture.event);
+			if (!unchanged && this.overlapsInRhythm(layout, preview, gesture.event.id)) return;
+			gesture.preview = unchanged ? null : preview;
 			this.previewEvent = gesture.preview;
 			return;
 		}
@@ -396,7 +431,9 @@ export class PianoRollEditor {
 			const duration = clean(eventEnd - nextStart);
 			preview = { ...gesture.event, start: clean(nextStart), duration };
 		}
-		gesture.preview = sameEvent(preview, gesture.event) ? null : preview;
+		const unchanged = sameEvent(preview, gesture.event);
+		if (!unchanged && this.overlapsInRhythm(layout, preview, gesture.event.id)) return;
+		gesture.preview = unchanged ? null : preview;
 		this.previewEvent = gesture.preview;
 	}
 
@@ -477,12 +514,14 @@ export class PianoRollEditor {
 					layout.allowResize && gesture.moved && this.draft
 						? this.draft.duration
 						: this.defaultDrawDuration(layout, gesture.start);
-				created = {
-					id: createEventId(this.config.getEvents()),
-					note: gesture.note,
-					start: gesture.start,
-					duration: clean(duration)
-				};
+				if (duration > 0) {
+					created = {
+						id: createEventId(this.config.getEvents()),
+						note: gesture.note,
+						start: gesture.start,
+						duration: clean(duration)
+					};
+				}
 			}
 		} else if (gesture.kind === 'move') {
 			selectedOnPointerDown = gesture.selectedOnPointerDown;
@@ -562,8 +601,10 @@ export class PianoRollEditor {
 				const minimum = this.minimumDuration(layout);
 				const duration = clean(Math.max(minimum, event.duration + direction * step));
 				if (duration === event.duration) return;
+				const candidate = { ...event, duration };
+				if (this.overlapsInRhythm(layout, candidate, event.id)) return;
 				keyEvent.preventDefault();
-				this.config.onEventUpdate?.({ ...event, duration });
+				this.config.onEventUpdate?.(candidate);
 				return;
 			}
 			if (!layout.allowMove) return;
@@ -572,8 +613,10 @@ export class PianoRollEditor {
 				start = Math.min(start, Math.max(0, layout.timelineTotal - event.duration));
 			}
 			if (start === event.start) return;
+			const candidate = { ...event, start };
+			if (this.overlapsInRhythm(layout, candidate, event.id)) return;
 			keyEvent.preventDefault();
-			this.config.onEventUpdate?.({ ...event, start });
+			this.config.onEventUpdate?.(candidate);
 			return;
 		}
 
