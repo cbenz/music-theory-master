@@ -39,7 +39,7 @@
 		if (scale === 'seconds') {
 			const step = total <= 6 ? 1 : total <= 12 ? 2 : Math.ceil(total / 8);
 			for (let value = start; value <= end + epsilon; value += step) {
-				list.push({ position: value, label: formatNumber(value), major: true });
+				list.push({ position: value, label: `${formatNumber(value)}s`, major: true });
 				addSubdivisions(value, step);
 			}
 		} else if (scale === 'beats') {

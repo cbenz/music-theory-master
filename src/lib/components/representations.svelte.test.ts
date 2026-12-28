@@ -420,7 +420,7 @@ describe('PianoRoll', () => {
 			events: [{ id: 'event', note: note('C4'), start: 0, duration: 3 }],
 			timeScale: 'seconds'
 		});
-		expect(labels()).toEqual(['0', '1', '2', '3']);
+		expect(labels()).toEqual(['0s', '1s', '2s', '3s']);
 	});
 
 	it('defaults duration to the enclosing span of rendered events with a minimum of one', async () => {
@@ -434,7 +434,7 @@ describe('PianoRoll', () => {
 		expect(screen.getByTestId('piano-roll').getAttribute('data-duration')).toBe('1');
 		expect(
 			screen.getAllByTestId('piano-roll-ruler-label').map((node) => node.textContent?.trim())
-		).toEqual(['0', '1']);
+		).toEqual(['0s', '1s']);
 
 		await rerender({
 			notes: octave,
