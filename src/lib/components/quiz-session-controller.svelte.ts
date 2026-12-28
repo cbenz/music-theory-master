@@ -112,7 +112,13 @@ export class QuizSessionController {
 			return this.isLastQuestion ? m.quiz_gate_finish() : m.quiz_gate_next();
 		}
 		if (isIncorrect) return m.quiz_gate_retry();
-		if (kind === 'number' || kind === 'note-set') return m.quiz_gate_validate();
+		if (
+			kind === 'number' ||
+			kind === 'note-set' ||
+			this.currentQuestion?.parameters?.kind === 'note-construction'
+		) {
+			return m.quiz_gate_validate();
+		}
 		return m.quiz_gate_choose();
 	}
 

@@ -4,13 +4,18 @@ import {
 	completeTutorialStep,
 	contentCatalog,
 	createDefaultUserData,
+	createTopicCustomQuizSession,
 	evaluateAnswer,
 	getAuditoryComparison,
+	getNoteConstruction,
+	getVisualNoteComparison,
 	getTopic,
 	isManipulationGateMet,
 	isTutorialStepComplete,
 	getTutorialProgress,
 	listQuestionTypes,
+	noteRelationSatisfied,
+	questionTypeKey,
 	spelledNoteFromId,
 	visitTutorialStep
 } from './index';
@@ -207,6 +212,133 @@ describe('Note pitch auditory comparison questions', () => {
 					answer === expected ? 'correct' : 'incorrect'
 				);
 			}
+		}
+	});
+});
+
+describe('Note pitch visual multiple choice questions', () => {
+	const questions = topic.activity.pool.questions;
+	const visual = questions.filter((question) => question.parameters?.kind === 'visual-comparison');
+
+	it('authors visual comparison questions on note buttons and the piano keyboard', () => {
+		expect(visual.length).toBeGreaterThanOrEqual(3);
+		const surfaces = new Set(visual.map((question) => getVisualNoteComparison(question)?.surface));
+		expect(surfaces).toEqual(new Set(['buttons', 'keyboard']));
+		for (const question of visual) {
+			expect(question.perception).toBe('read');
+			expect(question.production).toBe('designate');
+			expect(question.format).toBe('discriminate');
+			const comparison = getVisualNoteComparison(question);
+			expect(comparison).toBeDefined();
+			const reference = spelledNoteFromId(String(question.parameters?.referenceNoteId));
+			expect(comparison?.reference.id).toBe(reference?.id);
+			expect(comparison?.relation).toBe(question.expectedAnswer.value);
+			if (comparison?.surface === 'buttons') {
+				expect(comparison.options.length).toBeGreaterThanOrEqual(2);
+				for (const option of comparison.options) {
+					expect(spelledNoteFromId(option.id)).toBeDefined();
+				}
+			}
+		}
+	});
+
+	it('evaluates choices by the higher or lower pitch relation', () => {
+		for (const question of visual) {
+			const comparison = getVisualNoteComparison(question)!;
+			expect(comparison).toBeDefined();
+			const midi = comparison.reference.midi;
+			const satisfying = comparison.relation === 'lower' ? midi - 2 : midi + 2;
+			const opposite = comparison.relation === 'lower' ? midi + 2 : midi - 2;
+			const noteAtMidi = (target: number) => {
+				for (let octave = 0; octave <= 7; octave += 1) {
+					for (const name of ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']) {
+						const spelled = spelledNoteFromId(`${name}${octave}`);
+						if (spelled?.midi === target) return spelled.id;
+					}
+				}
+				throw new Error(`no note for midi ${target}`);
+			};
+			expect(evaluateAnswer(question, noteAtMidi(satisfying)).status).toBe('correct');
+			expect(evaluateAnswer(question, noteAtMidi(midi)).status).toBe('incorrect');
+			expect(evaluateAnswer(question, noteAtMidi(opposite)).status).toBe('incorrect');
+			expect(evaluateAnswer(question, undefined).status).toBe('unanswered');
+		}
+	});
+});
+
+describe('Note pitch construction questions', () => {
+	const questions = topic.activity.pool.questions;
+	const construction = questions.filter(
+		(question) => question.parameters?.kind === 'note-construction'
+	);
+
+	it('authors piano-roll construction questions using NoteBuilder', () => {
+		expect(construction.length).toBeGreaterThanOrEqual(3);
+		for (const question of construction) {
+			expect(question.perception).toBe('read');
+			expect(question.production).toBe('play');
+			expect(question.format).toBe('construct');
+			expect(question.answerControl).toBe('note-builder');
+			expect(question.representations).toContain('piano-roll');
+			const target = getNoteConstruction(question);
+			expect(target).toBeDefined();
+			const reference = spelledNoteFromId(String(question.parameters?.referenceNoteId));
+			expect(target?.reference.id).toBe(reference?.id);
+			expect(target?.relation).toBe(question.expectedAnswer.value);
+		}
+	});
+
+	it('accepts a correctly related pitched note and rejects equal or opposite pitches', () => {
+		for (const question of construction) {
+			const target = getNoteConstruction(question)!;
+			const relation = target.relation;
+			const reference = target.reference;
+			const higher = 'C#5';
+			const lower = 'C3';
+			expect(noteRelationSatisfied(reference, spelledNoteFromId(reference.id)!, relation)).toBe(
+				false
+			);
+			expect(
+				noteRelationSatisfied(
+					reference,
+					spelledNoteFromId(relation === 'higher' ? higher : lower)!,
+					relation
+				)
+			).toBe(true);
+			const correct = relation === 'higher' ? higher : lower;
+			const wrong = relation === 'higher' ? lower : higher;
+			expect(evaluateAnswer(question, correct).status).toBe('correct');
+			expect(evaluateAnswer(question, [correct]).status).toBe('correct');
+			expect(evaluateAnswer(question, reference.id).status).toBe('incorrect');
+			expect(evaluateAnswer(question, wrong).status).toBe('incorrect');
+			expect(evaluateAnswer(question, 'not-a-note').status).toBe('unanswered');
+			expect(evaluateAnswer(question, []).status).toBe('unanswered');
+			expect(evaluateAnswer(question, undefined).status).toBe('unanswered');
+		}
+	});
+});
+
+describe('Note pitch mixed Quiz types', () => {
+	it('mixes auditory, visual multiple choice and construction question types', () => {
+		const questions = topic.activity.pool.questions;
+		const keys = listQuestionTypes(questions).map((type) => type.key);
+		expect(new Set(keys)).toEqual(
+			new Set([
+				'note:hear:designate:discriminate',
+				'note:read:designate:discriminate',
+				'note:read:play:construct'
+			])
+		);
+		for (const key of keys) {
+			const session = createTopicCustomQuizSession(topic, createDefaultUserData('en'), {
+				seed: 11,
+				length: 3,
+				difficulty: 'all',
+				questionTypes: [key]
+			});
+			expect(session.scope).toBe('custom');
+			expect(session.questions).toHaveLength(3);
+			expect(session.questions.every((question) => questionTypeKey(question) === key)).toBe(true);
 		}
 	});
 });
