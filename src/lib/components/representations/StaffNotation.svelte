@@ -48,25 +48,45 @@
 
 	$effect(() => {
 		if (!staffContainer) return;
-		const handle = renderStaff(staffContainer, {
-			notes: notes.map((note) => ({ ...note })),
-			selectedIds: [...selectedIds],
-			interactive: canSelect,
-			editable: editable && !disabled,
-			onNoteMove,
-			chord,
-			clef: resolvedClef,
-			mode,
-			noteOffsetPx,
-			width,
-			height,
-			onNoteClick: (noteId: string, options?: SelectionOptions) => {
-				if (!canSelect) return;
-				if (options?.additive) onNoteSelect?.(noteId, options);
-				else onNoteSelect?.(noteId);
-			}
-		});
-		return () => handle.destroy();
+		let cancelled = false;
+		let handle: ReturnType<typeof renderStaff> | null = null;
+
+		const render = () => {
+			if (cancelled || !staffContainer) return;
+			handle?.destroy();
+			handle = renderStaff(staffContainer, {
+				notes: notes.map((note) => ({ ...note })),
+				selectedIds: [...selectedIds],
+				interactive: canSelect,
+				editable: editable && !disabled,
+				onNoteMove,
+				chord,
+				clef: resolvedClef,
+				mode,
+				noteOffsetPx,
+				width,
+				height,
+				onNoteClick: (noteId: string, options?: SelectionOptions) => {
+					if (!canSelect) return;
+					if (options?.additive) onNoteSelect?.(noteId, options);
+					else onNoteSelect?.(noteId);
+				}
+			});
+		};
+
+		render();
+		const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+		if (fonts?.ready) {
+			void fonts.ready.then(() => {
+				if (!cancelled) render();
+			});
+		}
+
+		return () => {
+			cancelled = true;
+			handle?.destroy();
+			handle = null;
+		};
 	});
 </script>
 

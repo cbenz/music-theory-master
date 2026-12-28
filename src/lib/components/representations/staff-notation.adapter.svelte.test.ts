@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import type { StaffNoteMove } from '#lib/representation/staff-adapter.ts';
 import StaffNotation from './StaffNotation.svelte';
@@ -38,6 +38,28 @@ describe('StaffNotation adapter', () => {
 		expect(
 			svg(screen.getByTestId('staff-notation')).querySelectorAll('.vf-stave path')
 		).toHaveLength(5);
+	});
+
+	it('re-renders once the music fonts are ready so clef spacing uses loaded metrics', async () => {
+		let resolveFonts: () => void = () => {};
+		const ready = new Promise<void>((resolve) => {
+			resolveFonts = resolve;
+		});
+		const originalFonts = Object.getOwnPropertyDescriptor(document, 'fonts');
+		Object.defineProperty(document, 'fonts', {
+			configurable: true,
+			value: { ready }
+		});
+		try {
+			render(StaffNotation, { notes });
+			const wrapper = screen.getByTestId('staff-notation');
+			const firstSvg = svg(wrapper);
+			resolveFonts();
+			await waitFor(() => expect(svg(wrapper)).not.toBe(firstSvg));
+		} finally {
+			if (originalFonts) Object.defineProperty(document, 'fonts', originalFonts);
+			else Reflect.deleteProperty(document, 'fonts');
+		}
 	});
 
 	it('repositions notes in the new clef without changing their pitch', async () => {
