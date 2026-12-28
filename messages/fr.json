@@ -2132,5 +2132,10 @@
 	"notes_note_pitch_step_keyboard_instruction": "Jouez cinq notes différentes sur au moins deux octaves pour débloquer Suivant.",
 	"notes_keyboard_playground_label": "Clavier",
 	"notes_keyboard_playground_hint": "Cliquez ou glissez sur les touches pour jouer chaque note.",
-	"pilot_instruction_more_distinct_notes": "Jouez {count} notes différentes pour débloquer la suite."
+	"pilot_instruction_more_distinct_notes": "Jouez {count} notes différentes pour débloquer la suite.",
+	"notes_note_pitch_step_piano_roll_title": "Jouer sur deux octaves au rouleau de piano",
+	"notes_note_pitch_step_piano_roll_body": "Jouez cinq notes différentes sur le rouleau de piano, sur au moins deux octaves. Chaque ligne est une hauteur et le rouleau défile verticalement ; les lignes n'ont pas de nom : écoutez les hauteurs et remarquez comment elles se répètent une octave plus haut.",
+	"notes_note_pitch_step_piano_roll_instruction": "Jouez cinq notes différentes sur au moins deux octaves au rouleau de piano pour débloquer Suivant.",
+	"notes_piano_roll_playground_label": "Rouleau de piano",
+	"notes_piano_roll_playground_hint": "Cliquez sur une ligne pour jouer et sélectionner cette hauteur."
 }

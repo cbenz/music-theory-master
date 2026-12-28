@@ -20,6 +20,7 @@
 	import PitchClassSlider from '#lib/components/notes/PitchClassSlider.svelte';
 	import OctaveMatchSliders from '#lib/components/notes/OctaveMatchSliders.svelte';
 	import KeyboardPlayground from '#lib/components/notes/KeyboardPlayground.svelte';
+	import PianoRollPlayground from '#lib/components/notes/PianoRollPlayground.svelte';
 	import NoteFrequencyButtons from '#lib/components/notes/NoteFrequencyButtons.svelte';
 	import NoteLengthSlider from '#lib/components/notes/NoteLengthSlider.svelte';
 	import VolumeNuances from '#lib/components/notes/VolumeNuances.svelte';
@@ -685,6 +686,14 @@
 						/>
 					{:else if block.kind === 'keyboard-playground'}
 						<KeyboardPlayground
+							startOctave={block.startOctave ?? 4}
+							octaves={block.octaves ?? 2}
+							showNoteNames={block.showNoteNames === true}
+							selectedId={selectedNoteId}
+							onplay={handleKeyboardNotePlayed}
+						/>
+					{:else if block.kind === 'piano-roll-playground'}
+						<PianoRollPlayground
 							startOctave={block.startOctave ?? 4}
 							octaves={block.octaves ?? 2}
 							showNoteNames={block.showNoteNames === true}

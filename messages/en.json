@@ -2132,5 +2132,10 @@
 	"notes_note_pitch_step_keyboard_instruction": "Play five different notes across at least two octaves to unlock Next.",
 	"notes_keyboard_playground_label": "Keyboard",
 	"notes_keyboard_playground_hint": "Click or drag across the keys to play each note.",
-	"pilot_instruction_more_distinct_notes": "Play {count} different notes to unlock the rest."
+	"pilot_instruction_more_distinct_notes": "Play {count} different notes to unlock the rest.",
+	"notes_note_pitch_step_piano_roll_title": "Play across two octaves on the piano roll",
+	"notes_note_pitch_step_piano_roll_body": "Play five different notes on the piano roll, using at least two octaves. Each row is a pitch and the roll scrolls vertically; the rows have no names, so listen to the pitches and notice how they repeat one octave higher.",
+	"notes_note_pitch_step_piano_roll_instruction": "Play five different notes across at least two octaves on the piano roll to unlock Next.",
+	"notes_piano_roll_playground_label": "Piano roll",
+	"notes_piano_roll_playground_hint": "Click a row to play and select that pitch."
 }

@@ -92,6 +92,33 @@ export default {
 					minOctaves: 2
 				}
 			}
+		},
+		{
+			id: 'note-pitch-piano-roll-playground',
+			title: {
+				messageKey: 'notes_note_pitch_step_piano_roll_title'
+			},
+			body: {
+				messageKey: 'notes_note_pitch_step_piano_roll_body'
+			},
+			instruction: {
+				messageKey: 'notes_note_pitch_step_piano_roll_instruction'
+			},
+			blocks: [
+				{
+					kind: 'piano-roll-playground',
+					startOctave: 4,
+					octaves: 2,
+					showNoteNames: false
+				}
+			],
+			representations: ['piano-roll', 'audio'],
+			checkpoint: {
+				action: {
+					minDistinctNotes: 5,
+					minOctaves: 2
+				}
+			}
 		}
 	],
 	quiz: {

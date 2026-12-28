@@ -137,6 +137,11 @@ describe('manipulation gate catalog validation', () => {
 			{ minDistinctNotes: 5, minOctaves: 2 }
 		);
 		expect(validateCatalog(catalogForStep(keyboardPlayground))).toEqual([]);
+		const pianoRollPlayground = stepWithGate(
+			{ kind: 'piano-roll-playground', octaves: 2 },
+			{ minDistinctNotes: 5, minOctaves: 2 }
+		);
+		expect(validateCatalog(catalogForStep(pianoRollPlayground))).toEqual([]);
 	});
 
 	it('rejects predicates that do not apply to the Step block kinds', () => {
@@ -167,6 +172,14 @@ describe('manipulation gate catalog validation', () => {
 		);
 		expect(
 			validateCatalog(catalogForStep(invalidKeyboardPlaygroundGate)).map((issue) => issue.code)
+		).toContain('invalid-manipulation-gate');
+
+		const invalidPianoRollPlaygroundGate = stepWithGate(
+			{ kind: 'piano-roll-playground', octaves: 2 },
+			{ minSemitoneDistance: 7 }
+		);
+		expect(
+			validateCatalog(catalogForStep(invalidPianoRollPlaygroundGate)).map((issue) => issue.code)
 		).toContain('invalid-manipulation-gate');
 	});
 
