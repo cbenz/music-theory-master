@@ -49,6 +49,13 @@ function inferQuestionObjectKind(question: Question): GeneratorKind | undefined 
 	}
 	if (question.generated) return question.generated.object.kind;
 	const kind = question.parameters?.kind;
+	if (
+		kind === 'auditory-comparison' ||
+		kind === 'visual-comparison' ||
+		kind === 'note-construction'
+	) {
+		return 'note';
+	}
 	if (isGeneratorKind(kind)) return kind;
 	switch (question.expectedAnswer.type) {
 		case 'note':
@@ -60,6 +67,9 @@ function inferQuestionObjectKind(question: Question): GeneratorKind | undefined 
 			return 'interval';
 		case 'number':
 			return question.parameters?.unit === 's' ? 'duration' : 'frequency';
+		case 'note-relation':
+		case 'auditory-comparison':
+			return 'note';
 		default:
 			return undefined;
 	}

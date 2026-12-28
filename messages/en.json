@@ -2137,5 +2137,16 @@
 	"notes_note_pitch_step_piano_roll_body": "Play five different notes on the piano roll, using at least two octaves. Each row is a pitch and the roll scrolls vertically; the rows have no names, so listen to the pitches and notice how they repeat one octave higher.",
 	"notes_note_pitch_step_piano_roll_instruction": "Play five different notes across at least two octaves on the piano roll to unlock Next.",
 	"notes_piano_roll_playground_label": "Piano roll",
-	"notes_piano_roll_playground_hint": "Click a row to play and select that pitch."
+	"notes_piano_roll_playground_hint": "Click a row to play and select that pitch.",
+	"notes_note_pitch_quiz_visual_higher_prompt": "Which note is higher than the one shown?",
+	"notes_note_pitch_quiz_visual_lower_prompt": "Which note is lower than the one shown?",
+	"notes_note_pitch_quiz_visual_higher_hint": "Higher means a higher pitch: the note sits above the shown one.",
+	"notes_note_pitch_quiz_visual_lower_hint": "Lower means a lower pitch: the note sits below the shown one.",
+	"notes_note_pitch_quiz_construction_higher_prompt": "Write a note higher than the one shown on the piano roll.",
+	"notes_note_pitch_quiz_construction_lower_prompt": "Write a note lower than the one shown on the piano roll.",
+	"notes_note_pitch_quiz_construction_higher_hint": "On the piano roll, higher rows hold higher pitches.",
+	"notes_note_pitch_quiz_construction_lower_hint": "On the piano roll, lower rows hold lower pitches.",
+	"notes_note_pitch_shown_note": "Shown note",
+	"notes_note_pitch_answer_higher_than": "A note higher than {note}",
+	"notes_note_pitch_answer_lower_than": "A note lower than {note}"
 }

@@ -307,6 +307,25 @@ export function questionAnswerLabel(
 	options: { noteNaming?: NoteNaming } = {}
 ): string {
 	if (value === undefined || value === null || value === '') return '';
+	if (
+		question.expectedAnswer.type === 'note-relation' &&
+		typeof value === 'string' &&
+		(value === 'higher' || value === 'lower')
+	) {
+		const referenceId =
+			typeof question.parameters?.referenceNoteId === 'string'
+				? question.parameters.referenceNoteId
+				: '';
+		const note = referenceId
+			? formatNoteName(referenceId, options.noteNaming ?? 'letters')
+			: referenceId;
+		if (value === 'higher') {
+			return m.notes_note_pitch_answer_higher_than({ note });
+		}
+		if (value === 'lower') {
+			return m.notes_note_pitch_answer_lower_than({ note });
+		}
+	}
 	if (Array.isArray(value)) {
 		return value
 			.map((item) => questionAnswerLabel(question, item, options))
