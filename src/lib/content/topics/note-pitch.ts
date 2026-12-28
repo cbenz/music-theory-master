@@ -119,6 +119,30 @@ export default {
 					minOctaves: 2
 				}
 			}
+		},
+		{
+			id: 'note-pitch-movable-staff-note',
+			title: {
+				messageKey: 'notes_note_pitch_step_staff_title'
+			},
+			body: {
+				messageKey: 'notes_note_pitch_step_staff_body'
+			},
+			instruction: {
+				messageKey: 'notes_note_pitch_step_staff_instruction'
+			},
+			blocks: [
+				{
+					kind: 'movable-staff-note',
+					initialNoteId: 'C4'
+				}
+			],
+			representations: ['staff', 'audio'],
+			checkpoint: {
+				action: {
+					minSemitoneDistance: 7
+				}
+			}
 		}
 	],
 	quiz: {

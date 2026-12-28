@@ -21,6 +21,7 @@
 	import OctaveMatchSliders from '#lib/components/notes/OctaveMatchSliders.svelte';
 	import KeyboardPlayground from '#lib/components/notes/KeyboardPlayground.svelte';
 	import PianoRollPlayground from '#lib/components/notes/PianoRollPlayground.svelte';
+	import MovableStaffNote from '#lib/components/notes/MovableStaffNote.svelte';
 	import NoteFrequencyButtons from '#lib/components/notes/NoteFrequencyButtons.svelte';
 	import NoteLengthSlider from '#lib/components/notes/NoteLengthSlider.svelte';
 	import VolumeNuances from '#lib/components/notes/VolumeNuances.svelte';
@@ -95,6 +96,7 @@
 	let playedNotes = $state<string[]>([]);
 	let interactions = $state<string[]>([]);
 	let octaveMatch = $state<boolean | undefined>(undefined);
+	let semitoneDistance = $state<number | undefined>(undefined);
 	let selectedNoteId = $state<string | null>(null);
 	let skipDialogOpen = $state(false);
 	let nextHelpOpen = $state(false);
@@ -152,7 +154,8 @@
 			? getManipulationGateRequirement(currentStep, {
 					playedNotes,
 					interactions,
-					octaveMatch
+					octaveMatch,
+					semitoneDistance
 				})
 			: null
 	);
@@ -338,6 +341,7 @@
 		playedNotes = [];
 		interactions = [];
 		octaveMatch = undefined;
+		semitoneDistance = undefined;
 		selectedNoteId = null;
 		nextHelpOpen = false;
 		helpOpen = false;
@@ -372,6 +376,7 @@
 		playedNotes = [];
 		interactions = [];
 		octaveMatch = undefined;
+		semitoneDistance = undefined;
 		selectedNoteId = null;
 		nextHelpOpen = false;
 		helpOpen = false;
@@ -405,6 +410,14 @@
 		selectedNoteId = note.id;
 		playedNotes = [reference.id, note.id];
 		octaveMatch = note.pitchClass === reference.pitchClass && note.midi - reference.midi === 12;
+	}
+
+	function handleStaffNoteChange(note: SpelledNote, distance: number) {
+		selectedNoteId = note.id;
+		semitoneDistance = distance;
+		if (!playedNotes.includes(note.id)) {
+			playedNotes = [...playedNotes, note.id];
+		}
 	}
 
 	function handleAnswer(questionId: string, answer: unknown) {
@@ -461,6 +474,7 @@
 			playedNotes,
 			interactions,
 			octaveMatch,
+			semitoneDistance,
 			answer: checkpointAnswer
 		});
 		if (isLastStep) {
@@ -699,6 +713,11 @@
 							showNoteNames={block.showNoteNames === true}
 							selectedId={selectedNoteId}
 							onplay={handleKeyboardNotePlayed}
+						/>
+					{:else if block.kind === 'movable-staff-note'}
+						<MovableStaffNote
+							initialNoteId={block.initialNoteId}
+							onchange={handleStaffNoteChange}
 						/>
 					{:else if block.kind === 'pitch-class-slider'}
 						<PitchClassSlider

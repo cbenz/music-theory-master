@@ -227,6 +227,7 @@ describe('notes block validation', () => {
 			{ kind: 'octave-match-sliders', referenceNoteId: 'C4' },
 			{ kind: 'keyboard-playground', startOctave: 4, octaves: 2, showNoteNames: false },
 			{ kind: 'piano-roll-playground', startOctave: 4, octaves: 2, showNoteNames: false },
+			{ kind: 'movable-staff-note', initialNoteId: 'C4' },
 			{
 				kind: 'octave-match-sliders',
 				notes: ['D4', 'E4'],
@@ -284,6 +285,15 @@ describe('notes block validation', () => {
 				validateCatalog(blocksCatalog(block)).map((issue) => issue.code),
 				JSON.stringify(block)
 			).toContain('invalid-piano-roll-playground');
+		}
+		for (const block of [
+			{ kind: 'movable-staff-note', initialNoteId: 'H9' },
+			{ kind: 'movable-staff-note', initialNoteId: '' }
+		] as Step['blocks'][number][]) {
+			expect(
+				validateCatalog(blocksCatalog(block)).map((issue) => issue.code),
+				JSON.stringify(block)
+			).toContain('invalid-movable-staff-note');
 		}
 		for (const block of [
 			{ kind: 'octave-match-sliders', notes: ['C4'] },

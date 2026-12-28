@@ -5,6 +5,7 @@ import PitchClassSlider from './PitchClassSlider.svelte';
 import OctaveMatchSliders from './OctaveMatchSliders.svelte';
 import KeyboardPlayground from './KeyboardPlayground.svelte';
 import PianoRollPlayground from './PianoRollPlayground.svelte';
+import MovableStaffNote from './MovableStaffNote.svelte';
 import NoteFrequencyButtons from './NoteFrequencyButtons.svelte';
 import NoteLengthSlider from './NoteLengthSlider.svelte';
 import VolumeNuances from './VolumeNuances.svelte';
@@ -244,5 +245,63 @@ describe('piano-roll playground block', () => {
 		expect(screen.getByTestId('piano-roll-playground-cell-C2')).toBeTruthy();
 		expect(screen.getByTestId('piano-roll-playground-cell-B4')).toBeTruthy();
 		expect(screen.queryByTestId('piano-roll-playground-cell-C5')).toBeNull();
+	});
+});
+
+describe('movable staff note block', () => {
+	it('renders a clef-less single-line staff with a movable whole note and moves it with up/down buttons', async () => {
+		const changes: Array<{ id: string; distance: number }> = [];
+		render(MovableStaffNote, {
+			initialNoteId: 'C4',
+			onchange: (note: { id: string }, distance: number) => changes.push({ id: note.id, distance })
+		});
+
+		const wrapper = screen.getByTestId('movable-staff-note');
+		const staff = screen.getByTestId('movable-staff-note-staff');
+		expect(staff.getAttribute('data-clef')).toBe('none');
+		expect(staff.getAttribute('data-mode')).toBe('rhythm');
+		expect(wrapper.getAttribute('data-note-id')).toBe('C4');
+		expect(wrapper.getAttribute('data-semitone-distance')).toBe('0');
+
+		const svg = staff.querySelector('svg')!;
+		expect(svg.querySelectorAll('.vf-clef')).toHaveLength(0);
+		expect(svg.querySelectorAll('.vf-stave path')).toHaveLength(1);
+		expect(svg.querySelectorAll('[data-staff-note="C4"]')).toHaveLength(1);
+		expect(svg.querySelectorAll('.vf-stem')).toHaveLength(0);
+
+		await fireEvent.click(screen.getByTestId('movable-staff-note-up'));
+		expect(wrapper.getAttribute('data-note-id')).toBe('C#4');
+		expect(wrapper.getAttribute('data-semitone-distance')).toBe('1');
+		expect(changes.at(-1)).toEqual({ id: 'C#4', distance: 1 });
+
+		await fireEvent.click(screen.getByTestId('movable-staff-note-down'));
+		await fireEvent.click(screen.getByTestId('movable-staff-note-down'));
+		expect(wrapper.getAttribute('data-note-id')).toBe('B3');
+		expect(wrapper.getAttribute('data-semitone-distance')).toBe('-1');
+		expect(changes.at(-1)).toEqual({ id: 'B3', distance: -1 });
+		expect(staff.querySelector('svg [data-staff-note="B3"]')).toBeTruthy();
+		expect(
+			audio.calls
+				.filter((call) => call.method === 'playNote')
+				.map((call) => (call.args[0] as { id?: string }).id)
+		).toEqual(['C#4', 'C4', 'B3']);
+	});
+
+	it('reaches a fifth in either direction and clamps at the edges', async () => {
+		const changes: number[] = [];
+		render(MovableStaffNote, {
+			initialNoteId: 'C4',
+			onchange: (_note: { id: string }, distance: number) => changes.push(distance)
+		});
+		for (let step = 0; step < 7; step += 1) {
+			await fireEvent.click(screen.getByTestId('movable-staff-note-up'));
+		}
+		expect(screen.getByTestId('movable-staff-note').getAttribute('data-note-id')).toBe('G4');
+		expect(changes.at(-1)).toBe(7);
+		for (let step = 0; step < 14; step += 1) {
+			await fireEvent.click(screen.getByTestId('movable-staff-note-down'));
+		}
+		expect(screen.getByTestId('movable-staff-note').getAttribute('data-note-id')).toBe('F3');
+		expect(changes.at(-1)).toBe(-7);
 	});
 });

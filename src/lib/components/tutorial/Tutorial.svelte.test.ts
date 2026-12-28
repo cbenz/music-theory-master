@@ -513,3 +513,86 @@ describe('Note pitch Tutorial Step 4', () => {
 		);
 	});
 });
+
+describe('Note pitch Tutorial Step 5', () => {
+	it('unlocks Next after moving the staff whole note at least a fifth and completes the five-step Tutorial', async () => {
+		const notePitchTopic = getTopic(contentCatalog, 'note-pitch')!;
+		expect(notePitchTopic.activity.tutorial.steps).toHaveLength(5);
+		render(Tutorial, { topic: notePitchTopic });
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-pitch-class-slider'
+			)
+		);
+		const firstSlider = screen.getByTestId('pitch-class-slider');
+		for (let index = 0; index < 12; index += 1) {
+			await fireEvent.input(firstSlider, { target: { value: String(index) } });
+		}
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-octave-match'
+			)
+		);
+		await fireEvent.click(screen.getByTestId('octave-match-reference-play'));
+		await fireEvent.input(screen.getByTestId('octave-match-target-slider'), {
+			target: { value: '12' }
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-keyboard-playground'
+			)
+		);
+		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'C5']) {
+			await fireEvent.click(screen.getByTestId(`keyboard-playground-key-${noteId}`));
+		}
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-piano-roll-playground'
+			)
+		);
+		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'C5']) {
+			await fireEvent.click(screen.getByTestId(`piano-roll-playground-cell-${noteId}`));
+		}
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-movable-staff-note'
+			)
+		);
+
+		expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(true);
+		const staff = screen.getByTestId('movable-staff-note-staff');
+		expect(staff.getAttribute('data-clef')).toBe('none');
+		expect(staff.getAttribute('data-mode')).toBe('rhythm');
+		expect(staff.querySelectorAll('.vf-stave path')).toHaveLength(1);
+		expect(screen.getByTestId('movable-staff-note').getAttribute('data-note-id')).toBe('C4');
+
+		for (let step = 0; step < 6; step += 1) {
+			await fireEvent.click(screen.getByTestId('movable-staff-note-up'));
+		}
+		expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(true);
+		expect(screen.getByTestId('manipulation-instruction').textContent).toContain('fifth');
+
+		await fireEvent.click(screen.getByTestId('movable-staff-note-up'));
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() => expect(screen.getByTestId('success-screen')).toBeTruthy());
+	});
+});

@@ -142,6 +142,11 @@ describe('manipulation gate catalog validation', () => {
 			{ minDistinctNotes: 5, minOctaves: 2 }
 		);
 		expect(validateCatalog(catalogForStep(pianoRollPlayground))).toEqual([]);
+		const movableStaffNote = stepWithGate(
+			{ kind: 'movable-staff-note', initialNoteId: 'C4' },
+			{ minSemitoneDistance: 7 }
+		);
+		expect(validateCatalog(catalogForStep(movableStaffNote))).toEqual([]);
 	});
 
 	it('rejects predicates that do not apply to the Step block kinds', () => {
@@ -181,6 +186,11 @@ describe('manipulation gate catalog validation', () => {
 		expect(
 			validateCatalog(catalogForStep(invalidPianoRollPlaygroundGate)).map((issue) => issue.code)
 		).toContain('invalid-manipulation-gate');
+
+		const invalidStaffGate = stepWithGate({ kind: 'movable-staff-note' }, { pitchClassCount: 12 });
+		expect(validateCatalog(catalogForStep(invalidStaffGate)).map((issue) => issue.code)).toContain(
+			'invalid-manipulation-gate'
+		);
 	});
 
 	it('rejects malformed new predicate values', () => {

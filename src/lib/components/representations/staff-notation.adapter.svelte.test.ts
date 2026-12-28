@@ -50,6 +50,19 @@ describe('StaffNotation adapter', () => {
 		expect(new Set(noteYs).size).toBe(1);
 	});
 
+	it('renders a whole note without a stem on the rhythm line', () => {
+		render(StaffNotation, {
+			notes: [{ id: 'C4', name: 'C', octave: 4, duration: 'whole' }],
+			clef: 'none',
+			mode: 'rhythm'
+		});
+		const staff = svg(screen.getByTestId('staff-notation'));
+		expect(staff.querySelectorAll('.vf-stave path')).toHaveLength(1);
+		expect(staff.querySelectorAll('.vf-clef')).toHaveLength(0);
+		expect(staff.querySelectorAll('[data-staff-note="C4"]')).toHaveLength(1);
+		expect(staff.querySelectorAll('.vf-stem')).toHaveLength(0);
+	});
+
 	it('prevents native text selection and keeps keyboard activation on notes', async () => {
 		const onNoteSelect = vi.fn();
 		render(StaffNotation, {

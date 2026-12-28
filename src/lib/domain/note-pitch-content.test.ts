@@ -22,11 +22,12 @@ import {
 
 const topic = getTopic(contentCatalog, 'note-pitch');
 if (!topic) throw new Error('expected Note pitch topic');
-const [step, stepTwo, stepThree, stepFour] = topic.activity.tutorial.steps;
+const [step, stepTwo, stepThree, stepFour, stepFive] = topic.activity.tutorial.steps;
 if (!step) throw new Error('expected Note pitch Step 1');
 if (!stepTwo) throw new Error('expected Note pitch Step 2');
 if (!stepThree) throw new Error('expected Note pitch Step 3');
 if (!stepFour) throw new Error('expected Note pitch Step 4');
+if (!stepFive) throw new Error('expected Note pitch Step 5');
 
 const chromaticC4ToB4 = [
 	'C4',
@@ -233,6 +234,77 @@ describe('Note pitch Step 4 piano-roll playground', () => {
 		});
 		expect(
 			isTutorialStepComplete(getTutorialProgress(completed, topic.id)?.steps[stepFour.id])
+		).toBe(true);
+	});
+});
+
+describe('Note pitch Step 5 movable staff note', () => {
+	it('authors a clef-less staff stepper gate requiring a fifth in either direction', () => {
+		expect(topic.activity.tutorial.steps).toHaveLength(5);
+		expect(stepFive.id).toBe('note-pitch-movable-staff-note');
+		expect(stepFive.blocks).toContainEqual(expect.objectContaining({ kind: 'movable-staff-note' }));
+		expect(stepFive.checkpoint?.action).toEqual({ minSemitoneDistance: 7 });
+	});
+
+	it('unlocks only when the note moves at least seven semitones up or down', () => {
+		expect(isManipulationGateMet(stepFive, {})).toBe(false);
+		expect(isManipulationGateMet(stepFive, { semitoneDistance: 0 })).toBe(false);
+		expect(isManipulationGateMet(stepFive, { semitoneDistance: 6 })).toBe(false);
+		expect(isManipulationGateMet(stepFive, { semitoneDistance: -6 })).toBe(false);
+		expect(isManipulationGateMet(stepFive, { semitoneDistance: 7 })).toBe(true);
+		expect(isManipulationGateMet(stepFive, { semitoneDistance: -7 })).toBe(true);
+	});
+
+	it('completes Step 5 only after Steps 1 to 4 and the fifth gate', () => {
+		const initial = visitTutorialStep(
+			contentCatalog,
+			createDefaultUserData('en'),
+			topic.id,
+			step.id
+		);
+		const stepOneDone = completeTutorialStep(contentCatalog, initial, topic.id, step.id, {
+			playedNotes: chromaticC4ToB4
+		});
+		const stepTwoVisited = visitTutorialStep(contentCatalog, stepOneDone, topic.id, stepTwo.id);
+		const stepTwoDone = completeTutorialStep(contentCatalog, stepTwoVisited, topic.id, stepTwo.id, {
+			playedNotes: ['C4', 'C5']
+		});
+		const stepThreeVisited = visitTutorialStep(contentCatalog, stepTwoDone, topic.id, stepThree.id);
+		const stepThreeDone = completeTutorialStep(
+			contentCatalog,
+			stepThreeVisited,
+			topic.id,
+			stepThree.id,
+			{ playedNotes: ['C4', 'D4', 'E4', 'F4', 'C5'] }
+		);
+		const stepFourVisited = visitTutorialStep(contentCatalog, stepThreeDone, topic.id, stepFour.id);
+		const stepFourDone = completeTutorialStep(
+			contentCatalog,
+			stepFourVisited,
+			topic.id,
+			stepFour.id,
+			{ playedNotes: ['C4', 'D4', 'E4', 'F4', 'C5'] }
+		);
+		const visited = visitTutorialStep(contentCatalog, stepFourDone, topic.id, stepFive.id);
+
+		expect(() =>
+			completeTutorialStep(contentCatalog, visited, topic.id, stepFive.id, {
+				semitoneDistance: 5
+			})
+		).toThrow(/manipulation/i);
+
+		const completedUp = completeTutorialStep(contentCatalog, visited, topic.id, stepFive.id, {
+			semitoneDistance: 7
+		});
+		expect(
+			isTutorialStepComplete(getTutorialProgress(completedUp, topic.id)?.steps[stepFive.id])
+		).toBe(true);
+
+		const completedDown = completeTutorialStep(contentCatalog, visited, topic.id, stepFive.id, {
+			semitoneDistance: -7
+		});
+		expect(
+			isTutorialStepComplete(getTutorialProgress(completedDown, topic.id)?.steps[stepFive.id])
 		).toBe(true);
 	});
 });

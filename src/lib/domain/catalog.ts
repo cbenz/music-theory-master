@@ -301,6 +301,12 @@ export type PianoRollPlaygroundBlock = {
 	showNoteNames?: boolean;
 };
 
+export type MovableStaffNoteBlock = {
+	kind: 'movable-staff-note';
+	/** Starting note on the staff; defaults to C4. */
+	initialNoteId?: string;
+};
+
 export type VolumeNuancesBlock = {
 	kind: 'volume-nuances';
 	initialAmplitude?: number;
@@ -318,6 +324,7 @@ export type ContentBlock =
 	| OctaveMatchSliderBlock
 	| KeyboardPlaygroundBlock
 	| PianoRollPlaygroundBlock
+	| MovableStaffNoteBlock
 	| VolumeNuancesBlock
 	| RhythmDurationBlock
 	| RhythmMetronomeBlock
@@ -1430,6 +1437,22 @@ function validateTutorialSteps(
 						issue(
 							'invalid-piano-roll-playground',
 							`Piano-roll playground block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'movable-staff-note') {
+				const validInitial =
+					block.initialNoteId === undefined ||
+					(isNonEmptyString(block.initialNoteId) &&
+						spelledNoteFromId(block.initialNoteId) !== undefined);
+				if (!validInitial) {
+					issues.push(
+						issue(
+							'invalid-movable-staff-note',
+							`Movable staff note block in activity ${activity.id} step ${step.id} is invalid`,
 							`${path}.blocks`
 						)
 					);

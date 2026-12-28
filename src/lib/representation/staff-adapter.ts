@@ -1,11 +1,24 @@
 import { Accidental, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow';
 
+export type StaffNoteDuration = 'whole' | 'half' | 'quarter';
+
 export type StaffAdapterNote = {
 	id: string;
 	name: string;
 	octave: number;
 	accidental?: number;
+	duration?: StaffNoteDuration;
 };
+
+const VEXFLOW_DURATIONS: Record<StaffNoteDuration, string> = {
+	whole: 'w',
+	half: 'h',
+	quarter: 'q'
+};
+
+function durationCode(note: StaffAdapterNote): string {
+	return VEXFLOW_DURATIONS[note.duration ?? 'quarter'];
+}
 
 export type StaffClef = 'treble' | 'bass' | 'alto' | 'none';
 export type StaffMode = 'pitched' | 'rhythm';
@@ -83,7 +96,7 @@ export function renderStaff(
 				(() => {
 					const staveNote = new StaveNote({
 						keys: options.notes.map((note) => noteKey(note)),
-						duration: 'q'
+						duration: durationCode(options.notes[0] ?? { id: '', name: 'C', octave: 4 })
 					});
 					options.notes.forEach((note, index) => {
 						const accidental = accidentalSymbol(note);
@@ -97,7 +110,7 @@ export function renderStaff(
 		: options.notes.map((note) => {
 				const staveNote = new StaveNote({
 					keys: [noteKey(note)],
-					duration: 'q'
+					duration: durationCode(note)
 				});
 				const accidental = mode === 'rhythm' ? undefined : accidentalSymbol(note);
 				if (accidental) {
