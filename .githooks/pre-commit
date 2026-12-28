@@ -1,5 +1,25 @@
 #!/bin/sh
 set -e
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ -n "$staged" ]; then
+	printf '%s\n' "$staged" | tr '\n' '\0' | xargs -0 pnpm exec prettier --ignore-unknown --write --
+	printf '%s\n' "$staged" | tr '\n' '\0' | xargs -0 git add --
+fi
+
+code_files=$(printf '%s\n' "$staged" | grep -E '\.(ts|js|mjs|cjs|svelte)$' || true)
+if [ -n "$code_files" ]; then
+	printf '%s\n' "$code_files" | tr '\n' '\0' | xargs -0 pnpm exec eslint --cache --
+fi
+
+node scripts/check-vocabulary.mjs
 pnpm run check
-pnpm run lint
-pnpm run test
+
+if [ -n "$staged" ]; then
+	if printf '%s\n' "$staged" | grep -qE '(^|/)(package\.json|pnpm-lock\.yaml|vite\.config\.ts|tsconfig\.json|eslint\.config\.js|svelte\.config\.[a-z]+)$'; then
+		pnpm run test
+	else
+		printf '%s\n' "$staged" | tr '\n' '\0' | xargs -0 pnpm exec vitest related --run --passWithNoTests
+	fi
+fi

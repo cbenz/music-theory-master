@@ -7,8 +7,10 @@ on every pull request.
 
 ## Local loop
 
-- Pre-commit runs `check`, `lint` and the unit/component tests. It is the fast
-  guardrail for everyday commits.
+- Pre-commit auto-formats staged files, lints them, runs the vocabulary guard
+  and `check`, then runs the unit/component tests related to the staged files.
+  The full test suite runs when package/config files are staged, and always in
+  CI and `pnpm verify`. It is the fast guardrail for everyday commits.
 - Pre-push has no hook: `pnpm verify` stays an explicit pre-merge command so
   pushing commits one by one does not pay the E2E suite each time.
 - `pnpm lint` uses Prettier and ESLint caches (`--cache`), plus
