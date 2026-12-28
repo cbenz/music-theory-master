@@ -279,14 +279,14 @@ describe('StaffNotation adapter', () => {
 		expect(c4.getAttribute('pointer-events')).toBe('auto');
 		expect(c4.classList.contains('cursor-pointer')).toBe(true);
 		expect(c4.getAttribute('role')).toBe('button');
-		expect(c4.getAttribute('tabindex')).toBe('0');
+		expect(c4.getAttribute('tabindex')).toBe('-1');
 
 		await fireEvent.click(c4);
 		expect(onNoteSelect).toHaveBeenLastCalledWith('C4');
 		await fireEvent.click(e4, { shiftKey: true });
 		expect(onNoteSelect).toHaveBeenLastCalledWith('E4', { additive: true });
 		await fireEvent.keyDown(c4, { key: 'Enter' });
-		expect(onNoteSelect).toHaveBeenLastCalledWith('C4');
+		expect(onNoteSelect).toHaveBeenLastCalledWith('E4', { additive: true });
 	});
 
 	it('selects individual chord notes with a marquee', () => {
@@ -380,20 +380,23 @@ describe('StaffNotation adapter', () => {
 		const staff = svg(wrapper);
 		const note = staff.querySelector<SVGElement>('[data-staff-note="C4"]')!;
 		expect(note.getAttribute('role')).toBe('button');
-		expect(note.getAttribute('tabindex')).toBe('0');
+		expect(note.getAttribute('tabindex')).toBe('-1');
 		expect(note.classList.contains('cursor-pointer')).toBe(true);
 		expect(note.classList.contains('staff-note')).toBe(true);
 		expect(note.querySelector('.vf-notehead')?.classList.contains('staff-notehead')).toBe(true);
+		expect(wrapper.getAttribute('tabindex')).toBe('0');
 
 		await fireEvent.click(note);
 		expect(onNoteSelect).toHaveBeenLastCalledWith('C4');
+		wrapper.focus();
+		await fireEvent.keyDown(wrapper, { key: 'Tab' });
+		await fireEvent.keyDown(wrapper, { key: ' ' });
+		expect(onNoteSelect).toHaveBeenLastCalledWith('C4');
+		await fireEvent.keyDown(wrapper, { key: ' ', shiftKey: true });
+		expect(onNoteSelect).toHaveBeenLastCalledWith('C4', { additive: true });
 		await fireEvent.keyDown(note, { key: 'Enter' });
-		expect(onNoteSelect).toHaveBeenCalledTimes(2);
-		await fireEvent.keyDown(note, { key: ' ' });
 		expect(onNoteSelect).toHaveBeenCalledTimes(3);
 		await fireEvent.click(note, { shiftKey: true });
-		expect(onNoteSelect).toHaveBeenLastCalledWith('C4', { additive: true });
-		await fireEvent.keyDown(note, { key: 'Enter', shiftKey: true });
 		expect(onNoteSelect).toHaveBeenLastCalledWith('C4', { additive: true });
 	});
 

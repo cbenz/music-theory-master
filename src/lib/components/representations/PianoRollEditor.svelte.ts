@@ -244,6 +244,8 @@ export class PianoRollEditor {
 	beginDraw(rowKey: string, pointer: PointerEvent | MouseEvent, lane: HTMLElement) {
 		const layout = this.config.getLayout();
 		if (layout.disabled || !layout.editable) return;
+		const isModified = 'ctrlKey' in pointer && (pointer.ctrlKey || pointer.metaKey);
+		if (!isModified) return;
 		const row = layout.pitchRows.find((candidate) => candidate.key === rowKey);
 		const note = row?.note ?? layout.defaultNote;
 		if (!note) return;
@@ -540,7 +542,10 @@ export class PianoRollEditor {
 			this.suppressClick = true;
 			this.scheduleSuppressClickReset();
 		}
-		if (created) this.config.onEventCreate?.(created);
+		if (created) {
+			this.config.onEventCreate?.(created);
+			this.config.onEventSelect?.(created);
+		}
 		if (updated) this.config.onEventUpdate?.(updated);
 	}
 
@@ -564,76 +569,6 @@ export class PianoRollEditor {
 		if (layout.disabled || !layout.selectable) return;
 		if (options?.additive) this.config.onEventSelect?.(event, options);
 		else this.config.onEventSelect?.(event);
-	}
-
-	handleEventKeyDown(event: PianoRollEvent, keyEvent: KeyboardEvent) {
-		const layout = this.config.getLayout();
-		if (layout.disabled) return;
-
-		if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
-			if (layout.selectable && this.config.onEventSelect) {
-				keyEvent.preventDefault();
-				this.selectEvent(event, keyEvent.shiftKey);
-				this.suppressClick = true;
-				this.scheduleSuppressClickReset();
-			}
-			return;
-		}
-
-		if (!layout.editable || event.readonly) return;
-		const step = this.minimumDuration(layout);
-
-		if (keyEvent.key === 'Delete' || keyEvent.key === 'Backspace') {
-			keyEvent.preventDefault();
-			const selected = this.config.getSelectedEventIds?.() ?? [];
-			if (selected.includes(event.id)) {
-				this.deleteSelected(selected);
-			} else {
-				this.config.onEventDelete?.(event);
-			}
-			return;
-		}
-
-		if (keyEvent.key === 'ArrowLeft' || keyEvent.key === 'ArrowRight') {
-			const direction = keyEvent.key === 'ArrowRight' ? 1 : -1;
-			if (keyEvent.shiftKey) {
-				if (!layout.allowResize) return;
-				const minimum = this.minimumDuration(layout);
-				const duration = clean(Math.max(minimum, event.duration + direction * step));
-				if (duration === event.duration) return;
-				const candidate = { ...event, duration };
-				if (this.overlapsInRhythm(layout, candidate, event.id)) return;
-				keyEvent.preventDefault();
-				this.config.onEventUpdate?.(candidate);
-				return;
-			}
-			if (!layout.allowMove) return;
-			let start = clean(Math.max(0, event.start + direction * step));
-			if (layout.explicitDuration) {
-				start = Math.min(start, Math.max(0, layout.timelineTotal - event.duration));
-			}
-			if (start === event.start) return;
-			const candidate = { ...event, start };
-			if (this.overlapsInRhythm(layout, candidate, event.id)) return;
-			keyEvent.preventDefault();
-			this.config.onEventUpdate?.(candidate);
-			return;
-		}
-
-		if (keyEvent.key === 'ArrowUp' || keyEvent.key === 'ArrowDown') {
-			if (!layout.allowMove || layout.mode === 'rhythm') return;
-			const rows = layout.pitchRows.filter(
-				(row): row is { key: string; note: RepresentationNote } => row.note !== null
-			);
-			const index = rows.findIndex(
-				(row) => row.note.id === event.note.id || row.note.midi === event.note.midi
-			);
-			if (index === -1) return;
-			const target = keyEvent.key === 'ArrowUp' ? rows[index - 1] : rows[index + 1];
-			if (!target) return;
-			keyEvent.preventDefault();
-			this.config.onEventUpdate?.({ ...event, note: target.note });
-		}
 	}
 
 	deleteSelected(selectedEventIds: readonly string[]) {

@@ -7,6 +7,7 @@
 		type StaffMode,
 		type StaffNoteMove
 	} from '#lib/representation/staff-adapter.ts';
+	import { handleEventKeyboardKey, type EventKeyboardLayout } from './event-keyboard.ts';
 	import SelectionMarquee from './SelectionMarquee.svelte';
 	import {
 		commitSelectionIntent,
@@ -24,6 +25,7 @@
 		disabled = false,
 		selectable = true,
 		editable = false,
+		snapStep = 0.25,
 		allowBoxSelect = false,
 		chord = false,
 		clef = 'treble',
@@ -34,6 +36,7 @@
 		containerTestId = 'staff-notation',
 		onNoteSelect,
 		onNoteMove,
+		onNoteUpdate,
 		onSelectionChange,
 		class: className = ''
 	}: {
@@ -42,6 +45,8 @@
 		disabled?: boolean;
 		selectable?: boolean;
 		editable?: boolean;
+		/** Pitch step used by the shared Note events keyboard contract. */
+		snapStep?: number;
 		/** Allow selecting multiple notes by dragging a rectangle over the staff. */
 		allowBoxSelect?: boolean;
 		chord?: boolean;
@@ -53,6 +58,7 @@
 		containerTestId?: string;
 		onNoteSelect?: (noteId: string, options?: SelectionOptions) => void;
 		onNoteMove?: (move: StaffNoteMove) => void;
+		onNoteUpdate?: (note: StaffAdapterNote) => void;
 		onSelectionChange?: (ids: readonly string[], options?: SelectionOptions) => void;
 		class?: string;
 	} = $props();
@@ -80,6 +86,7 @@
 
 	let marquee = $state<MarqueeBox | null>(null);
 	let boxGesture: BoxGesture | null = null;
+	let focusedNoteKey = $state<string | null>(null);
 
 	function updateMarquee(clientX: number, clientY: number) {
 		const gesture = boxGesture;
@@ -142,9 +149,118 @@
 		marquee = null;
 	}
 
+	function focusWrapper() {
+		wrapperElement?.focus({ preventScroll: true });
+	}
+
+	function staffNoteMidi(note: StaffAdapterNote): number {
+		const letterIndex = 'CDEFGAB'.indexOf(note.name[0] ?? 'C');
+		return note.octave * 12 + Math.max(0, letterIndex) + (note.accidental ?? 0);
+	}
+
+	function noteFromUpdate(note: StaffAdapterNote, id: string): StaffAdapterNote {
+		const match = /^([A-G])(#+|b+)?(\d+)$/u.exec(id);
+		if (!match) {
+			const rewritten = /^([A-G])(#+|b+)?(\d+)$/u.exec(note.name);
+			if (!rewritten) return note;
+			const accidental = rewritten[2]
+				? rewritten[2].startsWith('#')
+					? rewritten[2].length
+					: -rewritten[2].length
+				: 0;
+			return {
+				...note,
+				name: rewritten[1] ?? note.name,
+				accidental,
+				octave: Number(rewritten[3] ?? note.octave)
+			};
+		}
+		const accidental = match[2]
+			? match[2].startsWith('#')
+				? match[2].length
+				: -match[2].length
+			: 0;
+		return {
+			...note,
+			name: match[1] ?? note.name,
+			accidental,
+			octave: Number(match[3] ?? note.octave)
+		};
+	}
+
+	function keyboardLayout(): EventKeyboardLayout {
+		return {
+			items: notes.map((note, index) => ({
+				id: noteKeys[index] ?? note.id,
+				start: index,
+				duration: 1,
+				note: { id: note.id, midi: staffNoteMidi(note) }
+			})),
+			selectedIds,
+			availableNotes: [],
+			snapStep,
+			disabled,
+			selectable,
+			editable,
+			mode
+		};
+	}
+
+	function handleKeyboardKeyDown(keyEvent: KeyboardEvent) {
+		if (keyEvent.defaultPrevented || disabled) return;
+		const intents = handleEventKeyboardKey(keyEvent, {
+			layout: keyboardLayout(),
+			focusedId: focusedNoteKey
+		});
+		for (const intent of intents) {
+			if (intent.kind === 'focus') {
+				focusedNoteKey = intent.id;
+				continue;
+			}
+			if (intent.kind === 'selected') {
+				if (intent.additive) onNoteSelect?.(intent.id, { additive: true });
+				else onNoteSelect?.(intent.id);
+				continue;
+			}
+			if (intent.kind === 'selectionChanged') {
+				if (onSelectionChange) {
+					onSelectionChange(intent.ids);
+				} else if (intent.ids.length > 1) {
+					const ids = intent.ids.filter((id) =>
+						notes.some((note, index) => (noteKeys[index] ?? note.id) === id)
+					);
+					ids.forEach((id, index) => {
+						if (index === 0) onNoteSelect?.(id);
+						else onNoteSelect?.(id, { additive: true });
+					});
+				} else if (intent.ids.length === 1) {
+					const id = intent.ids[0] ?? '';
+					if (notes.some((note, index) => (noteKeys[index] ?? note.id) === id)) {
+						onNoteSelect?.(id);
+					}
+				} else {
+					clearSelection();
+				}
+				continue;
+			}
+			if (intent.kind === 'updated') {
+				for (const change of intent.changes) {
+					const note = notes.find(
+						(candidate, index) => (noteKeys[index] ?? candidate.id) === change.item.id
+					);
+					if (!note) continue;
+					onNoteUpdate?.(noteFromUpdate(note, change.next.note.id));
+				}
+				continue;
+			}
+			if (intent.kind === 'deleted') continue;
+		}
+	}
+
 	function handleWrapperPointerDown(event: PointerEvent) {
 		if (disabled) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		focusWrapper();
 		const target = event.target as Element | null;
 		if (target?.closest('[data-staff-note], [data-staff-chord]')) return;
 		if (!canBoxSelect) {
@@ -253,6 +369,8 @@
 	data-clef={resolvedClef}
 	data-mode={mode}
 	aria-disabled={disabled ? 'true' : undefined}
+	tabindex={0}
+	onkeydown={handleKeyboardKeyDown}
 	onpointerdown={handleWrapperPointerDown}
 >
 	<div class="staff-canvas" bind:this={staffContainer}></div>

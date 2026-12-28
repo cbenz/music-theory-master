@@ -36,7 +36,13 @@ function mockRect(
 
 function pointerEvent(
 	type: string,
-	init: { clientX: number; clientY: number; pointerId?: number; shiftKey?: boolean }
+	init: {
+		clientX: number;
+		clientY: number;
+		pointerId?: number;
+		shiftKey?: boolean;
+		ctrlKey?: boolean;
+	}
 ) {
 	return new MouseEvent(type, {
 		bubbles: true,
@@ -45,14 +51,15 @@ function pointerEvent(
 		clientY: init.clientY,
 		button: 0,
 		buttons: 1,
-		shiftKey: init.shiftKey ?? false
+		shiftKey: init.shiftKey ?? false,
+		ctrlKey: init.ctrlKey ?? false
 	});
 }
 
 function firePointer(
 	target: EventTarget,
 	type: string,
-	init: { clientX: number; clientY: number; shiftKey?: boolean }
+	init: { clientX: number; clientY: number; shiftKey?: boolean; ctrlKey?: boolean }
 ) {
 	const event = pointerEvent(type, { ...init, pointerId: 7 });
 	Object.defineProperty(event, 'pointerId', { value: 7 });
@@ -137,25 +144,23 @@ describe('PianoRollViewer', () => {
 
 	it('exposes pointer and keyboard intents as callbacks without owning state', async () => {
 		const onEventClick = vi.fn();
-		const onEventKeyDown = vi.fn();
+		const onEventUpdate = vi.fn();
 		const events = [{ id: 'c4', note: note('C4'), start: 0, duration: 2 }];
 		renderViewer({
 			notes: octave,
 			events,
 			timelineTotal: 4,
+			snapStep: 0.25,
 			selectable: true,
 			editable: true,
+			selectedEventIds: ['c4'],
 			onEventClick,
-			onEventKeyDown
+			onEventUpdate
 		});
-		const bar = screen.getByTestId('piano-roll-cell-c4');
-		await fireEvent.click(bar);
-		expect(onEventClick).toHaveBeenCalledWith(expect.objectContaining({ id: 'c4' }));
-		await fireEvent.keyDown(bar, { key: 'ArrowRight' });
-		expect(onEventKeyDown).toHaveBeenCalledWith(
-			expect.objectContaining({ id: 'c4' }),
-			expect.objectContaining({ key: 'ArrowRight' })
-		);
+		const root = screen.getByTestId('piano-roll');
+		root.focus();
+		await fireEvent.keyDown(root, { key: 'ArrowRight', ctrlKey: true });
+		expect(onEventUpdate).toHaveBeenCalledWith(expect.objectContaining({ id: 'c4', start: 0.25 }));
 	});
 });
 
@@ -191,7 +196,7 @@ describe('PianoRoll editing', () => {
 		});
 		const lane = screen.getByTestId('piano-roll-lane-C4');
 		mockRect(lane, { width: 400 });
-		firePointer(lane, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(lane, 'pointerdown', { ctrlKey: true, clientX: 100, clientY: 10 });
 		firePointer(window, 'pointermove', { clientX: 250, clientY: 14 });
 		await Promise.resolve();
 		expect(screen.getByTestId('piano-roll-cell-__draft__')).toBeTruthy();
@@ -218,7 +223,7 @@ describe('PianoRoll editing', () => {
 		});
 		const lane = screen.getByTestId('piano-roll-lane-C4');
 		mockRect(lane, { width: 400 });
-		firePointer(lane, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(lane, 'pointerdown', { ctrlKey: true, clientX: 100, clientY: 10 });
 		firePointer(window, 'pointermove', { clientX: 300, clientY: 10 });
 		firePointer(window, 'pointerup', { clientX: 300, clientY: 10 });
 
@@ -241,7 +246,7 @@ describe('PianoRoll editing', () => {
 		});
 		const lane = screen.getByTestId('piano-roll-lane-C4');
 		mockRect(lane, { width: 400 });
-		firePointer(lane, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(lane, 'pointerdown', { ctrlKey: true, clientX: 100, clientY: 10 });
 		firePointer(window, 'pointerup', { clientX: 102, clientY: 11 });
 
 		expect(onEventCreate).toHaveBeenCalledWith(
@@ -262,7 +267,7 @@ describe('PianoRoll editing', () => {
 		});
 		const lane = screen.getByTestId('piano-roll-lane-C4');
 		mockRect(lane, { width: 400 });
-		firePointer(lane, 'pointerdown', { clientX: 103, clientY: 10 });
+		firePointer(lane, 'pointerdown', { ctrlKey: true, clientX: 103, clientY: 10 });
 		firePointer(window, 'pointermove', { clientX: 247, clientY: 10 });
 		firePointer(window, 'pointerup', { clientX: 247, clientY: 10 });
 
@@ -282,7 +287,7 @@ describe('PianoRoll editing', () => {
 		});
 		const lane = screen.getByTestId('piano-roll-lane-C4');
 		mockRect(lane, { width: 400 });
-		firePointer(lane, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(lane, 'pointerdown', { ctrlKey: true, clientX: 100, clientY: 10 });
 		firePointer(window, 'pointermove', { clientX: 250, clientY: 10 });
 		firePointer(window, 'pointerup', { clientX: 250, clientY: 10 });
 		expect(onEventCreate).not.toHaveBeenCalled();
@@ -355,14 +360,14 @@ describe('PianoRoll editing', () => {
 		});
 		const lane = screen.getByTestId('piano-roll-lane-rhythm');
 		mockRect(lane, { width: 400 });
-		firePointer(lane, 'pointerdown', { clientX: 20, clientY: 10 });
+		firePointer(lane, 'pointerdown', { ctrlKey: true, clientX: 20, clientY: 10 });
 		firePointer(window, 'pointermove', { clientX: 300, clientY: 10 });
 		firePointer(window, 'pointerup', { clientX: 300, clientY: 10 });
 
 		expect(onEventCreate).toHaveBeenCalledWith(expect.objectContaining({ start: 0, duration: 2 }));
 
 		onEventCreate.mockClear();
-		firePointer(lane, 'pointerdown', { clientX: 210, clientY: 10 });
+		firePointer(lane, 'pointerdown', { ctrlKey: true, clientX: 210, clientY: 10 });
 		firePointer(window, 'pointerup', { clientX: 210, clientY: 10 });
 		expect(onEventCreate).not.toHaveBeenCalled();
 	});
@@ -574,7 +579,7 @@ describe('PianoRoll editing', () => {
 		expect(screen.getByTestId('piano-roll-delete')).toBeTruthy();
 	});
 
-	it('keeps focus on an event moved across pitch rows with the keyboard', async () => {
+	it('moves selected events across pitch rows with Ctrl+arrows while keeping the keyboard focus separate', async () => {
 		render(BenchPianoRollExample, {
 			props: {
 				id: 'focus',
@@ -583,17 +588,20 @@ describe('PianoRoll editing', () => {
 				notes: [note('E4'), note('D4'), note('C4')],
 				initialEvents: [{ id: 'e1', note: note('E4'), start: 0, duration: 1 }],
 				editable: true,
+				selectable: true,
 				duration: 4,
 				snapStep: 0.25
 			}
 		});
-		const bar = screen.getByTestId('bench-roll-example-focus-cell-e1');
-		bar.focus();
-		await fireEvent.keyDown(bar, { key: 'ArrowDown' });
+		const root = screen.getByTestId('bench-roll-example-focus-roll');
+		root.focus();
+		await fireEvent.keyDown(root, { key: 'Tab' });
+		await fireEvent.keyDown(root, { key: ' ' });
+		await fireEvent.keyDown(root, { key: 'ArrowDown', ctrlKey: true });
 		await waitFor(() => {
 			const moved = screen.getByTestId('bench-roll-example-focus-cell-e1');
 			expect(moved.getAttribute('data-note-id')).toBe('D4');
-			expect(document.activeElement).toBe(moved);
+			expect(moved.getAttribute('data-selected')).toBe('true');
 		});
 	});
 
@@ -708,7 +716,7 @@ describe('PianoRoll editing', () => {
 		expect(onEventDelete).not.toHaveBeenCalled();
 	});
 
-	it('supports keyboard selection, movement, pitch change and Shift resize', async () => {
+	it('supports keyboard selection, movement, pitch change and Ctrl+Shift resize on the selection', async () => {
 		const onEventUpdate = vi.fn();
 		const onEventSelect = vi.fn();
 		const events = [{ id: 'e1', note: note('D4'), start: 1, duration: 1 }];
@@ -717,42 +725,39 @@ describe('PianoRoll editing', () => {
 			events,
 			editable: true,
 			selectable: true,
+			selectedEventIds: ['e1'],
 			snapStep: 0.25,
 			duration: 4,
 			onEventUpdate,
 			onEventSelect
 		});
-		const bar = screen.getByTestId('piano-roll-cell-e1');
-		await fireEvent.keyDown(bar, { key: 'Enter' });
+		const root = screen.getByTestId('piano-roll');
+		root.focus();
+		await fireEvent.keyDown(root, { key: 'Tab' });
+		await fireEvent.keyDown(root, { key: ' ' });
 		expect(onEventSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'e1' }));
 
-		await fireEvent.keyDown(bar, { key: 'ArrowRight' });
+		await fireEvent.keyDown(root, { key: 'ArrowRight', ctrlKey: true });
 		expect(onEventUpdate).toHaveBeenLastCalledWith(
 			expect.objectContaining({ start: 1.25, duration: 1 })
 		);
-		await fireEvent.keyDown(bar, { key: 'ArrowLeft' });
+		await fireEvent.keyDown(root, { key: 'ArrowLeft', ctrlKey: true });
 		expect(onEventUpdate).toHaveBeenLastCalledWith(
 			expect.objectContaining({ start: 0.75, duration: 1 })
 		);
-		await fireEvent.keyDown(bar, { key: 'ArrowUp' });
+		await fireEvent.keyDown(root, { key: 'ArrowUp', ctrlKey: true });
 		expect(onEventUpdate).toHaveBeenLastCalledWith(
-			expect.objectContaining({
-				note: note('E4'),
-				start: 1
-			})
+			expect.objectContaining({ note: note('E4'), start: 1 })
 		);
-		await fireEvent.keyDown(bar, { key: 'ArrowDown' });
+		await fireEvent.keyDown(root, { key: 'ArrowDown', ctrlKey: true });
 		expect(onEventUpdate).toHaveBeenLastCalledWith(
-			expect.objectContaining({
-				note: note('C4'),
-				start: 1
-			})
+			expect.objectContaining({ note: note('C4'), start: 1 })
 		);
-		await fireEvent.keyDown(bar, { key: 'ArrowRight', shiftKey: true });
+		await fireEvent.keyDown(root, { key: 'ArrowRight', ctrlKey: true, shiftKey: true });
 		expect(onEventUpdate).toHaveBeenLastCalledWith(
 			expect.objectContaining({ start: 1, duration: 1.25 })
 		);
-		await fireEvent.keyDown(bar, { key: 'ArrowLeft', shiftKey: true });
+		await fireEvent.keyDown(root, { key: 'ArrowLeft', ctrlKey: true, shiftKey: true });
 		expect(onEventUpdate).toHaveBeenLastCalledWith(
 			expect.objectContaining({ start: 1, duration: 0.75 })
 		);
@@ -764,6 +769,7 @@ describe('PianoRoll editing', () => {
 		const { rerender } = renderRoll({
 			notes: octave,
 			events,
+			selectedEventIds: ['e1'],
 			editable: true,
 			allowMove: false,
 			allowResize: false,
@@ -771,14 +777,16 @@ describe('PianoRoll editing', () => {
 			duration: 4,
 			onEventUpdate
 		});
-		const bar = screen.getByTestId('piano-roll-cell-e1');
-		await fireEvent.keyDown(bar, { key: 'ArrowRight' });
-		await fireEvent.keyDown(bar, { key: 'ArrowRight', shiftKey: true });
+		const root = screen.getByTestId('piano-roll');
+		root.focus();
+		await fireEvent.keyDown(root, { key: 'ArrowRight', ctrlKey: true });
+		await fireEvent.keyDown(root, { key: 'ArrowRight', ctrlKey: true, shiftKey: true });
 		expect(onEventUpdate).not.toHaveBeenCalled();
 
 		await rerender({
 			notes: octave,
 			events: [{ id: 'e1', note: note('C4'), start: 1, duration: 1, readonly: true }],
+			selectedEventIds: ['e1'],
 			editable: true,
 			allowMove: true,
 			allowResize: true,
@@ -786,7 +794,7 @@ describe('PianoRoll editing', () => {
 			duration: 4,
 			onEventUpdate
 		});
-		await fireEvent.keyDown(screen.getByTestId('piano-roll-cell-e1'), { key: 'ArrowRight' });
+		await fireEvent.keyDown(root, { key: 'ArrowRight', ctrlKey: true });
 		expect(onEventUpdate).not.toHaveBeenCalled();
 	});
 

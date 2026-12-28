@@ -44,6 +44,9 @@ export type StaffRenderOptions = {
 	disabled?: boolean;
 	onNoteClick?: (noteId: string, options?: { additive?: boolean }) => void;
 	onNoteMove?: (move: StaffNoteMove) => void;
+	onNoteKeyDown?: (keyEvent: KeyboardEvent) => void;
+	onNoteFocus?: (noteId: string) => void;
+	tabIndex?: number;
 	width?: number;
 	height?: number;
 	chord?: boolean;
@@ -155,7 +158,7 @@ export function renderStaff(
 	const makeNoteInteractive = (element: SVGElement, note: StaffAdapterNote, key: string) => {
 		if (!options.interactive) return;
 		element.setAttribute('role', 'button');
-		element.setAttribute('tabindex', '0');
+		element.setAttribute('tabindex', '-1');
 		element.setAttribute('aria-label', note.id);
 		element.addEventListener('click', (event) => {
 			if (suppressClick) {
@@ -165,13 +168,8 @@ export function renderStaff(
 			if (event.shiftKey) options.onNoteClick?.(key, { additive: true });
 			else options.onNoteClick?.(key);
 		});
-		element.addEventListener('keydown', (event) => {
-			if (event.key === 'Enter' || event.key === ' ') {
-				event.preventDefault();
-				if (event.shiftKey) options.onNoteClick?.(key, { additive: true });
-				else options.onNoteClick?.(key);
-			}
-		});
+		element.addEventListener('focus', () => options.onNoteFocus?.(key));
+		element.addEventListener('keydown', (event) => options.onNoteKeyDown?.(event));
 	};
 	const staveNotes = renderAsChord
 		? [

@@ -1605,7 +1605,9 @@ describe('VisualBench', () => {
 		const editorBar = screen.getByTestId('bench-roll-example-editor-cell-E4');
 		await fireEvent.click(editorBar);
 		expect(editorBar.getAttribute('data-selected')).toBe('true');
-		await fireEvent.keyDown(editorBar, { key: 'ArrowRight' });
+		const editorRoll = screen.getByTestId('bench-roll-example-editor-roll');
+		editorRoll.focus();
+		await fireEvent.keyDown(editorRoll, { key: 'ArrowRight', ctrlKey: true });
 		expect(screen.getByTestId('bench-roll-example-editor-cell-E4').getAttribute('data-start')).toBe(
 			'1.25'
 		);

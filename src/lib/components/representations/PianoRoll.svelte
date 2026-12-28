@@ -130,6 +130,7 @@
 		const all = events ?? [];
 		if (!hasEvents) return [];
 		if (isRhythm) return all;
+		if (isEventList) return all;
 		const displayedIds = new Set(displayedNotes.map((note) => note.id));
 		const displayedMidis = new Set(displayedNotes.map((note) => note.midi));
 		return all.filter(
@@ -218,6 +219,7 @@
 	{testIdPrefix}
 	{containerTestId}
 	{showDeleteButton}
+	snapStep={resolvedSnapStep}
 	bind:viewportElement
 	bind:rowsElement
 	onLanePointerDown={(rowKey: string, pointer: PointerEvent, lane: HTMLElement) =>
@@ -236,9 +238,9 @@
 		pointer: PointerEvent,
 		lane: HTMLElement
 	) => editor.beginResize(event, side, pointer, lane)}
-	onEventKeyDown={(event: PianoRollEvent, keyEvent: KeyboardEvent) =>
-		editor.handleEventKeyDown(event, keyEvent)}
 	onDeleteSelected={() => editor.deleteSelected(selectedEventIds)}
+	onEventUpdate={(event: PianoRollEvent) => onEventUpdate?.(event)}
+	onEventDelete={(event: PianoRollEvent) => onEventDelete?.(event)}
 	{onEventSelectionChange}
 	onNoteSelect={(note: RepresentationNote, options?: SelectionOptions) =>
 		options?.additive ? onNoteSelect?.(note, options) : onNoteSelect?.(note)}

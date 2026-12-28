@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { Trash2 } from '@lucide/svelte';
-	import { onDestroy, tick } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import NoteName from '#lib/components/NoteName.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { formatNoteName, spelledNoteFromId, type NoteNaming } from '#lib/domain/index.ts';
 	import { pointerCursorClass } from '#lib/representation/pointer-cursor.ts';
+	import { handleEventKeyboardKey, type EventKeyboardLayout } from './event-keyboard.ts';
 	import type {
 		PianoRollEvent,
 		PianoRollMode,
@@ -46,6 +47,7 @@
 		allowResize = true,
 		allowMove = true,
 		allowBoxSelect = false,
+		snapStep = 0,
 		showNoteNames = false,
 		noteNaming = 'letters',
 		timeScale = 'beats',
@@ -59,9 +61,11 @@
 		onEventPointerDown,
 		onEventClick,
 		onResizePointerDown,
-		onEventKeyDown,
 		onDeleteSelected,
 		onEventSelectionChange,
+		onEventUpdate,
+		onEventDelete,
+		onEventFocus,
 		onNoteSelect,
 		onSelectionChange,
 		class: className = ''
@@ -91,6 +95,8 @@
 		allowMove?: boolean;
 		/** Allow selecting multiple items by dragging a rectangle over the background. */
 		allowBoxSelect?: boolean;
+		/** Snap step for the shared Note events keyboard contract. */
+		snapStep?: number;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
 		timeScale?: TimeScale;
@@ -114,9 +120,11 @@
 			pointer: PointerEvent,
 			lane: HTMLElement
 		) => void;
-		onEventKeyDown?: (event: PianoRollEvent, keyEvent: KeyboardEvent) => void;
 		onDeleteSelected?: () => void;
 		onEventSelectionChange?: (eventIds: readonly string[], options?: SelectionOptions) => void;
+		onEventUpdate?: (event: PianoRollEvent) => void;
+		onEventDelete?: (event: PianoRollEvent) => void;
+		onEventFocus?: (event: PianoRollEvent) => void;
 		onNoteSelect?: (note: RepresentationNote, options?: SelectionOptions) => void;
 		onSelectionChange?: (ids: readonly string[], options?: SelectionOptions) => void;
 		class?: string;
@@ -188,6 +196,7 @@
 	let boxGesture: BoxGesture | null = null;
 	let suppressBoxClick = false;
 	let suppressBoxClickTimer: ReturnType<typeof setTimeout> | null = null;
+	let focusedEventId = $state<string | null>(null);
 
 	function clearSuppressBoxClick() {
 		suppressBoxClick = false;
@@ -378,9 +387,27 @@
 		cleanupBoxGesture();
 	}
 
+	function focusContainer() {
+		containerElement?.focus({ preventScroll: true });
+	}
+
 	function handleRowsPointerDown(event: PointerEvent) {
 		const target = event.target as Element | null;
 		if (target?.closest('button, [data-event-id], [data-note-id]')) return;
+		focusContainer();
+		const modified = event.ctrlKey || event.metaKey;
+		if (modified && editable && isTimeline) {
+			const eventTarget = event.target;
+			const lane =
+				eventTarget instanceof Element
+					? eventTarget.closest<HTMLElement>('[data-piano-roll-lane]')
+					: null;
+			const rowKey = lane?.dataset.pianoRollLane;
+			if (lane && rowKey) {
+				onLanePointerDown?.(rowKey, event, lane);
+				return;
+			}
+		}
 		if (isTimeline) {
 			if (canBoxSelect) startBoxGesture(event, 'events');
 			else if (!event.shiftKey) clearSelection('events');
@@ -389,6 +416,104 @@
 		const kind = isEventList ? 'events' : 'notes';
 		if (canBoxSelect) startBoxGesture(event, kind);
 		else if (!event.shiftKey) clearSelection(kind);
+	}
+
+	function keyboardLayout(): EventKeyboardLayout {
+		return {
+			items: renderedEvents
+				.filter((event) => event.id !== '__draft__')
+				.map((event) => ({
+					id: event.id,
+					start: event.start,
+					duration: event.duration,
+					note: event.note,
+					readonly: event.readonly === true
+				})),
+			selectedIds: selectedEventIds,
+			availableNotes: notes.map((note) => ({ id: note.id, midi: note.midi })),
+			snapStep,
+			timelineTotal: safeTimelineTotal,
+			explicitDuration: contentTotal !== undefined,
+			mode,
+			disabled,
+			selectable,
+			editable,
+			allowMove,
+			allowResize
+		};
+	}
+
+	function eventFromKeyboardItem(id: string): PianoRollEvent | undefined {
+		return renderedEvents.find((event) => event.id === id);
+	}
+
+	function handleKeyboardKeyDown(keyEvent: KeyboardEvent) {
+		if (keyEvent.defaultPrevented) return;
+		if (disabled) return;
+		const layout = keyboardLayout();
+		const intents = handleEventKeyboardKey(keyEvent, {
+			layout,
+			focusedId: focusedEventId
+		});
+		if (intents.length === 0) return;
+
+		for (const intent of intents) {
+			if (intent.kind === 'focus') {
+				focusedEventId = intent.id;
+				const event = eventFromKeyboardItem(intent.id);
+				if (event) onEventFocus?.(event);
+				continue;
+			}
+			if (intent.kind === 'selected') {
+				const event = eventFromKeyboardItem(intent.id);
+				if (!event) continue;
+				if (intent.additive) onEventClick?.(event, { additive: true });
+				else onEventClick?.(event);
+				continue;
+			}
+			if (intent.kind === 'selectionChanged') {
+				if (onEventSelectionChange) {
+					onEventSelectionChange(intent.ids);
+				} else if (intent.ids.length > 1) {
+					const events = intent.ids
+						.map((id) => eventFromKeyboardItem(id))
+						.filter((event): event is PianoRollEvent => event !== undefined);
+					events.forEach((event, index) => {
+						if (index === 0) onEventClick?.(event);
+						else onEventClick?.(event, { additive: true });
+					});
+				} else if (intent.ids.length === 1) {
+					const event = eventFromKeyboardItem(intent.ids[0] ?? '');
+					if (event) onEventClick?.(event);
+				} else {
+					clearSelection('events');
+				}
+				continue;
+			}
+			if (intent.kind === 'updated') {
+				for (const change of intent.changes) {
+					const event = eventFromKeyboardItem(change.item.id);
+					if (!event) continue;
+					const nextNote = notes.find(
+						(candidate) =>
+							candidate.id === change.next.note.id || candidate.midi === change.next.note.midi
+					);
+					onEventUpdate?.({
+						...event,
+						start: change.next.start,
+						duration: change.next.duration,
+						note: nextNote ?? event.note
+					});
+				}
+				continue;
+			}
+			if (intent.kind === 'deleted') {
+				for (const id of intent.ids) {
+					const event = eventFromKeyboardItem(id);
+					if (event) onEventDelete?.(event);
+				}
+			}
+		}
 	}
 
 	onDestroy(() => {
@@ -425,6 +550,15 @@
 	function handleLanePointerDown(rowKey: string, event: PointerEvent) {
 		if (disabled) return;
 		event.stopPropagation();
+		focusContainer();
+		const modified = event.ctrlKey || event.metaKey;
+		if (modified && editable && !canBoxSelect) {
+			const lane = laneFor(event.currentTarget);
+			if (!lane) return;
+			capturePointer(event);
+			onLanePointerDown?.(rowKey, event, lane);
+			return;
+		}
 		if (canBoxSelect) {
 			startBoxGesture(event, 'events');
 			return;
@@ -436,16 +570,6 @@
 		}
 		capturePointer(event);
 		onLanePointerDown?.(rowKey, event, lane);
-	}
-
-	function focusEventButton(eventId: string) {
-		const buttons = containerElement?.querySelectorAll<HTMLElement>('[data-event-id]') ?? [];
-		for (const button of buttons) {
-			if (button.dataset.eventId === eventId) {
-				button.focus({ preventScroll: true });
-				return;
-			}
-		}
 	}
 
 	function handleEventPointerDown(event: PianoRollEvent, rowKey: string, pointer: PointerEvent) {
@@ -480,13 +604,6 @@
 		else onEventClick?.(event);
 	}
 
-	async function handleEventKeyDown(event: PianoRollEvent, keyEvent: KeyboardEvent) {
-		onEventKeyDown?.(event, keyEvent);
-		if (!keyEvent.defaultPrevented) return;
-		await tick();
-		focusEventButton(event.id);
-	}
-
 	function selectNote(note: RepresentationNote, clickEvent: MouseEvent) {
 		if (suppressBoxClick) {
 			suppressBoxClick = false;
@@ -515,6 +632,8 @@
 	data-event-list={isEventList ? 'true' : 'false'}
 	aria-disabled={disabled ? 'true' : undefined}
 	role="group"
+	tabindex={isTimeline || isEventList ? 0 : undefined}
+	onkeydown={handleKeyboardKeyDown}
 	bind:this={containerElement}
 >
 	{#if isTimeline}
@@ -610,6 +729,8 @@
 								{#each eventsForRow(row) as event (event.id)}
 									<button
 										type="button"
+										tabindex="-1"
+										data-focused={focusedEventId === event.id ? 'true' : undefined}
 										class={[
 											'group absolute top-0 bottom-0 min-w-2 touch-none rounded-sm border px-1 text-xs leading-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 											isEventOverlapping(event)
@@ -641,7 +762,6 @@
 										{disabled}
 										onpointerdown={(pointer) => handleEventPointerDown(event, row.key, pointer)}
 										onclick={(clickEvent) => handleEventClick(event, clickEvent)}
-										onkeydown={(keyEvent) => handleEventKeyDown(event, keyEvent)}
 									>
 										{#if canResizeEvent(event)}
 											<span
@@ -691,6 +811,8 @@
 			{#each renderedEvents as event (event.id)}
 				<button
 					type="button"
+					tabindex="-1"
+					data-focused={focusedEventId === event.id ? 'true' : undefined}
 					class={[
 						'flex h-10 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:h-7',
 						isEventOverlapping(event)
@@ -739,6 +861,7 @@
 			{#each displayedNotes as note, index (note.id)}
 				<button
 					type="button"
+					tabindex="-1"
 					class={[
 						'flex h-10 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:h-7',
 						isSelected(note) ? 'roll-cell-selected' : 'bg-secondary/50 text-foreground',
@@ -792,6 +915,11 @@
 
 	.roll-bar-highlighted {
 		box-shadow: inset 0 0 0 2px var(--color-amber-500);
+	}
+
+	:global([data-focused='true']) {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
 	}
 
 	.roll-bar-selected.roll-bar-highlighted {

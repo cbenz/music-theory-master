@@ -86,6 +86,14 @@
 		selectedIds = selectedAfterSelect(selectedIds, id, options?.additive ?? false);
 	}
 
+	function updateSharedNote(next: StaffAdapterNote) {
+		const index = staffNotes.findIndex((note) => note.id === next.id);
+		if (index === -1) return;
+		const updated = fromStaffNote(next);
+		sharedNotes = sharedNotes.map((note, noteIndex) => (noteIndex === index ? updated : note));
+		selectedIds = selectedIds.map((id) => (id === next.id ? updated.id : id));
+	}
+
 	function moveSharedNote(move: StaffNoteMove) {
 		const before = staffNotes;
 		const next = sharedNotes.map((note) => ({ ...note }));
@@ -168,6 +176,7 @@
 				{editable}
 				containerTestId="bench-common-staff"
 				onNoteSelect={selectSharedNoteId}
+				onNoteUpdate={updateSharedNote}
 				onSelectionChange={(ids: readonly string[]) => (selectedIds = [...ids])}
 				onNoteMove={moveSharedNote}
 			/>

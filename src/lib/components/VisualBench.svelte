@@ -851,6 +851,14 @@
 		staffSelected = selectionAfterBox(staffSelected, ids, options?.additive ?? false);
 	}
 
+	function updateStaffNote(next: StaffAdapterNote) {
+		const index = staffLiveNotes.findIndex((note) => note.id === next.id);
+		if (index === -1) return;
+		staffLiveNotes = staffLiveNotes.map((note, noteIndex) =>
+			noteIndex === index ? { ...note, ...next } : note
+		);
+	}
+
 	function moveStaffNote(move: StaffNoteMove) {
 		const before = staffLiveNotes;
 		const next = staffLiveNotes.map((note) => ({ ...note }));
@@ -1912,6 +1920,7 @@
 							onNoteSelect={(noteId: string, options?: SelectionOptions) =>
 								selectStaffSelected(noteId, options?.additive ?? false)}
 							onNoteMove={moveStaffNote}
+							onNoteUpdate={updateStaffNote}
 							onSelectionChange={selectStaffIds}
 						/>
 					</div>

@@ -117,6 +117,15 @@ _Former name_: Note grid.
 **Rhythm mode**:
 A mode of a pitch-bearing Representation where pitch is ignored: the piano roll collapses to a single row and the staff to a single line without a clef. Notes remain selectable and editable; sound is supplied outside the Representation, for example as a percussion timbre or a reference note.
 
+**Audition**:
+Hearing a note as its key or notehead is pressed on a **Representation**, for example to explore a keyboard before answering. The gesture belongs to the learner; it becomes a **Production** response only when an activity evaluates it.
+
+**Playback**:
+Listening to a sequence of **Note events** read from a **Representation**, with sounding notes marked and, where the geometry permits, a moving playhead. Timing belongs to whoever operates playback, not to the Representation; a **Tutorial** may play a sequence at its own tempo.
+
+**Pressed**:
+The transient state of a key or note while it sounds, whether from an **Audition** or a **Playback**. Distinct from selected and highlighted, which persist after the gesture.
+
 **Representation lesson**:
 A **Step** or block of a **Tutorial** that teaches how to read or manipulate one **Representation** for a given notion. It is tagged by that Representation and appears both in its Topic's Tutorial and in the virtual tutorial of that Representation.
 
