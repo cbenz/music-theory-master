@@ -22,6 +22,13 @@ export function selectedAfterSelect(
 	return [id];
 }
 
+export type MarqueeBox = {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+};
+
 export type SelectionRect = {
 	left: number;
 	top: number;

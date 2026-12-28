@@ -7,9 +7,11 @@
 		type StaffMode,
 		type StaffNoteMove
 	} from '#lib/representation/staff-adapter.ts';
+	import SelectionMarquee from './SelectionMarquee.svelte';
 	import {
 		selectionRectFromPoints,
 		selectionRectsIntersect,
+		type MarqueeBox,
 		type SelectionOptions,
 		type SelectionRect
 	} from './selection.ts';
@@ -64,7 +66,6 @@
 	);
 	const resolvedClef = $derived<StaffClef>(mode === 'rhythm' ? 'none' : clef);
 
-	type MarqueeBox = { left: number; top: number; width: number; height: number };
 	type BoxGesture = {
 		startX: number;
 		startY: number;
@@ -254,12 +255,7 @@
 >
 	<div class="staff-canvas" bind:this={staffContainer}></div>
 	{#if marquee}
-		<div
-			class="pointer-events-none absolute z-50 border border-dashed border-primary"
-			style={`left: ${marquee.left}px; top: ${marquee.top}px; width: ${marquee.width}px; height: ${marquee.height}px;`}
-			data-testid={`${containerTestId}-marquee`}
-			aria-hidden="true"
-		></div>
+		<SelectionMarquee box={marquee} testId={`${containerTestId}-marquee`} />
 	{/if}
 </div>
 
