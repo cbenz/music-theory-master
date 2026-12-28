@@ -829,6 +829,17 @@ describe('ChordSelector', () => {
 		});
 		expect(screen.getByTestId('chord-staff')).toBeTruthy();
 	});
+
+	it('no longer renders a piano roll and reports piano-roll as incompatible', () => {
+		render(ChordSelector, {
+			notes: notesInOctave(4),
+			representation: 'piano-roll',
+			selectedIds: ['C4']
+		});
+		expect(screen.getByTestId('chord-selector-incompatible')).toBeTruthy();
+		expect(screen.queryByTestId('chord-roll')).toBeNull();
+		expect(screen.queryByTestId('chord-cell-C4')).toBeNull();
+	});
 });
 
 describe('VisualBench', () => {

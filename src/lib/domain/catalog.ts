@@ -16,7 +16,8 @@ import {
 	type RhythmValueSpec,
 	type TimeSignature
 } from './rhythm';
-import { validateQuestionAnswerControl } from './answer-controls';
+import { validateQuestionAnswerControl, type AnswerControlId } from './answer-controls';
+import { getAllowedAnswerControls } from './object-properties';
 import type { GeneratedQuestionMetadata, GeneratorKind } from './object-generators';
 import {
 	getEffectiveRepresentations,
@@ -108,7 +109,7 @@ export type Question = {
 	statement: Statement;
 	expectedAnswer: Answer;
 	representations: Representation[];
-	answerControl?: 'note-selector' | 'chord-selector';
+	answerControl?: AnswerControlId;
 	difficulty?: QuestionDifficulty;
 	typeLabel?: QuestionTypeLabel;
 	generated?: GeneratedQuestionMetadata;
@@ -798,6 +799,18 @@ function validateQuestion(
 
 	validateRepresentationList(question.representations, `Question ${question.id}`, path, issues);
 	issues.push(...validateQuestionAnswerControl(question, `${path}.answerControl`));
+	if (question.answerControl && question.generated?.object?.kind) {
+		const allowed = getAllowedAnswerControls(question.generated.object.kind);
+		if (!allowed.includes(question.answerControl)) {
+			issues.push(
+				issue(
+					'incompatible-answer-control',
+					`Question ${question.id} Answer control ${question.answerControl} does not apply to ${question.generated.object.kind} objects`,
+					`${path}.answerControl`
+				)
+			);
+		}
+	}
 	if (Array.isArray(question.representations)) {
 		const normalized = question.representations
 			.filter(isCanonicalRepresentation)

@@ -27,11 +27,15 @@ import CustomQuiz from './CustomQuiz.svelte';
 
 function discriminatedChordConfig(overrides: Partial<CustomQuizConfig> = {}): CustomQuizConfig {
 	return {
-		title: 'Accords à discriminer',
+		title: 'Notes à discriminer',
 		generators: [
 			{
-				kind: 'chord',
-				constraints: { roots: ['C', 'D'], types: ['major', 'minor'], inversions: [0] }
+				kind: 'note',
+				constraints: {
+					letters: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+					accidentals: [0],
+					octaves: [4]
+				}
 			}
 		],
 		classification: { perception: ['read'], production: ['designate'], format: ['discriminate'] },
