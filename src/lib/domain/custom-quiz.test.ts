@@ -48,6 +48,25 @@ describe('Custom quiz configuration validation', () => {
 			'incompatible-custom-quiz'
 		);
 
+		const chordOnPianoRoll = validateCustomQuizConfig(
+			chordConfig({ representations: ['piano-roll'] })
+		);
+		expect(chordOnPianoRoll.map((issue) => issue.code)).toContain('incompatible-custom-quiz');
+
+		const intervalConfig = chordConfig({
+			generators: [{ kind: 'interval' }],
+			representations: ['keyboard'],
+			length: 2,
+			difficulty: 'easy'
+		});
+		expect(validateCustomQuizConfig(intervalConfig)).toEqual([]);
+		const intervalSession = createCustomQuizSession(intervalConfig, createDefaultUserData('en'), {
+			seed: 5
+		});
+		expect(intervalSession.questions.every((q) => q.answerControl === 'interval-selector')).toBe(
+			true
+		);
+
 		const incoherentClassification = validateCustomQuizConfig(
 			chordConfig({
 				classification: { format: ['discriminate'], production: ['name'] }
@@ -240,8 +259,12 @@ describe('Custom quiz session isolation and stats', () => {
 		const config = chordConfig({
 			generators: [
 				{
-					kind: 'chord',
-					constraints: { roots: ['C', 'D'], types: ['major', 'minor'], inversions: [0] }
+					kind: 'note',
+					constraints: {
+						letters: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+						accidentals: [0],
+						octaves: [4]
+					}
 				}
 			],
 			classification: { perception: ['read'], production: ['designate'], format: ['discriminate'] },
@@ -274,6 +297,16 @@ describe('Custom quiz session isolation and stats', () => {
 
 	it('updates lightweight stats on the starred configuration only', () => {
 		const config = chordConfig({
+			generators: [
+				{
+					kind: 'note',
+					constraints: {
+						letters: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+						accidentals: [0],
+						octaves: [4]
+					}
+				}
+			],
 			classification: { perception: ['read'], production: ['designate'], format: ['discriminate'] },
 			length: 2
 		});

@@ -12,38 +12,85 @@ import {
 } from './index';
 
 describe('Answer control capability matrix', () => {
-	it('exposes the supported Answer controls with their selection mode', () => {
-		expect(ANSWER_CONTROL_IDS).toEqual(['note-selector', 'chord-selector']);
-		expect(getAnswerControlDefinition('note-selector').selection).toBe('single');
-		expect(getAnswerControlDefinition('chord-selector').selection).toBe('multi');
+	it('exposes Selector and Builder Answer controls with their family and selection mode', () => {
+		expect(ANSWER_CONTROL_IDS).toEqual([
+			'note-selector',
+			'interval-selector',
+			'chord-selector',
+			'note-builder',
+			'interval-builder',
+			'chord-builder'
+		]);
+		expect(getAnswerControlDefinition('note-selector')).toMatchObject({
+			family: 'selector',
+			selection: 'single'
+		});
+		expect(getAnswerControlDefinition('interval-selector')).toMatchObject({
+			family: 'selector',
+			selection: 'single'
+		});
+		expect(getAnswerControlDefinition('chord-selector')).toMatchObject({
+			family: 'selector',
+			selection: 'multi'
+		});
+		for (const builder of ['note-builder', 'interval-builder', 'chord-builder'] as const) {
+			expect(getAnswerControlDefinition(builder).family).toBe('builder');
+			expect(getCompatibleRepresentations(builder)).toEqual(['keyboard', 'piano-roll']);
+		}
 		expect(isAnswerControlId('note-selector')).toBe(true);
+		expect(isAnswerControlId('interval-builder')).toBe(true);
 		expect(isAnswerControlId('piano-roll-picker')).toBe(false);
 	});
 
-	it('keeps the note picker off the piano roll and audio off the output controls', () => {
+	it('keeps Selectors off the piano roll and Builders on keyboard and piano roll', () => {
 		expect(isAnswerControlCompatible('note-selector', 'keyboard')).toBe(true);
 		expect(isAnswerControlCompatible('note-selector', 'staff')).toBe(true);
 		expect(isAnswerControlCompatible('note-selector', 'piano-roll')).toBe(false);
+		expect(isAnswerControlCompatible('interval-selector', 'piano-roll')).toBe(false);
 		expect(isAnswerControlCompatible('chord-selector', 'keyboard')).toBe(true);
 		expect(isAnswerControlCompatible('chord-selector', 'staff')).toBe(true);
+		expect(isAnswerControlCompatible('chord-selector', 'piano-roll')).toBe(false);
 		expect(isAnswerControlCompatible('chord-selector', 'audio')).toBe(false);
+		for (const builder of ['note-builder', 'interval-builder', 'chord-builder'] as const) {
+			expect(isAnswerControlCompatible(builder, 'keyboard')).toBe(true);
+			expect(isAnswerControlCompatible(builder, 'piano-roll')).toBe(true);
+			expect(isAnswerControlCompatible(builder, 'staff')).toBe(false);
+			expect(isAnswerControlCompatible(builder, 'audio')).toBe(false);
+		}
 	});
 
 	it('derives compatible controls and representations from the same matrix', () => {
-		expect(getCompatibleAnswerControls('keyboard')).toEqual(['note-selector', 'chord-selector']);
-		expect(getCompatibleAnswerControls('piano-roll')).toEqual(['chord-selector']);
+		expect(getCompatibleAnswerControls('keyboard')).toEqual([
+			'note-selector',
+			'interval-selector',
+			'chord-selector',
+			'note-builder',
+			'interval-builder',
+			'chord-builder'
+		]);
+		expect(getCompatibleAnswerControls('piano-roll')).toEqual([
+			'note-builder',
+			'interval-builder',
+			'chord-builder'
+		]);
 		expect(getCompatibleRepresentations('note-selector')).toContain('keyboard');
 		expect(getCompatibleRepresentations('note-selector')).not.toContain('piano-roll');
+		expect(getCompatibleRepresentations('chord-selector')).not.toContain('piano-roll');
 		expect(resolveAnswerControlRepresentation('chord-selector', ['audio', 'staff'])).toBe('staff');
 		expect(resolveAnswerControlRepresentation('note-selector', ['piano-roll', 'audio'])).toBe(
 			'audio'
 		);
 		expect(resolveAnswerControlRepresentation('note-selector', ['piano-roll'])).toBeUndefined();
+		expect(resolveAnswerControlRepresentation('chord-builder', ['audio', 'piano-roll'])).toBe(
+			'piano-roll'
+		);
 	});
 
 	it('reports incompatible Answer control and Representation pairs', () => {
 		expect(validateAnswerControlPair('note-selector', 'piano-roll')).toHaveLength(1);
 		expect(validateAnswerControlPair('note-selector', 'keyboard')).toEqual([]);
+		expect(validateAnswerControlPair('chord-selector', 'piano-roll')).toHaveLength(1);
+		expect(validateAnswerControlPair('chord-builder', 'piano-roll')).toEqual([]);
 		const issues = validateAnswerControlPair('chord-selector', 'audio');
 		expect(issues).toHaveLength(1);
 		expect(issues[0]?.code).toBe('incompatible-answer-control-representation');

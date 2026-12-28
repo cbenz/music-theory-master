@@ -8,6 +8,7 @@ import {
 	isQuestionDifficulty,
 	type Question
 } from './catalog';
+import { isAnswerControlId } from './answer-controls';
 import { isGeneratorKind, validateGenerator } from './object-generators';
 import { isRepresentation, normalizeRepresentation } from './representations';
 import type { Answer, Favorites, Locale, ProgressStatus, UserData, UserSettings } from './types';
@@ -99,9 +100,7 @@ function normalizeQuestionSnapshot(value: unknown): Question {
 		statement: { ...statement },
 		expectedAnswer,
 		representations,
-		...(value.answerControl === 'note-selector' || value.answerControl === 'chord-selector'
-			? { answerControl: value.answerControl }
-			: {}),
+		...(isAnswerControlId(value.answerControl) ? { answerControl: value.answerControl } : {}),
 		...(value.difficulty === 'easy' || value.difficulty === 'medium' || value.difficulty === 'hard'
 			? { difficulty: value.difficulty }
 			: {}),

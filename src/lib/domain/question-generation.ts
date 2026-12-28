@@ -19,6 +19,13 @@ import {
 	type QuestionTypeLabel
 } from './catalog';
 import { parseChordRoot } from './chords';
+import {
+	getAllowedAnswerControls,
+	getAllowedDiscriminatePredicates,
+	getAllowedQuestionFormats,
+	getDefaultDiscriminatePredicate,
+	getObjectProperties
+} from './object-properties';
 import { createSpelledNote, intervalNatureLabel } from './intervals';
 import {
 	enumerateGeneratorObjects,
@@ -94,23 +101,16 @@ function issue(code: string, message: string, path?: string): ValidationIssue {
 	return { code, message, ...(path ? { path } : {}) };
 }
 
-const DISCRIMINATE_BY_KIND: Record<
-	GeneratorKind,
-	{ defaultPredicate: DiscriminatePredicate; predicates: readonly DiscriminatePredicate[] }
-> = {
-	note: { defaultPredicate: 'highest', predicates: ['highest', 'lowest'] },
-	frequency: { defaultPredicate: 'highest', predicates: ['highest', 'lowest'] },
-	chord: { defaultPredicate: 'highest', predicates: ['highest', 'lowest'] },
-	interval: { defaultPredicate: 'largest', predicates: ['largest', 'smallest'] },
-	duration: { defaultPredicate: 'longest', predicates: ['longest', 'shortest'] }
-};
-
-function defaultPredicateForKind(kind: GeneratorKind): DiscriminatePredicate {
-	return DISCRIMINATE_BY_KIND[kind].defaultPredicate;
+function defaultPredicateForKind(kind: GeneratorKind): DiscriminatePredicate | undefined {
+	return getDefaultDiscriminatePredicate(kind);
 }
 
 function predicateMatchesKind(kind: GeneratorKind, predicate: DiscriminatePredicate): boolean {
-	return DISCRIMINATE_BY_KIND[kind].predicates.includes(predicate);
+	return getAllowedDiscriminatePredicates(kind).includes(predicate);
+}
+
+function isComparableKind(kind: GeneratorKind): boolean {
+	return getObjectProperties(kind).comparable !== null;
 }
 
 function isAscendingPredicate(predicate: DiscriminatePredicate): boolean {
@@ -159,18 +159,34 @@ export function findDiscriminateMatches(
 const MAX_DISCRIMINATE_CANDIDATES = 8;
 
 function validateTemplateAnswerControls(
+	generator: GeneratorSpec | undefined,
 	answerControls: AnswerControlId[] | undefined,
 	representations: CanonicalRepresentation[],
 	issues: ValidationIssue[]
 ): void {
-	if (!Array.isArray(answerControls) || answerControls.length === 0) {
+	const allowedControls = isProducerKind(generator)
+		? getAllowedAnswerControls(generator.kind)
+		: undefined;
+	if (!Array.isArray(answerControls)) {
 		issues.push(
 			issue(
 				'invalid-answer-control-list',
-				'A Question template must allow at least one Answer control',
+				'A Question template must declare its Answer controls',
 				'answerControls'
 			)
 		);
+		return;
+	}
+	if (answerControls.length === 0) {
+		if (!allowedControls || allowedControls.length > 0) {
+			issues.push(
+				issue(
+					'invalid-answer-control-list',
+					'A Question template must allow at least one Answer control',
+					'answerControls'
+				)
+			);
+		}
 		return;
 	}
 	for (const control of answerControls) {
@@ -183,6 +199,15 @@ function validateTemplateAnswerControls(
 				)
 			);
 			continue;
+		}
+		if (allowedControls && !allowedControls.includes(control)) {
+			issues.push(
+				issue(
+					'incompatible-answer-control',
+					`Answer control ${control} does not apply to ${generator?.kind} objects`,
+					'answerControls'
+				)
+			);
 		}
 		if (
 			representations.length > 0 &&
@@ -209,8 +234,9 @@ function coherentRepresentations(template: {
 	return normalized.filter((representation) => {
 		if (template.production === 'write' && representation !== 'staff') return false;
 		if (template.perception === 'read' && representation === 'audio') return false;
-		return template.answerControls.some((control) =>
-			isAnswerControlCompatible(control, representation)
+		return (
+			template.answerControls.length === 0 ||
+			template.answerControls.some((control) => isAnswerControlCompatible(control, representation))
 		);
 	});
 }
@@ -331,7 +357,12 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 	const normalizedRepresentations = Array.isArray(template.representations)
 		? normalizeRepresentationList(template.representations)
 		: [];
-	validateTemplateAnswerControls(template.answerControls, normalizedRepresentations, issues);
+	validateTemplateAnswerControls(
+		template.generator,
+		template.answerControls,
+		normalizedRepresentations,
+		issues
+	);
 
 	if (
 		isPerception(template.perception) &&
@@ -377,11 +408,25 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 		}
 	}
 
+	if (isQuestionFormat(template.format) && isProducerKind(template.generator)) {
+		const allowedFormats = getAllowedQuestionFormats(template.generator.kind);
+		if (!allowedFormats.includes(template.format)) {
+			issues.push(
+				issue(
+					'incompatible-question-format',
+					`Format ${template.format} does not apply to ${template.generator.kind} objects`,
+					'format'
+				)
+			);
+		}
+	}
+
 	if (
 		isQuestionFormat(template.format) &&
 		isProducerKind(template.generator) &&
 		template.format === 'discriminate'
 	) {
+		const comparable = isComparableKind(template.generator.kind);
 		const predicate =
 			template.discriminate?.predicate ?? defaultPredicateForKind(template.generator.kind);
 		const candidateCount = template.discriminate?.candidateCount ?? 3;
@@ -399,13 +444,16 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			);
 		}
 		if (
+			!comparable ||
 			!isDiscriminatePredicate(predicate) ||
 			!predicateMatchesKind(template.generator.kind, predicate)
 		) {
 			issues.push(
 				issue(
 					'invalid-discriminate-predicate',
-					`Predicate ${String(predicate)} does not apply to ${template.generator.kind} objects`,
+					comparable
+						? `Predicate ${String(predicate)} does not apply to ${template.generator.kind} objects`
+						: `${template.generator.kind} objects are not comparable`,
 					'discriminate.predicate'
 				)
 			);
@@ -415,6 +463,7 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 				(entry) => entry.path !== 'generator' && !entry.path?.startsWith('generator.')
 			) &&
 			template.generator &&
+			comparable &&
 			isDiscriminatePredicate(predicate) &&
 			predicateMatchesKind(template.generator.kind, predicate) &&
 			Number.isInteger(candidateCount) &&
@@ -664,7 +713,7 @@ function questionIdFor(
 	object: MusicalObject,
 	candidates: readonly MusicalObject[] | undefined,
 	representation: CanonicalRepresentation,
-	answerControl: AnswerControlId
+	answerControl: AnswerControlId | undefined
 ): string {
 	const parts = [template.id, template.format];
 	if (candidates && candidates.length > 0) {
@@ -677,7 +726,8 @@ function questionIdFor(
 	} else {
 		parts.push(musicalObjectKey(object));
 	}
-	parts.push(representation, answerControl);
+	parts.push(representation);
+	if (answerControl) parts.push(answerControl);
 	return stableQuestionId('generated', ...parts);
 }
 
@@ -698,10 +748,15 @@ function instantiateWithRandom(
 		]);
 	}
 	const representation = coherent[Math.floor(random() * coherent.length)];
-	const controls = template.answerControls.filter((control) =>
-		isAnswerControlCompatible(control, representation)
+	const allowedControls = getAllowedAnswerControls(template.generator.kind);
+	const controls = template.answerControls.filter(
+		(control) =>
+			isAnswerControlId(control) &&
+			allowedControls.includes(control) &&
+			isAnswerControlCompatible(control, representation)
 	);
-	const answerControl = controls[Math.floor(random() * controls.length)];
+	const answerControl =
+		controls.length > 0 ? controls[Math.floor(random() * controls.length)] : undefined;
 
 	let object: MusicalObject;
 	let candidates: MusicalObject[] | undefined;
@@ -709,8 +764,17 @@ function instantiateWithRandom(
 	let predicate: DiscriminatePredicate | undefined;
 
 	if (template.format === 'discriminate') {
-		predicate =
-			template.discriminate?.predicate ?? defaultPredicateForKind(template.generator.kind);
+		const kindPredicate = defaultPredicateForKind(template.generator.kind);
+		if (!kindPredicate) {
+			throw new QuestionGenerationError(`${template.generator.kind} objects are not comparable`, [
+				issue(
+					'invalid-discriminate-predicate',
+					`${template.generator.kind} objects are not comparable`,
+					'discriminate.predicate'
+				)
+			]);
+		}
+		predicate = template.discriminate?.predicate ?? kindPredicate;
 		const candidateCount = template.discriminate?.candidateCount ?? 3;
 		const selected = selectDiscriminateSet(objects, predicate, candidateCount, random);
 		if (!selected) {
@@ -785,7 +849,7 @@ function instantiateWithRandom(
 		statement: { messageKey: `generated_prompt_${template.format}` },
 		expectedAnswer,
 		representations: [representation],
-		answerControl,
+		...(answerControl ? { answerControl } : {}),
 		difficulty: template.difficulty,
 		typeLabel,
 		generated: {

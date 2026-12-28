@@ -54,7 +54,7 @@
 			production: 'designate',
 			difficulty: 'medium',
 			representations: ['keyboard'],
-			answerControls: ['note-selector'],
+			answerControls: ['interval-selector'],
 			discriminate: { candidateCount: 3, predicate: 'largest' }
 		},
 		{
@@ -101,7 +101,7 @@
 			production: 'name',
 			difficulty: 'easy',
 			representations: ['keyboard'],
-			answerControls: ['note-selector']
+			answerControls: []
 		},
 		{
 			id: 'preview-frequency-identify',
@@ -115,7 +115,7 @@
 			production: 'name',
 			difficulty: 'medium',
 			representations: ['audio'],
-			answerControls: ['note-selector']
+			answerControls: []
 		}
 	];
 
