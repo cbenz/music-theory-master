@@ -255,7 +255,7 @@
 	<div class="staff-canvas" bind:this={staffContainer}></div>
 	{#if marquee}
 		<div
-			class="pointer-events-none absolute z-50 rounded-sm border border-primary bg-primary/15"
+			class="pointer-events-none absolute z-50 border border-dashed border-primary"
 			style={`left: ${marquee.left}px; top: ${marquee.top}px; width: ${marquee.width}px; height: ${marquee.height}px;`}
 			data-testid={`${containerTestId}-marquee`}
 			aria-hidden="true"

@@ -57,6 +57,7 @@ function firePointer(
 	const event = pointerEvent(type, { ...init, pointerId: 7 });
 	Object.defineProperty(event, 'pointerId', { value: 7 });
 	target.dispatchEvent(event);
+	return event;
 }
 
 describe('PianoRollEditor helpers', () => {
@@ -834,6 +835,36 @@ describe('PianoRoll editing', () => {
 		expect(onEventSelectionChange).toHaveBeenLastCalledWith(expect.arrayContaining(['a', 'b']), {
 			additive: true
 		});
+	});
+
+	it('starts marquee selection from the gap between timeline lanes', async () => {
+		const onEventSelectionChange = vi.fn();
+		const events = [
+			{ id: 'a', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'b', note: note('E4'), start: 1, duration: 1 }
+		];
+		renderRoll({
+			notes: octave,
+			events,
+			editable: true,
+			selectable: true,
+			allowBoxSelect: true,
+			duration: 4,
+			onEventSelectionChange
+		});
+		mockRect(screen.getByTestId('piano-roll'), { width: 500, height: 200 });
+		mockRect(screen.getByTestId('piano-roll-cell-a'), { left: 20, top: 20, width: 40, height: 20 });
+
+		const down = firePointer(screen.getByTestId('piano-roll-rows'), 'pointerdown', {
+			clientX: 10,
+			clientY: 10
+		});
+		expect(down.defaultPrevented).toBe(true);
+		firePointer(window, 'pointermove', { clientX: 100, clientY: 80 });
+		await Promise.resolve();
+		expect(screen.getByTestId('piano-roll-marquee')).toBeTruthy();
+		firePointer(window, 'pointerup', { clientX: 100, clientY: 80 });
+		expect(onEventSelectionChange).toHaveBeenCalledWith(['a'], undefined);
 	});
 
 	it('renders events as full-width selectable rows when the timeline is disabled', async () => {

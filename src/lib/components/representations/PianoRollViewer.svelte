@@ -349,6 +349,7 @@
 	function startBoxGesture(event: PointerEvent, kind: 'events' | 'notes') {
 		if (!canBoxSelect) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		if (event.cancelable) event.preventDefault();
 		cleanupBoxGesture();
 		boxGesture = {
 			startX: event.clientX,
@@ -389,7 +390,10 @@
 	}
 
 	function handleRowsPointerDown(event: PointerEvent) {
-		if (!isEventList && hasEvents) return;
+		if (isTimeline) {
+			startBoxGesture(event, 'events');
+			return;
+		}
 		startBoxGesture(event, isEventList ? 'events' : 'notes');
 	}
 
@@ -427,6 +431,7 @@
 	function handleLanePointerDown(rowKey: string, event: PointerEvent) {
 		if (disabled) return;
 		if (canBoxSelect) {
+			event.stopPropagation();
 			startBoxGesture(event, 'events');
 			return;
 		}
@@ -565,7 +570,9 @@
 				<div
 					class="flex max-h-96 flex-col gap-1 overflow-y-auto"
 					bind:this={rowsElement}
+					role="group"
 					data-testid={`${containerTestId}-rows`}
+					onpointerdown={handleRowsPointerDown}
 				>
 					{#each pitchRows as row (row.key)}
 						<div
@@ -778,7 +785,7 @@
 	{/if}
 	{#if marquee}
 		<div
-			class="pointer-events-none absolute z-50 rounded-sm border border-primary bg-primary/15"
+			class="pointer-events-none absolute z-50 border border-dashed border-primary"
 			style={`left: ${marquee.left}px; top: ${marquee.top}px; width: ${marquee.width}px; height: ${marquee.height}px;`}
 			data-testid={`${containerTestId}-marquee`}
 			aria-hidden="true"
