@@ -1,6 +1,7 @@
 export * from './types';
 export * from './representations';
 export * from './answer-controls';
+export * from './builders';
 export * from './notes';
 export * from './rhythm';
 export * from './rhythm-tapping';
