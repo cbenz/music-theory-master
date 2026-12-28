@@ -1,7 +1,7 @@
 <script lang="ts">
 	import NoteSelector from './NoteSelector.svelte';
 	import AnswerButton from './AnswerButton.svelte';
-	import { resolveAnswerButtonTone } from './answer-button-tone.ts';
+	import { ANSWER_BUTTON_GROUP_CLASS, resolveAnswerButtonTone } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	type AnswerButtonTone = ComponentProps<typeof AnswerButton>['tone'];
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
@@ -127,7 +127,7 @@
 				<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 					{m.chord_selector_quality()}
 				</span>
-				<ButtonGroup.Root class="flex flex-wrap" aria-label={m.chord_selector_quality()}>
+				<ButtonGroup.Root class={ANSWER_BUTTON_GROUP_CLASS} aria-label={m.chord_selector_quality()}>
 					{#each qualities as quality (quality)}
 						<AnswerButton
 							tone={toneForQuality(quality)}

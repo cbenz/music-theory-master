@@ -1,6 +1,6 @@
 <script lang="ts">
 	import AnswerButton from './AnswerButton.svelte';
-	import { resolveAnswerButtonTone } from './answer-button-tone.ts';
+	import { ANSWER_BUTTON_GROUP_CLASS, resolveAnswerButtonTone } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	type AnswerButtonTone = ComponentProps<typeof AnswerButton>['tone'];
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
@@ -146,7 +146,7 @@
 		</p>
 	{:else}
 		{#if showLetterComponent}
-			<ButtonGroup.Root class="flex flex-wrap" aria-label={m.note_selector_note_name()}>
+			<ButtonGroup.Root class={ANSWER_BUTTON_GROUP_CLASS} aria-label={m.note_selector_note_name()}>
 				{#each noteNames as note (note.name)}
 					<AnswerButton
 						tone={toneForNote(note.name)}
@@ -162,7 +162,7 @@
 			</ButtonGroup.Root>
 		{/if}
 		{#if showAccidentalComponent}
-			<ButtonGroup.Root class="flex flex-wrap" aria-label={m.note_selector_accidental()}>
+			<ButtonGroup.Root class={ANSWER_BUTTON_GROUP_CLASS} aria-label={m.note_selector_accidental()}>
 				{#each accidentals as item (item.id)}
 					<AnswerButton
 						tone={toneForAccidental(item.value)}

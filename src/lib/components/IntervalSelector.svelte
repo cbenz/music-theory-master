@@ -1,6 +1,6 @@
 <script lang="ts">
 	import AnswerButton from './AnswerButton.svelte';
-	import { resolveAnswerButtonTone } from './answer-button-tone.ts';
+	import { ANSWER_BUTTON_GROUP_CLASS, resolveAnswerButtonTone } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	type AnswerButtonTone = ComponentProps<typeof AnswerButton>['tone'];
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
@@ -150,7 +150,7 @@
 		</p>
 	{:else}
 		{#if showNumber}
-			<ButtonGroup.Root class="flex flex-wrap" aria-label={m.interval_selector_number()}>
+			<ButtonGroup.Root class={ANSWER_BUTTON_GROUP_CLASS} aria-label={m.interval_selector_number()}>
 				{#each numbers as number (number)}
 					<AnswerButton
 						tone={toneForNumber(number)}
@@ -166,7 +166,10 @@
 			</ButtonGroup.Root>
 		{/if}
 		{#if showQuality}
-			<ButtonGroup.Root class="flex flex-wrap" aria-label={m.interval_selector_quality()}>
+			<ButtonGroup.Root
+				class={ANSWER_BUTTON_GROUP_CLASS}
+				aria-label={m.interval_selector_quality()}
+			>
 				{#each qualities as quality (quality)}
 					<AnswerButton
 						tone={toneForQuality(quality)}
