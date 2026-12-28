@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { RefreshCw } from '@lucide/svelte';
 	import AnswerButton from './AnswerButton.svelte';
+	import BenchNoteIdPicker from './BenchNoteIdPicker.svelte';
 	import BenchPianoRollExample from './BenchPianoRollExample.svelte';
 	import {
 		canonicalBeatEvent,
@@ -1396,84 +1397,30 @@
 									</Tabs.Root>
 								</div>
 							</div>
-							<div class="flex flex-col gap-2" data-testid="bench-key-highlighted-picker">
-								<code class="font-mono text-xs text-muted-foreground">
-									{BENCH_PROPS.highlightedIds}
-								</code>
-								<div
-									class="flex flex-wrap items-center gap-1.5"
-									role="group"
-									aria-label={BENCH_PROPS.highlightedIds}
-								>
-									{#each chromaticNotes as note (note.id)}
-										<Button
-											variant="outline"
-											size="sm"
-											class={[
-												'h-11 min-w-11 px-2 text-xs sm:h-8 sm:min-w-10',
-												keyboardHighlighted.includes(note.id)
-													? 'border-amber-500 bg-amber-500/10 text-foreground ring-1 ring-amber-500/40'
-													: ''
-											]}
-											aria-pressed={keyboardHighlighted.includes(note.id)}
-											onclick={() => toggleKeyboardHighlighted(note.id)}
-											data-testid={`bench-key-highlight-${note.id}`}
-										>
-											<NoteName note={note.name} naming={keyboardNaming} />
-										</Button>
-									{/each}
-									{#if keyboardHighlighted.length > 0}
-										<Button
-											variant="ghost"
-											size="sm"
-											class="h-11 px-2 text-xs sm:h-8"
-											onclick={() => (keyboardHighlighted = [])}
-											data-testid="bench-key-highlight-clear"
-										>
-											{m.bench_clear()}
-										</Button>
-									{/if}
-								</div>
-							</div>
-							<div class="flex flex-col gap-2" data-testid="bench-key-disabled-picker">
-								<code class="font-mono text-xs text-muted-foreground">
-									{BENCH_PROPS.disabledIds}
-								</code>
-								<div
-									class="flex flex-wrap items-center gap-1.5"
-									role="group"
-									aria-label={BENCH_PROPS.disabledIds}
-								>
-									{#each chromaticNotes as note (note.id)}
-										<Button
-											variant="outline"
-											size="sm"
-											class={[
-												'h-11 min-w-11 px-2 text-xs sm:h-8 sm:min-w-10',
-												keyboardDisabledKeys.includes(note.id)
-													? 'border-foreground/40 bg-muted text-muted-foreground'
-													: ''
-											]}
-											aria-pressed={keyboardDisabledKeys.includes(note.id)}
-											onclick={() => toggleKeyboardDisabled(note.id)}
-											data-testid={`bench-key-disable-${note.id}`}
-										>
-											<NoteName note={note.name} naming={keyboardNaming} />
-										</Button>
-									{/each}
-									{#if keyboardDisabledKeys.length > 0}
-										<Button
-											variant="ghost"
-											size="sm"
-											class="h-11 px-2 text-xs sm:h-8"
-											onclick={() => (keyboardDisabledKeys = [])}
-											data-testid="bench-key-disable-clear"
-										>
-											{m.bench_clear()}
-										</Button>
-									{/if}
-								</div>
-							</div>
+							<BenchNoteIdPicker
+								label={BENCH_PROPS.highlightedIds}
+								notes={chromaticNotes}
+								selectedIds={keyboardHighlighted}
+								noteNaming={keyboardNaming}
+								selectedClass="border-amber-500 bg-amber-500/10 text-foreground ring-1 ring-amber-500/40"
+								testIdPrefix="bench-key-highlight"
+								containerTestId="bench-key-highlighted-picker"
+								canClear={keyboardHighlighted.length > 0}
+								onToggle={(note: RepresentationNote) => toggleKeyboardHighlighted(note.id)}
+								onClear={() => (keyboardHighlighted = [])}
+							/>
+							<BenchNoteIdPicker
+								label={BENCH_PROPS.disabledIds}
+								notes={chromaticNotes}
+								selectedIds={keyboardDisabledKeys}
+								noteNaming={keyboardNaming}
+								selectedClass="border-foreground/40 bg-muted text-muted-foreground"
+								testIdPrefix="bench-key-disable"
+								containerTestId="bench-key-disabled-picker"
+								canClear={keyboardDisabledKeys.length > 0}
+								onToggle={(note: RepresentationNote) => toggleKeyboardDisabled(note.id)}
+								onClear={() => (keyboardDisabledKeys = [])}
+							/>
 						</div>
 					</div>
 					<div class="flex flex-col gap-3" data-testid="bench-keyboard-examples">
@@ -1817,48 +1764,19 @@
 									</Tabs.Root>
 								</div>
 							</div>
-							<div class="flex flex-col gap-2" data-testid="bench-roll-displayed-picker">
-								<div class="flex flex-wrap items-center gap-2">
-									<code class="font-mono text-xs text-muted-foreground">
-										{BENCH_PROPS.displayedNoteIds}
-									</code>
-									{#if rollDisplayedNoteIds !== null}
-										<Button
-											variant="ghost"
-											size="sm"
-											class="h-7 px-2 text-xs"
-											onclick={() => (rollDisplayedNoteIds = null)}
-											data-testid="bench-roll-displayed-clear"
-										>
-											{m.bench_clear()}
-										</Button>
-									{/if}
-								</div>
-								<div
-									class="flex flex-wrap items-center gap-1.5"
-									role="group"
-									aria-label={BENCH_PROPS.displayedNoteIds}
-								>
-									{#each chromaticNotes as note (note.id)}
-										<Button
-											variant="outline"
-											size="sm"
-											class={[
-												'h-11 min-w-11 px-2 text-xs sm:h-8 sm:min-w-10',
-												rollDisplayedNoteIds === null || rollDisplayedNoteIds.includes(note.id)
-													? 'border-foreground/40 bg-muted'
-													: ''
-											]}
-											aria-pressed={rollDisplayedNoteIds === null ||
-												rollDisplayedNoteIds.includes(note.id)}
-											onclick={() => toggleRollDisplayedNote(note.id)}
-											data-testid={`bench-roll-displayed-${note.id}`}
-										>
-											<NoteName note={note.name} naming={rollNaming} />
-										</Button>
-									{/each}
-								</div>
-							</div>
+							<BenchNoteIdPicker
+								label={BENCH_PROPS.displayedNoteIds}
+								notes={chromaticNotes}
+								selectedIds={rollDisplayedNoteIds}
+								selectAllWhenNull
+								noteNaming={rollNaming}
+								selectedClass="border-foreground/40 bg-muted"
+								testIdPrefix="bench-roll-displayed"
+								containerTestId="bench-roll-displayed-picker"
+								canClear={rollDisplayedNoteIds !== null}
+								onToggle={(note: RepresentationNote) => toggleRollDisplayedNote(note.id)}
+								onClear={() => (rollDisplayedNoteIds = null)}
+							/>
 						</div>
 					</div>
 					<div class="flex flex-col gap-3" data-testid="bench-piano-roll-examples">
