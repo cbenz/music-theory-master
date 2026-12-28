@@ -11,7 +11,7 @@
 		TimeScale
 	} from './piano-layout.ts';
 	import { buildPianoRollPitchRows, isAccidentalRepresentationNote } from './piano-layout.ts';
-	import type { EventSelectOptions } from './PianoRollEditor.svelte.ts';
+	import type { SelectionOptions } from './selection.ts';
 	import TimelineRuler from './TimelineRuler.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -86,7 +86,7 @@
 			rowKey: string,
 			lane: HTMLElement
 		) => void;
-		onEventClick?: (event: PianoRollEvent, options?: EventSelectOptions) => void;
+		onEventClick?: (event: PianoRollEvent, options?: SelectionOptions) => void;
 		onResizePointerDown?: (
 			event: PianoRollEvent,
 			side: 'left' | 'right',
@@ -95,7 +95,7 @@
 		) => void;
 		onEventKeyDown?: (event: PianoRollEvent, keyEvent: KeyboardEvent) => void;
 		onDeleteSelected?: () => void;
-		onNoteSelect?: (note: RepresentationNote) => void;
+		onNoteSelect?: (note: RepresentationNote, options?: SelectionOptions) => void;
 		class?: string;
 	} = $props();
 
@@ -258,9 +258,10 @@
 		focusEventButton(event.id);
 	}
 
-	function selectNote(note: RepresentationNote) {
+	function selectNote(note: RepresentationNote, clickEvent: MouseEvent) {
 		if (!canSelectNote) return;
-		onNoteSelect?.(note);
+		if (clickEvent.shiftKey) onNoteSelect?.(note, { additive: true });
+		else onNoteSelect?.(note);
 	}
 </script>
 
@@ -465,7 +466,7 @@
 					data-selected={isSelected(note) ? 'true' : undefined}
 					data-highlighted={isHighlighted(note) ? 'true' : undefined}
 					{disabled}
-					onclick={() => selectNote(note)}
+					onclick={(clickEvent) => selectNote(note, clickEvent)}
 				>
 					<span
 						class={[

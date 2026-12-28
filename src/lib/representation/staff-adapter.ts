@@ -32,7 +32,7 @@ export type StaffRenderOptions = {
 	/** Vertical pixel offset applied to rendered noteheads (movable staff note). */
 	noteOffsetPx?: number;
 	interactive?: boolean;
-	onNoteClick?: (noteId: string) => void;
+	onNoteClick?: (noteId: string, options?: { additive?: boolean }) => void;
 	width?: number;
 	height?: number;
 	chord?: boolean;
@@ -157,11 +157,15 @@ export function renderStaff(
 				element.setAttribute('tabindex', '0');
 				element.setAttribute('aria-label', note.id);
 				element.classList.add('cursor-default');
-				element.addEventListener('click', () => options.onNoteClick?.(note.id));
+				element.addEventListener('click', (event) => {
+					if (event.shiftKey) options.onNoteClick?.(note.id, { additive: true });
+					else options.onNoteClick?.(note.id);
+				});
 				element.addEventListener('keydown', (event) => {
 					if (event.key === 'Enter' || event.key === ' ') {
 						event.preventDefault();
-						options.onNoteClick?.(note.id);
+						if (event.shiftKey) options.onNoteClick?.(note.id, { additive: true });
+						else options.onNoteClick?.(note.id);
 					}
 				});
 			}

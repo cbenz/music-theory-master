@@ -5,6 +5,7 @@
 	import { formatNoteName, spelledNoteFromId, type NoteNaming } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { buildPianoKeys, type RepresentationNote } from './piano-layout.ts';
+	import { selectionOptionsFromEvent, type SelectionOptions } from './selection.ts';
 
 	let {
 		notes,
@@ -47,7 +48,7 @@
 		compact?: boolean;
 		testIdPrefix?: string;
 		containerTestId?: string;
-		onNoteSelect?: (note: RepresentationNote) => void;
+		onNoteSelect?: (note: RepresentationNote, options?: SelectionOptions) => void;
 		class?: string;
 	} = $props();
 
@@ -92,6 +93,7 @@
 		return percentages;
 	});
 	let dragging = $state(false);
+	let dragAdditive = false;
 
 	function isSelected(key: { id: string; midi: number }): boolean {
 		return selectedIdSet.has(key.id) || selectedMidiSet.has(key.midi);
@@ -161,9 +163,10 @@
 		];
 	}
 
-	function select(key: PianoKeyState) {
+	function select(key: PianoKeyState, options?: SelectionOptions) {
 		if (!canSelect || isKeyDisabled(key)) return;
-		onNoteSelect?.(key.note);
+		if (options?.additive) onNoteSelect?.(key.note, options);
+		else onNoteSelect?.(key.note);
 	}
 
 	function handlePointerDown(event: PointerEvent, key: PianoKeyState) {
@@ -171,12 +174,13 @@
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		if (!canSelect || isKeyDisabled(key)) return;
 		dragging = true;
-		select(key);
+		dragAdditive = event.shiftKey;
+		select(key, selectionOptionsFromEvent(event));
 	}
 
 	function handlePointerEnter(key: PianoKeyState) {
 		if (!dragging) return;
-		select(key);
+		select(key, dragAdditive ? { additive: true } : undefined);
 	}
 
 	function stopDragging() {
@@ -283,7 +287,7 @@
 				onpointerenter={() => handlePointerEnter(key)}
 				onclick={(event) => {
 					if (dragSelect && event.detail !== 0) return;
-					select(key);
+					select(key, selectionOptionsFromEvent(event));
 				}}
 			>
 				{@render whiteKeyContent(key)}
@@ -305,7 +309,7 @@
 				onpointerenter={() => handlePointerEnter(key)}
 				onclick={(event) => {
 					if (dragSelect && event.detail !== 0) return;
-					select(key);
+					select(key, selectionOptionsFromEvent(event));
 				}}
 			>
 				{@render blackKeyContent(key)}

@@ -102,6 +102,10 @@ describe('StaffNotation adapter', () => {
 		expect(onNoteSelect).toHaveBeenCalledTimes(2);
 		await fireEvent.keyDown(note, { key: ' ' });
 		expect(onNoteSelect).toHaveBeenCalledTimes(3);
+		await fireEvent.click(note, { shiftKey: true });
+		expect(onNoteSelect).toHaveBeenLastCalledWith('C4', { additive: true });
+		await fireEvent.keyDown(note, { key: 'Enter', shiftKey: true });
+		expect(onNoteSelect).toHaveBeenLastCalledWith('C4', { additive: true });
 	});
 
 	it('does not make notes interactive when disabled even with a callback', () => {

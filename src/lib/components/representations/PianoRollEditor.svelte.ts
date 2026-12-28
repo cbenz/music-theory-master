@@ -5,6 +5,7 @@ import type {
 	RepresentationNote,
 	TimeScale
 } from './piano-layout.ts';
+import type { SelectionOptions } from './selection.ts';
 
 export type SnapMode = 'nearest' | 'floor' | 'ceil';
 
@@ -53,10 +54,6 @@ export type PianoRollEditorLayout = {
 	explicitDuration: boolean;
 };
 
-export type EventSelectOptions = {
-	additive?: boolean;
-};
-
 export type PianoRollEditorConfig = {
 	getLayout: () => PianoRollEditorLayout;
 	getEvents: () => readonly PianoRollEvent[];
@@ -65,7 +62,7 @@ export type PianoRollEditorConfig = {
 	onEventCreate?: (event: PianoRollEvent) => void;
 	onEventUpdate?: (event: PianoRollEvent) => void;
 	onEventDelete?: (event: PianoRollEvent) => void;
-	onEventSelect?: (event: PianoRollEvent, options?: EventSelectOptions) => void;
+	onEventSelect?: (event: PianoRollEvent, options?: SelectionOptions) => void;
 };
 
 type DrawGesture = {
@@ -519,7 +516,7 @@ export class PianoRollEditor {
 		else select(event);
 	}
 
-	handleEventClick(event: PianoRollEvent, options?: EventSelectOptions) {
+	handleEventClick(event: PianoRollEvent, options?: SelectionOptions) {
 		if (this.suppressClick) {
 			this.suppressClick = false;
 			return;

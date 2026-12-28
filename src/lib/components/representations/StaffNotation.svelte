@@ -5,6 +5,7 @@
 		type StaffClef,
 		type StaffMode
 	} from '#lib/representation/staff-adapter.ts';
+	import type { SelectionOptions } from './selection.ts';
 
 	let {
 		notes,
@@ -34,7 +35,7 @@
 		width?: number;
 		height?: number;
 		containerTestId?: string;
-		onNoteSelect?: (noteId: string) => void;
+		onNoteSelect?: (noteId: string, options?: SelectionOptions) => void;
 		class?: string;
 	} = $props();
 
@@ -54,9 +55,10 @@
 			noteOffsetPx,
 			width,
 			height,
-			onNoteClick: (noteId: string) => {
+			onNoteClick: (noteId: string, options?: SelectionOptions) => {
 				if (!canSelect) return;
-				onNoteSelect?.(noteId);
+				if (options?.additive) onNoteSelect?.(noteId, options);
+				else onNoteSelect?.(noteId);
 			}
 		});
 		return () => handle.destroy();

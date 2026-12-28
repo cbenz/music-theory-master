@@ -172,6 +172,21 @@ describe('PianoKeyboard', () => {
 		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
 	});
 
+	it('reports plain and Shift selection modifiers', async () => {
+		const onNoteSelect = vi.fn();
+		render(PianoKeyboard, {
+			notes: notesInOctave(4),
+			selectedIds: ['C4'],
+			onNoteSelect
+		});
+		await fireEvent.click(screen.getByTestId('piano-key-E4'));
+		expect(onNoteSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'E4' }));
+		await fireEvent.click(screen.getByTestId('piano-key-C4'), { shiftKey: true });
+		expect(onNoteSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'C4' }), {
+			additive: true
+		});
+	});
+
 	it('hides note names by default', () => {
 		render(PianoKeyboard, { notes: notesInOctave(4), onNoteSelect: vi.fn() });
 		expect(screen.getByTestId('piano-key-C4').textContent?.trim()).toBe('');
@@ -913,6 +928,47 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-key-example-title-highlightedIds').textContent).toContain(
 			'highlightedIds={'
 		);
+	});
+
+	it('replaces representation selection without Shift and extends it with Shift', async () => {
+		render(VisualBench);
+
+		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBe('true');
+		await fireEvent.click(screen.getByTestId('bench-key-E4'));
+		expect(screen.getByTestId('bench-key-E4').getAttribute('data-selected')).toBe('true');
+		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBeNull();
+		await fireEvent.click(screen.getByTestId('bench-key-C4'), { shiftKey: true });
+		expect(screen.getByTestId('bench-key-E4').getAttribute('data-selected')).toBe('true');
+		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBe('true');
+
+		const example = screen.getByTestId('bench-keyboard-example-selectedIds-piano');
+		const keys = () => [
+			...example.querySelectorAll<HTMLElement>('button[data-testid^="bench-key-selectedIds-"]')
+		];
+		const selectedIds = () =>
+			keys()
+				.filter((key) => key.getAttribute('data-selected') === 'true')
+				.map((key) => key.dataset.testid);
+		const unselected = keys().filter((key) => key.getAttribute('data-selected') !== 'true');
+		await fireEvent.click(unselected[0]);
+		expect(selectedIds()).toEqual([unselected[0]?.dataset.testid]);
+		await fireEvent.click(unselected[1], { shiftKey: true });
+		expect(selectedIds().sort()).toEqual(
+			[unselected[0]?.dataset.testid, unselected[1]?.dataset.testid].sort()
+		);
+
+		const staffCall = vi
+			.mocked(renderStaff)
+			.mock.calls.find(([container]) => container.closest('[data-testid="bench-staff-live"]'));
+		staffCall?.[1].onNoteClick?.('E4');
+		await waitFor(() =>
+			expect(screen.getByTestId('bench-staff-live-props').textContent).toBe("selectedIds={['E4']}")
+		);
+		staffCall?.[1].onNoteClick?.('C4', { additive: true });
+		await waitFor(() =>
+			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'C4'")
+		);
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'E4'");
 	});
 
 	it('composes staff states from its toolbar', async () => {

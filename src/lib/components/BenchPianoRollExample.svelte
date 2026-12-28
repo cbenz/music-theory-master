@@ -8,12 +8,8 @@
 		TimeScale
 	} from './representations/piano-layout.ts';
 	import type { NoteNaming } from '#lib/domain/index.ts';
-	import {
-		createRollEvent,
-		deleteRollEvent,
-		selectedAfterEventSelect,
-		updateRollEvent
-	} from './bench-piano-roll-events.ts';
+	import { createRollEvent, deleteRollEvent, updateRollEvent } from './bench-piano-roll-events.ts';
+	import { selectedAfterSelect, type SelectionOptions } from './representations/selection.ts';
 
 	let {
 		id,
@@ -79,12 +75,8 @@
 		selectedEventIds = selectedEventIds.filter((candidate) => candidate !== event.id);
 	}
 
-	function selectEvent(event: PianoRollEvent, options?: { additive?: boolean }) {
-		selectedEventIds = selectedAfterEventSelect(
-			selectedEventIds,
-			event.id,
-			options?.additive ?? false
-		);
+	function selectEvent(event: PianoRollEvent, options?: SelectionOptions) {
+		selectedEventIds = selectedAfterSelect(selectedEventIds, event.id, options?.additive ?? false);
 	}
 </script>
 

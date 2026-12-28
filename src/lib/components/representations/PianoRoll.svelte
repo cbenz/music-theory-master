@@ -18,11 +18,8 @@
 		TimeScale
 	} from './piano-layout.ts';
 	import { buildPianoRollPitchRows } from './piano-layout.ts';
-	import {
-		PianoRollEditor,
-		defaultSnapStep,
-		type EventSelectOptions
-	} from './PianoRollEditor.svelte.ts';
+	import { PianoRollEditor, defaultSnapStep } from './PianoRollEditor.svelte.ts';
+	import type { SelectionOptions } from './selection.ts';
 	import PianoRollViewer from './PianoRollViewer.svelte';
 
 	let {
@@ -89,8 +86,8 @@
 		onEventCreate?: (event: PianoRollEvent) => void;
 		onEventUpdate?: (event: PianoRollEvent) => void;
 		onEventDelete?: (event: PianoRollEvent) => void;
-		onEventSelect?: (event: PianoRollEvent, options?: EventSelectOptions) => void;
-		onNoteSelect?: (note: RepresentationNote) => void;
+		onEventSelect?: (event: PianoRollEvent, options?: SelectionOptions) => void;
+		onNoteSelect?: (note: RepresentationNote, options?: SelectionOptions) => void;
 		class?: string;
 	} = $props();
 
@@ -217,7 +214,7 @@
 		rowKey: string,
 		lane: HTMLElement
 	) => editor.beginMove(event, rowKey, pointer, lane)}
-	onEventClick={(event: PianoRollEvent, options?: EventSelectOptions) =>
+	onEventClick={(event: PianoRollEvent, options?: SelectionOptions) =>
 		editor.handleEventClick(event, options)}
 	onResizePointerDown={(
 		event: PianoRollEvent,
@@ -228,6 +225,7 @@
 	onEventKeyDown={(event: PianoRollEvent, keyEvent: KeyboardEvent) =>
 		editor.handleEventKeyDown(event, keyEvent)}
 	onDeleteSelected={() => editor.deleteSelected(selectedEventIds)}
-	{onNoteSelect}
+	onNoteSelect={(note: RepresentationNote, options?: SelectionOptions) =>
+		options?.additive ? onNoteSelect?.(note, options) : onNoteSelect?.(note)}
 	class={className}
 />

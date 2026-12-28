@@ -9,7 +9,6 @@
 		createRollEvent,
 		deleteRollEvent,
 		eventsForTimeScale,
-		selectedAfterEventSelect,
 		toggledId,
 		updateRollEvent
 	} from './bench-piano-roll-events.ts';
@@ -25,6 +24,7 @@
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
+	import { selectedAfterSelect, type SelectionOptions } from './representations/selection.ts';
 	import type {
 		PianoRollEvent,
 		PianoRollMode,
@@ -321,8 +321,8 @@
 		return [base, ...extras].filter(Boolean).join(' ') || 'default';
 	});
 
-	function toggleKeyboardSelected(id: string) {
-		keyboardSelected = toggledId(keyboardSelected, id);
+	function selectKeyboardSelected(id: string, additive = false) {
+		keyboardSelected = selectedAfterSelect(keyboardSelected, id, additive);
 	}
 
 	function toggleKeyboardHighlighted(id: string) {
@@ -333,8 +333,10 @@
 		keyboardDisabledKeys = toggledId(keyboardDisabledKeys, id);
 	}
 
-	function toggleExampleId(exampleId: KeyboardExampleId, noteId: string) {
-		if (exampleId === 'selectedIds') exampleSelectedIds = toggledId(exampleSelectedIds, noteId);
+	function selectExampleId(exampleId: KeyboardExampleId, noteId: string, additive = false) {
+		if (exampleId === 'selectedIds') {
+			exampleSelectedIds = selectedAfterSelect(exampleSelectedIds, noteId, additive);
+		}
 		if (exampleId === 'highlightedIds') {
 			exampleHighlightedIds = toggledId(exampleHighlightedIds, noteId);
 		}
@@ -693,8 +695,8 @@
 		});
 	}
 
-	function selectRollEvent(id: string, options?: { additive?: boolean }) {
-		rollSelected = selectedAfterEventSelect(rollSelected, id, options?.additive ?? false);
+	function selectRollEvent(id: string, options?: SelectionOptions) {
+		rollSelected = selectedAfterSelect(rollSelected, id, options?.additive ?? false);
 	}
 
 	function toggleRollDisplayedNote(id: string) {
@@ -805,8 +807,8 @@
 		return parts.join(' ') || 'default';
 	});
 
-	function toggleStaffSelected(id: string) {
-		staffSelected = toggledId(staffSelected, id);
+	function selectStaffSelected(id: string, additive = false) {
+		staffSelected = selectedAfterSelect(staffSelected, id, additive);
 	}
 
 	function resetStaff() {
@@ -1302,7 +1304,8 @@
 							showSelectionOrder={keyboardSelectionOrder}
 							testIdPrefix="bench-key"
 							containerTestId="bench-keyboard-live"
-							onNoteSelect={(note: RepresentationNote) => toggleKeyboardSelected(note.id)}
+							onNoteSelect={(note: RepresentationNote, options?: SelectionOptions) =>
+								selectKeyboardSelected(note.id, options?.additive ?? false)}
 						/>
 					</div>
 
@@ -1467,8 +1470,8 @@
 											testIdPrefix={`bench-key-${example.id}`}
 											containerTestId={`bench-keyboard-example-${example.id}-piano`}
 											{...example.props}
-											onNoteSelect={(note: RepresentationNote) =>
-												toggleExampleId(example.id, note.id)}
+											onNoteSelect={(note: RepresentationNote, options?: SelectionOptions) =>
+												selectExampleId(example.id, note.id, options?.additive ?? false)}
 										/>
 									</div>
 								</figure>
@@ -1512,7 +1515,7 @@
 								displayedNoteIds={rollDisplayedNoteIds ?? undefined}
 								testIdPrefix="bench-roll-cell"
 								containerTestId="bench-roll-diatonic"
-								onEventSelect={(event: PianoRollEvent, options?: { additive?: boolean }) =>
+								onEventSelect={(event: PianoRollEvent, options?: SelectionOptions) =>
 									selectRollEvent(event.id, options)}
 								onEventCreate={(event: PianoRollEvent) => storeRollEvent(false, event)}
 								onEventUpdate={(event: PianoRollEvent) => modifyRollEvent(false, event)}
@@ -1544,7 +1547,7 @@
 								displayedNoteIds={rollDisplayedNoteIds ?? undefined}
 								testIdPrefix="bench-roll-chromatic-cell"
 								containerTestId="bench-roll-chromatic"
-								onEventSelect={(event: PianoRollEvent, options?: { additive?: boolean }) =>
+								onEventSelect={(event: PianoRollEvent, options?: SelectionOptions) =>
 									selectRollEvent(event.id, options)}
 								onEventCreate={(event: PianoRollEvent) => storeRollEvent(true, event)}
 								onEventUpdate={(event: PianoRollEvent) => modifyRollEvent(true, event)}
@@ -1831,7 +1834,8 @@
 							clef={staffClef}
 							mode={staffMode}
 							containerTestId="bench-staff-live"
-							onNoteSelect={(noteId: string) => toggleStaffSelected(noteId)}
+							onNoteSelect={(noteId: string, options?: SelectionOptions) =>
+								selectStaffSelected(noteId, options?.additive ?? false)}
 						/>
 					</div>
 
