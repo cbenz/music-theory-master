@@ -72,7 +72,7 @@
 
 <div
 	class={[
-		'staff-notation overflow-x-auto rounded-lg border bg-white p-2 select-none',
+		'staff-notation inline-block w-fit max-w-full self-start overflow-x-auto rounded-lg border bg-white p-2 align-top select-none',
 		disabled ? 'opacity-60' : '',
 		className
 	]}

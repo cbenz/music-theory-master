@@ -1,4 +1,4 @@
-import { Accidental, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow';
+import { Accidental, Formatter, Metrics, Renderer, Stave, StaveNote, Voice } from 'vexflow';
 
 export type StaffNoteDuration = 'whole' | 'half' | 'quarter';
 
@@ -116,15 +116,7 @@ export function renderStaff(
 	const mode = options.mode ?? 'pitched';
 	const clef = mode === 'rhythm' ? 'none' : (options.clef ?? 'treble');
 	const noteClef = clef === 'none' ? 'treble' : clef;
-	const width = options.width ?? Math.max(320, options.notes.length * 76 + 110);
 	const height = options.height ?? 180;
-	const renderer = new Renderer(container, Renderer.Backends.SVG);
-	renderer.resize(width, height);
-	const context = renderer.getContext();
-
-	const stave = new Stave(10, 32, width - 20, mode === 'rhythm' ? { numLines: 1 } : undefined);
-	if (clef !== 'none') stave.addClef(clef);
-	stave.setContext(context).draw();
 
 	function accidentalSymbol(note: StaffAdapterNote): string | undefined {
 		if (note.accidental !== undefined) {
@@ -193,7 +185,37 @@ export function renderStaff(
 	});
 	voice.setMode(Voice.Mode.SOFT);
 	voice.addTickables(staveNotes);
-	new Formatter().joinVoices([voice]).format([voice], Math.max(120, width - 150));
+
+	const formatter = new Formatter();
+	formatter.joinVoices([voice]);
+	const minTotalWidth = formatter.preCalculateMinTotalWidth([voice]);
+	const tickableCount = renderAsChord ? 1 : staveNotes.length;
+	const measureStave = new Stave(10, 32, 1000, mode === 'rhythm' ? { numLines: 1 } : undefined);
+	if (clef !== 'none') measureStave.addClef(clef);
+	const firstNoteX = measureStave.getNoteStartX() + Number(Metrics.get('Stave.padding', 0));
+	const noteSpacing = 56;
+	const naturalFormatWidth = Math.max(minTotalWidth, tickableCount * noteSpacing);
+	const noteWidth = Math.max(24, minTotalWidth / Math.max(1, tickableCount));
+	const defaultWidth = Math.ceil(
+		firstNoteX +
+			Math.max(0, tickableCount - 1) * (naturalFormatWidth / Math.max(1, tickableCount)) +
+			noteWidth +
+			28
+	);
+	const width = options.width ?? defaultWidth;
+	const formatWidth =
+		options.width === undefined
+			? naturalFormatWidth
+			: Math.max(minTotalWidth, width - firstNoteX - 28);
+
+	const renderer = new Renderer(container, Renderer.Backends.SVG);
+	renderer.resize(width, height);
+	const context = renderer.getContext();
+	const stave = new Stave(10, 32, width - 20, mode === 'rhythm' ? { numLines: 1 } : undefined);
+	if (clef !== 'none') stave.addClef(clef);
+	stave.setContext(context).draw();
+
+	formatter.format([voice], formatWidth);
 	voice.draw(context, stave);
 
 	if (renderAsChord) {

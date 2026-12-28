@@ -61,6 +61,27 @@ describe('StaffNotation adapter', () => {
 		).toBe('C4');
 	});
 
+	it('fits the staff length and wrapper width to the rendered notes', async () => {
+		const single = [{ id: 'C4', name: 'C', octave: 4 }];
+		const { rerender } = render(StaffNotation, { notes: single });
+		const wrapper = screen.getByTestId('staff-notation');
+		expect(wrapper.className).toContain('inline-block');
+		expect(wrapper.className).toContain('w-fit');
+		expect(wrapper.className).toContain('max-w-full');
+		const singleWidth = Number(svg(wrapper).getAttribute('width'));
+		expect(singleWidth).toBeLessThan(200);
+
+		const many = ['C', 'D', 'E', 'F', 'G', 'A', 'B'].map((name) => ({
+			id: `${name}4`,
+			name,
+			octave: 4
+		}));
+		await rerender({ notes: many });
+		const manyWidth = Number(svg(screen.getByTestId('staff-notation')).getAttribute('width'));
+		expect(manyWidth).toBeGreaterThan(singleWidth);
+		expect(manyWidth).toBeLessThan(520);
+	});
+
 	it('renders rhythm mode as one clef-less line with pitch-ignoring notes', () => {
 		render(StaffNotation, {
 			notes: [
