@@ -391,6 +391,14 @@
 		containerElement?.focus({ preventScroll: true });
 	}
 
+	function handleFocusIn(event: FocusEvent) {
+		const target = event.target as Element | null;
+		if (!target || target === containerElement) return;
+		if (target.closest('[data-event-id], [data-row-id][data-note-id]')) {
+			focusContainer();
+		}
+	}
+
 	function handleRowsPointerDown(event: PointerEvent) {
 		const target = event.target as Element | null;
 		if (target?.closest('button, [data-event-id], [data-note-id]')) return;
@@ -500,7 +508,7 @@
 						...event,
 						start: change.next.start,
 						duration: change.next.duration,
-						note: nextNote ?? event.note
+						note: nextNote
 					});
 				}
 				continue;
@@ -634,6 +642,7 @@
 	role="group"
 	tabindex={isTimeline || isEventList ? 0 : undefined}
 	onkeydown={handleKeyboardKeyDown}
+	onfocusin={handleFocusIn}
 	bind:this={containerElement}
 >
 	{#if isTimeline}

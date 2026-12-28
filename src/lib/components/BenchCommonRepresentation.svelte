@@ -86,12 +86,14 @@
 		selectedIds = selectedAfterSelect(selectedIds, id, options?.additive ?? false);
 	}
 
-	function updateSharedNote(next: StaffAdapterNote) {
-		const index = staffNotes.findIndex((note) => note.id === next.id);
+	function updateSharedNote(next: StaffAdapterNote, previousId?: string) {
+		const index = staffNotes.findIndex((note) => note.id === (previousId ?? next.id));
 		if (index === -1) return;
 		const updated = fromStaffNote(next);
 		sharedNotes = sharedNotes.map((note, noteIndex) => (noteIndex === index ? updated : note));
-		selectedIds = selectedIds.map((id) => (id === next.id ? updated.id : id));
+		if (previousId && previousId !== updated.id) {
+			selectedIds = selectedIds.map((id) => (id === previousId ? updated.id : id));
+		}
 	}
 
 	function moveSharedNote(move: StaffNoteMove) {

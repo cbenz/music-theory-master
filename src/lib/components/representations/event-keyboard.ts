@@ -30,6 +30,7 @@ export type EventKeyboardLayout = {
 	items: readonly KeyboardEventItem[];
 	selectedIds: readonly string[];
 	availableNotes: readonly { id: string; midi: number }[];
+	semitonePitchStep?: boolean;
 	snapStep: number;
 	timelineTotal?: number;
 	explicitDuration?: boolean;
@@ -82,30 +83,30 @@ export function nextFocusItem(
 const CHROMATIC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 
 /**
- * Steps to the next lane of the representation (ADR 0018). The ladder is the
- * list of notes the representation renders, so the target always stays on a
- * visible lane. Generic lane ladders, such as the diatonically scaled notes
- * passed to Sheet music, yield diatonic steps; an empty ladder uses a
- * chromatic fallback for representations that do not expose their lanes.
+ * Steps to the next lane of the representation (ADR 0018), or by one semitone
+ * when `semitone` is true or no lane list is provided (a diatonically scaled
+ * staff).
  */
 export function pitchStepNote(
 	availableNotes: readonly { id: string; midi: number }[],
 	current: KeyboardEventItem['note'],
-	direction: 1 | -1
+	direction: 1 | -1,
+	semitone = false
 ): KeyboardEventItem['note'] | null {
-	const ordered = [...availableNotes].sort((left, right) => left.midi - right.midi);
-	if (ordered.length === 0) {
-		const targetMidi = current.midi + direction;
+	const targetMidi = current.midi + direction;
+	if (semitone || availableNotes.length === 0) {
 		const name = CHROMATIC_NAMES[((targetMidi % 12) + 12) % 12] ?? 'C';
 		const octave = Math.floor(targetMidi / 12) - 1;
 		return { id: `${name}${octave}`, midi: targetMidi };
 	}
+	const ordered = [...availableNotes].sort((left, right) => left.midi - right.midi);
 	const next =
 		direction === 1
 			? ordered.find((candidate) => candidate.midi > current.midi)
 			: [...ordered].reverse().find((candidate) => candidate.midi < current.midi);
 	return next ? { id: next.id, midi: next.midi } : null;
 }
+
 function clampShift(
 	items: readonly KeyboardEventItem[],
 	delta: number,
@@ -187,7 +188,12 @@ export function pitchSelectionByStep(
 	const active = items.filter((item) => selectedIds.includes(item.id) && !item.readonly);
 	const changes: KeyboardEventChange[] = [];
 	for (const item of active) {
-		const nextNote = pitchStepNote(layout.availableNotes, item.note, direction);
+		const nextNote = pitchStepNote(
+			layout.availableNotes,
+			item.note,
+			direction,
+			layout.semitonePitchStep === true
+		);
 		if (!nextNote || nextNote.id === item.note.id) continue;
 		changes.push({
 			item,

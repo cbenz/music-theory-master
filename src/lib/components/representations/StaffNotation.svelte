@@ -58,7 +58,7 @@
 		containerTestId?: string;
 		onNoteSelect?: (noteId: string, options?: SelectionOptions) => void;
 		onNoteMove?: (move: StaffNoteMove) => void;
-		onNoteUpdate?: (note: StaffAdapterNote) => void;
+		onNoteUpdate?: (note: StaffAdapterNote, previousId?: string) => void;
 		onSelectionChange?: (ids: readonly string[], options?: SelectionOptions) => void;
 		class?: string;
 	} = $props();
@@ -190,6 +190,7 @@
 			})),
 			selectedIds,
 			availableNotes: [],
+			semitonePitchStep: true,
 			snapStep,
 			disabled,
 			selectable,
@@ -241,7 +242,7 @@
 						(candidate, index) => (noteKeys[index] ?? candidate.id) === change.item.id
 					);
 					if (!note) continue;
-					onNoteUpdate?.(noteFromUpdate(note, change.next.note.id));
+					onNoteUpdate?.(noteFromUpdate(note, change.next.note.id), change.item.id);
 				}
 				continue;
 			}
@@ -316,6 +317,7 @@
 				editable: editable && !disabled,
 				disabled,
 				onNoteMove,
+				onNoteFocus: () => focusWrapper(),
 				chord,
 				clef: resolvedClef,
 				mode,

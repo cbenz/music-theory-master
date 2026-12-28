@@ -851,12 +851,15 @@
 		staffSelected = selectionAfterBox(staffSelected, ids, options?.additive ?? false);
 	}
 
-	function updateStaffNote(next: StaffAdapterNote) {
-		const index = staffLiveNotes.findIndex((note) => note.id === next.id);
+	function updateStaffNote(next: StaffAdapterNote, previousId?: string) {
+		const index = staffLiveNotes.findIndex((note) => note.id === (previousId ?? next.id));
 		if (index === -1) return;
 		staffLiveNotes = staffLiveNotes.map((note, noteIndex) =>
 			noteIndex === index ? { ...note, ...next } : note
 		);
+		if (previousId && previousId !== next.id) {
+			staffSelected = staffSelected.map((id) => (id === previousId ? next.id : id));
+		}
 	}
 
 	function moveStaffNote(move: StaffNoteMove) {

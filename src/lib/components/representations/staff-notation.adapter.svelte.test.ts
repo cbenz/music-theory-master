@@ -355,12 +355,14 @@ describe('StaffNotation adapter', () => {
 		wrapper.focus();
 		await fireEvent.keyDown(wrapper, { key: 'ArrowUp', ctrlKey: true });
 		expect(onNoteUpdate).toHaveBeenCalledWith(
-			expect.objectContaining({ id: 'D#4', accidental: 1, octave: 4 })
+			expect.objectContaining({ id: 'D#4', accidental: 1, octave: 4 }),
+			'D4'
 		);
 		onNoteUpdate.mockClear();
 		await fireEvent.keyDown(wrapper, { key: 'ArrowDown', ctrlKey: true });
 		expect(onNoteUpdate).toHaveBeenCalledWith(
-			expect.objectContaining({ id: 'C#4', accidental: 1, octave: 4 })
+			expect.objectContaining({ id: 'C#4', accidental: 1, octave: 4 }),
+			'D4'
 		);
 	});
 

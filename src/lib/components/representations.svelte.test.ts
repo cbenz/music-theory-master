@@ -1506,6 +1506,33 @@ describe('VisualBench', () => {
 		expect(roll.getAttribute('data-duration')).toBe('5');
 	});
 
+	it('steps the selected live roll event up then back down with Ctrl+arrows while keeping focus', async () => {
+		render(VisualBench);
+		await fireEvent.click(screen.getByTestId('bench-roll-editable-switch'));
+		const root = screen.getByTestId('bench-roll-live');
+		const cell = () => screen.getByTestId('bench-roll-cell-E4');
+		await fireEvent.click(screen.getByTestId('bench-roll-cell-C4'));
+		await fireEvent.click(cell());
+		expect(cell().getAttribute('data-selected')).toBe('true');
+		// A real browser focuses the clicked button; the representation must
+		// keep focus on its container so it survives the lane re-render.
+		cell().focus();
+		expect(document.activeElement).toBe(root);
+
+		await fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowUp', ctrlKey: true });
+		await waitFor(() => expect(cell().getAttribute('data-note-id')).toBe('F4'));
+		expect(document.activeElement).toBe(root);
+		expect(cell().getAttribute('data-selected')).toBe('true');
+
+		await fireEvent.keyDown(document.activeElement as Element, {
+			key: 'ArrowDown',
+			ctrlKey: true
+		});
+		await waitFor(() => expect(cell().getAttribute('data-note-id')).toBe('E4'));
+		expect(document.activeElement).toBe(root);
+		expect(cell().getAttribute('data-selected')).toBe('true');
+	});
+
 	it('keeps canonical beat values, converts bars through beatsPerBar and keeps a separate seconds set', async () => {
 		render(VisualBench);
 		const live = screen.getByTestId('bench-roll-live-props');
