@@ -90,9 +90,14 @@ describe('Custom quiz configuration validation', () => {
 		const intervalSession = createCustomQuizSession(intervalConfig, createDefaultUserData('en'), {
 			seed: 5
 		});
-		expect(intervalSession.questions.every((q) => q.answerControl === 'interval-selector')).toBe(
-			true
-		);
+		for (const question of intervalSession.questions) {
+			expect(['interval-selector', 'choice-selector']).toContain(question.answerControl);
+			if (question.format === 'discriminate') {
+				expect(question.answerControl).toBe('choice-selector');
+			} else {
+				expect(question.answerControl).toBe('interval-selector');
+			}
+		}
 
 		const incoherentClassification = validateCustomQuizConfig(
 			chordConfig({
@@ -169,6 +174,35 @@ describe('Custom quiz session creation', () => {
 		expect(first.questions.map((question) => question.id)).toEqual(
 			second.questions.map((question) => question.id)
 		);
+	});
+
+	it('answers a Custom interval quiz through both choice and selector paths without throwing', () => {
+		const config = chordConfig({
+			generators: [{ kind: 'interval', constraints: { roots: ['C4'], numbers: [2, 3, 4, 5] } }],
+			representations: ['keyboard'],
+			classification: {
+				perception: ['hear'],
+				production: ['designate', 'name'],
+				format: ['discriminate', 'identify']
+			},
+			length: 4,
+			difficulty: 'easy'
+		});
+		expect(validateCustomQuizConfig(config)).toEqual([]);
+		const session = createCustomQuizSession(config, createDefaultUserData('en'), { seed: 9 });
+		expect(session.questions).toHaveLength(4);
+		for (const question of session.questions) {
+			if (question.answerControl === 'choice-selector') {
+				expect(() =>
+					submitQuizAnswer(session, question.expectedAnswer.value, question.id)
+				).not.toThrow();
+			} else {
+				expect(question.answerControl).toBe('interval-selector');
+				expect(() =>
+					submitQuizAnswer(session, { number: 3, quality: 'major' }, question.id)
+				).not.toThrow();
+			}
+		}
 	});
 
 	it('throws a validation error when the pool cannot satisfy the length', () => {

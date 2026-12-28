@@ -118,12 +118,12 @@ describe('Note pitch Step 2 octave-match checkpoint', () => {
 	});
 });
 
-describe('Note pitch Step 3 keyboard playground', () => {
-	it('authors a multi-octave keyboard playground checkpoint for five distinct notes over two octaves', () => {
-		expect(stepThree.id).toBe('note-pitch-keyboard-playground');
+describe('Note pitch Step 3 keyboard interactive block', () => {
+	it('authors a multi-octave keyboard interactive block checkpoint for five distinct notes over two octaves', () => {
+		expect(stepThree.id).toBe('note-pitch-keyboard-block');
 		expect(stepThree.blocks).toContainEqual(
 			expect.objectContaining({
-				kind: 'keyboard-playground',
+				kind: 'keyboard-block',
 				octaves: 2,
 				showNoteNames: false
 			})
@@ -174,12 +174,12 @@ describe('Note pitch Step 3 keyboard playground', () => {
 	});
 });
 
-describe('Note pitch Step 4 piano-roll playground', () => {
-	it('authors a no-timeline multi-octave piano-roll playground gate for five notes over two octaves', () => {
-		expect(stepFour.id).toBe('note-pitch-piano-roll-playground');
+describe('Note pitch Step 4 piano-roll interactive block', () => {
+	it('authors a no-timeline multi-octave piano-roll interactive block gate for five notes over two octaves', () => {
+		expect(stepFour.id).toBe('note-pitch-piano-roll-block');
 		expect(stepFour.blocks).toContainEqual(
 			expect.objectContaining({
-				kind: 'piano-roll-playground',
+				kind: 'piano-roll-block',
 				octaves: 2,
 				showNoteNames: false
 			})
@@ -325,6 +325,8 @@ describe('Note pitch auditory comparison questions', () => {
 
 		for (const question of auditory) {
 			expect(question.representations).toEqual(['audio']);
+			expect(question.answerControl).toBe('choice-selector');
+			expect(question.layer).toBe('psychoacoustic');
 			expect(question.perception).toBe('hear');
 			expect(question.production).toBe('designate');
 			expect(question.format).toBe('discriminate');
@@ -363,6 +365,8 @@ describe('Note pitch visual multiple choice questions', () => {
 		expect(surfaces).toEqual(new Set(['buttons', 'keyboard']));
 		for (const question of visual) {
 			expect(question.perception).toBe('read');
+			expect(question.answerControl).toBe('choice-selector');
+			expect(question.layer).toBe('psychoacoustic');
 			expect(question.production).toBe('designate');
 			expect(question.format).toBe('discriminate');
 			const comparison = getVisualNoteComparison(question);

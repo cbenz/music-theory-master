@@ -8,8 +8,10 @@ export type AnswerControlId =
 	| 'chord-selector'
 	| 'note-builder'
 	| 'interval-builder'
-	| 'chord-builder';
-export type AnswerControlFamily = 'selector' | 'builder';
+	| 'chord-builder'
+	| 'choice-selector'
+	| 'number-input';
+export type AnswerControlFamily = 'selector' | 'builder' | 'choice' | 'number';
 export type AnswerControlSelection = 'single' | 'multi';
 
 export type AnswerControlDefinition = {
@@ -33,9 +35,15 @@ export const BUILDER_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
 	'chord-builder'
 ];
 
+export const PROMPT_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
+	'choice-selector',
+	'number-input'
+];
+
 export const ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
 	...SELECTOR_ANSWER_CONTROL_IDS,
-	...BUILDER_ANSWER_CONTROL_IDS
+	...BUILDER_ANSWER_CONTROL_IDS,
+	...PROMPT_ANSWER_CONTROL_IDS
 ];
 
 const SELECTOR_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
@@ -49,6 +57,8 @@ const SELECTOR_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
 ];
 
 const BUILDER_REPRESENTATIONS: readonly CanonicalRepresentation[] = ['keyboard', 'piano-roll'];
+
+const PROMPT_REPRESENTATIONS: readonly CanonicalRepresentation[] = SELECTOR_REPRESENTATIONS;
 
 /**
  * Single source of compatibility between Answer controls and Representation
@@ -103,6 +113,20 @@ export const ANSWER_CONTROL_REGISTRY: Record<AnswerControlId, AnswerControlDefin
 		selection: 'multi',
 		representations: BUILDER_REPRESENTATIONS,
 		messageKey: 'answer_control_chord_builder'
+	},
+	'choice-selector': {
+		id: 'choice-selector',
+		family: 'choice',
+		selection: 'single',
+		representations: PROMPT_REPRESENTATIONS,
+		messageKey: 'answer_control_choice_selector'
+	},
+	'number-input': {
+		id: 'number-input',
+		family: 'number',
+		selection: 'single',
+		representations: PROMPT_REPRESENTATIONS,
+		messageKey: 'answer_control_number_input'
 	}
 };
 
@@ -112,6 +136,11 @@ export function isSelectorAnswerControl(control: AnswerControlId): boolean {
 
 export function isBuilderAnswerControl(control: AnswerControlId): boolean {
 	return ANSWER_CONTROL_REGISTRY[control].family === 'builder';
+}
+
+export function isPromptAnswerControl(control: AnswerControlId): boolean {
+	const family = ANSWER_CONTROL_REGISTRY[control].family;
+	return family === 'choice' || family === 'number';
 }
 
 export function isAnswerControlId(value: unknown): value is AnswerControlId {

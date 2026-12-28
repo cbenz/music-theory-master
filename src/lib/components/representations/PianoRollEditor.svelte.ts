@@ -157,10 +157,12 @@ export class PianoRollEditor {
 			: defaultSnapStep(layout.timeScale, layout.beatsPerBar);
 	}
 
-	private keyboardStep(layout: PianoRollEditorLayout): number {
-		return layout.snapStep > 0
-			? layout.snapStep
-			: defaultSnapStep(layout.timeScale, layout.beatsPerBar);
+	private defaultDrawDuration(layout: PianoRollEditorLayout, start: number): number {
+		const minimum = this.minimumDuration(layout);
+		const maxDuration = layout.explicitDuration
+			? Math.max(minimum, layout.timelineTotal - start)
+			: Infinity;
+		return clean(Math.min(maxDuration, Math.max(minimum, layout.defaultDuration)));
 	}
 
 	private timeAt(clientX: number, lane: HTMLElement): number {
@@ -225,7 +227,7 @@ export class PianoRollEditor {
 			id: '__draft__',
 			note,
 			start,
-			duration: this.minimumDuration(layout)
+			duration: this.defaultDrawDuration(layout, start)
 		};
 		this.gesture = {
 			kind: 'draw',
@@ -313,6 +315,15 @@ export class PianoRollEditor {
 			gesture.lastX = clientX;
 			gesture.lastY = clientY;
 			if (!moved) return;
+			if (!layout.allowResize) {
+				this.draft = {
+					id: '__draft__',
+					note: gesture.note,
+					start: gesture.start,
+					duration: this.defaultDrawDuration(layout, gesture.start)
+				};
+				return;
+			}
 			const pointerTime = this.timeAt(clientX, gesture.lane);
 			const minimum = this.minimumDuration(layout);
 			const end = snapValue(pointerTime, layout.snapStep, 'nearest');
@@ -466,16 +477,10 @@ export class PianoRollEditor {
 
 		if (gesture.kind === 'draw') {
 			if (commit) {
-				const minimum = this.minimumDuration(layout);
-				let duration: number;
-				if (gesture.moved && this.draft) {
-					duration = this.draft.duration;
-				} else {
-					const maxDuration = layout.explicitDuration
-						? Math.max(minimum, layout.timelineTotal - gesture.start)
-						: Infinity;
-					duration = Math.min(maxDuration, Math.max(minimum, layout.defaultDuration));
-				}
+				const duration =
+					layout.allowResize && gesture.moved && this.draft
+						? this.draft.duration
+						: this.defaultDrawDuration(layout, gesture.start);
 				created = {
 					id: createEventId(this.config.getEvents()),
 					note: gesture.note,
@@ -531,7 +536,7 @@ export class PianoRollEditor {
 		}
 
 		if (!layout.editable || event.readonly) return;
-		const step = this.keyboardStep(layout);
+		const step = this.minimumDuration(layout);
 
 		if (keyEvent.key === 'Delete' || keyEvent.key === 'Backspace') {
 			keyEvent.preventDefault();

@@ -2,7 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import QuestionCard from './QuestionCard.svelte';
 import type { Question, QuizQuestionState } from '#lib/domain/index.ts';
-import { evaluateAnswer } from '#lib/domain/index.ts';
+import {
+	evaluateAnswer,
+	generateQuestions,
+	parseIntervalSelection,
+	type GeneratorSpec
+} from '#lib/domain/index.ts';
 import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
 import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
 
@@ -156,6 +161,60 @@ function constructionQuestion(): Question {
 			octaves: [3, 4]
 		}
 	};
+}
+
+function auditoryQuestion(expected: 'first' | 'second' | 'equal' = 'first'): Question {
+	return {
+		id: `q-auditory-${expected}`,
+		topicId: 'note-pitch',
+		layer: 'psychoacoustic',
+		perception: 'hear',
+		production: 'designate',
+		format: 'discriminate',
+		statement: { messageKey: 'notes_note_pitch_quiz_auditory_prompt' },
+		expectedAnswer: { type: 'auditory-comparison', value: expected },
+		representations: ['audio'],
+		answerControl: 'choice-selector',
+		parameters: {
+			kind: 'auditory-comparison',
+			firstNoteId: 'A4',
+			secondNoteId: 'C4'
+		}
+	};
+}
+
+function generatedBuilderQuestion(kind: 'note' | 'interval' | 'chord'): Question {
+	const generator: GeneratorSpec =
+		kind === 'note'
+			? {
+					kind: 'note' as const,
+					constraints: { letters: ['C'], accidentals: [0], octaves: [4] }
+				}
+			: kind === 'interval'
+				? {
+						kind: 'interval' as const,
+						constraints: { roots: ['C4'], natures: ['major-third', 'perfect-fifth'] }
+					}
+				: {
+						kind: 'chord' as const,
+						constraints: { roots: ['C'], types: ['major'], inversions: [0] }
+					};
+	const [question] = generateQuestions(
+		{
+			id: `generated-${kind}-builder`,
+			topicId: 'note-names',
+			generator,
+			format: 'construct',
+			perception: 'read',
+			production: 'play',
+			difficulty: 'easy',
+			representations: ['keyboard'],
+			answerControls: [`${kind}-builder` as const]
+		},
+		{ seed: 3, count: 1 }
+	);
+	if (!question) throw new Error('expected generated builder question');
+	return question;
 }
 
 describe('QuestionCard', () => {
@@ -444,6 +503,163 @@ describe('QuestionCard', () => {
 		await fireEvent.click(screen.getByTestId('note-construction-validate'));
 		expect(onAnswer).toHaveBeenLastCalledWith(['A4']);
 	});
+
+	it('evaluates an auditory comparison answer clicked through the QuestionCard prompt', async () => {
+		const question = auditoryQuestion('first');
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: stateFor(question, undefined),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId<HTMLButtonElement>('choice-first').disabled).toBe(true);
+		await fireEvent.click(screen.getByTestId('auditory-play-both'));
+		audio.completeLast();
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('choice-first').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('choice-first'));
+		expect(onAnswer).toHaveBeenCalledWith('first');
+	});
+
+	it('does not unlock an auditory comparison answer when playback fails', async () => {
+		audio.playPitchSequence = () => ({ played: false, completed: Promise.resolve() });
+		const question = auditoryQuestion('first');
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: stateFor(question, undefined),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		await fireEvent.click(screen.getByTestId('auditory-play-both'));
+		await Promise.resolve();
+		expect(screen.getByTestId<HTMLButtonElement>('choice-first').disabled).toBe(true);
+		await fireEvent.click(screen.getByTestId('choice-first'));
+		expect(onAnswer).not.toHaveBeenCalled();
+	});
+
+	it('dispatches generated interval identify questions on interval-selector before parameters.kind', async () => {
+		const [question] = generateQuestions(
+			{
+				id: 'generated-interval-identify',
+				topicId: 'intervals',
+				generator: { kind: 'interval', constraints: { roots: ['C4'], numbers: [3, 5] } },
+				format: 'identify',
+				perception: 'hear',
+				production: 'name',
+				difficulty: 'easy',
+				representations: ['keyboard'],
+				answerControls: ['interval-selector']
+			},
+			{ seed: 2, count: 1 }
+		);
+		if (!question) throw new Error('expected interval question');
+		expect(question.parameters?.kind).toBe('choice');
+		const expected = parseIntervalSelection(question.expectedAnswer.value)!;
+		const onAnswer = vi.fn();
+		const { rerender } = render(QuestionCard, {
+			question,
+			questionState: stateFor(question, undefined),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('interval-selector-interval')).toBeTruthy();
+		expect(screen.queryByTestId('choice-major-third')).toBeNull();
+		await fireEvent.click(screen.getByTestId(`interval-number-${expected.number}`));
+		expect(onAnswer).toHaveBeenLastCalledWith({ number: expected.number });
+		await rerender({
+			question,
+			questionState: stateFor(question, { number: expected.number }),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		await fireEvent.click(screen.getByTestId(`interval-quality-${expected.quality}`));
+		expect(onAnswer).toHaveBeenLastCalledWith({
+			number: expected.number,
+			quality: expected.quality
+		});
+		await rerender({
+			question,
+			questionState: stateFor(question, { number: expected.number, quality: expected.quality }),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('true');
+	});
+
+	it('renders generated discriminate interval questions as validated choice buttons', async () => {
+		const [question] = generateQuestions(
+			{
+				id: 'generated-interval-discriminate',
+				topicId: 'intervals',
+				generator: { kind: 'interval', constraints: { roots: ['C4'], numbers: [2, 3, 4, 5] } },
+				format: 'discriminate',
+				perception: 'hear',
+				production: 'designate',
+				difficulty: 'easy',
+				representations: ['keyboard'],
+				answerControls: ['choice-selector'],
+				discriminate: { candidateCount: 3, predicate: 'largest' }
+			},
+			{ seed: 2, count: 1 }
+		);
+		if (!question) throw new Error('expected interval discriminate question');
+		const onAnswer = vi.fn();
+		const { rerender } = render(QuestionCard, {
+			question,
+			questionState: stateFor(question, undefined),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		const expectedValue = String(question.expectedAnswer.value);
+		await fireEvent.click(screen.getByTestId(`choice-${expectedValue}`));
+		expect(onAnswer).toHaveBeenLastCalledWith(question.expectedAnswer.value);
+		await rerender({
+			question,
+			questionState: stateFor(question, question.expectedAnswer.value),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('true');
+	});
+
+	it.each(['note', 'interval', 'chord'] as const)(
+		'wires the generated %s-builder control through NoteBuilder/IntervalBuilder/ChordBuilder',
+		async (kind) => {
+			const question = generatedBuilderQuestion(kind);
+			const generated = question.generated?.object;
+			const ids =
+				generated?.kind === 'note'
+					? [generated.note.id]
+					: generated?.kind === 'interval'
+						? [generated.root.id, generated.second.id]
+						: generated?.kind === 'chord'
+							? generated.chord.inversionNotes.map((note) => note.id)
+							: [];
+			const onAnswer = vi.fn();
+			const { rerender } = render(QuestionCard, {
+				question,
+				questionState: stateFor(question, undefined),
+				noteNaming: 'letters',
+				onAnswer
+			});
+			expect(screen.getByTestId(`quiz-${kind}-builder-control`)).toBeTruthy();
+			for (const id of ids) {
+				await fireEvent.click(screen.getByTestId(`quiz-${kind}-builder-key-${id}`));
+			}
+			await fireEvent.click(screen.getByTestId('quiz-builder-validate'));
+			expect(onAnswer).toHaveBeenLastCalledWith([...ids]);
+			await rerender({
+				question,
+				questionState: stateFor(question, [...ids]),
+				noteNaming: 'letters',
+				onAnswer
+			});
+			expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('true');
+		}
+	);
 
 	it('keeps non-frank number validation inside the response card', async () => {
 		const question = numberQuestion();

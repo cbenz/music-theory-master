@@ -238,11 +238,7 @@ function evaluateChord(question: Question, answer: unknown): AnswerEvaluation {
 function evaluateIntervalSelector(question: Question, answer: unknown): AnswerEvaluation {
 	if (answer === undefined || answer === null || answer === '') return unansweredEvaluation();
 	const expected = parseIntervalSelection(question.expectedAnswer.value);
-	if (!expected) {
-		throw new Error(
-			`Unsupported interval expected answer: ${JSON.stringify(question.expectedAnswer.value)}`
-		);
-	}
+	if (!expected) return unansweredEvaluation();
 	const parsed = parseIntervalSelection(answer);
 	if (!parsed) return unansweredEvaluation();
 	const available = [

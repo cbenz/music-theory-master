@@ -188,8 +188,18 @@ export function customQuizConfigEquals(left: CustomQuizConfig, right: CustomQuiz
 	);
 }
 
-function answerControlsFor(generator: GeneratorSpec): AnswerControlId[] {
-	return getSelectorAnswerControls(generator.kind);
+function answerControlsFor(generator: GeneratorSpec, format: QuestionFormat): AnswerControlId[] {
+	if (format === 'discriminate') return ['choice-selector'];
+	switch (generator.kind) {
+		case 'note':
+		case 'interval':
+		case 'chord':
+			return getSelectorAnswerControls(generator.kind);
+		case 'duration':
+			return ['choice-selector'];
+		case 'frequency':
+			return ['number-input'];
+	}
 }
 
 function templateIdFor(
@@ -273,10 +283,10 @@ function buildCandidateTemplates(
 
 	const templates: QuestionTemplate[] = [];
 	for (const [generatorIndex, generator] of normalized.generators.entries()) {
-		const answerControls = answerControlsFor(generator);
 		for (const perception of perceptions) {
 			for (const production of productions) {
 				for (const format of formats) {
+					const answerControls = answerControlsFor(generator, format);
 					// Discriminate is the only format that designates a presented candidate.
 					if ((format === 'discriminate') !== (production === 'designate')) continue;
 					if (production === 'write' && !normalized.representations.includes('staff')) {

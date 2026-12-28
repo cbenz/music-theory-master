@@ -5,6 +5,7 @@
 	import StaffNotation from '#lib/components/representations/StaffNotation.svelte';
 	import {
 		accidentalSuffix,
+		CHROMATIC_NOTE_NAMES,
 		createSpelledNote,
 		formatNoteName,
 		normalizeRepresentation,
@@ -84,7 +85,7 @@
 	);
 
 	const circleEntries = $derived.by(() => {
-		const canonicalPitches = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+		const canonicalPitches = CHROMATIC_NOTE_NAMES;
 		return canonicalPitches.map((name, pitchClass) => {
 			const poolNote = notes.find((note) => note.pitchClass === pitchClass);
 			const displayNote =

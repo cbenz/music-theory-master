@@ -29,6 +29,8 @@ export type StaffRenderOptions = {
 	mode?: StaffMode;
 	selectedId?: string | null;
 	selectedIds?: string[];
+	/** Vertical pixel offset applied to rendered noteheads (movable staff note). */
+	noteOffsetPx?: number;
 	interactive?: boolean;
 	onNoteClick?: (noteId: string) => void;
 	width?: number;
@@ -145,6 +147,9 @@ export function renderStaff(
 			if (!note || !element) return;
 			element.setAttribute('data-note-id', note.id);
 			element.setAttribute('data-staff-note', note.id);
+			if (options.noteOffsetPx !== undefined) {
+				element.setAttribute('transform', `translate(0 ${options.noteOffsetPx})`);
+			}
 			element.classList.add('staff-note');
 			element.querySelector('.vf-notehead')?.classList.add('staff-notehead');
 			if (options.interactive) {

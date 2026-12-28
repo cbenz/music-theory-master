@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AnswerButton from './AnswerButton.svelte';
+	import { resolveAnswerButtonTone } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	type AnswerButtonTone = ComponentProps<typeof AnswerButton>['tone'];
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
@@ -94,23 +95,21 @@
 	}
 
 	function toneForNumber(number: SimpleIntervalNumber): AnswerButtonTone {
-		if (selectedNumber === number) {
-			if (numberVerdict === true) return 'correct';
-			if (numberVerdict === false) return 'incorrect';
-			return 'selected';
-		}
-		if (numberVerdict === false && correctNumber === number) return 'correct';
-		return 'default';
+		return resolveAnswerButtonTone({
+			selected: selectedNumber === number,
+			correct: numberVerdict,
+			showCorrect: numberVerdict === false,
+			expected: correctNumber === number
+		});
 	}
 
 	function toneForQuality(quality: IntervalQuality): AnswerButtonTone {
-		if (selectedQuality === quality) {
-			if (qualityVerdict === true) return 'correct';
-			if (qualityVerdict === false) return 'incorrect';
-			return 'selected';
-		}
-		if (qualityVerdict === false && correctQuality === quality) return 'correct';
-		return 'default';
+		return resolveAnswerButtonTone({
+			selected: selectedQuality === quality,
+			correct: qualityVerdict,
+			showCorrect: qualityVerdict === false,
+			expected: correctQuality === quality
+		});
 	}
 
 	function selectNumber(number: SimpleIntervalNumber) {

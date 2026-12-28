@@ -69,6 +69,18 @@ describe('PianoRollEditor helpers', () => {
 });
 
 describe('PianoRollViewer', () => {
+	it('raises actionable rows and lanes to 40px on phone widths', () => {
+		const events = [{ id: 'c4', note: note('C4'), start: 0, duration: 2 }];
+		renderViewer({
+			notes: octave,
+			events,
+			timelineTotal: 4,
+			editable: true
+		});
+		expect(screen.getByTestId('piano-roll-row-C4').className).toContain('h-10');
+		expect(screen.getByTestId('piano-roll-lane-C4').className).toContain('h-10');
+	});
+
 	it('renders rows, ruler and events statelessly without edit controls', () => {
 		const events = [{ id: 'c4', note: note('C4'), start: 0, duration: 2 }];
 		renderViewer({
@@ -132,6 +144,30 @@ describe('PianoRoll editing', () => {
 		const created = onEventCreate.mock.calls[0]?.[0] as PianoRollEvent | undefined;
 		expect(created).toMatchObject({ note: { id: 'C4' }, start: 1, duration: 1.5 });
 		expect(typeof created?.id).toBe('string');
+	});
+
+	it('keeps defaultDuration for drag-drawn events when allowResize is false', () => {
+		const onEventCreate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'base', note: note('G4'), start: 0, duration: 4 }],
+			displayedNoteIds: ['C4', 'G4'],
+			editable: true,
+			allowResize: false,
+			snapStep: 0.25,
+			defaultDuration: 0.5,
+			duration: 4,
+			onEventCreate
+		});
+		const lane = screen.getByTestId('piano-roll-lane-C4');
+		mockRect(lane, { width: 400 });
+		firePointer(lane, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 300, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 300, clientY: 10 });
+
+		expect(onEventCreate).toHaveBeenCalledWith(
+			expect.objectContaining({ start: 1, duration: 0.5 })
+		);
 	});
 
 	it('creates an event with defaultDuration on a click without movement', () => {

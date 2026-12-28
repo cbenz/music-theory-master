@@ -17,7 +17,6 @@
 		referenceNoteId,
 		initialNoteId,
 		disabled = false,
-		onplay,
 		onselect
 	}: {
 		notes?: readonly string[];
@@ -25,7 +24,6 @@
 		referenceNoteId?: string;
 		initialNoteId?: string;
 		disabled?: boolean;
-		onplay?: (noteId: string) => void;
 		onselect?: (note: SpelledNote, reference: SpelledNote) => void;
 	} = $props();
 
@@ -79,10 +77,11 @@
 		selectableList[Math.min(targetIndex, Math.max(0, selectableList.length - 1))]
 	);
 
+	// The reference slider is readonly (`disabled` + `aria-readonly`); its note
+	// is played through the dedicated play button beside the readout.
 	function playReference() {
 		if (disabled || !referenceNote) return;
 		audio.playNote(referenceNote);
-		onplay?.(referenceNote.id);
 	}
 
 	function handleTargetInput(event: Event) {
@@ -93,7 +92,6 @@
 		const note = selectableList[next];
 		if (!note) return;
 		audio.playNote(note);
-		onplay?.(note.id);
 		if (referenceNote) onselect?.(note, referenceNote);
 	}
 </script>

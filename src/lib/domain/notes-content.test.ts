@@ -225,8 +225,8 @@ describe('notes block validation', () => {
 			{ kind: 'note-length-slider', minSeconds: 0.1, maxSeconds: 4, initialSeconds: 1 },
 			{ kind: 'volume-nuances', initialAmplitude: 0.5, noteId: 'A4' },
 			{ kind: 'octave-match-sliders', referenceNoteId: 'C4' },
-			{ kind: 'keyboard-playground', startOctave: 4, octaves: 2, showNoteNames: false },
-			{ kind: 'piano-roll-playground', startOctave: 4, octaves: 2, showNoteNames: false },
+			{ kind: 'keyboard-block', startOctave: 4, octaves: 2, showNoteNames: false },
+			{ kind: 'piano-roll-block', startOctave: 4, octaves: 2, showNoteNames: false },
 			{ kind: 'movable-staff-note', initialNoteId: 'C4' },
 			{
 				kind: 'octave-match-sliders',
@@ -267,24 +267,24 @@ describe('notes block validation', () => {
 			).map((issue) => issue.code)
 		).toContain('invalid-volume-nuances');
 		for (const block of [
-			{ kind: 'keyboard-playground', octaves: 0 },
-			{ kind: 'keyboard-playground', startOctave: -1 },
-			{ kind: 'keyboard-playground', showNoteNames: 'no' }
+			{ kind: 'keyboard-block', octaves: 0 },
+			{ kind: 'keyboard-block', startOctave: -1 },
+			{ kind: 'keyboard-block', showNoteNames: 'no' }
 		] as Step['blocks'][number][]) {
 			expect(
 				validateCatalog(blocksCatalog(block)).map((issue) => issue.code),
 				JSON.stringify(block)
-			).toContain('invalid-keyboard-playground');
+			).toContain('invalid-keyboard-block');
 		}
 		for (const block of [
-			{ kind: 'piano-roll-playground', octaves: 0 },
-			{ kind: 'piano-roll-playground', startOctave: -1 },
-			{ kind: 'piano-roll-playground', showNoteNames: 'no' }
+			{ kind: 'piano-roll-block', octaves: 0 },
+			{ kind: 'piano-roll-block', startOctave: -1 },
+			{ kind: 'piano-roll-block', showNoteNames: 'no' }
 		] as Step['blocks'][number][]) {
 			expect(
 				validateCatalog(blocksCatalog(block)).map((issue) => issue.code),
 				JSON.stringify(block)
-			).toContain('invalid-piano-roll-playground');
+			).toContain('invalid-piano-roll-block');
 		}
 		for (const block of [
 			{ kind: 'movable-staff-note', initialNoteId: 'H9' },

@@ -425,23 +425,21 @@ describe('Note pitch Tutorial Step 3', () => {
 		await fireEvent.click(screen.getByTestId('tutorial-next'));
 		await waitFor(() =>
 			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
-				'note-pitch-keyboard-playground'
+				'note-pitch-keyboard-block'
 			)
 		);
 
 		const next = screen.getByTestId<HTMLButtonElement>('tutorial-next');
 		expect(next.disabled).toBe(true);
-		expect(screen.getByTestId('keyboard-playground').getAttribute('data-octaves')).toBe('2');
-		expect(screen.getByTestId('keyboard-playground').getAttribute('data-show-note-names')).toBe(
-			'false'
-		);
+		expect(screen.getByTestId('keyboard-block').getAttribute('data-octaves')).toBe('2');
+		expect(screen.getByTestId('keyboard-block').getAttribute('data-show-note-names')).toBe('false');
 		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'G4']) {
-			await fireEvent.click(screen.getByTestId(`keyboard-playground-key-${noteId}`));
+			await fireEvent.click(screen.getByTestId(`keyboard-block-key-${noteId}`));
 		}
-		expect(screen.getByTestId('keyboard-playground-key-C4').textContent).not.toContain('C');
+		expect(screen.getByTestId('keyboard-block-key-C4').textContent).not.toContain('C');
 		expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(true);
 
-		await fireEvent.click(screen.getByTestId('keyboard-playground-key-C5'));
+		await fireEvent.click(screen.getByTestId('keyboard-block-key-C5'));
 		await waitFor(() =>
 			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
 		);
@@ -449,7 +447,7 @@ describe('Note pitch Tutorial Step 3', () => {
 });
 
 describe('Note pitch Tutorial Step 4', () => {
-	it('unlocks Next only after selecting five distinct notes across two octaves on the piano-roll playground', async () => {
+	it('unlocks Next only after selecting five distinct notes across two octaves on the piano-roll interactive block', async () => {
 		const notePitchTopic = getTopic(contentCatalog, 'note-pitch')!;
 		render(Tutorial, { topic: notePitchTopic });
 		await waitFor(() =>
@@ -480,11 +478,11 @@ describe('Note pitch Tutorial Step 4', () => {
 		await fireEvent.click(screen.getByTestId('tutorial-next'));
 		await waitFor(() =>
 			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
-				'note-pitch-keyboard-playground'
+				'note-pitch-keyboard-block'
 			)
 		);
 		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'C5']) {
-			await fireEvent.click(screen.getByTestId(`keyboard-playground-key-${noteId}`));
+			await fireEvent.click(screen.getByTestId(`keyboard-block-key-${noteId}`));
 		}
 		await waitFor(() =>
 			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
@@ -492,22 +490,20 @@ describe('Note pitch Tutorial Step 4', () => {
 		await fireEvent.click(screen.getByTestId('tutorial-next'));
 		await waitFor(() =>
 			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
-				'note-pitch-piano-roll-playground'
+				'note-pitch-piano-roll-block'
 			)
 		);
 
 		const next = screen.getByTestId<HTMLButtonElement>('tutorial-next');
 		expect(next.disabled).toBe(true);
-		expect(screen.getByTestId('piano-roll-playground-roll').getAttribute('data-timeline')).toBe(
-			'false'
-		);
-		expect(screen.getByTestId('piano-roll-playground').getAttribute('data-octaves')).toBe('2');
+		expect(screen.getByTestId('piano-roll-block-roll').getAttribute('data-timeline')).toBe('false');
+		expect(screen.getByTestId('piano-roll-block').getAttribute('data-octaves')).toBe('2');
 		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'G4']) {
-			await fireEvent.click(screen.getByTestId(`piano-roll-playground-cell-${noteId}`));
+			await fireEvent.click(screen.getByTestId(`piano-roll-block-cell-${noteId}`));
 		}
 		expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(true);
 
-		await fireEvent.click(screen.getByTestId('piano-roll-playground-cell-C5'));
+		await fireEvent.click(screen.getByTestId('piano-roll-block-cell-C5'));
 		await waitFor(() =>
 			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
 		);
@@ -547,11 +543,11 @@ describe('Note pitch Tutorial Step 5', () => {
 		await fireEvent.click(screen.getByTestId('tutorial-next'));
 		await waitFor(() =>
 			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
-				'note-pitch-keyboard-playground'
+				'note-pitch-keyboard-block'
 			)
 		);
 		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'C5']) {
-			await fireEvent.click(screen.getByTestId(`keyboard-playground-key-${noteId}`));
+			await fireEvent.click(screen.getByTestId(`keyboard-block-key-${noteId}`));
 		}
 		await waitFor(() =>
 			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
@@ -559,11 +555,11 @@ describe('Note pitch Tutorial Step 5', () => {
 		await fireEvent.click(screen.getByTestId('tutorial-next'));
 		await waitFor(() =>
 			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
-				'note-pitch-piano-roll-playground'
+				'note-pitch-piano-roll-block'
 			)
 		);
 		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'C5']) {
-			await fireEvent.click(screen.getByTestId(`piano-roll-playground-cell-${noteId}`));
+			await fireEvent.click(screen.getByTestId(`piano-roll-block-cell-${noteId}`));
 		}
 		await waitFor(() =>
 			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)

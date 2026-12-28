@@ -121,7 +121,7 @@ export type ManipulationGateRequirement =
 	| { met: false; kind: 'missing-note'; noteId: string }
 	| { met: false; kind: 'more-pitch-classes' }
 	| { met: false; kind: 'octave-match' }
-	| { met: false; kind: 'more-distinct-notes' }
+	| { met: false; kind: 'more-distinct-notes'; count: number }
 	| { met: false; kind: 'more-octaves' }
 	| { met: false; kind: 'more-interactions' }
 	| { met: false; kind: 'more-semitone-distance' };
@@ -221,8 +221,10 @@ function getManipulationGateRequirementForGate(
 		return { met: false, kind: 'octave-match' };
 	}
 	if (gate.minDistinctNotes !== undefined && distinct.size < gate.minDistinctNotes) {
-		return { met: false, kind: 'more-distinct-notes' };
+		return { met: false, kind: 'more-distinct-notes', count: gate.minDistinctNotes };
 	}
+	// Octave labels, not a spanning interval: adjacent notes across an octave
+	// boundary (B4 and C5) count as two octaves because their octave numbers differ.
 	if (gate.minOctaves !== undefined) {
 		const octaves = parsedNotes(observation).map((note) => note.octave);
 		if (octaves.length === 0 || Math.max(...octaves) - Math.min(...octaves) + 1 < gate.minOctaves) {

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { Play } from '@lucide/svelte';
 	import AnswerButton from './AnswerButton.svelte';
-	import { answerFeedbackTextClass, type AnswerButtonTone } from './answer-button-tone.ts';
+	import { resolveAnswerButtonTone, type AnswerButtonTone } from './answer-button-tone.ts';
+	import QuizFeedback from './QuizFeedback.svelte';
 	import NoteName from './NoteName.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { getAudioPort, type Playback } from '#lib/audio/ports.ts';
@@ -25,6 +26,7 @@
 		disabled = false,
 		mode = 'quiz',
 		testIdPrefix = 'auditory',
+		onAudioConsumed,
 		onAnswer
 	}: {
 		question: Question;
@@ -33,6 +35,7 @@
 		disabled?: boolean;
 		mode?: 'quiz' | 'mini-quiz';
 		testIdPrefix?: string;
+		onAudioConsumed?: () => void;
 		onAnswer: (answer: unknown) => void;
 	} = $props();
 
@@ -87,13 +90,10 @@
 	}
 
 	function afterPlayback(playback: Playback | null | undefined) {
-		if (!playback) return;
-		if (!playback.played) {
-			consumedQuestionId = question.id;
-			return;
-		}
+		if (!playback || !playback.played) return;
 		void playback.completed.then(() => {
 			consumedQuestionId = question.id;
+			onAudioConsumed?.();
 		});
 	}
 
@@ -116,13 +116,19 @@
 	}
 
 	function optionTone(optionId: string): AnswerButtonToneValue {
-		if (selectedChoice === optionId) {
-			if (isCorrect) return 'correct';
-			if (isIncorrect) return 'incorrect';
-			return 'selected';
-		}
-		if (mode === 'quiz' && isIncorrect && expectedChoiceId === optionId) return 'correct';
-		return 'default';
+		return resolveAnswerButtonTone({
+			selected: selectedChoice === optionId,
+			correct:
+				selectedChoice === optionId
+					? isCorrect
+						? true
+						: isIncorrect
+							? false
+							: undefined
+					: undefined,
+			showCorrect: mode === 'quiz' && isIncorrect,
+			expected: expectedChoiceId === optionId
+		});
 	}
 </script>
 
@@ -194,21 +200,7 @@
 			</p>
 		{/if}
 		{#if isCorrect || isIncorrect}
-			<div
-				class={['mt-3 flex flex-col gap-1 text-sm font-medium', answerFeedbackTextClass(isCorrect)]}
-				data-testid="quiz-feedback"
-				data-correct={isCorrect ? 'true' : 'false'}
-			>
-				<p>
-					{isCorrect
-						? mode === 'quiz'
-							? m.quiz_feedback_correct()
-							: m.question_feedback_correct()
-						: mode === 'quiz'
-							? m.quiz_feedback_incorrect()
-							: m.question_feedback_incorrect()}
-				</p>
-			</div>
+			<QuizFeedback correct={isCorrect} {mode} />
 		{/if}
 	</div>
 </div>

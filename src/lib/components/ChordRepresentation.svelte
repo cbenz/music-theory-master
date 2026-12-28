@@ -26,6 +26,8 @@
 		disabled = false,
 		selectable = false,
 		editable = false,
+		selectedIds: selectedIdsProp = undefined,
+		onNoteSelect,
 		class: className = ''
 	}: {
 		representation: Representation;
@@ -38,14 +40,17 @@
 		disabled?: boolean;
 		selectable?: boolean;
 		editable?: boolean;
+		selectedIds?: readonly string[];
+		onNoteSelect?: (note: ChordNote) => void;
 		class?: string;
 	} = $props();
 
 	const audio = getAudioPort();
 	const canonical = $derived(normalizeRepresentation(representation));
 	const displayedNotes = $derived(notes ?? chord?.inversionNotes ?? []);
-	const selectedIds = $derived(displayedNotes.map((note) => note.id));
+	const selectedIds = $derived(selectedIdsProp ?? displayedNotes.map((note) => note.id));
 	const activeIds = $derived(new Set(selectedIds));
+	const canSelect = $derived(selectable && !disabled && onNoteSelect !== undefined);
 	const representedNotes = $derived(
 		displayedNotes.map((note) => createSpelledNote(note.letter, note.accidental, note.octave))
 	);
@@ -61,6 +66,12 @@
 	function play() {
 		if (disabled || !playable || displayedNotes.length === 0) return;
 		audio.playChordNotes(displayedNotes);
+	}
+
+	function selectNote(noteId: string) {
+		if (!canSelect) return;
+		const note = displayedNotes.find((candidate) => candidate.id === noteId);
+		if (note) onNoteSelect?.(note);
 	}
 </script>
 
@@ -80,6 +91,7 @@
 			{editable}
 			chord
 			containerTestId="note-representation-staff"
+			onNoteSelect={selectNote}
 		/>
 	{:else if canonical === 'keyboard'}
 		<div class="flex flex-col gap-3">
@@ -93,6 +105,7 @@
 				{noteNaming}
 				testIdPrefix="chord-representation-key"
 				containerTestId="chord-representation-keyboard"
+				onNoteSelect={(note: { id: string }) => selectNote(note.id)}
 			/>
 			<div
 				class={['flex flex-wrap gap-1.5', disabled ? 'opacity-60' : '']}
@@ -124,6 +137,7 @@
 			{noteNaming}
 			testIdPrefix="chord-representation-cell"
 			containerTestId="chord-representation-roll"
+			onNoteSelect={(note: { id: string }) => selectNote(note.id)}
 		/>
 	{:else if canonical === 'degrees'}
 		<div
@@ -131,15 +145,23 @@
 			data-testid="chord-representation-degrees"
 		>
 			{#each displayedNotes as note (note.id)}
-				<div
-					class="flex min-w-16 flex-col items-center gap-0.5 rounded-lg border border-primary bg-primary/10 px-3 py-2 text-sm font-medium"
+				<button
+					type="button"
+					class={[
+						'flex min-w-16 flex-col items-center gap-0.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
+						activeIds.has(note.id) ? 'border-primary bg-primary/10' : 'border-border bg-card',
+						canSelect ? 'cursor-pointer hover:bg-accent/60' : 'cursor-default'
+					]}
+					aria-pressed={activeIds.has(note.id)}
+					disabled={disabled || !canSelect}
 					data-note-id={note.id}
+					onclick={() => selectNote(note.id)}
 				>
 					<span class="text-base font-semibold">{note.chordDegree}</span>
 					<span class="text-[0.68rem] text-muted-foreground">
 						<NoteName note={`${note.spelling}${note.octave}`} />
 					</span>
-				</div>
+				</button>
 			{/each}
 		</div>
 	{:else if canonical === 'audio'}
@@ -158,12 +180,20 @@
 			data-testid={`chord-representation-${canonical}`}
 		>
 			{#each displayedNotes as note (note.id)}
-				<span
-					class="rounded-lg border border-primary bg-primary/10 px-3 py-2 text-sm font-medium"
+				<button
+					type="button"
+					class={[
+						'rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
+						activeIds.has(note.id) ? 'border-primary bg-primary/10' : 'border-border bg-card',
+						canSelect ? 'cursor-pointer hover:bg-accent/60' : 'cursor-default'
+					]}
+					aria-pressed={activeIds.has(note.id)}
+					disabled={disabled || !canSelect}
 					data-note-id={note.id}
+					onclick={() => selectNote(note.id)}
 				>
 					<NoteName note={`${note.spelling}${note.octave}`} />
-				</span>
+				</button>
 			{/each}
 		</div>
 	{/if}

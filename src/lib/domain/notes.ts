@@ -2,7 +2,35 @@ import { Note as TonalNote } from 'tonal';
 
 export const NOTE_NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
 
-export const PITCH_CLASS_SLIDER_NOTE_IDS = [
+export const CHROMATIC_NOTE_NAMES = [
+	'C',
+	'C#',
+	'D',
+	'D#',
+	'E',
+	'F',
+	'F#',
+	'G',
+	'G#',
+	'A',
+	'A#',
+	'B'
+] as const;
+
+/** Chromatic pitched note ids for a span of octaves, starting at C of `startOctave`. */
+export function chromaticNoteIds(startOctave = 4, octaves = 1): string[] {
+	const count = Math.max(1, Math.trunc(octaves));
+	const firstOctave = Math.trunc(startOctave);
+	const ids: string[] = [];
+	for (let offset = 0; offset < count; offset += 1) {
+		for (const name of CHROMATIC_NOTE_NAMES) {
+			ids.push(`${name}${firstOctave + offset}`);
+		}
+	}
+	return ids;
+}
+
+export const PITCH_CLASS_SLIDER_NOTE_IDS = chromaticNoteIds(4, 1) as [
 	'C4',
 	'C#4',
 	'D4',
@@ -15,7 +43,7 @@ export const PITCH_CLASS_SLIDER_NOTE_IDS = [
 	'A4',
 	'A#4',
 	'B4'
-] as const;
+];
 
 export type NoteName = (typeof NOTE_NAMES)[number];
 

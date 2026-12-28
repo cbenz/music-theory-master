@@ -19,6 +19,7 @@ import {
 	type QuestionTypeLabel
 } from './catalog';
 import { parseChordRoot } from './chords';
+import { answerControlSupportsFormat, validateQuestionAnswerShape } from './answer-shapes';
 import {
 	getAllowedAnswerControls,
 	getAllowedDiscriminatePredicates,
@@ -162,6 +163,7 @@ function validateTemplateAnswerControls(
 	generator: GeneratorSpec | undefined,
 	answerControls: AnswerControlId[] | undefined,
 	representations: CanonicalRepresentation[],
+	format: QuestionFormat | undefined,
 	issues: ValidationIssue[]
 ): void {
 	const allowedControls = isProducerKind(generator)
@@ -178,15 +180,13 @@ function validateTemplateAnswerControls(
 		return;
 	}
 	if (answerControls.length === 0) {
-		if (!allowedControls || allowedControls.length > 0) {
-			issues.push(
-				issue(
-					'invalid-answer-control-list',
-					'A Question template must allow at least one Answer control',
-					'answerControls'
-				)
-			);
-		}
+		issues.push(
+			issue(
+				'invalid-answer-control-list',
+				'A Question template must allow at least one Answer control',
+				'answerControls'
+			)
+		);
 		return;
 	}
 	for (const control of answerControls) {
@@ -205,6 +205,19 @@ function validateTemplateAnswerControls(
 				issue(
 					'incompatible-answer-control',
 					`Answer control ${control} does not apply to ${generator?.kind} objects`,
+					'answerControls'
+				)
+			);
+		}
+		if (
+			isProducerKind(generator) &&
+			isQuestionFormat(format) &&
+			!answerControlSupportsFormat(control, generator.kind, format)
+		) {
+			issues.push(
+				issue(
+					'incompatible-answer-control',
+					`Answer control ${control} cannot carry a ${format} answer for ${generator.kind} objects`,
 					'answerControls'
 				)
 			);
@@ -234,9 +247,8 @@ function coherentRepresentations(template: {
 	return normalized.filter((representation) => {
 		if (template.production === 'write' && representation !== 'staff') return false;
 		if (template.perception === 'read' && representation === 'audio') return false;
-		return (
-			template.answerControls.length === 0 ||
-			template.answerControls.some((control) => isAnswerControlCompatible(control, representation))
+		return template.answerControls.some((control) =>
+			isAnswerControlCompatible(control, representation)
 		);
 	});
 }
@@ -361,6 +373,7 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 		template.generator,
 		template.answerControls,
 		normalizedRepresentations,
+		isQuestionFormat(template.format) ? template.format : undefined,
 		issues
 	);
 
@@ -753,6 +766,7 @@ function instantiateWithRandom(
 		(control) =>
 			isAnswerControlId(control) &&
 			allowedControls.includes(control) &&
+			answerControlSupportsFormat(control, template.generator.kind, template.format) &&
 			isAnswerControlCompatible(control, representation)
 	);
 	const answerControl =
@@ -862,6 +876,13 @@ function instantiateWithRandom(
 		...(template.hint ? { hint: template.hint } : {}),
 		parameters
 	};
+	const shapeIssues = validateQuestionAnswerShape(question, 'question');
+	if (shapeIssues.length > 0) {
+		throw new QuestionGenerationError(
+			`Generated Question does not match its Answer control: ${shapeIssues.map((entry) => entry.message).join('; ')}`,
+			shapeIssues
+		);
+	}
 	return question;
 }
 

@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import FrequencyNoteSlider from './FrequencyNoteSlider.svelte';
 import PitchClassSlider from './PitchClassSlider.svelte';
 import OctaveMatchSliders from './OctaveMatchSliders.svelte';
-import KeyboardPlayground from './KeyboardPlayground.svelte';
-import PianoRollPlayground from './PianoRollPlayground.svelte';
+import InteractivePitchBlock from './InteractivePitchBlock.svelte';
 import MovableStaffNote from './MovableStaffNote.svelte';
 import NoteFrequencyButtons from './NoteFrequencyButtons.svelte';
 import NoteLengthSlider from './NoteLengthSlider.svelte';
@@ -162,26 +161,25 @@ describe('octave-match sliders block', () => {
 	});
 });
 
-describe('keyboard playground block', () => {
+describe('keyboard interactive block', () => {
 	it('renders multiple octaves with hidden note names, plays notes and reports each selection', async () => {
 		const played: string[] = [];
-		render(KeyboardPlayground, {
+		render(InteractivePitchBlock, {
+			representation: 'keyboard',
 			startOctave: 4,
 			octaves: 2,
 			onplay: (noteId: string) => played.push(noteId)
 		});
 
-		expect(screen.getByTestId('keyboard-playground').getAttribute('data-octaves')).toBe('2');
-		expect(screen.getByTestId('keyboard-playground').getAttribute('data-show-note-names')).toBe(
-			'false'
-		);
-		const c4 = screen.getByTestId('keyboard-playground-key-C4');
-		const c5 = screen.getByTestId('keyboard-playground-key-C5');
+		expect(screen.getByTestId('keyboard-block').getAttribute('data-octaves')).toBe('2');
+		expect(screen.getByTestId('keyboard-block').getAttribute('data-show-note-names')).toBe('false');
+		const c4 = screen.getByTestId('keyboard-block-key-C4');
+		const c5 = screen.getByTestId('keyboard-block-key-C5');
 		expect(c4.textContent).not.toContain('C');
 		expect(c4.getAttribute('aria-label')).toMatch(/Key/);
 		expect(c5.getAttribute('aria-label')).toMatch(/Key/);
 
-		await fireEvent.click(screen.getByTestId('keyboard-playground-key-C#4'));
+		await fireEvent.click(screen.getByTestId('keyboard-block-key-C#4'));
 		await fireEvent.click(c4);
 		await fireEvent.click(c5);
 
@@ -196,37 +194,39 @@ describe('keyboard playground block', () => {
 	});
 
 	it('respects a configurable octave span and number of octaves', () => {
-		render(KeyboardPlayground, { startOctave: 2, octaves: 3 });
-		expect(screen.getByTestId('keyboard-playground-key-C2')).toBeTruthy();
-		expect(screen.getByTestId('keyboard-playground-key-B4')).toBeTruthy();
-		expect(screen.queryByTestId('keyboard-playground-key-C5')).toBeNull();
+		render(InteractivePitchBlock, { representation: 'keyboard', startOctave: 2, octaves: 3 });
+		expect(screen.getByTestId('keyboard-block-key-C2')).toBeTruthy();
+		expect(screen.getByTestId('keyboard-block-key-B4')).toBeTruthy();
+		expect(screen.queryByTestId('keyboard-block-key-C5')).toBeNull();
 	});
 });
 
-describe('piano-roll playground block', () => {
+describe('piano-roll interactive block', () => {
 	it('renders a no-timeline multi-octave pitch picker, plays notes and reports each selection', async () => {
 		const played: string[] = [];
-		render(PianoRollPlayground, {
+		render(InteractivePitchBlock, {
+			representation: 'piano-roll',
 			startOctave: 4,
 			octaves: 2,
 			onplay: (noteId: string) => played.push(noteId)
 		});
 
-		const playground = screen.getByTestId('piano-roll-playground');
-		expect(playground.getAttribute('data-octaves')).toBe('2');
-		expect(playground.getAttribute('data-show-note-names')).toBe('false');
-		const roll = screen.getByTestId('piano-roll-playground-roll');
+		const block = screen.getByTestId('piano-roll-block');
+		expect(block.getAttribute('data-octaves')).toBe('2');
+		expect(block.getAttribute('data-show-note-names')).toBe('false');
+		const roll = screen.getByTestId('piano-roll-block-roll');
 		expect(roll.getAttribute('data-timeline')).toBe('false');
-		expect(screen.queryByTestId('piano-roll-playground-roll-ruler')).toBeNull();
+		expect(screen.queryByTestId('piano-roll-block-roll-ruler')).toBeNull();
 
-		const c4 = screen.getByTestId('piano-roll-playground-cell-C4');
-		const c5 = screen.getByTestId('piano-roll-playground-cell-C5');
+		const c4 = screen.getByTestId('piano-roll-block-cell-C4');
+		const c5 = screen.getByTestId('piano-roll-block-cell-C5');
 		expect(c4.textContent).not.toContain('C');
 		expect(c5.textContent).not.toContain('C');
-		expect(c4.getAttribute('aria-label')).toMatch(/C4/);
-		expect(c5.getAttribute('aria-label')).toMatch(/C5/);
+		expect(c4.getAttribute('aria-label')).not.toMatch(/C4|C/);
+		expect(c5.getAttribute('aria-label')).not.toMatch(/C5|C/);
+		expect(c4.getAttribute('aria-label')).toMatch(/Pitch row/);
 
-		await fireEvent.click(screen.getByTestId('piano-roll-playground-cell-C#4'));
+		await fireEvent.click(screen.getByTestId('piano-roll-block-cell-C#4'));
 		await fireEvent.click(c4);
 		await fireEvent.click(c5);
 
@@ -236,15 +236,23 @@ describe('piano-roll playground block', () => {
 				.filter((call) => call.method === 'playNote')
 				.map((call) => (call.args[0] as { id?: string }).id)
 		).toEqual(['C#4', 'C4', 'C5']);
-		expect(c5.getAttribute('aria-pressed')).toBe('true');
-		expect(c4.getAttribute('aria-pressed')).toBe('false');
+		expect(screen.getByTestId('piano-roll-block-cell-C5').getAttribute('aria-pressed')).toBe(
+			'true'
+		);
+		expect(screen.getByTestId('piano-roll-block-cell-C4').getAttribute('aria-pressed')).toBe(
+			'false'
+		);
+		// Selected rows must not reveal their note names when names are hidden.
+		const selectedCell = screen.getByTestId('piano-roll-block-cell-C5');
+		expect(selectedCell.textContent).not.toContain('C');
+		expect(selectedCell.getAttribute('aria-label')).not.toContain('C5');
 	});
 
 	it('respects a configurable octave span and number of octaves', () => {
-		render(PianoRollPlayground, { startOctave: 2, octaves: 3 });
-		expect(screen.getByTestId('piano-roll-playground-cell-C2')).toBeTruthy();
-		expect(screen.getByTestId('piano-roll-playground-cell-B4')).toBeTruthy();
-		expect(screen.queryByTestId('piano-roll-playground-cell-C5')).toBeNull();
+		render(InteractivePitchBlock, { representation: 'piano-roll', startOctave: 2, octaves: 3 });
+		expect(screen.getByTestId('piano-roll-block-cell-C2')).toBeTruthy();
+		expect(screen.getByTestId('piano-roll-block-cell-B4')).toBeTruthy();
+		expect(screen.queryByTestId('piano-roll-block-cell-C5')).toBeNull();
 	});
 });
 
@@ -269,10 +277,16 @@ describe('movable staff note block', () => {
 		expect(svg.querySelectorAll('[data-staff-note="C4"]')).toHaveLength(1);
 		expect(svg.querySelectorAll('.vf-stem')).toHaveLength(0);
 
+		expect(staff.querySelector('[data-staff-note="C4"]')?.getAttribute('transform')).toBe(
+			'translate(0 0)'
+		);
 		await fireEvent.click(screen.getByTestId('movable-staff-note-up'));
 		expect(wrapper.getAttribute('data-note-id')).toBe('C#4');
 		expect(wrapper.getAttribute('data-semitone-distance')).toBe('1');
 		expect(changes.at(-1)).toEqual({ id: 'C#4', distance: 1 });
+		expect(staff.querySelector('[data-staff-note="C#4"]')?.getAttribute('transform')).toBe(
+			'translate(0 -3)'
+		);
 
 		await fireEvent.click(screen.getByTestId('movable-staff-note-down'));
 		await fireEvent.click(screen.getByTestId('movable-staff-note-down'));

@@ -84,10 +84,18 @@ describe('OBJECT_PROPERTIES registry', () => {
 	});
 
 	it('derives Selector and Builder Answer controls from capabilities', () => {
-		expect(getAllowedAnswerControls('note')).toEqual(['note-selector', 'note-builder']);
-		expect(getAllowedAnswerControls('interval')).toEqual(['interval-selector', 'interval-builder']);
+		expect(getAllowedAnswerControls('note')).toEqual([
+			'note-selector',
+			'note-builder',
+			'choice-selector'
+		]);
+		expect(getAllowedAnswerControls('interval')).toEqual([
+			'interval-selector',
+			'interval-builder',
+			'choice-selector'
+		]);
 		expect(getAllowedAnswerControls('chord')).toEqual(['chord-selector', 'chord-builder']);
-		expect(getAllowedAnswerControls('duration')).toEqual([]);
-		expect(getAllowedAnswerControls('frequency')).toEqual([]);
+		expect(getAllowedAnswerControls('duration')).toEqual(['choice-selector']);
+		expect(getAllowedAnswerControls('frequency')).toEqual(['choice-selector', 'number-input']);
 	});
 });

@@ -13,6 +13,34 @@ export function answerButtonToneClass(tone: AnswerButtonTone): string {
 	return ANSWER_BUTTON_TONE_CLASSES[tone];
 }
 
+export type AnswerButtonToneInput = {
+	selected?: boolean;
+	/** Verdict for the selected option: true correct, false incorrect, undefined undecided. */
+	correct?: boolean;
+	/** Highlight the expected answer after a wrong quiz attempt. */
+	showCorrect?: boolean;
+	expected?: boolean;
+};
+
+/**
+ * Shared AnswerButton tone cascade: selection verdict first, then the revealed
+ * correct answer after a wrong quiz attempt, then the selected or default state.
+ */
+export function resolveAnswerButtonTone({
+	selected = false,
+	correct,
+	showCorrect = false,
+	expected = false
+}: AnswerButtonToneInput): AnswerButtonTone {
+	if (selected) {
+		if (correct === true) return 'correct';
+		if (correct === false) return 'incorrect';
+		return 'selected';
+	}
+	if (showCorrect && expected) return 'correct';
+	return 'default';
+}
+
 export function answerFeedbackTextClass(correct: boolean): string {
 	return correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300';
 }

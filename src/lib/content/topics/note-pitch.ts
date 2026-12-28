@@ -10,8 +10,7 @@ export default {
 		id: 'activity-note-pitch',
 		titleKey: 'activity_note_pitch_title',
 		descriptionKey: 'activity_note_pitch_description',
-		layer: 'cultural',
-		tradition: 'western-common-practice',
+		layer: 'psychoacoustic',
 		requiresNotation: false,
 		keyboardNoteNames: false
 	},
@@ -67,7 +66,7 @@ export default {
 			}
 		},
 		{
-			id: 'note-pitch-keyboard-playground',
+			id: 'note-pitch-keyboard-block',
 			title: {
 				messageKey: 'notes_note_pitch_step_keyboard_title'
 			},
@@ -79,7 +78,7 @@ export default {
 			},
 			blocks: [
 				{
-					kind: 'keyboard-playground',
+					kind: 'keyboard-block',
 					startOctave: 4,
 					octaves: 2,
 					showNoteNames: false
@@ -94,7 +93,7 @@ export default {
 			}
 		},
 		{
-			id: 'note-pitch-piano-roll-playground',
+			id: 'note-pitch-piano-roll-block',
 			title: {
 				messageKey: 'notes_note_pitch_step_piano_roll_title'
 			},
@@ -106,7 +105,7 @@ export default {
 			},
 			blocks: [
 				{
-					kind: 'piano-roll-playground',
+					kind: 'piano-roll-block',
 					startOctave: 4,
 					octaves: 2,
 					showNoteNames: false
@@ -153,8 +152,7 @@ export default {
 			{
 				id: 'note-pitch-visual-higher-buttons-C4-A4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'read',
 				production: 'designate',
 				format: 'discriminate',
@@ -166,6 +164,7 @@ export default {
 					value: 'higher'
 				},
 				representations: ['keyboard'],
+				answerControl: 'choice-selector',
 				hint: {
 					messageKey: 'notes_note_pitch_quiz_visual_higher_hint'
 				},
@@ -183,8 +182,7 @@ export default {
 			{
 				id: 'note-pitch-visual-lower-buttons-E4-D4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'read',
 				production: 'designate',
 				format: 'discriminate',
@@ -196,6 +194,7 @@ export default {
 					value: 'lower'
 				},
 				representations: ['keyboard'],
+				answerControl: 'choice-selector',
 				hint: {
 					messageKey: 'notes_note_pitch_quiz_visual_lower_hint'
 				},
@@ -213,8 +212,7 @@ export default {
 			{
 				id: 'note-pitch-visual-higher-keyboard-G4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'read',
 				production: 'designate',
 				format: 'discriminate',
@@ -226,6 +224,7 @@ export default {
 					value: 'higher'
 				},
 				representations: ['keyboard'],
+				answerControl: 'choice-selector',
 				hint: {
 					messageKey: 'notes_note_pitch_quiz_visual_higher_hint'
 				},
@@ -240,8 +239,7 @@ export default {
 			{
 				id: 'note-pitch-construct-higher-C4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'read',
 				production: 'play',
 				format: 'construct',
@@ -260,15 +258,13 @@ export default {
 				parameters: {
 					kind: 'note-construction',
 					referenceNoteId: 'C4',
-					promptNotes: ['C4'],
 					octaves: [3, 4]
 				}
 			},
 			{
 				id: 'note-pitch-construct-lower-E4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'read',
 				production: 'play',
 				format: 'construct',
@@ -287,15 +283,13 @@ export default {
 				parameters: {
 					kind: 'note-construction',
 					referenceNoteId: 'E4',
-					promptNotes: ['E4'],
 					octaves: [3, 4]
 				}
 			},
 			{
 				id: 'note-pitch-construct-higher-D4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'read',
 				production: 'play',
 				format: 'construct',
@@ -314,15 +308,13 @@ export default {
 				parameters: {
 					kind: 'note-construction',
 					referenceNoteId: 'D4',
-					promptNotes: ['D4'],
 					octaves: [3, 4]
 				}
 			},
 			{
 				id: 'note-pitch-auditory-first-A4-C4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'hear',
 				production: 'designate',
 				format: 'discriminate',
@@ -334,25 +326,20 @@ export default {
 					value: 'first'
 				},
 				representations: ['audio'],
+				answerControl: 'choice-selector',
 				hint: {
 					messageKey: 'notes_note_pitch_quiz_auditory_hint'
 				},
 				parameters: {
 					kind: 'auditory-comparison',
 					firstNoteId: 'A4',
-					secondNoteId: 'C4',
-					options: [
-						{ id: 'first', messageKey: 'quiz_answer_first' },
-						{ id: 'second', messageKey: 'quiz_answer_second' },
-						{ id: 'equal', messageKey: 'quiz_answer_equal' }
-					]
+					secondNoteId: 'C4'
 				}
 			},
 			{
 				id: 'note-pitch-auditory-second-C4-E4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'hear',
 				production: 'designate',
 				format: 'discriminate',
@@ -364,25 +351,20 @@ export default {
 					value: 'second'
 				},
 				representations: ['audio'],
+				answerControl: 'choice-selector',
 				hint: {
 					messageKey: 'notes_note_pitch_quiz_auditory_hint'
 				},
 				parameters: {
 					kind: 'auditory-comparison',
 					firstNoteId: 'C4',
-					secondNoteId: 'E4',
-					options: [
-						{ id: 'first', messageKey: 'quiz_answer_first' },
-						{ id: 'second', messageKey: 'quiz_answer_second' },
-						{ id: 'equal', messageKey: 'quiz_answer_equal' }
-					]
+					secondNoteId: 'E4'
 				}
 			},
 			{
 				id: 'note-pitch-auditory-equal-E4-E4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'hear',
 				production: 'designate',
 				format: 'discriminate',
@@ -394,25 +376,20 @@ export default {
 					value: 'equal'
 				},
 				representations: ['audio'],
+				answerControl: 'choice-selector',
 				hint: {
 					messageKey: 'notes_note_pitch_quiz_auditory_hint'
 				},
 				parameters: {
 					kind: 'auditory-comparison',
 					firstNoteId: 'E4',
-					secondNoteId: 'E4',
-					options: [
-						{ id: 'first', messageKey: 'quiz_answer_first' },
-						{ id: 'second', messageKey: 'quiz_answer_second' },
-						{ id: 'equal', messageKey: 'quiz_answer_equal' }
-					]
+					secondNoteId: 'E4'
 				}
 			},
 			{
 				id: 'note-pitch-auditory-first-G4-F#4',
 				topicId: 'note-pitch',
-				layer: 'cultural',
-				tradition: 'western-common-practice',
+				layer: 'psychoacoustic',
 				perception: 'hear',
 				production: 'designate',
 				format: 'discriminate',
@@ -424,18 +401,14 @@ export default {
 					value: 'first'
 				},
 				representations: ['audio'],
+				answerControl: 'choice-selector',
 				hint: {
 					messageKey: 'notes_note_pitch_quiz_auditory_hint'
 				},
 				parameters: {
 					kind: 'auditory-comparison',
 					firstNoteId: 'G4',
-					secondNoteId: 'F#4',
-					options: [
-						{ id: 'first', messageKey: 'quiz_answer_first' },
-						{ id: 'second', messageKey: 'quiz_answer_second' },
-						{ id: 'equal', messageKey: 'quiz_answer_equal' }
-					]
+					secondNoteId: 'F#4'
 				}
 			}
 		]

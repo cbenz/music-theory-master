@@ -19,8 +19,7 @@
 	import FrequencyNoteSlider from '#lib/components/notes/FrequencyNoteSlider.svelte';
 	import PitchClassSlider from '#lib/components/notes/PitchClassSlider.svelte';
 	import OctaveMatchSliders from '#lib/components/notes/OctaveMatchSliders.svelte';
-	import KeyboardPlayground from '#lib/components/notes/KeyboardPlayground.svelte';
-	import PianoRollPlayground from '#lib/components/notes/PianoRollPlayground.svelte';
+	import InteractivePitchBlock from '#lib/components/notes/InteractivePitchBlock.svelte';
 	import MovableStaffNote from '#lib/components/notes/MovableStaffNote.svelte';
 	import NoteFrequencyButtons from '#lib/components/notes/NoteFrequencyButtons.svelte';
 	import NoteLengthSlider from '#lib/components/notes/NoteLengthSlider.svelte';
@@ -232,8 +231,7 @@
 			}
 			if (requirement.kind === 'more-interactions') return m.pilot_instruction_interact();
 			if (requirement.kind === 'more-distinct-notes') {
-				const count = currentStep.checkpoint?.action?.minDistinctNotes ?? 2;
-				return m.pilot_instruction_more_distinct_notes({ count });
+				return m.pilot_instruction_more_distinct_notes({ count: requirement.count });
 			}
 			if (requirement.kind === 'more-pitch-classes') return m.pilot_instruction_pitch_classes();
 			if (requirement.kind === 'octave-match') return m.pilot_instruction_octave_match();
@@ -698,16 +696,9 @@
 							selectedId={selectedNoteId}
 							onselect={handleNoteSelect}
 						/>
-					{:else if block.kind === 'keyboard-playground'}
-						<KeyboardPlayground
-							startOctave={block.startOctave ?? 4}
-							octaves={block.octaves ?? 2}
-							showNoteNames={block.showNoteNames === true}
-							selectedId={selectedNoteId}
-							onplay={handleKeyboardNotePlayed}
-						/>
-					{:else if block.kind === 'piano-roll-playground'}
-						<PianoRollPlayground
+					{:else if block.kind === 'keyboard-block' || block.kind === 'piano-roll-block'}
+						<InteractivePitchBlock
+							representation={block.kind === 'keyboard-block' ? 'keyboard' : 'piano-roll'}
 							startOctave={block.startOctave ?? 4}
 							octaves={block.octaves ?? 2}
 							showNoteNames={block.showNoteNames === true}
@@ -726,7 +717,7 @@
 							{naming}
 							onplay={handleNotePlayed}
 						/>
-					{:else if block.kind === 'octave-match-sliders' || block.kind === 'octave-match-slider'}
+					{:else if block.kind === 'octave-match-sliders'}
 						<OctaveMatchSliders
 							notes={block.notes}
 							selectableNotes={block.selectableNotes}

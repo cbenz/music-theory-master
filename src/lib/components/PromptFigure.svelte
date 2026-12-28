@@ -71,11 +71,7 @@
 	);
 
 	function afterPlayback(playback: Playback | null | undefined, consume: boolean) {
-		if (!consume || !playback) return;
-		if (!playback.played) {
-			onAudioConsumed?.();
-			return;
-		}
+		if (!consume || !playback || !playback.played) return;
 		void playback.completed.then(() => {
 			onAudioConsumed?.();
 		});

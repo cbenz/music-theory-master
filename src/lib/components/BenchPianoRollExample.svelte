@@ -8,6 +8,12 @@
 		TimeScale
 	} from './representations/piano-layout.ts';
 	import type { NoteNaming } from '#lib/domain/index.ts';
+	import {
+		createRollEvent,
+		deleteRollEvent,
+		toggledId,
+		updateRollEvent
+	} from './bench-piano-roll-events.ts';
 
 	let {
 		id,
@@ -60,26 +66,16 @@
 	let events = $state<PianoRollEvent[]>(untrack(() => [...initialEvents]));
 	let selectedEventIds = $state<string[]>(untrack(() => [...initialSelectedEventIds]));
 
-	function toggledId(ids: string[], eventId: string): string[] {
-		return ids.includes(eventId)
-			? ids.filter((candidate) => candidate !== eventId)
-			: [...ids, eventId];
-	}
-
 	function createEvent(event: PianoRollEvent) {
-		if (events.some((candidate) => candidate.id === event.id)) {
-			events = events.map((candidate) => (candidate.id === event.id ? event : candidate));
-			return;
-		}
-		events = [...events, event];
+		events = createRollEvent(events, event);
 	}
 
 	function updateEvent(event: PianoRollEvent) {
-		events = events.map((candidate) => (candidate.id === event.id ? event : candidate));
+		events = updateRollEvent(events, event);
 	}
 
 	function deleteEvent(event: PianoRollEvent) {
-		events = events.filter((candidate) => candidate.id !== event.id);
+		events = deleteRollEvent(events, event);
 		selectedEventIds = selectedEventIds.filter((candidate) => candidate !== event.id);
 	}
 

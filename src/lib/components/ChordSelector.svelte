@@ -1,6 +1,7 @@
 <script lang="ts">
 	import NoteSelector from './NoteSelector.svelte';
 	import AnswerButton from './AnswerButton.svelte';
+	import { resolveAnswerButtonTone } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	type AnswerButtonTone = ComponentProps<typeof AnswerButton>['tone'];
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
@@ -66,13 +67,12 @@
 	);
 
 	function toneForQuality(quality: ChordType): AnswerButtonTone {
-		if (selected?.quality === quality) {
-			if (qualityVerdict === true) return 'correct';
-			if (qualityVerdict === false) return 'incorrect';
-			return 'selected';
-		}
-		if (qualityVerdict === false && correctQuality === quality) return 'correct';
-		return 'default';
+		return resolveAnswerButtonTone({
+			selected: selected?.quality === quality,
+			correct: qualityVerdict,
+			showCorrect: qualityVerdict === false,
+			expected: correctQuality === quality
+		});
 	}
 
 	function selectRoot(root: ParsedChordSelection['root']) {

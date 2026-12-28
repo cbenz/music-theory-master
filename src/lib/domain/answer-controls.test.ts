@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	ANSWER_CONTROL_IDS,
+	validateQuestionTemplate,
 	getAnswerControlDefinition,
+	type QuestionTemplate,
 	getCompatibleAnswerControls,
 	getCompatibleRepresentations,
 	isAnswerControlCompatible,
@@ -19,7 +21,9 @@ describe('Answer control capability matrix', () => {
 			'chord-selector',
 			'note-builder',
 			'interval-builder',
-			'chord-builder'
+			'chord-builder',
+			'choice-selector',
+			'number-input'
 		]);
 		expect(getAnswerControlDefinition('note-selector')).toMatchObject({
 			family: 'selector',
@@ -66,7 +70,9 @@ describe('Answer control capability matrix', () => {
 			'chord-selector',
 			'note-builder',
 			'interval-builder',
-			'chord-builder'
+			'chord-builder',
+			'choice-selector',
+			'number-input'
 		]);
 		expect(getCompatibleAnswerControls('piano-roll')).toEqual([
 			'note-builder',
@@ -147,6 +153,85 @@ describe('Question Answer control validation', () => {
 		);
 		const codes = validateCatalog(catalog).map((issue) => issue.code);
 		expect(codes).toContain('incompatible-answer-control-representation');
+	});
+
+	it('requires an explicit Answer control on v3 authored Questions and rejects invalid shapes', async () => {
+		const { validateCatalog } = await import('./index');
+		const missing = noteQuestion({
+			id: 'q-missing-control',
+			production: 'designate',
+			format: 'discriminate',
+			expectedAnswer: { type: 'note-relation', value: 'higher' },
+			representations: ['keyboard'],
+			parameters: {
+				kind: 'visual-comparison',
+				referenceNoteId: 'C4',
+				surface: 'buttons',
+				options: [
+					{ id: 'C4', messageKey: 'content_opt_c4_aaa025b3' },
+					{ id: 'A4', messageKey: 'content_opt_a4_de69a629' }
+				]
+			}
+		});
+		expect(
+			validateCatalog(await catalogWithQuestion(missing)).map((issue) => issue.code)
+		).toContain('missing-answer-control');
+
+		const invalidBuilder = noteQuestion({
+			id: 'q-invalid-builder',
+			format: 'construct',
+			production: 'play',
+			expectedAnswer: { type: 'chord', value: { root: 'C', quality: 'major' } },
+			answerControl: 'note-builder'
+		});
+		const invalidCodes = validateCatalog(await catalogWithQuestion(invalidBuilder)).map(
+			(issue) => issue.code
+		);
+		expect(invalidCodes).toContain('invalid-builder-answer');
+
+		const wrongObjectKind = noteQuestion({
+			id: 'q-wrong-kind-builder',
+			format: 'construct',
+			production: 'play',
+			expectedAnswer: { type: 'chord', value: { root: 'C', quality: 'major' } },
+			representations: ['keyboard'],
+			parameters: { kind: 'chord' },
+			answerControl: 'note-builder'
+		});
+		expect(
+			validateCatalog(await catalogWithQuestion(wrongObjectKind)).map((issue) => issue.code)
+		).toContain('incompatible-answer-control');
+	});
+
+	it('rejects empty template Answer control lists and format mismatches', () => {
+		const base: QuestionTemplate = {
+			id: 'tpl-duration',
+			topicId: 'note-length',
+			generator: { kind: 'duration' as const },
+			format: 'identify' as const,
+			perception: 'read' as const,
+			production: 'name' as const,
+			difficulty: 'easy' as const,
+			representations: ['keyboard'],
+			answerControls: []
+		};
+		expect(validateQuestionTemplate(base).map((issue) => issue.code)).toContain(
+			'invalid-answer-control-list'
+		);
+		expect(
+			validateQuestionTemplate({
+				...base,
+				id: 'tpl-note-discriminate-wrong-control',
+				generator: {
+					kind: 'note',
+					constraints: { letters: ['C'], accidentals: [0], octaves: [4] }
+				},
+				format: 'discriminate',
+				production: 'designate',
+				answerControls: ['note-selector'],
+				discriminate: { candidateCount: 3, predicate: 'highest' }
+			}).map((issue) => issue.code)
+		).toContain('incompatible-answer-control');
 	});
 });
 

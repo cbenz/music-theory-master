@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AnswerButton from './AnswerButton.svelte';
+	import { resolveAnswerButtonTone } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	type AnswerButtonTone = ComponentProps<typeof AnswerButton>['tone'];
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
@@ -76,23 +77,21 @@
 	});
 
 	function toneForNote(name: NoteName): AnswerButtonTone {
-		if (selected?.name === name) {
-			if (noteVerdict === true) return 'correct';
-			if (noteVerdict === false) return 'incorrect';
-			return 'selected';
-		}
-		if (noteVerdict === false && correctNoteName === name) return 'correct';
-		return 'default';
+		return resolveAnswerButtonTone({
+			selected: selected?.name === name,
+			correct: noteVerdict,
+			showCorrect: noteVerdict === false,
+			expected: correctNoteName === name
+		});
 	}
 
 	function toneForAccidental(value: number): AnswerButtonTone {
-		if (activeAccidental === value && (selected !== null || chosenAccidental !== null)) {
-			if (accidentalVerdict === true) return 'correct';
-			if (accidentalVerdict === false) return 'incorrect';
-			return 'selected';
-		}
-		if (accidentalVerdict === false && correctAccidental === value) return 'correct';
-		return 'default';
+		return resolveAnswerButtonTone({
+			selected: activeAccidental === value && (selected !== null || chosenAccidental !== null),
+			correct: accidentalVerdict,
+			showCorrect: accidentalVerdict === false,
+			expected: correctAccidental === value
+		});
 	}
 
 	const compatible = $derived(

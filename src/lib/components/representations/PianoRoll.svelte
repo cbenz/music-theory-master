@@ -68,13 +68,13 @@
 		disabled?: boolean;
 		selectable?: boolean;
 		editable?: boolean;
-		/** Allow resizing events from their handles or with Shift+arrows. */
+		/** Allow resizing events from their handles or with Shift+arrows; when false, drawn events keep `defaultDuration`. */
 		allowResize?: boolean;
 		/** Allow moving events by dragging or with arrow keys. */
 		allowMove?: boolean;
 		/** Snap step in the active time unit. Defaults to a quarter beat converted to the scale; 0 disables snapping. */
 		snapStep?: number;
-		/** Duration created by a click without dragging, in the active time unit. */
+		/** Duration created by a click or a fixed-duration draw, in the active time unit (literal, not converted from beats). */
 		defaultDuration?: number;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;

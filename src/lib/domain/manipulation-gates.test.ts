@@ -100,6 +100,9 @@ describe('declarative manipulation gate evaluation', () => {
 			true
 		);
 		expect(evaluateManipulationGate(gate, { playedNotes: ['C4', 'D4', 'E4', 'F4'] })).toBe(false);
+		// Two octave labels count as two octaves even across the B4/C5 boundary.
+		expect(evaluateManipulationGate({ minOctaves: 2 }, { playedNotes: ['B4', 'C5'] })).toBe(true);
+		expect(evaluateManipulationGate({ minOctaves: 2 }, { playedNotes: ['C4', 'B4'] })).toBe(false);
 	});
 
 	it('requires movement of at least the requested semitone distance in either direction', () => {
@@ -115,6 +118,16 @@ describe('declarative manipulation gate evaluation', () => {
 		const requirement = getManipulationGateRequirement(step, chromaticC4ToB4.slice(0, 11));
 		expect(requirement).toEqual({ met: false, kind: 'more-pitch-classes' });
 		expect(isManipulationGateMet(step, chromaticC4ToB4)).toBe(true);
+
+		const distinctStep = stepWithGate(
+			{ kind: 'keyboard-block' },
+			{ minDistinctNotes: 5, minOctaves: 2 }
+		);
+		expect(getManipulationGateRequirement(distinctStep, ['C4'])).toEqual({
+			met: false,
+			kind: 'more-distinct-notes',
+			count: 5
+		});
 	});
 });
 
@@ -122,26 +135,26 @@ describe('manipulation gate catalog validation', () => {
 	it('accepts predicates that apply to the Step block kinds', () => {
 		const pitchSlider = stepWithGate({ kind: 'pitch-class-slider' }, { pitchClassCount: 12 });
 		expect(validateCatalog(catalogForStep(pitchSlider))).toEqual([]);
-		const playground = stepWithGate(
+		const interactive = stepWithGate(
 			{ kind: 'note-playground' },
 			{ minDistinctNotes: 5, minOctaves: 2 }
 		);
-		expect(validateCatalog(catalogForStep(playground))).toEqual([]);
+		expect(validateCatalog(catalogForStep(interactive))).toEqual([]);
 		const octaveMatch = stepWithGate(
 			{ kind: 'octave-match-sliders' },
 			{ octaveMatch: { referenceNoteId: 'C4', semitones: 12 } }
 		);
 		expect(validateCatalog(catalogForStep(octaveMatch))).toEqual([]);
-		const keyboardPlayground = stepWithGate(
-			{ kind: 'keyboard-playground', octaves: 2 },
+		const keyboardBlock = stepWithGate(
+			{ kind: 'keyboard-block', octaves: 2 },
 			{ minDistinctNotes: 5, minOctaves: 2 }
 		);
-		expect(validateCatalog(catalogForStep(keyboardPlayground))).toEqual([]);
-		const pianoRollPlayground = stepWithGate(
-			{ kind: 'piano-roll-playground', octaves: 2 },
+		expect(validateCatalog(catalogForStep(keyboardBlock))).toEqual([]);
+		const pianoRollBlock = stepWithGate(
+			{ kind: 'piano-roll-block', octaves: 2 },
 			{ minDistinctNotes: 5, minOctaves: 2 }
 		);
-		expect(validateCatalog(catalogForStep(pianoRollPlayground))).toEqual([]);
+		expect(validateCatalog(catalogForStep(pianoRollBlock))).toEqual([]);
 		const movableStaffNote = stepWithGate(
 			{ kind: 'movable-staff-note', initialNoteId: 'C4' },
 			{ minSemitoneDistance: 7 }
@@ -171,20 +184,20 @@ describe('manipulation gate catalog validation', () => {
 			validateCatalog(catalogForStep(invalidOctaveMatch)).map((issue) => issue.code)
 		).toContain('invalid-manipulation-gate');
 
-		const invalidKeyboardPlaygroundGate = stepWithGate(
-			{ kind: 'keyboard-playground', octaves: 2 },
+		const invalidKeyboardBlockGate = stepWithGate(
+			{ kind: 'keyboard-block', octaves: 2 },
 			{ minSemitoneDistance: 7 }
 		);
 		expect(
-			validateCatalog(catalogForStep(invalidKeyboardPlaygroundGate)).map((issue) => issue.code)
+			validateCatalog(catalogForStep(invalidKeyboardBlockGate)).map((issue) => issue.code)
 		).toContain('invalid-manipulation-gate');
 
-		const invalidPianoRollPlaygroundGate = stepWithGate(
-			{ kind: 'piano-roll-playground', octaves: 2 },
+		const invalidPianoRollBlockGate = stepWithGate(
+			{ kind: 'piano-roll-block', octaves: 2 },
 			{ minSemitoneDistance: 7 }
 		);
 		expect(
-			validateCatalog(catalogForStep(invalidPianoRollPlaygroundGate)).map((issue) => issue.code)
+			validateCatalog(catalogForStep(invalidPianoRollBlockGate)).map((issue) => issue.code)
 		).toContain('invalid-manipulation-gate');
 
 		const invalidStaffGate = stepWithGate({ kind: 'movable-staff-note' }, { pitchClassCount: 12 });

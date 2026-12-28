@@ -3,8 +3,9 @@
 	import AuditoryComparisonPrompt from './AuditoryComparisonPrompt.svelte';
 	import VisualComparisonPrompt from './VisualComparisonPrompt.svelte';
 	import NoteConstructionPrompt from './NoteConstructionPrompt.svelte';
-	import { answerFeedbackTextClass } from './answer-button-tone.ts';
-	import type { ComponentProps } from 'svelte';
+	import BuilderAnswer from './BuilderAnswer.svelte';
+	import QuizFeedback from './QuizFeedback.svelte';
+	import { resolveAnswerButtonTone, type AnswerButtonTone } from './answer-button-tone.ts';
 	import NoteSelector from './NoteSelector.svelte';
 	import IntervalSelector from './IntervalSelector.svelte';
 	import ChordSelector from './ChordSelector.svelte';
@@ -14,6 +15,7 @@
 	import HelpPopover from './HelpPopover.svelte';
 	import {
 		isAudioOnlyQuestion,
+		isBuilderAnswerControl,
 		isChordType,
 		isNoteName,
 		parseChordSelection,
@@ -47,7 +49,7 @@
 	} from '#lib/i18n/question-labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
-	type AnswerButtonToneValue = ComponentProps<typeof AnswerButton>['tone'];
+	type AnswerButtonToneValue = AnswerButtonTone;
 
 	let {
 		question,
@@ -80,6 +82,10 @@
 
 	const evaluation = $derived(questionState.evaluation);
 	const kind = $derived(questionKind(question));
+	const control = $derived(question.answerControl ?? null);
+	const builderControl = $derived(
+		control !== null && isBuilderAnswerControl(control) ? control : null
+	);
 	const parameters = $derived(questionParameters(question));
 	const options = $derived(choiceOptions(question));
 	const chordQualities = $derived.by((): ChordType[] => {
@@ -223,13 +229,13 @@
 	}
 
 	function choiceTone(optionId: string): AnswerButtonToneValue {
-		if (selectedChoice === optionId) {
-			if (isCorrect) return 'correct';
-			if (isIncorrect) return 'incorrect';
-			return 'selected';
-		}
-		if (showCorrectAnswer && expectedChoiceId === optionId) return 'correct';
-		return 'default';
+		const selected = selectedChoice === optionId;
+		return resolveAnswerButtonTone({
+			selected,
+			correct: selected ? (isCorrect ? true : isIncorrect ? false : undefined) : undefined,
+			showCorrect: showCorrectAnswer,
+			expected: expectedChoiceId === optionId
+		});
 	}
 
 	let noteSetDraft = $state<string[] | null>(null);
@@ -268,15 +274,21 @@
 
 	function noteSetTone(id: string): AnswerButtonToneValue {
 		const selected = noteSetSelection.includes(id);
-		if (selected) {
-			if (isCorrect) return 'correct';
-			if (isIncorrect) {
-				return mode === 'quiz' && expectedNoteSetIds.includes(id) ? 'correct' : 'incorrect';
-			}
-			return 'selected';
-		}
-		if (showCorrectAnswer && expectedNoteSetIds.includes(id)) return 'correct';
-		return 'default';
+		const expected = expectedNoteSetIds.includes(id);
+		return resolveAnswerButtonTone({
+			selected,
+			correct: selected
+				? isCorrect
+					? true
+					: isIncorrect
+						? mode === 'quiz' && expected
+							? true
+							: false
+						: undefined
+				: undefined,
+			showCorrect: showCorrectAnswer,
+			expected
+		});
 	}
 
 	function hintText(question: Question): string {
@@ -347,6 +359,7 @@
 		{noteNaming}
 		{disabled}
 		{mode}
+		onAudioConsumed={markAudioConsumed}
 		onAnswer={(value) => answer(value)}
 	/>
 {:else if kind === 'visual-comparison'}
@@ -371,7 +384,16 @@
 	<div class="rounded-xl border bg-card p-5 shadow-sm" data-testid="response-card">
 		<h3 class="mb-3 text-sm font-semibold">{m.quiz_your_answer()}</h3>
 		{#key question.id}
-			{#if kind === 'note'}
+			{#if builderControl}
+				<BuilderAnswer
+					{question}
+					questionAnswer={questionState.answer}
+					{noteNaming}
+					disabled={answerDisabled}
+					{testIdPrefix}
+					onAnswer={(value) => answer(value)}
+				/>
+			{:else if kind === 'note' || control === 'note-selector'}
 				<NoteSelector
 					selected={selectedNote}
 					components={noteComponents}
@@ -387,7 +409,7 @@
 					testIdPrefix="note"
 					onSelect={(value) => answer(value)}
 				/>
-			{:else if kind === 'chord'}
+			{:else if kind === 'chord' || control === 'chord-selector'}
 				<ChordSelector
 					selected={chordDraft}
 					components={chordComponents}
@@ -409,7 +431,7 @@
 					testIdPrefix="chord"
 					onSelect={(value) => answer(value)}
 				/>
-			{:else if kind === 'interval'}
+			{:else if kind === 'interval' || control === 'interval-selector'}
 				<IntervalSelector
 					selected={selectedInterval}
 					components={intervalComponents}
@@ -422,7 +444,7 @@
 					testIdPrefix="interval"
 					onSelect={(value) => answer(value)}
 				/>
-			{:else if kind === 'number'}
+			{:else if kind === 'number' || control === 'number-input'}
 				<NumberInput
 					initial={numberInitial}
 					min={parameters.min}
@@ -481,27 +503,7 @@
 			</p>
 		{/if}
 		{#if isCorrect || isIncorrect}
-			<div
-				class={['mt-3 flex flex-col gap-1 text-sm font-medium', answerFeedbackTextClass(isCorrect)]}
-				data-testid="quiz-feedback"
-				data-correct={isCorrect ? 'true' : 'false'}
-			>
-				<p>
-					{isCorrect
-						? mode === 'quiz'
-							? m.quiz_feedback_correct()
-							: m.question_feedback_correct()
-						: mode === 'quiz'
-							? m.quiz_feedback_incorrect()
-							: m.question_feedback_incorrect()}
-				</p>
-				{#if mode === 'mini-quiz' && (isIncorrect || firstAttemptWrong)}
-					<p class="text-foreground" data-testid="quiz-feedback-expected">
-						{m.quiz_feedback_expected()}
-						<span class="font-semibold">{expectedAnswerText}</span>
-					</p>
-				{/if}
-			</div>
+			<QuizFeedback correct={isCorrect} {mode} {expectedAnswerText} {firstAttemptWrong} />
 		{/if}
 	</div>
 {/if}

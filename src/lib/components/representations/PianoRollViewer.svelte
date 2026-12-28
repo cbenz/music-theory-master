@@ -288,7 +288,7 @@
 					{#each pitchRows as row (row.key)}
 						<div
 							class={[
-								'flex h-7 items-center gap-2 rounded px-2',
+								'flex h-10 items-center gap-2 rounded px-2 sm:h-7',
 								row.note && isAccidentalRepresentationNote(row.note)
 									? 'bg-foreground/[0.06]'
 									: 'bg-secondary/30'
@@ -318,7 +318,7 @@
 								aria-label={row.note
 									? formatNoteName(row.note.id, noteNaming)
 									: m.piano_roll_rhythm_row()}
-								class="relative h-5 flex-1 touch-pan-y overflow-hidden rounded-sm border border-border bg-card"
+								class="relative h-10 flex-1 touch-pan-y overflow-hidden rounded-sm border border-border bg-card sm:h-5"
 								data-piano-roll-lane={row.key}
 								data-testid={`${containerTestId}-lane-${row.key}`}
 								onpointerdown={(event) => handleLanePointerDown(row.key, event)}
@@ -400,18 +400,20 @@
 			bind:this={rowsElement}
 			data-testid={`${containerTestId}-rows`}
 		>
-			{#each displayedNotes as note (note.id)}
+			{#each displayedNotes as note, index (note.id)}
 				<button
 					type="button"
 					class={[
-						'flex h-7 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+						'flex h-10 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:h-7',
 						isSelected(note) ? 'roll-cell-selected' : 'bg-secondary/50 text-foreground',
 						isHighlighted(note) ? 'roll-cell-highlighted' : '',
 						canSelectNote && !isSelected(note) ? 'hover:bg-accent/60' : '',
 						disabled ? 'cursor-not-allowed' : canSelectNote ? 'cursor-pointer' : 'cursor-default'
 					]}
 					aria-pressed={isSelected(note)}
-					aria-label={formatNoteName(note.id, noteNaming)}
+					aria-label={showNoteNames
+						? formatNoteName(note.id, noteNaming)
+						: m.piano_roll_pitch_row({ index: index + 1 })}
 					data-testid={`${testIdPrefix}-${note.id}`}
 					data-row-id={note.id}
 					data-selected={isSelected(note) ? 'true' : undefined}
@@ -427,10 +429,7 @@
 								: 'border-border bg-background text-muted-foreground'
 						]}
 					>
-						{#if showNoteNames || isSelected(note)}<NoteName
-								note={note.name}
-								naming={noteNaming}
-							/>{/if}
+						{#if showNoteNames}<NoteName note={note.name} naming={noteNaming} />{/if}
 					</span>
 					<span
 						class={[

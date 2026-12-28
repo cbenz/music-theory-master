@@ -1,5 +1,6 @@
 import { Interval as TonalInterval } from 'tonal';
 import {
+	CHROMATIC_NOTE_NAMES,
 	DEGREE_BY_NOTE_NAME,
 	NOTE_NAMES,
 	SOLFEGE_SYLLABLES,
@@ -189,6 +190,20 @@ export function parseSpelledNoteName(
 			? -suffix.length
 			: 0;
 	return { letter, accidental };
+}
+
+/** Spelled chromatic notes across a span of octaves, starting at C of `startOctave`. */
+export function spelledNotesInOctaves(startOctave = 4, octaves = 1): SpelledNote[] {
+	const count = Math.max(1, Math.trunc(octaves));
+	const firstOctave = Math.trunc(startOctave);
+	const notes: SpelledNote[] = [];
+	for (let offset = 0; offset < count; offset += 1) {
+		for (const name of CHROMATIC_NOTE_NAMES) {
+			const note = spelledNoteFromId(`${name}${firstOctave + offset}`);
+			if (note) notes.push(note);
+		}
+	}
+	return notes;
 }
 
 export function spelledNoteFromId(noteId: string): SpelledNote | undefined {

@@ -15,6 +15,7 @@
 		chord = false,
 		clef = 'treble',
 		mode = 'pitched',
+		noteOffsetPx = undefined,
 		width = undefined,
 		height = undefined,
 		containerTestId = 'staff-notation',
@@ -29,6 +30,7 @@
 		chord?: boolean;
 		clef?: StaffClef;
 		mode?: StaffMode;
+		noteOffsetPx?: number;
 		width?: number;
 		height?: number;
 		containerTestId?: string;
@@ -49,6 +51,7 @@
 			chord,
 			clef: resolvedClef,
 			mode,
+			noteOffsetPx,
 			width,
 			height,
 			onNoteClick: (noteId: string) => {

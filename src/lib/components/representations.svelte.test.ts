@@ -717,6 +717,34 @@ describe('Representation wrappers', () => {
 		expect(onNoteSelect).not.toHaveBeenCalled();
 	});
 
+	it('reports ChordRepresentation selections from degrees and keyboard surfaces', async () => {
+		const chord = parseChordSymbol('C');
+		if (!chord) throw new Error('expected chord');
+		const onNoteSelect = vi.fn();
+		const { rerender } = render(ChordRepresentation, {
+			representation: 'degrees',
+			chord,
+			selectable: true,
+			selectedIds: ['E4'],
+			onNoteSelect
+		});
+		const degrees = screen.getByTestId('chord-representation-degrees');
+		const e4 = degrees.querySelector<HTMLButtonElement>('[data-note-id="E4"]')!;
+		expect(e4.getAttribute('aria-pressed')).toBe('true');
+		await fireEvent.click(degrees.querySelector<HTMLButtonElement>('[data-note-id="C4"]')!);
+		expect(onNoteSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'C4' }));
+
+		await rerender({
+			representation: 'keyboard',
+			chord,
+			selectable: true,
+			selectedIds: ['E4'],
+			onNoteSelect
+		});
+		await fireEvent.click(screen.getByTestId('chord-representation-key-E4'));
+		expect(onNoteSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'E4' }));
+	});
+
 	it('exposes selectable, editable and disabled on ChordRepresentation', async () => {
 		const chord = parseChordSymbol('C');
 		if (!chord) throw new Error('expected chord');
@@ -1162,6 +1190,7 @@ describe('VisualBench', () => {
 			'bench-roll-duration-input',
 			'bench-roll-snap-step-input',
 			'bench-roll-default-duration-input',
+			'bench-roll-beats-per-bar-input',
 			'bench-roll-mode-pitched',
 			'bench-roll-mode-rhythm',
 			'bench-roll-scale-beats',
@@ -1220,6 +1249,35 @@ describe('VisualBench', () => {
 		expect(roll.getAttribute('data-duration')).toBe('3');
 	});
 
+	it('keeps canonical beat values, converts bars through beatsPerBar and keeps a separate seconds set', async () => {
+		render(VisualBench);
+		const live = screen.getByTestId('bench-roll-live-props');
+		expect(screen.getByTestId('bench-roll-cell-E4').getAttribute('data-duration')).toBe('2');
+
+		await fireEvent.click(screen.getByTestId('bench-roll-scale-bars'));
+		expect(screen.getByTestId('bench-roll-cell-C4').getAttribute('data-duration')).toBe('0.25');
+		expect(screen.getByTestId('bench-roll-cell-E4').getAttribute('data-duration')).toBe('0.5');
+		await fireEvent.input(screen.getByTestId('bench-roll-beats-per-bar-input'), {
+			target: { value: '2' }
+		});
+		expect(live.textContent).toContain('beatsPerBar={2}');
+		expect(screen.getByTestId('bench-roll-cell-C4').getAttribute('data-duration')).toBe('0.5');
+
+		await fireEvent.click(screen.getByTestId('bench-roll-scale-seconds'));
+		expect(live.textContent).toContain('timeScale="seconds"');
+		expect(screen.getByTestId('bench-roll-cell-C4').getAttribute('data-duration')).toBe('0.5');
+		expect(screen.getByTestId('bench-roll-cell-E4').getAttribute('data-duration')).toBe('1.25');
+		const secondsExample = screen.getByTestId('bench-roll-example-seconds-roll');
+		expect(secondsExample.getAttribute('data-duration')).toBe('3');
+		expect(
+			screen.getByTestId('bench-roll-example-seconds-cell-E4').getAttribute('data-duration')
+		).toBe('1.25');
+
+		await fireEvent.click(screen.getByTestId('bench-roll-scale-beats'));
+		expect(screen.getByTestId('bench-roll-cell-E4').getAttribute('data-duration')).toBe('2');
+		expect(screen.queryByTestId('bench-roll-example-seconds')).toBeTruthy();
+	});
+
 	it('renders usable piano roll examples with local callbacks', async () => {
 		render(VisualBench);
 		const examples = [
@@ -1231,7 +1289,8 @@ describe('VisualBench', () => {
 			['readonly-selectable', 'Readonly selectable'],
 			['disabled', 'Disabled'],
 			['rhythm', 'Rhythm mode'],
-			['d-major', 'D-major filtered rows']
+			['d-major', 'D-major filtered rows'],
+			['seconds', 'Seconds example']
 		] as const;
 		for (const [id, label] of examples) {
 			expect(screen.getByTestId(`bench-roll-example-${id}`).textContent).toContain(label);

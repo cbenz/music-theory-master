@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
@@ -54,7 +55,16 @@
 		class?: string;
 	} = $props();
 
-	let localSelected = $derived<string[]>([...selectedIds]);
+	let localSelected = $state<string[]>(untrack(() => [...selectedIds]));
+	let syncedIds = untrack(() => [...selectedIds]);
+	$effect(() => {
+		const next = [...selectedIds];
+		const changed =
+			next.length !== syncedIds.length || next.some((id, index) => id !== syncedIds[index]);
+		if (!changed) return;
+		syncedIds = next;
+		localSelected = next;
+	});
 	let verdict = $state<'idle' | 'correct' | 'incorrect'>('idle');
 
 	const canonical = $derived(normalizeRepresentation(representation));
@@ -79,6 +89,7 @@
 			next.every((id, index) => id === localSelected[index]);
 		if (unchanged) return;
 		localSelected = next;
+		syncedIds = [...selectedIds];
 		verdict = 'idle';
 		onSelect?.(next);
 	}

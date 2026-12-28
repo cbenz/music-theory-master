@@ -1,19 +1,17 @@
 <script lang="ts">
 	import NoteBuilder from './NoteBuilder.svelte';
 	import NoteName from './NoteName.svelte';
-	import { answerFeedbackTextClass } from './answer-button-tone.ts';
+	import QuizFeedback from './QuizFeedback.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		getNoteConstruction,
 		resolveAnswerControlRepresentation,
-		spelledNoteFromId,
+		spelledNotesInOctaves,
 		type NoteNaming,
 		type Question,
 		type QuizQuestionState
 	} from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
-
-	const CHROMATIC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 	let {
 		question,
@@ -50,11 +48,7 @@
 				: [4])
 	);
 	const builderNotes = $derived(
-		octaves.flatMap((octave) =>
-			CHROMATIC_NAMES.map((name) => spelledNoteFromId(`${name}${octave}`)).filter(
-				(note): note is NonNullable<typeof note> => note !== undefined
-			)
-		)
+		spelledNotesInOctaves(Math.min(...octaves), Math.max(...octaves) - Math.min(...octaves) + 1)
 	);
 
 	const submittedIds = $derived.by(() => {
@@ -121,21 +115,7 @@
 			</Button>
 		</div>
 		{#if isCorrect || isIncorrect}
-			<div
-				class={['mt-3 flex flex-col gap-1 text-sm font-medium', answerFeedbackTextClass(isCorrect)]}
-				data-testid="quiz-feedback"
-				data-correct={isCorrect ? 'true' : 'false'}
-			>
-				<p>
-					{isCorrect
-						? mode === 'quiz'
-							? m.quiz_feedback_correct()
-							: m.question_feedback_correct()
-						: mode === 'quiz'
-							? m.quiz_feedback_incorrect()
-							: m.question_feedback_incorrect()}
-				</p>
-			</div>
+			<QuizFeedback correct={isCorrect} {mode} />
 		{/if}
 	</div>
 </div>

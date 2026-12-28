@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	QUESTION_FORMATS,
 	QuestionGenerationError,
+	evaluateAnswer,
 	findDiscriminateMatches,
 	generateQuestions,
 	instantiateQuestion,
@@ -47,6 +48,7 @@ describe('Question template validation', () => {
 				id: 'tpl-note-discriminate',
 				format: 'discriminate',
 				production: 'designate',
+				answerControls: ['choice-selector'],
 				discriminate: { candidateCount: 3, predicate: 'highest' }
 			}),
 			template({
@@ -187,14 +189,21 @@ describe('Question generation', () => {
 			duration: ['identify', 'discriminate', 'fix'],
 			frequency: ['identify', 'discriminate', 'fix']
 		};
-		const controlsByKind: Partial<
-			Record<GeneratorSpec['kind'], QuestionTemplate['answerControls']>
-		> = {
-			note: ['note-selector'],
-			interval: ['interval-selector'],
-			chord: ['chord-selector'],
-			duration: [],
-			frequency: []
+		const controlsFor = (
+			kind: GeneratorSpec['kind'],
+			format: (typeof QUESTION_FORMATS)[number]
+		): QuestionTemplate['answerControls'] => {
+			if (format === 'discriminate') return ['choice-selector'];
+			if (kind === 'duration') return ['choice-selector'];
+			if (kind === 'frequency') return ['number-input'];
+			const selectorByKind: Partial<
+				Record<GeneratorSpec['kind'], QuestionTemplate['answerControls']>
+			> = {
+				note: ['note-selector'],
+				interval: ['interval-selector'],
+				chord: ['chord-selector']
+			};
+			return selectorByKind[kind] ?? [];
 		};
 		for (const generator of OBJECT_KINDS) {
 			for (const format of allowedFormatsByKind[generator.kind]) {
@@ -210,7 +219,7 @@ describe('Question generation', () => {
 					format,
 					production,
 					representations: generator.kind === 'chord' ? ['keyboard'] : ['keyboard', 'staff'],
-					answerControls: controlsByKind[generator.kind] ?? [],
+					answerControls: controlsFor(generator.kind, format),
 					discriminate:
 						format === 'discriminate'
 							? {
@@ -234,12 +243,9 @@ describe('Question generation', () => {
 						format
 					});
 					expect(question.statement.messageKey).toBeTruthy();
-					const controls = controlsByKind[generator.kind] ?? [];
-					if (controls.length > 0) {
-						expect(controls).toContain(question.answerControl);
-					} else {
-						expect(question.answerControl).toBeUndefined();
-					}
+					const controls = controlsFor(generator.kind, format);
+					expect(question.answerControl).toBeDefined();
+					expect(controls).toContain(question.answerControl);
 				}
 			}
 		}
@@ -303,7 +309,7 @@ describe('Question generation', () => {
 			production: 'designate',
 			difficulty: 'medium',
 			representations: ['keyboard'],
-			answerControls: ['interval-selector'],
+			answerControls: ['choice-selector'],
 			discriminate: { candidateCount: 3, predicate: 'largest' }
 		});
 
@@ -323,6 +329,45 @@ describe('Question generation', () => {
 		}
 	});
 
+	it('generates selector-compatible interval answers and never throws on discriminate answers', () => {
+		const identify = template({
+			id: 'tpl-interval-identify',
+			generator: { kind: 'interval', constraints: { roots: ['C4'], numbers: [3, 5] } },
+			format: 'identify',
+			perception: 'hear',
+			production: 'name',
+			representations: ['keyboard'],
+			answerControls: ['interval-selector']
+		});
+		const identifyQuestion = generateQuestions(identify, { seed: 2, count: 1 })[0];
+		expect(identifyQuestion).toBeDefined();
+		if (!identifyQuestion) throw new Error('expected interval question');
+		expect(identifyQuestion.answerControl).toBe('interval-selector');
+		expect(identifyQuestion.expectedAnswer.type).toBe('choice');
+		expect(() => evaluateAnswer(identifyQuestion, { number: 3, quality: 'major' })).not.toThrow();
+
+		const discriminate = template({
+			id: 'tpl-interval-discriminate-choice',
+			generator: { kind: 'interval', constraints: { roots: ['C4'], numbers: [2, 3, 4, 5] } },
+			format: 'discriminate',
+			perception: 'hear',
+			production: 'designate',
+			representations: ['keyboard'],
+			answerControls: ['choice-selector'],
+			discriminate: { candidateCount: 3, predicate: 'largest' }
+		});
+		const question = generateQuestions(discriminate, { seed: 2, count: 1 })[0];
+		expect(question).toBeDefined();
+		if (!question) throw new Error('expected discriminate question');
+		expect(question.answerControl).toBe('choice-selector');
+		expect(question.expectedAnswer.type).toBe('choice');
+		expect(evaluateAnswer(question, question.expectedAnswer.value)).toMatchObject({
+			status: 'correct',
+			correct: true
+		});
+		expect(() => evaluateAnswer(question, 'wrong')).not.toThrow();
+	});
+
 	it('rejects insufficient or incoherent combinations with typed errors', () => {
 		const insufficient = template({
 			generator: {
@@ -332,7 +377,7 @@ describe('Question generation', () => {
 			format: 'discriminate',
 			production: 'designate',
 			representations: ['keyboard'],
-			answerControls: ['interval-selector'],
+			answerControls: ['choice-selector'],
 			discriminate: { candidateCount: 3, predicate: 'largest' }
 		});
 		expect(() => generateQuestions(insufficient, { seed: 1, count: 1 })).toThrow(

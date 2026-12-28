@@ -3,25 +3,19 @@
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import StaffNotation from '#lib/components/representations/StaffNotation.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { spelledNoteFromId, type SpelledNote } from '#lib/domain/index.ts';
+	import { CHROMATIC_NOTE_NAMES, spelledNoteFromId, type SpelledNote } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
-
-	const CHROMATIC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 	const MIN_MIDI = 24;
 	const MAX_MIDI = 96;
 
 	let {
 		initialNoteId = 'C4',
 		disabled = false,
-		onchange,
-		onselect,
-		onplay
+		onchange
 	}: {
 		initialNoteId?: string;
 		disabled?: boolean;
 		onchange?: (note: SpelledNote, semitoneDistance: number) => void;
-		onselect?: (note: SpelledNote, semitoneDistance: number) => void;
-		onplay?: (noteId: string) => void;
 	} = $props();
 
 	const audio = getAudioPort();
@@ -30,7 +24,7 @@
 
 	function noteForMidi(midi: number): SpelledNote {
 		const clamped = Math.min(MAX_MIDI, Math.max(MIN_MIDI, midi));
-		const name = CHROMATIC_NAMES[((clamped % 12) + 12) % 12];
+		const name = CHROMATIC_NOTE_NAMES[((clamped % 12) + 12) % 12];
 		const octave = Math.floor(clamped / 12) - 1;
 		return spelledNoteFromId(`${name}${octave}`)!;
 	}
@@ -46,9 +40,7 @@
 		semitoneOffset = nextNote.midi - initialNote.midi;
 		const distance = nextNote.midi - initialNote.midi;
 		audio.playNote(nextNote);
-		onplay?.(nextNote.id);
 		onchange?.(nextNote, distance);
-		onselect?.(nextNote, distance);
 	}
 </script>
 
@@ -80,6 +72,7 @@
 				selectedIds={[currentNote.id]}
 				clef="none"
 				mode="rhythm"
+				noteOffsetPx={-3 * semitoneDistance}
 				{disabled}
 				selectable={false}
 				height={140}

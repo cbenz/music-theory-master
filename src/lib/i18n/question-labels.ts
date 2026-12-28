@@ -64,19 +64,20 @@ export function questionParameters(question: Question): QuestionParameters {
 
 export function questionKind(question: Question): string {
 	const params = questionParameters(question);
-	if (typeof params.kind === 'string' && params.kind !== 'choice') return params.kind;
-	if (question.answerControl === 'note-selector' && question.expectedAnswer.type === 'note') {
-		return 'note';
-	}
-	if (question.answerControl === 'chord-selector' && question.expectedAnswer.type === 'chord') {
-		return 'chord';
-	}
 	if (
-		question.answerControl === 'interval-selector' &&
-		question.expectedAnswer.type === 'interval'
+		params.kind === 'auditory-comparison' ||
+		params.kind === 'visual-comparison' ||
+		params.kind === 'note-construction'
 	) {
-		return 'interval';
+		return params.kind;
 	}
+	const control = question.answerControl;
+	if (control === 'note-selector' || control === 'note-builder') return 'note';
+	if (control === 'chord-selector' || control === 'chord-builder') return 'chord';
+	if (control === 'interval-selector' || control === 'interval-builder') return 'interval';
+	if (typeof params.kind === 'string' && params.kind !== 'choice') return params.kind;
+	if (control === 'number-input') return 'number';
+	if (control === 'choice-selector') return 'choice';
 	if (typeof params.kind === 'string') return params.kind;
 	switch (question.expectedAnswer.type) {
 		case 'note':

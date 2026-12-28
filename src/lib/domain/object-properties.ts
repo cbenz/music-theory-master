@@ -6,7 +6,6 @@ export type ObjectComparableAxis = 'pitch' | 'size' | 'length';
 
 export type ObjectComparable = {
 	axis: ObjectComparableAxis;
-	axes: readonly ObjectComparableAxis[];
 	defaultPredicate: DiscriminatePredicate;
 	predicates: readonly DiscriminatePredicate[];
 };
@@ -46,7 +45,6 @@ export const OBJECT_PROPERTIES: Record<GeneratorKind, ObjectProperties> = {
 		kind: 'note',
 		comparable: {
 			axis: 'pitch',
-			axes: ['pitch'],
 			defaultPredicate: 'highest',
 			predicates: ['highest', 'lowest']
 		},
@@ -60,7 +58,6 @@ export const OBJECT_PROPERTIES: Record<GeneratorKind, ObjectProperties> = {
 		kind: 'interval',
 		comparable: {
 			axis: 'size',
-			axes: ['size'],
 			defaultPredicate: 'largest',
 			predicates: ['largest', 'smallest']
 		},
@@ -83,7 +80,6 @@ export const OBJECT_PROPERTIES: Record<GeneratorKind, ObjectProperties> = {
 		kind: 'duration',
 		comparable: {
 			axis: 'length',
-			axes: ['length'],
 			defaultPredicate: 'longest',
 			predicates: ['longest', 'shortest']
 		},
@@ -97,7 +93,6 @@ export const OBJECT_PROPERTIES: Record<GeneratorKind, ObjectProperties> = {
 		kind: 'frequency',
 		comparable: {
 			axis: 'pitch',
-			axes: ['pitch'],
 			defaultPredicate: 'highest',
 			predicates: ['highest', 'lowest']
 		},
@@ -153,6 +148,21 @@ export function getBuilderAnswerControls(kind: GeneratorKind): AnswerControlId[]
 	return builder ? [builder] : [];
 }
 
+const PROMPT_ANSWER_CONTROLS_BY_KIND: Partial<Record<GeneratorKind, AnswerControlId[]>> = {
+	note: ['choice-selector'],
+	interval: ['choice-selector'],
+	duration: ['choice-selector'],
+	frequency: ['choice-selector', 'number-input']
+};
+
+export function getPromptAnswerControls(kind: GeneratorKind): AnswerControlId[] {
+	return [...(PROMPT_ANSWER_CONTROLS_BY_KIND[kind] ?? [])];
+}
+
 export function getAllowedAnswerControls(kind: GeneratorKind): AnswerControlId[] {
-	return [...getSelectorAnswerControls(kind), ...getBuilderAnswerControls(kind)];
+	return [
+		...getSelectorAnswerControls(kind),
+		...getBuilderAnswerControls(kind),
+		...getPromptAnswerControls(kind)
+	];
 }

@@ -3,7 +3,8 @@
 	import NoteName from './NoteName.svelte';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import type { RepresentationNote } from './representations/piano-layout.ts';
-	import { answerFeedbackTextClass, type AnswerButtonTone } from './answer-button-tone.ts';
+	import { resolveAnswerButtonTone, type AnswerButtonTone } from './answer-button-tone.ts';
+	import QuizFeedback from './QuizFeedback.svelte';
 	import {
 		getVisualNoteComparison,
 		noteRelationSatisfied,
@@ -72,13 +73,19 @@
 	}
 
 	function optionTone(optionId: string): AnswerButtonToneValue {
-		if (selectedNoteId === optionId) {
-			if (isCorrect) return 'correct';
-			if (isIncorrect) return 'incorrect';
-			return 'selected';
-		}
-		if (mode === 'quiz' && isIncorrect && isRelatedOption(optionId)) return 'correct';
-		return 'default';
+		return resolveAnswerButtonTone({
+			selected: selectedNoteId === optionId,
+			correct:
+				selectedNoteId === optionId
+					? isCorrect
+						? true
+						: isIncorrect
+							? false
+							: undefined
+					: undefined,
+			showCorrect: mode === 'quiz' && isIncorrect,
+			expected: isRelatedOption(optionId)
+		});
 	}
 </script>
 
@@ -136,21 +143,7 @@
 			</div>
 		{/if}
 		{#if isCorrect || isIncorrect}
-			<div
-				class={['mt-3 flex flex-col gap-1 text-sm font-medium', answerFeedbackTextClass(isCorrect)]}
-				data-testid="quiz-feedback"
-				data-correct={isCorrect ? 'true' : 'false'}
-			>
-				<p>
-					{isCorrect
-						? mode === 'quiz'
-							? m.quiz_feedback_correct()
-							: m.question_feedback_correct()
-						: mode === 'quiz'
-							? m.quiz_feedback_incorrect()
-							: m.question_feedback_incorrect()}
-				</p>
-			</div>
+			<QuizFeedback correct={isCorrect} {mode} />
 		{/if}
 	</div>
 </div>

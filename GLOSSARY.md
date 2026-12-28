@@ -83,7 +83,7 @@ A note name with its accidental, without octave, for example F sharp or D flat. 
 A chord described without octave as a root pitch class plus a quality.
 
 **Answer control**:
-The response contract of a **Question**: the shape of the expected **Production** and the **Representations** that can carry it, chosen through a capability matrix. It is realised by a **Selector** or a **Builder**; each Question carries its own Answer control.
+The response contract of a **Question**: the shape of the expected **Production** and the **Representations** that can carry it, chosen through a capability matrix. It is realised by a **Selector** or a **Builder** for composed answers, and by the explicit choice selector or number input prompts for simple choice and numeric answers; each Question carries its own Answer control.
 
 **Selector**:
 An **Answer control** UI that picks one or more components of an answer at pitch-class level, without octave: a note name and/or accidental (NoteSelector), an interval number and/or quality (IntervalSelector), or a chord root and/or quality (ChordSelector).

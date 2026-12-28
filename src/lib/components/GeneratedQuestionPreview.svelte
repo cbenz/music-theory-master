@@ -54,7 +54,7 @@
 			production: 'designate',
 			difficulty: 'medium',
 			representations: ['keyboard'],
-			answerControls: ['interval-selector'],
+			answerControls: ['choice-selector'],
 			discriminate: { candidateCount: 3, predicate: 'largest' }
 		},
 		{
@@ -69,7 +69,7 @@
 			production: 'play',
 			difficulty: 'medium',
 			representations: ['keyboard'],
-			answerControls: ['chord-selector']
+			answerControls: ['chord-builder']
 		},
 		{
 			id: 'preview-note-fix',
@@ -101,7 +101,7 @@
 			production: 'name',
 			difficulty: 'easy',
 			representations: ['keyboard'],
-			answerControls: []
+			answerControls: ['choice-selector']
 		},
 		{
 			id: 'preview-frequency-identify',
@@ -115,7 +115,7 @@
 			production: 'name',
 			difficulty: 'medium',
 			representations: ['audio'],
-			answerControls: []
+			answerControls: ['number-input']
 		}
 	];
 

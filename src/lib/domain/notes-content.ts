@@ -1,3 +1,4 @@
+import { CHROMATIC_NOTE_NAMES } from './notes';
 import { spelledNoteFromId, type SpelledNote } from './intervals';
 import { createSeededRandom } from './random';
 import { stableQuestionId, uniqueQuestionId } from './questions';
@@ -31,8 +32,6 @@ export type FrequencyNoteMatch = {
 	snappedFrequencyHz: number;
 };
 
-const CHROMATIC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
 /** Nearest chromatic note for a frequency, with A4 = 440 Hz as reference. */
 export function nearestNoteForFrequency(frequencyHz: number): FrequencyNoteMatch | undefined {
 	if (!Number.isFinite(frequencyHz) || frequencyHz <= 0) return undefined;
@@ -40,7 +39,7 @@ export function nearestNoteForFrequency(frequencyHz: number): FrequencyNoteMatch
 	const midi = Math.round(midiFloat);
 	const pitchClass = ((midi % 12) + 12) % 12;
 	const octave = Math.floor(midi / 12) - 1;
-	const note = spelledNoteFromId(`${CHROMATIC_NAMES[pitchClass]}${octave}`);
+	const note = spelledNoteFromId(`${CHROMATIC_NOTE_NAMES[pitchClass]}${octave}`);
 	if (!note) return undefined;
 	return {
 		note,

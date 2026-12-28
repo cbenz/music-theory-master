@@ -16,9 +16,8 @@ import {
 	type RhythmValueSpec,
 	type TimeSignature
 } from './rhythm';
-import { validateQuestionAnswerControl, type AnswerControlId } from './answer-controls';
-import { validateSelectorAnswerShape } from './selector-answers';
-import { getAllowedAnswerControls } from './object-properties';
+import { type AnswerControlId } from './answer-controls';
+import { validateQuestionAnswerContract } from './answer-shapes';
 import type { GeneratedQuestionMetadata, GeneratorKind } from './object-generators';
 import {
 	getEffectiveRepresentations,
@@ -277,27 +276,13 @@ export type OctaveMatchSlidersBlock = OctaveMatchSlidersConfig & {
 	kind: 'octave-match-sliders';
 };
 
-export type OctaveMatchSliderBlock = OctaveMatchSlidersConfig & {
-	kind: 'octave-match-slider';
-};
-
-export type KeyboardPlaygroundBlock = {
-	kind: 'keyboard-playground';
-	/** First octave shown on the keyboard; defaults to 4. */
+export type PitchInteractiveBlock = {
+	kind: 'keyboard-block' | 'piano-roll-block';
+	/** First octave shown on the surface; defaults to 4. */
 	startOctave?: number;
 	/** Number of octaves shown; defaults to 2. */
 	octaves?: number;
-	/** Note names are hidden by default and stay hidden for Step playgrounds. */
-	showNoteNames?: boolean;
-};
-
-export type PianoRollPlaygroundBlock = {
-	kind: 'piano-roll-playground';
-	/** First octave shown on the piano roll; defaults to 4. */
-	startOctave?: number;
-	/** Number of octaves shown; defaults to 2. */
-	octaves?: number;
-	/** Note names are hidden by default and stay hidden for Step playgrounds. */
+	/** Note names are hidden by default and stay hidden for Step interactive blocks. */
 	showNoteNames?: boolean;
 };
 
@@ -321,9 +306,7 @@ export type ContentBlock =
 	| NoteLengthSliderBlock
 	| PitchClassSliderBlock
 	| OctaveMatchSlidersBlock
-	| OctaveMatchSliderBlock
-	| KeyboardPlaygroundBlock
-	| PianoRollPlaygroundBlock
+	| PitchInteractiveBlock
 	| MovableStaffNoteBlock
 	| VolumeNuancesBlock
 	| RhythmDurationBlock
@@ -849,20 +832,7 @@ function validateQuestion(
 	}
 
 	validateRepresentationList(question.representations, `Question ${question.id}`, path, issues);
-	issues.push(...validateQuestionAnswerControl(question, `${path}.answerControl`));
-	issues.push(...validateSelectorAnswerShape(question, path));
-	if (question.answerControl && question.generated?.object?.kind) {
-		const allowed = getAllowedAnswerControls(question.generated.object.kind);
-		if (!allowed.includes(question.answerControl)) {
-			issues.push(
-				issue(
-					'incompatible-answer-control',
-					`Question ${question.id} Answer control ${question.answerControl} does not apply to ${question.generated.object.kind} objects`,
-					`${path}.answerControl`
-				)
-			);
-		}
-	}
+	issues.push(...validateQuestionAnswerContract(question, path));
 	if (Array.isArray(question.representations)) {
 		const normalized = question.representations
 			.filter(isCanonicalRepresentation)
@@ -939,16 +909,15 @@ const MANIPULATION_GATE_BLOCK_APPLICABILITY: Record<string, readonly Manipulatio
 	'rhythm-pattern': ['minInteractions'],
 	'rhythm-measure': ['minInteractions'],
 	'rhythm-tapping': ['minInteractions'],
-	'octave-match-slider': ['requiredNotes', 'minInteractions', 'octaveMatch'],
 	'octave-match-sliders': ['requiredNotes', 'minInteractions', 'octaveMatch'],
-	'keyboard-playground': [
+	'keyboard-block': [
 		'requiredNotes',
 		'minDistinctNotes',
 		'minInteractions',
 		'pitchClassCount',
 		'minOctaves'
 	],
-	'piano-roll-playground': [
+	'piano-roll-block': [
 		'requiredNotes',
 		'minDistinctNotes',
 		'minInteractions',
@@ -1403,7 +1372,7 @@ function validateTutorialSteps(
 				}
 				continue;
 			}
-			if (block.kind === 'keyboard-playground') {
+			if (block.kind === 'keyboard-block' || block.kind === 'piano-roll-block') {
 				const validOctaves =
 					block.octaves === undefined ||
 					(Number.isInteger(block.octaves) && block.octaves >= 1 && block.octaves <= 8);
@@ -1415,28 +1384,8 @@ function validateTutorialSteps(
 				if (!validOctaves || !validStartOctave || !validShowNoteNames) {
 					issues.push(
 						issue(
-							'invalid-keyboard-playground',
-							`Keyboard playground block in activity ${activity.id} step ${step.id} is invalid`,
-							`${path}.blocks`
-						)
-					);
-				}
-				continue;
-			}
-			if (block.kind === 'piano-roll-playground') {
-				const validOctaves =
-					block.octaves === undefined ||
-					(Number.isInteger(block.octaves) && block.octaves >= 1 && block.octaves <= 8);
-				const validStartOctave =
-					block.startOctave === undefined ||
-					(Number.isInteger(block.startOctave) && block.startOctave >= 0 && block.startOctave <= 8);
-				const validShowNoteNames =
-					block.showNoteNames === undefined || typeof block.showNoteNames === 'boolean';
-				if (!validOctaves || !validStartOctave || !validShowNoteNames) {
-					issues.push(
-						issue(
-							'invalid-piano-roll-playground',
-							`Piano-roll playground block in activity ${activity.id} step ${step.id} is invalid`,
+							`invalid-${block.kind}`,
+							`Interactive ${block.kind} block in activity ${activity.id} step ${step.id} is invalid`,
 							`${path}.blocks`
 						)
 					);
@@ -1502,7 +1451,7 @@ function validateTutorialSteps(
 				}
 				continue;
 			}
-			if (block.kind === 'octave-match-sliders' || block.kind === 'octave-match-slider') {
+			if (block.kind === 'octave-match-sliders') {
 				const validNotes =
 					block.notes === undefined ||
 					(Array.isArray(block.notes) &&

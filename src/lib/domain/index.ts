@@ -1,6 +1,7 @@
 export * from './types';
 export * from './representations';
 export * from './answer-controls';
+export * from './answer-shapes';
 export * from './builders';
 export * from './selector-answers';
 export * from './notes';

@@ -15859,6 +15859,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-names-w
 exports[`Topic content snapshots > locks the generated Questions of note-pitch 1`] = `
 [
   {
+    "answerControl": "choice-selector",
     "expectedAnswer": {
       "type": "note-relation",
       "value": "higher",
@@ -15868,7 +15869,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_visual_higher_hint",
     },
     "id": "note-pitch-visual-higher-buttons-C4-A4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "kind": "visual-comparison",
       "options": [
@@ -15894,9 +15895,9 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_visual_higher_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
   {
+    "answerControl": "choice-selector",
     "expectedAnswer": {
       "type": "note-relation",
       "value": "lower",
@@ -15906,7 +15907,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_visual_lower_hint",
     },
     "id": "note-pitch-visual-lower-buttons-E4-D4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "kind": "visual-comparison",
       "options": [
@@ -15932,9 +15933,9 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_visual_lower_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
   {
+    "answerControl": "choice-selector",
     "expectedAnswer": {
       "type": "note-relation",
       "value": "higher",
@@ -15944,7 +15945,7 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_visual_higher_hint",
     },
     "id": "note-pitch-visual-higher-keyboard-G4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "kind": "visual-comparison",
       "octaves": [
@@ -15964,7 +15965,6 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_visual_higher_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
   {
     "answerControl": "note-builder",
@@ -15977,15 +15977,12 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_construction_higher_hint",
     },
     "id": "note-pitch-construct-higher-C4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "kind": "note-construction",
       "octaves": [
         3,
         4,
-      ],
-      "promptNotes": [
-        "C4",
       ],
       "referenceNoteId": "C4",
     },
@@ -15998,7 +15995,6 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_construction_higher_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
   {
     "answerControl": "note-builder",
@@ -16011,15 +16007,12 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_construction_lower_hint",
     },
     "id": "note-pitch-construct-lower-E4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "kind": "note-construction",
       "octaves": [
         3,
         4,
-      ],
-      "promptNotes": [
-        "E4",
       ],
       "referenceNoteId": "E4",
     },
@@ -16032,7 +16025,6 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_construction_lower_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
   {
     "answerControl": "note-builder",
@@ -16045,15 +16037,12 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_construction_higher_hint",
     },
     "id": "note-pitch-construct-higher-D4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "kind": "note-construction",
       "octaves": [
         3,
         4,
-      ],
-      "promptNotes": [
-        "D4",
       ],
       "referenceNoteId": "D4",
     },
@@ -16066,9 +16055,9 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_construction_higher_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
   {
+    "answerControl": "choice-selector",
     "expectedAnswer": {
       "type": "auditory-comparison",
       "value": "first",
@@ -16078,24 +16067,10 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_auditory_hint",
     },
     "id": "note-pitch-auditory-first-A4-C4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "firstNoteId": "A4",
       "kind": "auditory-comparison",
-      "options": [
-        {
-          "id": "first",
-          "messageKey": "quiz_answer_first",
-        },
-        {
-          "id": "second",
-          "messageKey": "quiz_answer_second",
-        },
-        {
-          "id": "equal",
-          "messageKey": "quiz_answer_equal",
-        },
-      ],
       "secondNoteId": "C4",
     },
     "perception": "hear",
@@ -16107,9 +16082,9 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_auditory_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
   {
+    "answerControl": "choice-selector",
     "expectedAnswer": {
       "type": "auditory-comparison",
       "value": "second",
@@ -16119,24 +16094,10 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_auditory_hint",
     },
     "id": "note-pitch-auditory-second-C4-E4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "firstNoteId": "C4",
       "kind": "auditory-comparison",
-      "options": [
-        {
-          "id": "first",
-          "messageKey": "quiz_answer_first",
-        },
-        {
-          "id": "second",
-          "messageKey": "quiz_answer_second",
-        },
-        {
-          "id": "equal",
-          "messageKey": "quiz_answer_equal",
-        },
-      ],
       "secondNoteId": "E4",
     },
     "perception": "hear",
@@ -16148,9 +16109,9 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_auditory_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
   {
+    "answerControl": "choice-selector",
     "expectedAnswer": {
       "type": "auditory-comparison",
       "value": "equal",
@@ -16160,24 +16121,10 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_auditory_hint",
     },
     "id": "note-pitch-auditory-equal-E4-E4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "firstNoteId": "E4",
       "kind": "auditory-comparison",
-      "options": [
-        {
-          "id": "first",
-          "messageKey": "quiz_answer_first",
-        },
-        {
-          "id": "second",
-          "messageKey": "quiz_answer_second",
-        },
-        {
-          "id": "equal",
-          "messageKey": "quiz_answer_equal",
-        },
-      ],
       "secondNoteId": "E4",
     },
     "perception": "hear",
@@ -16189,9 +16136,9 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_auditory_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
   {
+    "answerControl": "choice-selector",
     "expectedAnswer": {
       "type": "auditory-comparison",
       "value": "first",
@@ -16201,24 +16148,10 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_auditory_hint",
     },
     "id": "note-pitch-auditory-first-G4-F#4",
-    "layer": "cultural",
+    "layer": "psychoacoustic",
     "parameters": {
       "firstNoteId": "G4",
       "kind": "auditory-comparison",
-      "options": [
-        {
-          "id": "first",
-          "messageKey": "quiz_answer_first",
-        },
-        {
-          "id": "second",
-          "messageKey": "quiz_answer_second",
-        },
-        {
-          "id": "equal",
-          "messageKey": "quiz_answer_equal",
-        },
-      ],
       "secondNoteId": "F#4",
     },
     "perception": "hear",
@@ -16230,7 +16163,6 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
       "messageKey": "notes_note_pitch_quiz_auditory_prompt",
     },
     "topicId": "note-pitch",
-    "tradition": "western-common-practice",
   },
 ]
 `;
