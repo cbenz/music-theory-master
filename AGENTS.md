@@ -26,7 +26,7 @@ A component or content piece is never finished without its localization keys. Ev
 
 ## Verification
 
-`pnpm verify` is the full gate (check, lint, unit and component tests, build, e2e). Pre-commit runs `check + lint + test`; CI runs `verify` on `main` and on every pull request. Timings and tooling trade-offs are documented in `docs/verification.md`.
+`pnpm verify` is the full gate (check, lint, unit and component tests, build, e2e). Pre-commit runs `check + lint + test`; CI runs `verify` on `main` and on every pull request. Multiticket runs: worker concurrency, merger serialisation, merge gate, code-review ordering and worktree cleanup are in `docs/verification.md`; timings and tooling trade-offs are there too.
 
 ## Definition of done
 
@@ -35,6 +35,8 @@ See `docs/definition-of-done.md`. It includes the responsive mobile-and-desktop 
 ## Testing layers
 
 Put each test in the most targeted layer that can express it. No E2E assertion may cover something expressible in a Domain or Component test; if an assertion could live lower, move it down instead of keeping it in E2E.
+
+When an acceptance criterion describes a visible behaviour (movement, drag, playback, scale switch, evaluated answer), the test exercises that behaviour through the public component or domain API — clicking, dragging, rendering or evaluating — rather than only checking prop forwarding or a data attribute.
 
 - **Domain** (`src/lib/domain/*.test.ts`): rules through the public domain API, content catalog validation, scoring and state transitions. Examples: Generators and constraints, Question generation and uniqueness, session draw/restore, first-attempt scoring, Awards, SRS and Review items, Tutorial Step transitions, completion, Favorites and Custom quiz lifecycle, export/import.
 - **Component** (`src/**/*.svelte.test.ts`, Vitest + jsdom): UI wiring, labels, local interactions and rendered state. Examples: localized headings and help text, links, breadcrumbs and back targets, Tutorial gates/skip/revisit, quiz feedback/retry/recap/settings, audio-input gating, Custom quiz builder/star/preparation, Settings and Explore wiring, representation and answer controls.

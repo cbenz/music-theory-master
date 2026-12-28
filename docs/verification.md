@@ -1,8 +1,9 @@
 # Verification
 
 `pnpm verify` is the full gate: `check` (Paraglide compile, SvelteKit sync,
-`svelte-check`), `lint` (Prettier + ESLint), unit and component tests, the static
-build and Playwright E2E. CI runs it on `main` and on every pull request.
+`svelte-check`), `lint` (Prettier + ESLint + the vocabulary guard), unit and
+component tests, the static build and Playwright E2E. CI runs it on `main` and
+on every pull request.
 
 ## Local loop
 
@@ -27,11 +28,17 @@ build and Playwright E2E. CI runs it on `main` and on every pull request.
 - Run `pnpm check && pnpm lint && pnpm test` at each ticket merge into the
   integration branch; keep the full `pnpm verify` for the integration branch
   before review and final merge.
+- Only one merger worker runs in the integration worktree at a time. Queue
+  ticket merges until the previous merger has reported and pushed.
 - Mechanical rules (localization source guards, catalog parity, formatting,
-  types, tests) run through automated checks. Keep code review for judgement
-  calls: cross-file consistency, duplication, spec behaviour.
+  types, tests, avoided vocabulary) run through automated checks. Keep code
+  review for judgement calls: cross-file consistency, duplication, spec
+  behaviour.
 - Code-review findings are merged back to the integration branch before any
   ticket is closed.
+- After the review and fix workers report, remove their worktrees with
+  `orca worktree rm --worktree path:<path> --force --delete-branch`; the
+  integration worktree stays until the merge into `main`.
 
 ## Tooling decisions
 
@@ -43,5 +50,9 @@ build and Playwright E2E. CI runs it on `main` and on every pull request.
   canvas/Web Audio timing, rendered icons, minimal full-route smoke flows).
   Lightpanda lacks Web Audio, IndexedDB and service-worker support. Keep
   `agent-browser`/Playwright as the browser path.
+- The vocabulary guard (`scripts/check-vocabulary.mjs`, run by `pnpm lint`)
+  rejects new `playground` vocabulary from the avoided term in `GLOSSARY.md`,
+  with an explicit allowlist for the legacy `NotePlayground` and
+  `tutorial_playground_*` debt.
 - Test counts and timings belong to the run, not to this document; read them
   from `pnpm verify` output or CI.
