@@ -206,7 +206,7 @@ export function pitchSelectionByStep(
 }
 
 function selectionIds(layout: EventKeyboardLayout): string[] {
-	return layout.items.map((item) => item.id).filter((id) => layout.selectedIds.includes(id));
+	return layout.items.map((item) => item.id);
 }
 
 /**

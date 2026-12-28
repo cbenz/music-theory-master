@@ -716,6 +716,27 @@ describe('PianoRoll editing', () => {
 		expect(onEventDelete).not.toHaveBeenCalled();
 	});
 
+	it('selects all events with Ctrl+A and clears them with Ctrl+Shift+A', async () => {
+		const onEventSelectionChange = vi.fn();
+		renderRoll({
+			notes: [note('C4'), note('D4'), note('E4')],
+			events: [
+				{ id: 'a', note: note('C4'), start: 0, duration: 1 },
+				{ id: 'b', note: note('E4'), start: 1, duration: 1 }
+			],
+			selectable: true,
+			allowBoxSelect: true,
+			duration: 4,
+			onEventSelectionChange
+		});
+		const root = screen.getByTestId('piano-roll');
+		root.focus();
+		await fireEvent.keyDown(root, { key: 'a', ctrlKey: true });
+		expect(onEventSelectionChange).toHaveBeenLastCalledWith(expect.arrayContaining(['a', 'b']));
+		await fireEvent.keyDown(root, { key: 'a', ctrlKey: true, shiftKey: true });
+		expect(onEventSelectionChange).toHaveBeenLastCalledWith([]);
+	});
+
 	it('supports keyboard selection, movement, pitch change and Ctrl+Shift resize on the selection', async () => {
 		const onEventUpdate = vi.fn();
 		const onEventSelect = vi.fn();
