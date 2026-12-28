@@ -2065,6 +2065,7 @@
 	"custom_quiz_constraint_duration_modifiers": "Modifiers",
 	"bench_regenerate": "Regenerate",
 	"piano_roll_rhythm_row": "Rhythm",
+	"piano_roll_delete_selected": "Delete selected events",
 	"topic_note_pitch": "Note pitch",
 	"activity_note_pitch_title": "Note pitch",
 	"activity_note_pitch_description": "Compare pitches from low to high, first by sliding through one octave.",

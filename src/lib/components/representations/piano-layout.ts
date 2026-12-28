@@ -1,4 +1,9 @@
-import { createSpelledNote, type NoteInfo, type SpelledNote } from '#lib/domain/index.ts';
+import {
+	createSpelledNote,
+	spelledNoteFromId,
+	type NoteInfo,
+	type SpelledNote
+} from '#lib/domain/index.ts';
 
 export type RepresentationNote = NoteInfo | SpelledNote;
 
@@ -101,4 +106,41 @@ export function buildPianoKeys(
 	}
 
 	return { whiteKeys, blackKeys };
+}
+
+export type PianoRollPitchRow = {
+	key: string;
+	note: RepresentationNote | null;
+};
+
+export function isAccidentalRepresentationNote(note: RepresentationNote): boolean {
+	const spelled = spelledNoteFromId(note.id);
+	if (spelled) return spelled.accidental !== 0;
+	return ![0, 2, 4, 5, 7, 9, 11].includes(note.pitchClass);
+}
+
+export function buildPianoRollPitchRows(
+	notes: readonly RepresentationNote[],
+	options: {
+		displayedNoteIds?: readonly string[];
+		mode?: PianoRollMode;
+		timeline?: boolean;
+	} = {}
+): PianoRollPitchRow[] {
+	const { displayedNoteIds, mode = 'pitched', timeline = true } = options;
+	const ordered = [...notes].sort((left, right) => right.midi - left.midi);
+	const seen = new Set<string>();
+	const unique: RepresentationNote[] = [];
+	for (const note of ordered) {
+		const key = `${note.id}-${note.midi}`;
+		if (seen.has(key)) continue;
+		seen.add(key);
+		unique.push(note);
+	}
+	if (timeline && mode === 'rhythm') {
+		return [{ key: 'rhythm', note: null }];
+	}
+	const displayedSet = displayedNoteIds ? new Set(displayedNoteIds) : null;
+	const displayed = displayedSet ? unique.filter((note) => displayedSet.has(note.id)) : unique;
+	return displayed.map((note) => ({ key: note.id, note }));
 }

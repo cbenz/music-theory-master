@@ -1,0 +1,509 @@
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { describe, expect, it, vi } from 'vitest';
+import { notesInOctave } from '#lib/domain/index.ts';
+import PianoRoll from './PianoRoll.svelte';
+import PianoRollViewer from './PianoRollViewer.svelte';
+import type { PianoRollEvent } from './piano-layout.ts';
+import { defaultSnapStep, snapValue } from './PianoRollEditor.svelte.ts';
+
+const octave = notesInOctave(4);
+const renderRoll = (props: import('svelte').ComponentProps<typeof PianoRoll>) =>
+	render(PianoRoll, { props });
+const renderViewer = (props: import('svelte').ComponentProps<typeof PianoRollViewer>) =>
+	render(PianoRollViewer, { props });
+const note = (id: string) => octave.find((candidate) => candidate.id === id)!;
+
+function mockRect(
+	element: Element,
+	rect: { left?: number; top?: number; width: number; height?: number }
+) {
+	const left = rect.left ?? 0;
+	const top = rect.top ?? 0;
+	const height = rect.height ?? 28;
+	element.getBoundingClientRect = () => ({
+		left,
+		top,
+		width: rect.width,
+		height,
+		right: left + rect.width,
+		bottom: top + height,
+		x: left,
+		y: top,
+		toJSON: () => ({})
+	});
+}
+
+function pointerEvent(
+	type: string,
+	init: { clientX: number; clientY: number; pointerId?: number }
+) {
+	return new MouseEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		clientX: init.clientX,
+		clientY: init.clientY,
+		button: 0,
+		buttons: 1
+	});
+}
+
+function firePointer(
+	target: EventTarget,
+	type: string,
+	init: { clientX: number; clientY: number }
+) {
+	const event = pointerEvent(type, { ...init, pointerId: 7 });
+	Object.defineProperty(event, 'pointerId', { value: 7 });
+	target.dispatchEvent(event);
+}
+
+describe('PianoRollEditor helpers', () => {
+	it('derives the default snap step from the time scale and snaps values', () => {
+		expect(defaultSnapStep('beats', 4)).toBe(0.25);
+		expect(defaultSnapStep('seconds', 4)).toBe(0.25);
+		expect(defaultSnapStep('bars', 4)).toBe(0.0625);
+		expect(snapValue(1.13, 0.25, 'nearest')).toBe(1.25);
+		expect(snapValue(1.13, 0.25, 'floor')).toBe(1);
+		expect(snapValue(1.13, 0, 'nearest')).toBe(1.13);
+	});
+});
+
+describe('PianoRollViewer', () => {
+	it('renders rows, ruler and events statelessly without edit controls', () => {
+		const events = [{ id: 'c4', note: note('C4'), start: 0, duration: 2 }];
+		renderViewer({
+			notes: octave,
+			events,
+			timelineTotal: 4,
+			editable: false
+		});
+		expect(screen.getByTestId('piano-roll-cell-c4')).toBeTruthy();
+		expect(screen.getByTestId('piano-roll-lane-C4')).toBeTruthy();
+		expect(screen.queryByTestId('piano-roll-delete')).toBeNull();
+		expect(screen.queryByTestId('piano-roll-cell-c4-resize-left')).toBeNull();
+	});
+
+	it('exposes pointer and keyboard intents as callbacks without owning state', async () => {
+		const onEventClick = vi.fn();
+		const onEventKeyDown = vi.fn();
+		const events = [{ id: 'c4', note: note('C4'), start: 0, duration: 2 }];
+		renderViewer({
+			notes: octave,
+			events,
+			timelineTotal: 4,
+			selectable: true,
+			editable: true,
+			onEventClick,
+			onEventKeyDown
+		});
+		const bar = screen.getByTestId('piano-roll-cell-c4');
+		await fireEvent.click(bar);
+		expect(onEventClick).toHaveBeenCalledWith(expect.objectContaining({ id: 'c4' }));
+		await fireEvent.keyDown(bar, { key: 'ArrowRight' });
+		expect(onEventKeyDown).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'c4' }),
+			expect.objectContaining({ key: 'ArrowRight' })
+		);
+	});
+});
+
+describe('PianoRoll editing', () => {
+	it('draws a snapped event by dragging horizontally on an empty cell', async () => {
+		const onEventCreate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'base', note: note('G4'), start: 0, duration: 4 }],
+			displayedNoteIds: ['C4', 'G4'],
+			editable: true,
+			snapStep: 0.25,
+			duration: 4,
+			timeScale: 'beats',
+			onEventCreate
+		});
+		const lane = screen.getByTestId('piano-roll-lane-C4');
+		mockRect(lane, { width: 400 });
+		firePointer(lane, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 250, clientY: 14 });
+		await Promise.resolve();
+		expect(screen.getByTestId('piano-roll-cell-__draft__')).toBeTruthy();
+		firePointer(window, 'pointerup', { clientX: 250, clientY: 14 });
+
+		expect(onEventCreate).toHaveBeenCalledTimes(1);
+		const created = onEventCreate.mock.calls[0]?.[0] as PianoRollEvent | undefined;
+		expect(created).toMatchObject({ note: { id: 'C4' }, start: 1, duration: 1.5 });
+		expect(typeof created?.id).toBe('string');
+	});
+
+	it('creates an event with defaultDuration on a click without movement', () => {
+		const onEventCreate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'base', note: note('G4'), start: 0, duration: 4 }],
+			displayedNoteIds: ['C4', 'G4'],
+			editable: true,
+			snapStep: 0.25,
+			defaultDuration: 0.5,
+			duration: 4,
+			onEventCreate
+		});
+		const lane = screen.getByTestId('piano-roll-lane-C4');
+		mockRect(lane, { width: 400 });
+		firePointer(lane, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 102, clientY: 11 });
+
+		expect(onEventCreate).toHaveBeenCalledWith(
+			expect.objectContaining({ start: 1, duration: 0.5 })
+		);
+	});
+
+	it('disables snapping when snapStep is zero', () => {
+		const onEventCreate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'base', note: note('G4'), start: 0, duration: 4 }],
+			displayedNoteIds: ['C4', 'G4'],
+			editable: true,
+			snapStep: 0,
+			duration: 4,
+			onEventCreate
+		});
+		const lane = screen.getByTestId('piano-roll-lane-C4');
+		mockRect(lane, { width: 400 });
+		firePointer(lane, 'pointerdown', { clientX: 103, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 247, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 247, clientY: 10 });
+
+		const created = onEventCreate.mock.calls[0]?.[0] as PianoRollEvent | undefined;
+		expect(created?.start).toBeCloseTo(1.03);
+		expect(created?.duration).toBeCloseTo(1.44);
+	});
+
+	it('does not draw when editable is false', () => {
+		const onEventCreate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'base', note: note('G4'), start: 0, duration: 4 }],
+			displayedNoteIds: ['C4', 'G4'],
+			editable: false,
+			onEventCreate
+		});
+		const lane = screen.getByTestId('piano-roll-lane-C4');
+		mockRect(lane, { width: 400 });
+		firePointer(lane, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 250, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 250, clientY: 10 });
+		expect(onEventCreate).not.toHaveBeenCalled();
+	});
+
+	it('moves an event locked to the time axis after the drag starts', () => {
+		const onEventUpdate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'e1', note: note('C4'), start: 1, duration: 1 }],
+			editable: true,
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		const bar = screen.getByTestId('piano-roll-cell-e1');
+		const lane = bar.closest('[data-piano-roll-lane]')!;
+		mockRect(lane, { width: 400 });
+		firePointer(bar, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 106, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 150, clientY: 74 });
+		firePointer(window, 'pointerup', { clientX: 150, clientY: 74 });
+
+		expect(onEventUpdate).toHaveBeenCalledTimes(1);
+		expect(onEventUpdate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				id: 'e1',
+				note: note('C4'),
+				start: 1.5,
+				duration: 1
+			})
+		);
+	});
+
+	it('moves an event to another pitch locked to the pitch axis', () => {
+		const onEventUpdate = vi.fn();
+		renderRoll({
+			notes: [note('E4'), note('D4'), note('C4')],
+			events: [{ id: 'e1', note: note('E4'), start: 0, duration: 1 }],
+			editable: true,
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		const bar = screen.getByTestId('piano-roll-cell-e1');
+		const lane = bar.closest('[data-piano-roll-lane]')!;
+		mockRect(lane, { width: 400 });
+		firePointer(bar, 'pointerdown', { clientX: 40, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 42, clientY: 42 });
+		firePointer(window, 'pointerup', { clientX: 42, clientY: 42 });
+
+		expect(onEventUpdate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				id: 'e1',
+				note: note('D4'),
+				start: 0
+			})
+		);
+	});
+
+	it('only moves in time in rhythm mode', () => {
+		const onEventUpdate = vi.fn();
+		renderRoll({
+			notes: octave,
+			mode: 'rhythm',
+			events: [{ id: 'e1', note: note('C4'), start: 0, duration: 1 }],
+			editable: true,
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		const bar = screen.getByTestId('piano-roll-cell-e1');
+		const lane = bar.closest('[data-piano-roll-lane]')!;
+		mockRect(lane, { width: 400 });
+		firePointer(bar, 'pointerdown', { clientX: 40, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 40, clientY: 74 });
+		firePointer(window, 'pointerup', { clientX: 40, clientY: 74 });
+		expect(onEventUpdate).not.toHaveBeenCalled();
+
+		firePointer(bar, 'pointerdown', { clientX: 40, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 100, clientY: 10 });
+		expect(onEventUpdate).toHaveBeenCalledWith(
+			expect.objectContaining({ note: note('C4'), start: 0.5 })
+		);
+	});
+
+	it('resizes from both handles with a minimum of one snap step', () => {
+		const onEventUpdate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'e1', note: note('C4'), start: 1, duration: 1 }],
+			selectedEventIds: ['e1'],
+			editable: true,
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		const right = screen.getByTestId('piano-roll-cell-e1-resize-right');
+		const left = screen.getByTestId('piano-roll-cell-e1-resize-left');
+		const lane = screen.getByTestId('piano-roll-cell-e1').closest('[data-piano-roll-lane]')!;
+		mockRect(lane, { width: 400 });
+
+		firePointer(right, 'pointerdown', { clientX: 200, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 300, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 300, clientY: 10 });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({ start: 1, duration: 2 })
+		);
+
+		firePointer(right, 'pointerdown', { clientX: 200, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 110, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 110, clientY: 10 });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({ start: 1, duration: 0.25 })
+		);
+
+		firePointer(left, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 60, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 60, clientY: 10 });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({ start: 0.5, duration: 1.5 })
+		);
+	});
+
+	it('gates resize, move and per-event readonly while keeping selection available', async () => {
+		const onEventUpdate = vi.fn();
+		const onEventSelect = vi.fn();
+		const events = [
+			{ id: 'editable', note: note('C4'), start: 1, duration: 1 },
+			{ id: 'locked', note: note('D4'), start: 1, duration: 1, readonly: true }
+		];
+		const { rerender } = renderRoll({
+			notes: octave,
+			events,
+			selectedEventIds: ['editable', 'locked'],
+			editable: true,
+			allowResize: false,
+			allowMove: false,
+			duration: 4,
+			snapStep: 0.25,
+			onEventUpdate,
+			onEventSelect
+		});
+
+		expect(screen.queryByTestId('piano-roll-cell-editable-resize-right')).toBeNull();
+		const editableBar = screen.getByTestId('piano-roll-cell-editable');
+		mockRect(editableBar.closest('[data-piano-roll-lane]')!, { width: 400 });
+		firePointer(editableBar, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 200, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 200, clientY: 10 });
+		expect(onEventUpdate).not.toHaveBeenCalled();
+		await fireEvent.click(editableBar);
+		expect(onEventSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'editable' }));
+
+		await rerender({
+			notes: octave,
+			events,
+			selectedEventIds: ['locked'],
+			editable: true,
+			allowResize: true,
+			allowMove: true,
+			duration: 4,
+			snapStep: 0.25,
+			onEventUpdate,
+			onEventSelect
+		});
+		expect(screen.queryByTestId('piano-roll-cell-locked-resize-right')).toBeNull();
+		const lockedBar = screen.getByTestId('piano-roll-cell-locked');
+		mockRect(lockedBar.closest('[data-piano-roll-lane]')!, { width: 400 });
+		firePointer(lockedBar, 'pointerdown', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 200, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 200, clientY: 10 });
+		expect(onEventUpdate).not.toHaveBeenCalled();
+		onEventSelect.mockClear();
+		await fireEvent.click(lockedBar);
+		expect(onEventSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'locked' }));
+	});
+
+	it('removes selected events through the Lucide delete button and keyboard', async () => {
+		const onEventDelete = vi.fn();
+		const events = [
+			{ id: 'editable', note: note('C4'), start: 1, duration: 1 },
+			{ id: 'editable2', note: note('E4'), start: 2, duration: 1 },
+			{ id: 'locked', note: note('D4'), start: 1, duration: 1, readonly: true }
+		];
+		renderRoll({
+			notes: octave,
+			events,
+			selectedEventIds: ['editable', 'editable2', 'locked'],
+			editable: true,
+			duration: 4,
+			onEventDelete
+		});
+		const button = screen.getByTestId('piano-roll-delete');
+		expect(button.querySelector('svg')).toBeTruthy();
+		expect(button.getAttribute('aria-label')).toBeTruthy();
+		await fireEvent.click(button);
+		expect(onEventDelete).toHaveBeenCalledTimes(2);
+		expect(onEventDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 'editable' }));
+		expect(onEventDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 'editable2' }));
+
+		onEventDelete.mockClear();
+		await fireEvent.keyDown(screen.getByTestId('piano-roll-cell-editable'), { key: 'Delete' });
+		expect(onEventDelete).toHaveBeenCalledTimes(2);
+		expect(onEventDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 'editable' }));
+		expect(onEventDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 'editable2' }));
+
+		onEventDelete.mockClear();
+		await fireEvent.keyDown(screen.getByTestId('piano-roll-cell-locked'), { key: 'Backspace' });
+		expect(onEventDelete).not.toHaveBeenCalled();
+	});
+
+	it('supports keyboard selection, movement, pitch change and Shift resize', async () => {
+		const onEventUpdate = vi.fn();
+		const onEventSelect = vi.fn();
+		const events = [{ id: 'e1', note: note('D4'), start: 1, duration: 1 }];
+		renderRoll({
+			notes: [note('E4'), note('D4'), note('C4')],
+			events,
+			editable: true,
+			selectable: true,
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate,
+			onEventSelect
+		});
+		const bar = screen.getByTestId('piano-roll-cell-e1');
+		await fireEvent.keyDown(bar, { key: 'Enter' });
+		expect(onEventSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'e1' }));
+
+		await fireEvent.keyDown(bar, { key: 'ArrowRight' });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({ start: 1.25, duration: 1 })
+		);
+		await fireEvent.keyDown(bar, { key: 'ArrowLeft' });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({ start: 0.75, duration: 1 })
+		);
+		await fireEvent.keyDown(bar, { key: 'ArrowUp' });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				note: note('E4'),
+				start: 1
+			})
+		);
+		await fireEvent.keyDown(bar, { key: 'ArrowDown' });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				note: note('C4'),
+				start: 1
+			})
+		);
+		await fireEvent.keyDown(bar, { key: 'ArrowRight', shiftKey: true });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({ start: 1, duration: 1.25 })
+		);
+		await fireEvent.keyDown(bar, { key: 'ArrowLeft', shiftKey: true });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({ start: 1, duration: 0.75 })
+		);
+	});
+
+	it('gates keyboard moves and resize with allowMove, allowResize and readonly', async () => {
+		const onEventUpdate = vi.fn();
+		const events = [{ id: 'e1', note: note('C4'), start: 1, duration: 1 }];
+		const { rerender } = renderRoll({
+			notes: octave,
+			events,
+			editable: true,
+			allowMove: false,
+			allowResize: false,
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		const bar = screen.getByTestId('piano-roll-cell-e1');
+		await fireEvent.keyDown(bar, { key: 'ArrowRight' });
+		await fireEvent.keyDown(bar, { key: 'ArrowRight', shiftKey: true });
+		expect(onEventUpdate).not.toHaveBeenCalled();
+
+		await rerender({
+			notes: octave,
+			events: [{ id: 'e1', note: note('C4'), start: 1, duration: 1, readonly: true }],
+			editable: true,
+			allowMove: true,
+			allowResize: true,
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		await fireEvent.keyDown(screen.getByTestId('piano-roll-cell-e1'), { key: 'ArrowRight' });
+		expect(onEventUpdate).not.toHaveBeenCalled();
+	});
+
+	it('keeps vertical page scroll on empty lanes, blocks touch on bars and captures the pointer', () => {
+		const onEventCreate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'e1', note: note('C4'), start: 0, duration: 1 }],
+			editable: true,
+			duration: 4,
+			onEventCreate
+		});
+		const lane = screen.getByTestId('piano-roll-lane-D4');
+		const bar = screen.getByTestId('piano-roll-cell-e1');
+		expect(lane.className).toContain('touch-pan-y');
+		expect(bar.className).toContain('touch-none');
+
+		const capture = vi.fn();
+		(lane as HTMLElement & { setPointerCapture: typeof capture }).setPointerCapture = capture;
+		mockRect(lane, { width: 400 });
+		firePointer(lane, 'pointerdown', { clientX: 100, clientY: 10 });
+		expect(capture).toHaveBeenCalledWith(7);
+		firePointer(window, 'pointerup', { clientX: 100, clientY: 10 });
+	});
+});
