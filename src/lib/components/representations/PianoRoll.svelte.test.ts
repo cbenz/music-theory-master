@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
-import { notesInOctave } from '#lib/domain/index.ts';
+import { chromaticNoteIds, notesInOctave, spelledNoteFromId } from '#lib/domain/index.ts';
 import BenchPianoRollExample from '../BenchPianoRollExample.svelte';
 import PianoRoll from './PianoRoll.svelte';
 import PianoRollViewer from './PianoRollViewer.svelte';
@@ -816,6 +816,31 @@ describe('PianoRoll editing', () => {
 			const moved = screen.getByTestId('bench-roll-example-lanes-cell-e1');
 			expect(moved.getAttribute('data-note-id')).toBe('C4');
 		});
+	});
+
+	it('steps Ctrl+arrows over hidden pitches to the next displayed lane', async () => {
+		const onEventUpdate = vi.fn();
+		const chromatic = chromaticNoteIds(4).map((id) => spelledNoteFromId(id)!);
+		const chromaticNote = (id: string) => chromatic.find((candidate) => candidate.id === id)!;
+		const notes = [chromaticNote('F4'), chromaticNote('F#4'), chromaticNote('G4')];
+		const events = [{ id: 'e1', note: chromaticNote('F4'), start: 0, duration: 1 }];
+		renderRoll({
+			notes,
+			events,
+			displayedNoteIds: ['F4', 'G4'],
+			editable: true,
+			selectable: true,
+			selectedEventIds: ['e1'],
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		const root = screen.getByTestId('piano-roll');
+		root.focus();
+		await fireEvent.keyDown(root, { key: 'ArrowUp', ctrlKey: true });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(
+			expect.objectContaining({ id: 'e1', note: chromaticNote('G4') })
+		);
 	});
 
 	it('stops at the highest and lowest rendered lanes instead of inventing a note', async () => {

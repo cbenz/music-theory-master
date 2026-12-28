@@ -438,7 +438,7 @@
 					readonly: event.readonly === true
 				})),
 			selectedIds: selectedEventIds,
-			availableNotes: notes.map((note) => ({ id: note.id, midi: note.midi })),
+			availableNotes: displayedNotes.map((note) => ({ id: note.id, midi: note.midi })),
 			snapStep,
 			timelineTotal: safeTimelineTotal,
 			explicitDuration: contentTotal !== undefined,
