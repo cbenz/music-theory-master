@@ -1,11 +1,30 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ChordBuilder from './ChordBuilder.svelte';
 import IntervalBuilder from './IntervalBuilder.svelte';
 import NoteBuilder from './NoteBuilder.svelte';
 import { notesInOctave } from '#lib/domain/index.ts';
+import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
+import {
+	createFakeAudioPort,
+	createFakeClock,
+	type FakeAudioPort,
+	type FakeClock
+} from '#lib/testing/ports.ts';
 
 const notes = notesInOctave(4);
+let audio: FakeAudioPort;
+let clock: FakeClock;
+
+beforeEach(() => {
+	audio = createFakeAudioPort();
+	clock = createFakeClock(0);
+	configurePorts({ audio, clock });
+});
+
+afterEach(() => {
+	resetPorts();
+});
 
 describe('NoteBuilder', () => {
 	it('selects a single pitched note on the keyboard and replaces the selection', async () => {
@@ -33,6 +52,33 @@ describe('NoteBuilder', () => {
 		await fireEvent.click(validate);
 		expect(onValidate).toHaveBeenCalledWith(['E4'], true);
 		expect(screen.getByTestId('note-builder-feedback').getAttribute('data-correct')).toBe('true');
+	});
+
+	it('auditions held keys on the keyboard through the audio port', async () => {
+		render(NoteBuilder, {
+			notes,
+			representation: 'keyboard',
+			expectedIds: ['E4'],
+			onSelect: vi.fn()
+		});
+		const key = screen.getByTestId('note-builder-key-C4');
+		await fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
+		expect(audio.calls).toContainEqual({
+			method: 'pressNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId('note-builder-key-C4').getAttribute('data-pressed')).toBe('true')
+		);
+		await fireEvent.pointerUp(key, { pointerId: 1 });
+		clock.advance(120);
+		expect(audio.calls).toContainEqual({
+			method: 'releaseNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId('note-builder-key-C4').getAttribute('data-pressed')).toBeNull()
+		);
 	});
 
 	it('selects a pitched note on the no-timeline piano roll', async () => {

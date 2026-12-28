@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { answerFeedbackTextClass } from './answer-button-tone.ts';
+	import { createAuditionPlayer } from '#lib/audio/audition-player.svelte.ts';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import type { RepresentationNote } from './representations/piano-layout.ts';
@@ -55,6 +56,8 @@
 		class?: string;
 	} = $props();
 
+	const auditionPlayer = createAuditionPlayer();
+	onDestroy(() => auditionPlayer.destroy());
 	let localSelected = $state<string[]>(untrack(() => [...selectedIds]));
 	let syncedIds = untrack(() => [...selectedIds]);
 	$effect(() => {
@@ -122,11 +125,15 @@
 			{disabled}
 			selectable={!disabled}
 			editable={false}
+			playable={!disabled}
+			pressedIds={auditionPlayer.pressedIds}
 			{showNoteNames}
 			{noteNaming}
 			{showSelectionOrder}
 			testIdPrefix={`${testIdPrefix}-key`}
 			containerTestId={containerTestId ?? `${testIdPrefix}-keyboard`}
+			onNotePressStart={(note: RepresentationNote) => auditionPlayer.press(note)}
+			onNotePressEnd={(note: RepresentationNote) => auditionPlayer.release(note.id)}
 			onNoteSelect={(note: RepresentationNote) => toggle(note.id)}
 		/>
 	{:else if canonical === 'piano-roll'}

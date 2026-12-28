@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { RefreshCw } from '@lucide/svelte';
 	import AnswerButton from './AnswerButton.svelte';
@@ -23,6 +24,7 @@
 	import IntervalBuilder from './IntervalBuilder.svelte';
 	import ChordBuilder from './ChordBuilder.svelte';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
+	import { createAuditionPlayer } from '#lib/audio/audition-player.svelte.ts';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
 	import {
@@ -180,6 +182,7 @@
 		disabled: 'disabled',
 		selectable: 'selectable',
 		editable: 'editable',
+		playable: 'playable',
 		showNoteNames: 'showNoteNames',
 		showSelectionOrder: 'showSelectionOrder',
 		noteNaming: 'noteNaming',
@@ -271,6 +274,7 @@
 	let keyboardDisabled = $state(false);
 	let keyboardSelectable = $state(true);
 	let keyboardEditable = $state(false);
+	let keyboardPlayable = $state(false);
 	let keyboardShowNoteNames = $state(false);
 	let keyboardSelectionOrder = $state(false);
 	let keyboardNaming = $state<NoteNaming>('letters');
@@ -279,6 +283,8 @@
 
 	const keyboardHighlightedIds = $derived(keyboardHighlighted);
 	const keyboardDisabledIds = $derived(keyboardDisabledKeys);
+	const auditionPlayer = createAuditionPlayer();
+	onDestroy(() => auditionPlayer.destroy());
 
 	type KeyboardExampleId = 'selectedIds' | 'highlightedIds' | 'disabledIds' | 'passive';
 
@@ -289,6 +295,7 @@
 		disabled?: boolean;
 		selectable?: boolean;
 		editable?: boolean;
+		playable?: boolean;
 	};
 
 	type KeyboardExample = {
@@ -333,6 +340,7 @@
 		if (props.disabled) parts.push('disabled');
 		if (props.selectable === false) parts.push('selectable={false}');
 		if (props.editable) parts.push('editable');
+		if (props.playable) parts.push('playable');
 		if (props.selectedIds?.length) parts.push(`selectedIds={${formatPropIds(props.selectedIds)}}`);
 		if (props.highlightedIds?.length) {
 			parts.push(`highlightedIds={${formatPropIds(props.highlightedIds)}}`);
@@ -346,6 +354,7 @@
 			disabled: keyboardDisabled,
 			selectable: keyboardSelectable,
 			editable: keyboardEditable,
+			playable: keyboardPlayable,
 			selectedIds: keyboardSelected,
 			highlightedIds: keyboardHighlighted,
 			disabledIds: keyboardDisabledKeys
@@ -392,6 +401,7 @@
 		keyboardDisabledKeys = [...(example.props.disabledIds ?? [])];
 		keyboardSelectable = example.props.selectable ?? true;
 		keyboardEditable = example.props.editable ?? false;
+		keyboardPlayable = example.props.playable ?? false;
 		keyboardDisabled = example.props.disabled ?? false;
 	}
 
@@ -401,10 +411,12 @@
 		keyboardDisabledKeys = [];
 		keyboardSelectable = true;
 		keyboardEditable = false;
+		keyboardPlayable = false;
 		keyboardDisabled = false;
 		keyboardShowNoteNames = false;
 		keyboardSelectionOrder = false;
 		keyboardNaming = 'letters';
+		auditionPlayer.releaseAll();
 	}
 
 	const dMajorRollNotes = [...chromaticNotes, createSpelledNote('C', 1, 5)];
@@ -1397,11 +1409,15 @@
 							disabled={keyboardDisabled}
 							selectable={keyboardSelectable}
 							editable={keyboardEditable}
+							playable={keyboardPlayable}
+							pressedIds={auditionPlayer.pressedIds}
 							showNoteNames={keyboardShowNoteNames}
 							noteNaming={keyboardNaming}
 							showSelectionOrder={keyboardSelectionOrder}
 							testIdPrefix="bench-key"
 							containerTestId="bench-keyboard-live"
+							onNotePressStart={(note: RepresentationNote) => auditionPlayer.press(note)}
+							onNotePressEnd={(note: RepresentationNote) => auditionPlayer.release(note.id)}
 							onNoteSelect={(note: RepresentationNote, options?: SelectionOptions) =>
 								selectKeyboardSelected(note.id, options?.additive ?? false)}
 						/>
@@ -1455,6 +1471,12 @@
 									<Switch bind:checked={keyboardEditable} data-testid="bench-key-editable-switch" />
 									<code class="font-mono text-xs text-muted-foreground">
 										{BENCH_PROPS.editable}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={keyboardPlayable} data-testid="bench-key-playable-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.playable}
 									</code>
 								</label>
 								<label class="flex items-center gap-2 text-sm">

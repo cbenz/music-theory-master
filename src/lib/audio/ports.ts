@@ -42,6 +42,10 @@ export type ClickPlanEntry = { atMs: number; frequencyHz: number; durationMs: nu
 
 export type AudioPort = {
 	playNote(note: NotePitch): Playback;
+	/** Starts a held note. The timbre decides how it sustains until releaseNote. */
+	pressNote(note: NotePitch): void;
+	/** Stops a held note started by pressNote; a sampled piano is cut here. */
+	releaseNote(note: NotePitch): void;
 	playFrequencyHz(frequencyHz: number, options?: FrequencyPlaybackOptions): Playback;
 	playFrequencySequence(frequencies: number[]): Playback;
 	playPitchSequence(pitches: NotePitch[]): Playback;

@@ -1,6 +1,6 @@
 import type { RhythmTimbreId } from '#lib/domain/index.ts';
 import { browserClock, getClockPort, type ClockPort } from './clock.ts';
-import type { AudioPort, Playback } from './ports.ts';
+import type { AudioPort, NotePitch, Playback } from './ports.ts';
 import { configurePorts } from './ports.ts';
 import {
 	getSharedAudioContext,
@@ -12,7 +12,8 @@ import {
 	playPitchSequence,
 	playSeparateClicks,
 	scheduleOscillatorTone as scheduleBrowserOscillatorTone,
-	startContinuousTone as startBrowserContinuousTone
+	startContinuousTone as startBrowserContinuousTone,
+	startHeldNote
 } from './note-player.ts';
 import {
 	playMetronomeClick,
@@ -39,11 +40,30 @@ const PERCUSSION_DURATION_MS: Record<RhythmTimbreId, number> = {
 	hat: 45
 };
 
+function noteKey(note: NotePitch): string {
+	return note.midi !== undefined ? `midi:${note.midi}` : `hz:${note.frequencyHz}`;
+}
+
 export function createBrowserAudioPort(clock: ClockPort = browserClock): AudioPort {
+	const heldNotes = new Map<string, () => void>();
 	return {
 		playNote(note) {
 			const played = playNoteInfo(note);
 			return playbackAfter(clock, played, 590);
+		},
+		pressNote(note) {
+			const key = noteKey(note);
+			heldNotes.get(key)?.();
+			heldNotes.delete(key);
+			const held = startHeldNote(note);
+			if (held) heldNotes.set(key, () => held.release());
+		},
+		releaseNote(note) {
+			const key = noteKey(note);
+			const release = heldNotes.get(key);
+			if (!release) return;
+			heldNotes.delete(key);
+			release();
 		},
 		playFrequencyHz(frequencyHz, options = {}) {
 			const played = playFrequencyHz(frequencyHz, options);

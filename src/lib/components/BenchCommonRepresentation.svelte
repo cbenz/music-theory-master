@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import { createAuditionPlayer } from '#lib/audio/audition-player.svelte.ts';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
@@ -21,7 +22,8 @@
 	const COMMON_PROPS = {
 		disabled: 'disabled',
 		selectable: 'selectable',
-		editable: 'editable'
+		editable: 'editable',
+		playable: 'playable'
 	} as const;
 	type CommonRepresentationId = (typeof COMMON_REPRESENTATIONS)[number];
 
@@ -41,6 +43,9 @@
 	let selectable = $state(true);
 	let editable = $state(false);
 	let disabled = $state(false);
+	let playable = $state(false);
+	const auditionPlayer = createAuditionPlayer();
+	onDestroy(() => auditionPlayer.destroy());
 
 	const staffNotes = $derived(sharedNotes.map(toStaffNote));
 
@@ -52,6 +57,7 @@
 		if (disabled) parts.push(COMMON_PROPS.disabled);
 		if (!selectable) parts.push(`${COMMON_PROPS.selectable}={false}`);
 		if (editable) parts.push(COMMON_PROPS.editable);
+		if (playable) parts.push(COMMON_PROPS.playable);
 		return parts.join(' ');
 	});
 
@@ -120,6 +126,8 @@
 		selectable = true;
 		editable = false;
 		disabled = false;
+		playable = false;
+		auditionPlayer.releaseAll();
 	}
 </script>
 
@@ -153,8 +161,12 @@
 				{disabled}
 				{selectable}
 				{editable}
+				{playable}
+				pressedIds={auditionPlayer.pressedIds}
 				testIdPrefix="bench-common-key"
 				containerTestId="bench-common-keyboard"
+				onNotePressStart={(note: RepresentationNote) => auditionPlayer.press(note)}
+				onNotePressEnd={(note: RepresentationNote) => auditionPlayer.release(note.id)}
 				onNoteSelect={selectSharedNote}
 			/>
 		{:else if activeRepresentation === 'piano-roll'}
@@ -215,6 +227,10 @@
 			<label class="flex items-center gap-2 text-sm">
 				<Switch bind:checked={editable} data-testid="bench-common-editable-switch" />
 				<code class="font-mono text-xs text-muted-foreground">{COMMON_PROPS.editable}</code>
+			</label>
+			<label class="flex items-center gap-2 text-sm">
+				<Switch bind:checked={playable} data-testid="bench-common-playable-switch" />
+				<code class="font-mono text-xs text-muted-foreground">{COMMON_PROPS.playable}</code>
 			</label>
 			<label class="flex items-center gap-2 text-sm">
 				<Switch bind:checked={disabled} data-testid="bench-common-disabled-switch" />

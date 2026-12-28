@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import NoteName from '#lib/components/NoteName.svelte';
 	import { Play } from '@lucide/svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
+	import { createAuditionPlayer } from '#lib/audio/audition-player.svelte.ts';
 	import PianoKeyboard from '#lib/components/representations/PianoKeyboard.svelte';
+	import type { RepresentationNote } from '#lib/components/representations/piano-layout.ts';
 	import PianoRoll from '#lib/components/representations/PianoRoll.svelte';
 	import StaffNotation from '#lib/components/representations/StaffNotation.svelte';
 	import {
@@ -54,6 +57,8 @@
 	} = $props();
 
 	const audio = getAudioPort();
+	const auditionPlayer = createAuditionPlayer();
+	onDestroy(() => auditionPlayer.destroy());
 	let localKeyboardNoteNames = $state<boolean | null>(null);
 	const canonical = $derived(normalizeRepresentation(representation));
 
@@ -110,14 +115,13 @@
 	function select(note: NoteInfo, options: { allowUnavailable?: boolean } = {}) {
 		if (disabled) return;
 		if (playable && (options.allowUnavailable || isAvailable(note))) audio.playNote(note);
-		if (
-			selectable &&
-			!disabled &&
-			onNoteSelect !== undefined &&
-			(options.allowUnavailable || isAvailable(note))
-		) {
-			onNoteSelect(note);
-		}
+		emitSelection(note, options);
+	}
+
+	function emitSelection(note: NoteInfo, options: { allowUnavailable?: boolean } = {}) {
+		if (disabled || !selectable || onNoteSelect === undefined) return;
+		if (!options.allowUnavailable && !isAvailable(note)) return;
+		onNoteSelect(note);
 	}
 
 	function playTargetNote() {
@@ -163,15 +167,21 @@
 			notes={keyboardNotes.length > 0 ? keyboardNotes : octaveNotes}
 			{selectedIds}
 			{disabled}
-			selectable={selectable || playable}
+			{selectable}
 			{editable}
+			{playable}
+			pressedIds={auditionPlayer.pressedIds}
 			showNoteNames={keyboardNoteNamesVisible}
 			{noteNaming}
 			{allowKeyboardNoteNamesToggle}
 			onKeyboardNoteNamesToggle={() => (localKeyboardNoteNames = !keyboardNoteNamesVisible)}
 			testIdPrefix="note-representation-key"
 			containerTestId="note-representation-keyboard"
-			onNoteSelect={(note) => select(note as NoteInfo, { allowUnavailable: true })}
+			onNotePressStart={(note: RepresentationNote) => {
+				if (!disabled) auditionPlayer.press(note);
+			}}
+			onNotePressEnd={(note: RepresentationNote) => auditionPlayer.release(note.id)}
+			onNoteSelect={(note) => emitSelection(note as NoteInfo, { allowUnavailable: true })}
 		/>
 	{:else if canonical === 'piano-roll'}
 		<PianoRoll

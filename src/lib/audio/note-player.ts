@@ -1,4 +1,4 @@
-import { tryPlaySampledPiano } from './sampled-piano.ts';
+import { tryPlaySampledPiano, tryStartSampledPiano } from './sampled-piano.ts';
 
 let sharedContext: AudioContext | null = null;
 
@@ -98,6 +98,62 @@ function playPitch(
 		return true;
 	}
 	return playFrequencyHz(pitch.frequencyHz, { duration, startDelay, volume: options.volume });
+}
+
+export type HeldNote = {
+	release(): void;
+};
+
+const HELD_RELEASE_SECONDS = 0.08;
+
+/**
+ * Starts a note held until release: the sampled piano when available, cut on
+ * release, or an oscillator that sustains and fades out on release.
+ */
+export function startHeldNote(
+	pitch: { frequencyHz: number; midi?: number },
+	options: { volume?: number; waveform?: OscillatorWaveform; startDelay?: number } = {}
+): HeldNote | null {
+	const context = getSharedAudioContext();
+	if (!context) return null;
+	const midi = pitch.midi ?? frequencyToMidi(pitch.frequencyHz);
+	const start = context.currentTime + (options.startDelay ?? 0.02);
+	const sampled = tryStartSampledPiano(context, midi, { time: start });
+	if (sampled) return { release: () => sampled.stop?.() };
+	try {
+		const oscillator = context.createOscillator();
+		const gain = context.createGain();
+		oscillator.type = options.waveform ?? 'sine';
+		oscillator.frequency.value = pitch.frequencyHz;
+		const volume = options.volume ?? 0.16;
+		gain.gain.setValueAtTime(0.0001, start);
+		gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+		oscillator.connect(gain);
+		gain.connect(context.destination);
+		oscillator.start(start);
+		let released = false;
+		return {
+			release() {
+				if (released) return;
+				released = true;
+				const releaseTime = Math.max(context.currentTime, start);
+				try {
+					gain.gain.cancelScheduledValues(releaseTime);
+					gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), releaseTime);
+					gain.gain.exponentialRampToValueAtTime(0.0001, releaseTime + HELD_RELEASE_SECONDS);
+					oscillator.stop(releaseTime + HELD_RELEASE_SECONDS + 0.02);
+					oscillator.onended = () => {
+						oscillator.disconnect();
+						gain.disconnect();
+					};
+				} catch {
+					// the voice may already have stopped
+				}
+			}
+		};
+	} catch {
+		return null;
+	}
 }
 
 export function playNoteInfo(note: { frequencyHz: number; midi?: number }): boolean {

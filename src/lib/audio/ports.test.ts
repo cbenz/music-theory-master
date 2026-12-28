@@ -80,4 +80,12 @@ describe('browser AudioPort', () => {
 		await playback.completed;
 		expect(clock.pendingTimeouts).toBe(0);
 	});
+
+	it('ignores held note presses and releases when Web Audio is absent', () => {
+		const audio = createBrowserAudioPort(createFakeClock(0));
+		expect(() => {
+			audio.pressNote({ frequencyHz: 440, midi: 69 });
+			audio.releaseNote({ frequencyHz: 440, midi: 69 });
+		}).not.toThrow();
+	});
 });
