@@ -253,6 +253,13 @@ export type NoteLengthSliderBlock = {
 	initialSeconds?: number;
 };
 
+export type PitchClassSliderBlock = {
+	kind: 'pitch-class-slider';
+	/** Ordered note ids from low to high; defaults to the chromatic C4–B4 octave. */
+	notes?: string[];
+	initialNoteId?: string;
+};
+
 export type VolumeNuancesBlock = {
 	kind: 'volume-nuances';
 	initialAmplitude?: number;
@@ -265,6 +272,7 @@ export type ContentBlock =
 	| FrequencyNoteSliderBlock
 	| NoteFrequencyButtonsBlock
 	| NoteLengthSliderBlock
+	| PitchClassSliderBlock
 	| VolumeNuancesBlock
 	| RhythmDurationBlock
 	| RhythmMetronomeBlock
@@ -272,11 +280,26 @@ export type ContentBlock =
 	| RhythmMeasureBlock
 	| RhythmTappingBlock;
 
+export type OctaveMatchGate =
+	| boolean
+	| {
+			/** Reference pitch class to match an octave above; defaults to an explicit observation. */
+			referenceNoteId?: string;
+			/** Semitone distance above the reference; defaults to 12. */
+			semitones?: number;
+	  };
+
 export type ManipulationGate = {
 	requiredNotes?: string[];
 	minDistinctNotes?: number;
 	minInteractions?: number;
+	pitchClassCount?: number;
+	octaveMatch?: OctaveMatchGate;
+	minOctaves?: number;
+	minSemitoneDistance?: number;
 };
+
+export type ManipulationGateField = keyof ManipulationGate;
 
 export type StepCheckpoint = {
 	/** Action gesture on the Step's interactive block that unlocks Next. */
@@ -811,6 +834,124 @@ function validateQuestion(
 	}
 }
 
+const MANIPULATION_GATE_FIELDS: readonly ManipulationGateField[] = [
+	'requiredNotes',
+	'minDistinctNotes',
+	'minInteractions',
+	'pitchClassCount',
+	'octaveMatch',
+	'minOctaves',
+	'minSemitoneDistance'
+];
+
+const MANIPULATION_GATE_BLOCK_APPLICABILITY: Record<string, readonly ManipulationGateField[]> = {
+	'note-playground': [
+		'requiredNotes',
+		'minDistinctNotes',
+		'minInteractions',
+		'pitchClassCount',
+		'minOctaves',
+		'minSemitoneDistance'
+	],
+	'pitch-class-slider': [
+		'requiredNotes',
+		'minDistinctNotes',
+		'minInteractions',
+		'pitchClassCount',
+		'minOctaves'
+	],
+	'note-frequency-buttons': [
+		'requiredNotes',
+		'minDistinctNotes',
+		'minInteractions',
+		'pitchClassCount'
+	],
+	'frequency-note-slider': ['minInteractions'],
+	'note-length-slider': ['minInteractions'],
+	'volume-nuances': ['minInteractions'],
+	'rhythm-duration': ['minInteractions'],
+	'rhythm-metronome': ['minInteractions'],
+	'rhythm-pattern': ['minInteractions'],
+	'rhythm-measure': ['minInteractions'],
+	'rhythm-tapping': ['minInteractions'],
+	'octave-match-slider': ['requiredNotes', 'minInteractions', 'octaveMatch'],
+	'octave-match-sliders': ['requiredNotes', 'minInteractions', 'octaveMatch'],
+	'keyboard-playground': [
+		'requiredNotes',
+		'minDistinctNotes',
+		'minInteractions',
+		'pitchClassCount',
+		'minOctaves'
+	],
+	'piano-roll-playground': [
+		'requiredNotes',
+		'minDistinctNotes',
+		'minInteractions',
+		'pitchClassCount',
+		'minOctaves'
+	],
+	'movable-staff-note': ['minInteractions', 'minSemitoneDistance']
+};
+
+function isValidManipulationGateField(
+	gate: ManipulationGate,
+	field: ManipulationGateField
+): boolean {
+	const value = gate[field];
+	switch (field) {
+		case 'requiredNotes':
+			return (
+				Array.isArray(value) &&
+				value.length > 0 &&
+				value.every((noteId) => isNonEmptyString(noteId))
+			);
+		case 'minDistinctNotes':
+		case 'minInteractions':
+		case 'minOctaves':
+		case 'minSemitoneDistance':
+			return typeof value === 'number' && Number.isInteger(value) && value > 0;
+		case 'pitchClassCount':
+			return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 12;
+		case 'octaveMatch':
+			if (typeof value === 'boolean') return true;
+			if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+			if (
+				value.referenceNoteId !== undefined &&
+				(!isNonEmptyString(value.referenceNoteId) ||
+					spelledNoteFromId(value.referenceNoteId) === undefined)
+			) {
+				return false;
+			}
+			if (
+				value.semitones !== undefined &&
+				(typeof value.semitones !== 'number' ||
+					!Number.isInteger(value.semitones) ||
+					value.semitones <= 0)
+			) {
+				return false;
+			}
+			return true;
+		default:
+			return true;
+	}
+}
+
+function isManipulationGateValidForStep(gate: ManipulationGate, step: Step): boolean {
+	if (!gate || typeof gate !== 'object' || Array.isArray(gate)) return false;
+	const present = MANIPULATION_GATE_FIELDS.filter((field) => gate[field] !== undefined);
+	if (present.length === 0) return false;
+	if (present.some((field) => !isValidManipulationGateField(gate, field))) return false;
+	const blocks = step.blocks ?? [];
+	if (blocks.length === 0) return true;
+	const allowed = new Set<ManipulationGateField>();
+	for (const block of blocks) {
+		for (const field of MANIPULATION_GATE_BLOCK_APPLICABILITY[block.kind] ?? []) {
+			allowed.add(field);
+		}
+	}
+	return present.every((field) => allowed.has(field));
+}
+
 function validateTutorialSteps(
 	activity: MixedActivity,
 	poolQuestionIds: Set<string>,
@@ -887,28 +1028,7 @@ function validateTutorialSteps(
 				);
 			} else {
 				if (checkpoint.action !== undefined) {
-					const gate = checkpoint.action;
-					const requiredNotes = gate.requiredNotes;
-					const validRequired =
-						requiredNotes === undefined ||
-						(Array.isArray(requiredNotes) &&
-							requiredNotes.length > 0 &&
-							requiredNotes.every((noteId) => isNonEmptyString(noteId)));
-					const validMin =
-						gate.minDistinctNotes === undefined ||
-						(Number.isInteger(gate.minDistinctNotes) && gate.minDistinctNotes > 0);
-					const validInteractions =
-						gate.minInteractions === undefined ||
-						(Number.isInteger(gate.minInteractions) && gate.minInteractions > 0);
-					if (
-						!gate ||
-						!validRequired ||
-						!validMin ||
-						!validInteractions ||
-						(gate.requiredNotes === undefined &&
-							gate.minDistinctNotes === undefined &&
-							gate.minInteractions === undefined)
-					) {
+					if (!isManipulationGateValidForStep(checkpoint.action, step)) {
 						issues.push(
 							issue(
 								'invalid-manipulation-gate',
@@ -1231,6 +1351,30 @@ function validateTutorialSteps(
 						issue(
 							'invalid-note-playground',
 							`Note playground block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'pitch-class-slider') {
+				const validNotes =
+					block.notes === undefined ||
+					(Array.isArray(block.notes) &&
+						block.notes.length >= 2 &&
+						block.notes.every(
+							(noteId) => isNonEmptyString(noteId) && spelledNoteFromId(noteId) !== undefined
+						));
+				const validInitial =
+					block.initialNoteId === undefined ||
+					(isNonEmptyString(block.initialNoteId) &&
+						spelledNoteFromId(block.initialNoteId) !== undefined &&
+						(block.notes === undefined || block.notes.includes(block.initialNoteId)));
+				if (!validNotes || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-pitch-class-slider',
+							`Pitch-class slider block in activity ${activity.id} step ${step.id} is invalid`,
 							`${path}.blocks`
 						)
 					);

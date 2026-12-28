@@ -2038,5 +2038,21 @@
 	"custom_quiz_constraint_frequency_notes": "Identifiants de notes",
 	"custom_quiz_constraint_list_placeholder": "Valeurs séparées par des virgules",
 	"custom_quiz_constraint_duration_modifiers": "Modificateurs",
-	"bench_regenerate": "Régénérer"
+	"bench_regenerate": "Régénérer",
+	"topic_note_pitch": "Hauteur des notes",
+	"activity_note_pitch_title": "Hauteur des notes",
+	"activity_note_pitch_description": "Compare les hauteurs du grave à l'aigu, d'abord en glissant sur une octave.",
+	"notes_note_pitch_step_slider_title": "Glisser à travers les hauteurs",
+	"notes_note_pitch_step_slider_body": "Déplacez le curseur de la position la plus basse à la plus haute. Chaque position joue une hauteur différente, qui monte pas à pas sur une octave. Écoutez comment les hauteurs passent du grave à l'aigu sans encore les nommer.",
+	"notes_note_pitch_step_slider_instruction": "Visitez les 12 positions du grave à l'aigu pour débloquer Suivant.",
+	"notes_pitch_slider_label": "Hauteur",
+	"notes_pitch_slider_low": "Grave",
+	"notes_pitch_slider_high": "Aigu",
+	"notes_pitch_slider_position": "{position} / {total}",
+	"notes_note_pitch_quiz_higher_prompt": "Quelle note est la plus aiguë : C4 ou A4 ?",
+	"notes_note_pitch_quiz_higher_hint": "A4 est une sixte majeure au-dessus de C4.",
+	"pilot_instruction_pitch_classes": "Visitez les 12 classes de hauteur pour débloquer la suite.",
+	"pilot_instruction_octave_match": "Associez la même classe de hauteur une octave au-dessus pour débloquer la suite.",
+	"pilot_instruction_more_octaves": "Jouez des notes sur au moins deux octaves pour débloquer la suite.",
+	"pilot_instruction_more_distance": "Déplacez la note d'au moins une quinte vers le haut ou le bas pour débloquer la suite."
 }

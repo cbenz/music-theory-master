@@ -143,7 +143,7 @@ describe('section overview', () => {
 
 		expect(screen.getByRole('heading', { level: 1, name: 'Notes' })).toBeTruthy();
 		const topicRows = screen.getAllByTestId(/^section-topic-row-/);
-		expect(topicRows[0].getAttribute('data-testid')).toBe('section-topic-row-frequency-to-note');
+		expect(topicRows[0].getAttribute('data-testid')).toBe('section-topic-row-note-pitch');
 
 		const row = screen.getByTestId('section-topic-row-note-names');
 		expect(

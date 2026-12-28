@@ -263,6 +263,7 @@ describe('shipped Notes Section content', () => {
 		expect(validateCatalog(contentCatalog)).toEqual([]);
 		const ids = getChildTopics(contentCatalog, 'notes').map((topic) => topic.id);
 		expect(ids).toEqual([
+			'note-pitch',
 			'frequency-to-note',
 			'note-to-frequency',
 			'note-representations',
@@ -273,6 +274,7 @@ describe('shipped Notes Section content', () => {
 			'staff-reading'
 		]);
 		for (const id of [
+			'note-pitch',
 			'frequency-to-note',
 			'note-to-frequency',
 			'note-representations',
