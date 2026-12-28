@@ -9,7 +9,11 @@
 	} from './representations/piano-layout.ts';
 	import type { NoteNaming } from '#lib/domain/index.ts';
 	import { createRollEvent, deleteRollEvent, updateRollEvent } from './bench-piano-roll-events.ts';
-	import { selectedAfterSelect, type SelectionOptions } from './representations/selection.ts';
+	import {
+		selectedAfterSelect,
+		selectionAfterBox,
+		type SelectionOptions
+	} from './representations/selection.ts';
 
 	let {
 		id,
@@ -78,6 +82,10 @@
 	function selectEvent(event: PianoRollEvent, options?: SelectionOptions) {
 		selectedEventIds = selectedAfterSelect(selectedEventIds, event.id, options?.additive ?? false);
 	}
+
+	function selectEvents(ids: readonly string[], options?: SelectionOptions) {
+		selectedEventIds = selectionAfterBox(selectedEventIds, ids, options?.additive ?? false);
+	}
 </script>
 
 <figure class={['flex min-w-0 flex-col gap-2', className]} data-testid={`bench-roll-example-${id}`}>
@@ -112,6 +120,7 @@
 		testIdPrefix={`bench-roll-example-${id}-cell`}
 		containerTestId={`bench-roll-example-${id}-roll`}
 		onEventSelect={selectEvent}
+		onEventSelectionChange={selectEvents}
 		onEventCreate={createEvent}
 		onEventUpdate={updateEvent}
 		onEventDelete={deleteEvent}

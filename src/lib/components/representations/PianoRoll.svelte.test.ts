@@ -867,6 +867,51 @@ describe('PianoRoll editing', () => {
 		expect(onEventSelectionChange).toHaveBeenCalledWith(['a'], undefined);
 	});
 
+	it('clears the selection when clicking the background without drag', () => {
+		const onEventSelectionChange = vi.fn();
+		const events = [
+			{ id: 'a', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'b', note: note('E4'), start: 1, duration: 1 }
+		];
+		renderRoll({
+			notes: octave,
+			events,
+			selectable: true,
+			duration: 4,
+			onEventSelectionChange
+		});
+
+		firePointer(screen.getByTestId('piano-roll-lane-D4'), 'pointerdown', {
+			clientX: 10,
+			clientY: 10
+		});
+		expect(onEventSelectionChange).toHaveBeenLastCalledWith([]);
+
+		onEventSelectionChange.mockClear();
+		firePointer(screen.getByTestId('piano-roll-cell-a'), 'pointerdown', {
+			clientX: 20,
+			clientY: 20
+		});
+		expect(onEventSelectionChange).not.toHaveBeenCalled();
+	});
+
+	it('clears the selection when a box-select pointerdown stays still', () => {
+		const onEventSelectionChange = vi.fn();
+		const events = [{ id: 'a', note: note('C4'), start: 0, duration: 1 }];
+		renderRoll({
+			notes: octave,
+			events,
+			selectable: true,
+			allowBoxSelect: true,
+			duration: 4,
+			onEventSelectionChange
+		});
+		const rows = screen.getByTestId('piano-roll-rows');
+		firePointer(rows, 'pointerdown', { clientX: 10, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 10, clientY: 10 });
+		expect(onEventSelectionChange).toHaveBeenLastCalledWith([]);
+	});
+
 	it('renders events as full-width selectable rows when the timeline is disabled', async () => {
 		const onEventSelect = vi.fn();
 		const events = [

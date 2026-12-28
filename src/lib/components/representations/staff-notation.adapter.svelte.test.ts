@@ -258,6 +258,21 @@ describe('StaffNotation adapter', () => {
 		await waitFor(() => expect(screen.queryByTestId('staff-notation-marquee')).toBeNull());
 	});
 
+	it('clears the selection when clicking the staff background', () => {
+		const onSelectionChange = vi.fn();
+		render(StaffNotation, { notes, selectable: true, onSelectionChange });
+		const wrapper = screen.getByTestId('staff-notation');
+		const staff = svg(wrapper);
+
+		staff
+			.querySelector<SVGElement>('[data-staff-note="C4"]')!
+			.dispatchEvent(pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+		expect(onSelectionChange).not.toHaveBeenCalled();
+
+		wrapper.dispatchEvent(pointerEvent('pointerdown', { clientX: 150, clientY: 10 }));
+		expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+	});
+
 	it('only drags notes when editable is enabled', () => {
 		const onNoteMove = vi.fn();
 		render(StaffNotation, { notes, editable: false, onNoteMove });

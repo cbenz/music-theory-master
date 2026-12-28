@@ -141,6 +141,11 @@
 		});
 	}
 
+	function clearSelection() {
+		if (!selectable || disabled) return;
+		onSelectionChange?.([]);
+	}
+
 	function cleanupBoxGesture() {
 		window.removeEventListener('pointermove', handleBoxPointerMove);
 		window.removeEventListener('pointerup', handleBoxPointerUp);
@@ -150,10 +155,14 @@
 	}
 
 	function handleWrapperPointerDown(event: PointerEvent) {
-		if (!canBoxSelect) return;
+		if (disabled) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		const target = event.target as Element | null;
 		if (target?.closest('[data-staff-note], [data-staff-chord]')) return;
+		if (!canBoxSelect) {
+			if (!event.shiftKey) clearSelection();
+			return;
+		}
 		cleanupBoxGesture();
 		boxGesture = {
 			startX: event.clientX,
@@ -182,7 +191,10 @@
 		);
 		const additive = gesture.additive;
 		cleanupBoxGesture();
-		if (!moved) return;
+		if (!moved) {
+			if (!additive) clearSelection();
+			return;
+		}
 		commitBoxSelection(collectBoxSelection(rect), additive);
 	}
 

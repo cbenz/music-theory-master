@@ -148,6 +148,7 @@
 				testIdPrefix="bench-common-roll-cell"
 				containerTestId="bench-common-piano-roll"
 				onNoteSelect={selectSharedNote}
+				onSelectionChange={(ids: readonly string[]) => (selectedIds = [...ids])}
 			/>
 		{:else}
 			<StaffNotation
@@ -158,6 +159,7 @@
 				{editable}
 				containerTestId="bench-common-staff"
 				onNoteSelect={selectSharedNoteId}
+				onSelectionChange={(ids: readonly string[]) => (selectedIds = [...ids])}
 				onNoteMove={moveSharedNote}
 			/>
 		{/if}

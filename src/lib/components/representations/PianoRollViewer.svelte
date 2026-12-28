@@ -339,6 +339,18 @@
 		});
 	}
 
+	function clearSelection(kind: 'events' | 'notes') {
+		if (kind === 'events') {
+			if (onEventSelectionChange) {
+				onEventSelectionChange([]);
+				return;
+			}
+			onSelectionChange?.([]);
+			return;
+		}
+		onSelectionChange?.([]);
+	}
+
 	function cleanupBoxGesture() {
 		window.removeEventListener('pointermove', handleBoxPointerMove);
 		window.removeEventListener('pointerup', handleBoxPointerUp);
@@ -381,7 +393,10 @@
 		const kind = gesture.kind;
 		const additive = gesture.additive;
 		cleanupBoxGesture();
-		if (!moved) return;
+		if (!moved) {
+			if (!additive) clearSelection(kind);
+			return;
+		}
 		scheduleSuppressBoxClickReset();
 		commitBoxSelection(collectBoxSelection(rect, kind), additive, kind);
 	}
@@ -391,11 +406,16 @@
 	}
 
 	function handleRowsPointerDown(event: PointerEvent) {
+		const target = event.target as Element | null;
+		if (target?.closest('button, [data-event-id], [data-note-id]')) return;
 		if (isTimeline) {
-			startBoxGesture(event, 'events');
+			if (canBoxSelect) startBoxGesture(event, 'events');
+			else if (!event.shiftKey) clearSelection('events');
 			return;
 		}
-		startBoxGesture(event, isEventList ? 'events' : 'notes');
+		const kind = isEventList ? 'events' : 'notes';
+		if (canBoxSelect) startBoxGesture(event, kind);
+		else if (!event.shiftKey) clearSelection(kind);
 	}
 
 	onDestroy(() => {
@@ -431,13 +451,16 @@
 
 	function handleLanePointerDown(rowKey: string, event: PointerEvent) {
 		if (disabled) return;
+		event.stopPropagation();
 		if (canBoxSelect) {
-			event.stopPropagation();
 			startBoxGesture(event, 'events');
 			return;
 		}
 		const lane = laneFor(event.currentTarget);
 		if (!lane) return;
+		if (!event.shiftKey && !(event.pointerType === 'mouse' && event.button !== 0)) {
+			clearSelection('events');
+		}
 		capturePointer(event);
 		onLanePointerDown?.(rowKey, event, lane);
 	}
