@@ -176,9 +176,28 @@ describe('Question generation', () => {
 		}
 	});
 
-	it('generates every format and object kind with a readable type label', () => {
+	it('generates every allowed format and object kind with a readable type label', () => {
+		const allowedFormatsByKind: Record<
+			GeneratorSpec['kind'],
+			Array<(typeof QUESTION_FORMATS)[number]>
+		> = {
+			note: ['identify', 'discriminate', 'construct', 'fix'],
+			interval: ['identify', 'discriminate', 'construct', 'fix'],
+			chord: ['identify', 'construct', 'fix'],
+			duration: ['identify', 'discriminate', 'fix'],
+			frequency: ['identify', 'discriminate', 'fix']
+		};
+		const controlsByKind: Partial<
+			Record<GeneratorSpec['kind'], QuestionTemplate['answerControls']>
+		> = {
+			note: ['note-selector'],
+			interval: ['interval-selector'],
+			chord: ['chord-selector'],
+			duration: [],
+			frequency: []
+		};
 		for (const generator of OBJECT_KINDS) {
-			for (const format of QUESTION_FORMATS) {
+			for (const format of allowedFormatsByKind[generator.kind]) {
 				const production =
 					format === 'discriminate'
 						? 'designate'
@@ -191,7 +210,7 @@ describe('Question generation', () => {
 					format,
 					production,
 					representations: generator.kind === 'chord' ? ['keyboard'] : ['keyboard', 'staff'],
-					answerControls: generator.kind === 'chord' ? ['chord-selector'] : ['note-selector'],
+					answerControls: controlsByKind[generator.kind] ?? [],
 					discriminate:
 						format === 'discriminate'
 							? {
@@ -215,10 +234,61 @@ describe('Question generation', () => {
 						format
 					});
 					expect(question.statement.messageKey).toBeTruthy();
-					expect(question.answerControl).toBeDefined();
+					const controls = controlsByKind[generator.kind] ?? [];
+					if (controls.length > 0) {
+						expect(controls).toContain(question.answerControl);
+					} else {
+						expect(question.answerControl).toBeUndefined();
+					}
 				}
 			}
 		}
+	});
+
+	it('rejects formats and Answer controls the object properties disallow', () => {
+		const chordDiscriminate = validateQuestionTemplate(
+			template({
+				generator: { kind: 'chord' },
+				format: 'discriminate',
+				production: 'designate',
+				representations: ['keyboard'],
+				answerControls: ['chord-selector'],
+				discriminate: { candidateCount: 3, predicate: 'highest' }
+			})
+		).map((issue) => issue.code);
+		expect(chordDiscriminate).toContain('invalid-discriminate-predicate');
+		expect(chordDiscriminate).toContain('incompatible-question-format');
+
+		const durationConstruct = validateQuestionTemplate(
+			template({
+				generator: { kind: 'duration' },
+				format: 'construct',
+				production: 'play',
+				representations: ['keyboard'],
+				answerControls: []
+			})
+		).map((issue) => issue.code);
+		expect(durationConstruct).toContain('incompatible-question-format');
+
+		const wrongSelector = validateQuestionTemplate(
+			template({
+				generator: { kind: 'note' },
+				answerControls: ['chord-selector'],
+				representations: ['keyboard']
+			})
+		).map((issue) => issue.code);
+		expect(wrongSelector).toContain('incompatible-answer-control');
+
+		const builderTemplate = validateQuestionTemplate(
+			template({
+				generator: { kind: 'note' },
+				format: 'construct',
+				production: 'play',
+				representations: ['piano-roll'],
+				answerControls: ['note-builder']
+			})
+		);
+		expect(builderTemplate).toEqual([]);
 	});
 
 	it('guarantees a unique matching object for discriminate', () => {
@@ -233,7 +303,7 @@ describe('Question generation', () => {
 			production: 'designate',
 			difficulty: 'medium',
 			representations: ['keyboard'],
-			answerControls: ['note-selector'],
+			answerControls: ['interval-selector'],
 			discriminate: { candidateCount: 3, predicate: 'largest' }
 		});
 
@@ -262,6 +332,7 @@ describe('Question generation', () => {
 			format: 'discriminate',
 			production: 'designate',
 			representations: ['keyboard'],
+			answerControls: ['interval-selector'],
 			discriminate: { candidateCount: 3, predicate: 'largest' }
 		});
 		expect(() => generateQuestions(insufficient, { seed: 1, count: 1 })).toThrow(

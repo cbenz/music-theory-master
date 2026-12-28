@@ -17,6 +17,7 @@ export * from './notation';
 export * from './persistence';
 export * from './questions';
 export * from './object-generators';
+export * from './object-properties';
 export * from './question-generation';
 export * from './content-module';
 export * from './random';

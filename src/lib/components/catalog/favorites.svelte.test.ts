@@ -133,8 +133,8 @@ describe('Favorites Custom quizzes section', () => {
 			],
 			classification: {
 				perception: ['read'],
-				production: ['designate'],
-				format: ['discriminate']
+				production: ['name'],
+				format: ['identify']
 			},
 			representations: ['keyboard'],
 			length: 2,

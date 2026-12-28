@@ -23,6 +23,7 @@ import { clone } from './shared';
 import { filterQuestionsByTypes, listQuestionTypes } from './questions';
 import { normalizeRepresentationList } from './representations';
 import { validateGenerator, type GeneratorSpec } from './object-generators';
+import { getSelectorAnswerControls } from './object-properties';
 import {
 	generateQuestions,
 	validateQuestionTemplate,
@@ -188,7 +189,7 @@ export function customQuizConfigEquals(left: CustomQuizConfig, right: CustomQuiz
 }
 
 function answerControlsFor(generator: GeneratorSpec): AnswerControlId[] {
-	return generator.kind === 'chord' ? ['chord-selector'] : ['note-selector'];
+	return getSelectorAnswerControls(generator.kind);
 }
 
 function templateIdFor(
