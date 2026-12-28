@@ -947,10 +947,10 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-key-E4').getAttribute('data-selected')).toBe('true');
 		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBe('true');
 		await fireEvent.click(screen.getByTestId('bench-key-C4'));
-		expect(screen.getByTestId('bench-key-E4').getAttribute('data-selected')).toBe('true');
-		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBeNull();
-		await fireEvent.click(screen.getByTestId('bench-key-E4'), { shiftKey: true });
+		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBe('true');
 		expect(screen.getByTestId('bench-key-E4').getAttribute('data-selected')).toBeNull();
+		await fireEvent.click(screen.getByTestId('bench-key-C4'));
+		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBeNull();
 
 		const example = screen.getByTestId('bench-keyboard-example-selectedIds-piano');
 		const keys = () => [
@@ -1056,7 +1056,7 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-editable')).toBe('false');
 	});
 
-	it('uses bass-register notes in the bass clef staff example', () => {
+	it('uses bass-register notes in the bass clef staff example and a realistic C7 chord example', () => {
 		render(VisualBench);
 		const bassCall = vi
 			.mocked(renderStaff)
@@ -1073,6 +1073,15 @@ describe('VisualBench', () => {
 			'A3',
 			'B3'
 		]);
+
+		const chordCall = vi
+			.mocked(renderStaff)
+			.mock.calls.find(([container]) =>
+				container.closest('[data-testid="bench-staff-example-chord"]')
+			);
+		expect(chordCall?.[1].chord).toBe(true);
+		expect(chordCall?.[1].notes.map((note) => note.id)).toEqual(['C4', 'E4', 'G4', 'Bb4']);
+		expect(chordCall?.[1].notes.at(-1)).toMatchObject({ name: 'B', octave: 4, accidental: -1 });
 	});
 
 	it('composes staff states from its toolbar', async () => {

@@ -159,6 +159,17 @@
 		name: note.name,
 		octave: note.octave
 	}));
+	const c7StaffNotes = [
+		createSpelledNote('C', 0, 4),
+		createSpelledNote('E', 0, 4),
+		createSpelledNote('G', 0, 4),
+		createSpelledNote('B', -1, 4)
+	].map((note) => ({
+		id: note.id,
+		name: note.letter,
+		octave: note.octave,
+		...(note.accidental !== 0 ? { accidental: note.accidental } : {})
+	}));
 	const noop = () => {};
 	const BENCH_PROPS = {
 		disabled: 'disabled',
@@ -1974,6 +1985,16 @@
 									notes={staffNotes}
 									mode="rhythm"
 									containerTestId="bench-staff-example-rhythm"
+								/>
+							</figure>
+							<figure class="flex min-w-0 flex-col gap-2">
+								<figcaption class="font-mono text-xs text-muted-foreground">
+									{`${BENCH_PROPS.chord} (C7)`}
+								</figcaption>
+								<StaffNotation
+									notes={c7StaffNotes}
+									chord
+									containerTestId="bench-staff-example-chord"
 								/>
 							</figure>
 						</div>

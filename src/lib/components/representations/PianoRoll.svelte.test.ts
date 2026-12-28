@@ -627,10 +627,10 @@ describe('PianoRoll editing', () => {
 		expect(b().getAttribute('data-selected')).toBe('true');
 
 		await fireEvent.click(a());
-		expect(a().getAttribute('data-selected')).toBeNull();
-		expect(b().getAttribute('data-selected')).toBe('true');
-		await fireEvent.click(b());
+		expect(a().getAttribute('data-selected')).toBe('true');
 		expect(b().getAttribute('data-selected')).toBeNull();
+		await fireEvent.click(a());
+		expect(a().getAttribute('data-selected')).toBeNull();
 
 		await fireEvent.click(a(), { shiftKey: true });
 		await fireEvent.click(b(), { shiftKey: true });
