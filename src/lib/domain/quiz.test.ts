@@ -195,6 +195,41 @@ describe('answer evaluation', () => {
 		});
 	});
 
+	it('evaluates every auditory comparison answer and keeps missing answers neutral', () => {
+		const question = (expected: 'first' | 'second' | 'equal'): Question => ({
+			id: `q-compare-${expected}`,
+			topicId: 'note-pitch',
+			layer: 'cultural',
+			perception: 'hear',
+			production: 'designate',
+			format: 'discriminate',
+			statement: { text: 'Compare the two notes.' },
+			expectedAnswer: { type: 'auditory-comparison', value: expected },
+			representations: ['audio'],
+			parameters: {
+				kind: 'auditory-comparison',
+				firstNoteId: 'C4',
+				secondNoteId: expected === 'first' ? 'C4' : expected === 'second' ? 'E4' : 'C4'
+			}
+		});
+
+		for (const expected of ['first', 'second', 'equal'] as const) {
+			expect(evaluateAnswer(question(expected), expected)).toEqual({
+				status: 'correct',
+				correct: true,
+				parts: [{ id: 'comparison', correct: true }]
+			});
+			const wrong = expected === 'first' ? 'second' : 'first';
+			expect(evaluateAnswer(question(expected), wrong)).toEqual({
+				status: 'incorrect',
+				correct: false,
+				parts: [{ id: 'comparison', correct: false }]
+			});
+			expect(evaluateAnswer(question(expected), undefined).status).toBe('unanswered');
+			expect(evaluateAnswer(question(expected), null).status).toBe('unanswered');
+		}
+	});
+
 	it('evaluates interval choices and non-frank number inputs', () => {
 		expect(evaluateAnswer(intervalQuestion(), 'perfect-fifth')).toEqual({
 			status: 'correct',

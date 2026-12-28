@@ -15893,6 +15893,170 @@ exports[`Topic content snapshots > locks the generated Questions of note-pitch 1
     "topicId": "note-pitch",
     "tradition": "western-common-practice",
   },
+  {
+    "expectedAnswer": {
+      "type": "auditory-comparison",
+      "value": "first",
+    },
+    "format": "discriminate",
+    "hint": {
+      "messageKey": "notes_note_pitch_quiz_auditory_hint",
+    },
+    "id": "note-pitch-auditory-first-A4-C4",
+    "layer": "cultural",
+    "parameters": {
+      "firstNoteId": "A4",
+      "kind": "auditory-comparison",
+      "options": [
+        {
+          "id": "first",
+          "messageKey": "quiz_answer_first",
+        },
+        {
+          "id": "second",
+          "messageKey": "quiz_answer_second",
+        },
+        {
+          "id": "equal",
+          "messageKey": "quiz_answer_equal",
+        },
+      ],
+      "secondNoteId": "C4",
+    },
+    "perception": "hear",
+    "production": "designate",
+    "representations": [
+      "audio",
+    ],
+    "statement": {
+      "messageKey": "notes_note_pitch_quiz_auditory_prompt",
+    },
+    "topicId": "note-pitch",
+    "tradition": "western-common-practice",
+  },
+  {
+    "expectedAnswer": {
+      "type": "auditory-comparison",
+      "value": "second",
+    },
+    "format": "discriminate",
+    "hint": {
+      "messageKey": "notes_note_pitch_quiz_auditory_hint",
+    },
+    "id": "note-pitch-auditory-second-C4-E4",
+    "layer": "cultural",
+    "parameters": {
+      "firstNoteId": "C4",
+      "kind": "auditory-comparison",
+      "options": [
+        {
+          "id": "first",
+          "messageKey": "quiz_answer_first",
+        },
+        {
+          "id": "second",
+          "messageKey": "quiz_answer_second",
+        },
+        {
+          "id": "equal",
+          "messageKey": "quiz_answer_equal",
+        },
+      ],
+      "secondNoteId": "E4",
+    },
+    "perception": "hear",
+    "production": "designate",
+    "representations": [
+      "audio",
+    ],
+    "statement": {
+      "messageKey": "notes_note_pitch_quiz_auditory_prompt",
+    },
+    "topicId": "note-pitch",
+    "tradition": "western-common-practice",
+  },
+  {
+    "expectedAnswer": {
+      "type": "auditory-comparison",
+      "value": "equal",
+    },
+    "format": "discriminate",
+    "hint": {
+      "messageKey": "notes_note_pitch_quiz_auditory_hint",
+    },
+    "id": "note-pitch-auditory-equal-E4-E4",
+    "layer": "cultural",
+    "parameters": {
+      "firstNoteId": "E4",
+      "kind": "auditory-comparison",
+      "options": [
+        {
+          "id": "first",
+          "messageKey": "quiz_answer_first",
+        },
+        {
+          "id": "second",
+          "messageKey": "quiz_answer_second",
+        },
+        {
+          "id": "equal",
+          "messageKey": "quiz_answer_equal",
+        },
+      ],
+      "secondNoteId": "E4",
+    },
+    "perception": "hear",
+    "production": "designate",
+    "representations": [
+      "audio",
+    ],
+    "statement": {
+      "messageKey": "notes_note_pitch_quiz_auditory_prompt",
+    },
+    "topicId": "note-pitch",
+    "tradition": "western-common-practice",
+  },
+  {
+    "expectedAnswer": {
+      "type": "auditory-comparison",
+      "value": "first",
+    },
+    "format": "discriminate",
+    "hint": {
+      "messageKey": "notes_note_pitch_quiz_auditory_hint",
+    },
+    "id": "note-pitch-auditory-first-G4-F#4",
+    "layer": "cultural",
+    "parameters": {
+      "firstNoteId": "G4",
+      "kind": "auditory-comparison",
+      "options": [
+        {
+          "id": "first",
+          "messageKey": "quiz_answer_first",
+        },
+        {
+          "id": "second",
+          "messageKey": "quiz_answer_second",
+        },
+        {
+          "id": "equal",
+          "messageKey": "quiz_answer_equal",
+        },
+      ],
+      "secondNoteId": "F#4",
+    },
+    "perception": "hear",
+    "production": "designate",
+    "representations": [
+      "audio",
+    ],
+    "statement": {
+      "messageKey": "notes_note_pitch_quiz_auditory_prompt",
+    },
+    "topicId": "note-pitch",
+    "tradition": "western-common-practice",
+  },
 ]
 `;
 

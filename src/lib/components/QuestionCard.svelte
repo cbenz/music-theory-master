@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AnswerButton from './AnswerButton.svelte';
+	import AuditoryComparisonPrompt from './AuditoryComparisonPrompt.svelte';
 	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	import NoteSelector from './NoteSelector.svelte';
@@ -309,156 +310,171 @@
 			{/if}
 		</div>
 	</div>
-	<div class="mt-4">
-		<PromptFigure
-			{question}
-			{noteNaming}
-			{hideStaff}
-			{globalKeyboardNoteNames}
-			{keyboardNoteNamesOverride}
-			onAudioConsumed={markAudioConsumed}
-		/>
-	</div>
+	{#if kind !== 'auditory-comparison'}
+		<div class="mt-4">
+			<PromptFigure
+				{question}
+				{noteNaming}
+				{hideStaff}
+				{globalKeyboardNoteNames}
+				{keyboardNoteNamesOverride}
+				onAudioConsumed={markAudioConsumed}
+			/>
+		</div>
+	{/if}
 </div>
 
-<div class="rounded-xl border bg-card p-5 shadow-sm" data-testid="response-card">
-	<h3 class="mb-3 text-sm font-semibold">{m.quiz_your_answer()}</h3>
-	{#key question.id}
-		{#if kind === 'note'}
-			<NoteSelector
-				selected={selectedNote}
-				allowAccidentals={parameters.allowAccidentals === true}
-				allowNatural={parameters.allowNatural !== false}
-				accidentalDisplay={parameters.accidentalDisplay === 'full' ? 'full' : 'symbols'}
-				{noteNaming}
-				noteVerdict={partVerdict('note-name')}
-				accidentalVerdict={partVerdict('accidental')}
-				correctNoteName={showCorrectAnswer ? (expectedNote?.name ?? null) : null}
-				correctAccidental={showCorrectAnswer ? (expectedNote?.accidental ?? null) : null}
-				disabled={answerDisabled}
-				testIdPrefix="note"
-				onSelect={(value) => answer(value)}
-			/>
-		{:else if kind === 'chord'}
-			<div class="flex flex-col gap-4">
-				<div class="flex flex-col gap-1.5">
-					<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-						{m.quiz_root()}
-					</span>
-					<NoteSelector
-						selected={chordDraft.root}
-						allowAccidentals={parameters.allowAccidentals === true}
-						allowNatural={parameters.allowNatural !== false}
-						accidentalDisplay={parameters.accidentalDisplay === 'full' ? 'full' : 'symbols'}
-						{noteNaming}
-						noteVerdict={partVerdict('root-note')}
-						accidentalVerdict={partVerdict('root-accidental')}
-						correctNoteName={showCorrectAnswer ? (expectedChord?.root?.name ?? null) : null}
-						correctAccidental={showCorrectAnswer ? (expectedChord?.root?.accidental ?? null) : null}
-						disabled={answerDisabled}
-						testIdPrefix="chord-root"
-						onSelect={(root: { name: NoteName; accidental?: number }) =>
-							answer({ root, quality: chordDraft.quality })}
-					/>
+{#if kind === 'auditory-comparison'}
+	<AuditoryComparisonPrompt
+		{question}
+		{questionState}
+		{noteNaming}
+		{disabled}
+		{mode}
+		onAnswer={(value) => answer(value)}
+	/>
+{:else}
+	<div class="rounded-xl border bg-card p-5 shadow-sm" data-testid="response-card">
+		<h3 class="mb-3 text-sm font-semibold">{m.quiz_your_answer()}</h3>
+		{#key question.id}
+			{#if kind === 'note'}
+				<NoteSelector
+					selected={selectedNote}
+					allowAccidentals={parameters.allowAccidentals === true}
+					allowNatural={parameters.allowNatural !== false}
+					accidentalDisplay={parameters.accidentalDisplay === 'full' ? 'full' : 'symbols'}
+					{noteNaming}
+					noteVerdict={partVerdict('note-name')}
+					accidentalVerdict={partVerdict('accidental')}
+					correctNoteName={showCorrectAnswer ? (expectedNote?.name ?? null) : null}
+					correctAccidental={showCorrectAnswer ? (expectedNote?.accidental ?? null) : null}
+					disabled={answerDisabled}
+					testIdPrefix="note"
+					onSelect={(value) => answer(value)}
+				/>
+			{:else if kind === 'chord'}
+				<div class="flex flex-col gap-4">
+					<div class="flex flex-col gap-1.5">
+						<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+							{m.quiz_root()}
+						</span>
+						<NoteSelector
+							selected={chordDraft.root}
+							allowAccidentals={parameters.allowAccidentals === true}
+							allowNatural={parameters.allowNatural !== false}
+							accidentalDisplay={parameters.accidentalDisplay === 'full' ? 'full' : 'symbols'}
+							{noteNaming}
+							noteVerdict={partVerdict('root-note')}
+							accidentalVerdict={partVerdict('root-accidental')}
+							correctNoteName={showCorrectAnswer ? (expectedChord?.root?.name ?? null) : null}
+							correctAccidental={showCorrectAnswer
+								? (expectedChord?.root?.accidental ?? null)
+								: null}
+							disabled={answerDisabled}
+							testIdPrefix="chord-root"
+							onSelect={(root: { name: NoteName; accidental?: number }) =>
+								answer({ root, quality: chordDraft.quality })}
+						/>
+					</div>
+					<div class="flex flex-col gap-1.5">
+						<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+							{m.quiz_quality()}
+						</span>
+						<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.quiz_quality()}>
+							{#each qualities as quality (quality)}
+								<AnswerButton
+									tone={qualityTone(quality)}
+									aria-pressed={chordDraft.quality === quality}
+									disabled={answerDisabled}
+									data-testid={`quality-${quality}`}
+									onclick={() => answer({ root: chordDraft.root, quality })}
+								>
+									{chordTypeLabel(quality as ChordType)}
+								</AnswerButton>
+							{/each}
+						</div>
+					</div>
 				</div>
-				<div class="flex flex-col gap-1.5">
-					<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-						{m.quiz_quality()}
-					</span>
-					<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.quiz_quality()}>
-						{#each qualities as quality (quality)}
+			{:else if kind === 'number'}
+				<NumberInput
+					initial={numberInitial}
+					min={parameters.min}
+					max={parameters.max}
+					step={parameters.step}
+					unit={parameters.unit}
+					disabled={answerDisabled}
+					tone={isCorrect ? 'correct' : isIncorrect ? 'incorrect' : 'default'}
+					onSubmit={(value) => answer(value)}
+				/>
+			{:else if kind === 'note-set'}
+				<div class="flex flex-col gap-3">
+					<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.quiz_your_answer()}>
+						{#each options as option (option.id)}
 							<AnswerButton
-								tone={qualityTone(quality)}
-								aria-pressed={chordDraft.quality === quality}
+								tone={noteSetTone(option.id)}
+								aria-pressed={noteSetSelection.includes(option.id)}
 								disabled={answerDisabled}
-								data-testid={`quality-${quality}`}
-								onclick={() => answer({ root: chordDraft.root, quality })}
+								data-testid={`choice-${option.id}`}
+								onclick={() => toggleNoteSetOption(option.id)}
 							>
-								{chordTypeLabel(quality as ChordType)}
+								{choiceLabel(option)}
 							</AnswerButton>
 						{/each}
 					</div>
+					<div>
+						<Button
+							size="sm"
+							disabled={answerDisabled || noteSetSelection.length !== noteSetExpectedSize}
+							onclick={submitNoteSet}
+							data-testid="quiz-validate"
+						>
+							{m.quiz_validate()}
+						</Button>
+					</div>
 				</div>
-			</div>
-		{:else if kind === 'number'}
-			<NumberInput
-				initial={numberInitial}
-				min={parameters.min}
-				max={parameters.max}
-				step={parameters.step}
-				unit={parameters.unit}
-				disabled={answerDisabled}
-				tone={isCorrect ? 'correct' : isIncorrect ? 'incorrect' : 'default'}
-				onSubmit={(value) => answer(value)}
-			/>
-		{:else if kind === 'note-set'}
-			<div class="flex flex-col gap-3">
+			{:else}
 				<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.quiz_your_answer()}>
 					{#each options as option (option.id)}
 						<AnswerButton
-							tone={noteSetTone(option.id)}
-							aria-pressed={noteSetSelection.includes(option.id)}
+							tone={choiceTone(option.id)}
+							aria-pressed={selectedChoice === option.id}
 							disabled={answerDisabled}
 							data-testid={`choice-${option.id}`}
-							onclick={() => toggleNoteSetOption(option.id)}
+							onclick={() => answer(option.id)}
 						>
 							{choiceLabel(option)}
 						</AnswerButton>
 					{/each}
 				</div>
-				<div>
-					<Button
-						size="sm"
-						disabled={answerDisabled || noteSetSelection.length !== noteSetExpectedSize}
-						onclick={submitNoteSet}
-						data-testid="quiz-validate"
-					>
-						{m.quiz_validate()}
-					</Button>
-				</div>
-			</div>
-		{:else}
-			<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.quiz_your_answer()}>
-				{#each options as option (option.id)}
-					<AnswerButton
-						tone={choiceTone(option.id)}
-						aria-pressed={selectedChoice === option.id}
-						disabled={answerDisabled}
-						data-testid={`choice-${option.id}`}
-						onclick={() => answer(option.id)}
-					>
-						{choiceLabel(option)}
-					</AnswerButton>
-				{/each}
+			{/if}
+		{/key}
+		{#if audioGated}
+			<p class="mt-3 text-sm text-muted-foreground" data-testid="quiz-audio-gate">
+				{m.quiz_audio_listen_first()}
+			</p>
+		{/if}
+		{#if isCorrect || isIncorrect}
+			<div
+				class={['mt-3 flex flex-col gap-1 text-sm font-medium', answerFeedbackTextClass(isCorrect)]}
+				data-testid="quiz-feedback"
+				data-correct={isCorrect ? 'true' : 'false'}
+			>
+				<p>
+					{isCorrect
+						? mode === 'quiz'
+							? m.quiz_feedback_correct()
+							: m.question_feedback_correct()
+						: mode === 'quiz'
+							? m.quiz_feedback_incorrect()
+							: m.question_feedback_incorrect()}
+				</p>
+				{#if mode === 'mini-quiz' && (isIncorrect || firstAttemptWrong)}
+					<p class="text-foreground" data-testid="quiz-feedback-expected">
+						{m.quiz_feedback_expected()}
+						<span class="font-semibold">{expectedAnswerText}</span>
+					</p>
+				{/if}
 			</div>
 		{/if}
-	{/key}
-	{#if audioGated}
-		<p class="mt-3 text-sm text-muted-foreground" data-testid="quiz-audio-gate">
-			{m.quiz_audio_listen_first()}
-		</p>
-	{/if}
-	{#if isCorrect || isIncorrect}
-		<div
-			class={['mt-3 flex flex-col gap-1 text-sm font-medium', answerFeedbackTextClass(isCorrect)]}
-			data-testid="quiz-feedback"
-			data-correct={isCorrect ? 'true' : 'false'}
-		>
-			<p>
-				{isCorrect
-					? mode === 'quiz'
-						? m.quiz_feedback_correct()
-						: m.question_feedback_correct()
-					: mode === 'quiz'
-						? m.quiz_feedback_incorrect()
-						: m.question_feedback_incorrect()}
-			</p>
-			{#if mode === 'mini-quiz' && (isIncorrect || firstAttemptWrong)}
-				<p class="text-foreground" data-testid="quiz-feedback-expected">
-					{m.quiz_feedback_expected()}
-					<span class="font-semibold">{expectedAnswerText}</span>
-				</p>
-			{/if}
-		</div>
-	{/if}
-</div>
+	</div>
+{/if}
