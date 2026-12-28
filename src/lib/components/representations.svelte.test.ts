@@ -1157,6 +1157,38 @@ describe('VisualBench', () => {
 		}
 		expect(screen.getByTestId('bench-note-selector-example-accidentals')).toBeTruthy();
 		expect(screen.getByTestId('bench-note-selector-example-disabled')).toBeTruthy();
+		expect(screen.getByTestId('bench-note-selector-toolbar')).toBeTruthy();
+		const noteProps = screen.getByTestId('bench-note-selector-live-props');
+		expect(noteProps.textContent).toBe('default');
+
+		await fireEvent.click(screen.getByTestId('note-note-D'));
+		expect(screen.getByTestId('note-note-D').getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByTestId('note-note-C').getAttribute('aria-pressed')).toBe('false');
+
+		await fireEvent.click(screen.getByTestId('note-bench-chord-root-D'));
+		expect(screen.getByTestId('note-bench-chord-root-D').getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByTestId('note-bench-chord-root-C').getAttribute('aria-pressed')).toBe(
+			'false'
+		);
+
+		await fireEvent.click(screen.getByTestId('bench-note-selector-show-accidental-switch'));
+		expect(noteProps.textContent).toContain('showAccidental');
+		expect(screen.getByTestId('accidental-bench-note-example-sharp')).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('bench-note-selector-show-letter-switch'));
+		expect(noteProps.textContent).toContain('showLetter={false}');
+		expect(screen.queryByTestId('note-bench-note-example-C')).toBeNull();
+		await fireEvent.click(screen.getByTestId('bench-note-selector-show-letter-switch'));
+		await fireEvent.click(screen.getByTestId('bench-note-selector-allow-natural-switch'));
+		expect(screen.queryByTestId('accidental-bench-note-example-natural')).toBeNull();
+		await fireEvent.click(screen.getByTestId('bench-note-selector-accidental-display-full'));
+		expect(screen.getByTestId('accidental-bench-note-example-sharp').textContent?.trim()).toBe(
+			'Sharp'
+		);
+		await fireEvent.click(screen.getByTestId('bench-note-selector-naming-solfege'));
+		expect(screen.getByTestId('note-bench-note-example-C').textContent?.trim()).toBe('Do');
+		await fireEvent.click(screen.getByTestId('bench-note-selector-disabled-switch'));
+		expect(screen.getByTestId<HTMLButtonElement>('note-bench-note-example-C').disabled).toBe(true);
+		expect(noteProps.textContent).toContain('disabled');
 
 		const noteCompatible =
 			screen.getByTestId('bench-note-selector-compatibility').textContent ?? '';

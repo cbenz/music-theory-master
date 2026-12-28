@@ -30,6 +30,26 @@ describe('NoteSelector component subsets', () => {
 		expect(onSelect).toHaveBeenLastCalledWith({ name: 'D' });
 	});
 
+	it('shows or hides the letter and accidental through showLetter and showAccidental', async () => {
+		const onSelect = vi.fn();
+		const { rerender } = render(NoteSelector, {
+			showLetter: false,
+			showAccidental: true,
+			onSelect
+		});
+		expect(screen.queryByTestId('note-note-C')).toBeNull();
+		await fireEvent.click(screen.getByTestId('accidental-note-sharp'));
+		expect(onSelect).toHaveBeenLastCalledWith({ accidental: 1 });
+
+		await rerender({ showLetter: false, showAccidental: false, onSelect });
+		expect(screen.queryByTestId('note-note-C')).toBeNull();
+		expect(screen.queryByTestId('accidental-note-sharp')).toBeNull();
+
+		await rerender({ showLetter: true, showAccidental: false, onSelect });
+		await fireEvent.click(screen.getByTestId('note-note-D'));
+		expect(onSelect).toHaveBeenLastCalledWith({ name: 'D' });
+	});
+
 	it('selects only the accidental when the letter component is omitted', async () => {
 		const onSelect = vi.fn();
 		render(NoteSelector, {

@@ -176,8 +176,13 @@
 		beatsPerBar: 'beatsPerBar',
 		clef: 'clef',
 		mode: 'mode',
-		chord: 'chord'
+		chord: 'chord',
+		showLetter: 'showLetter',
+		showAccidental: 'showAccidental',
+		allowNatural: 'allowNatural',
+		accidentalDisplay: 'accidentalDisplay'
 	} as const;
+	const NOTE_ACCIDENTAL_DISPLAY_OPTIONS = ['symbols', 'full'] as const;
 
 	const BENCH_ACTIONS = {
 		use: 'use',
@@ -889,6 +894,31 @@
 
 	let noteSelectorSelection = $state<ParsedNoteSelection | null>(null);
 	let noteSelectorTrace = $state<CallbackTrace | undefined>(undefined);
+	let noteSelectorShowLetter = $state(true);
+	let noteSelectorShowAccidental = $state(false);
+	let noteSelectorAllowNatural = $state(true);
+	let noteSelectorAccidentalDisplay = $state<'symbols' | 'full'>('symbols');
+	let noteSelectorNaming = $state<NoteNaming>('letters');
+	let noteSelectorDisabled = $state(false);
+	let noteSelectorExampleSelection = $state<ParsedNoteSelection | null>({
+		name: 'C',
+		accidental: 1
+	});
+
+	const noteSelectorLiveProps = $derived.by(() => {
+		const parts: string[] = [];
+		if (!noteSelectorShowLetter) parts.push(`${BENCH_PROPS.showLetter}={false}`);
+		if (noteSelectorShowAccidental) parts.push(BENCH_PROPS.showAccidental);
+		if (!noteSelectorAllowNatural) parts.push(`${BENCH_PROPS.allowNatural}={false}`);
+		if (noteSelectorAccidentalDisplay !== 'symbols') {
+			parts.push(`${BENCH_PROPS.accidentalDisplay}="${noteSelectorAccidentalDisplay}"`);
+		}
+		if (noteSelectorNaming !== 'letters') {
+			parts.push(`${BENCH_PROPS.noteNaming}="${noteSelectorNaming}"`);
+		}
+		if (noteSelectorDisabled) parts.push(BENCH_PROPS.disabled);
+		return parts.join(' ') || 'default';
+	});
 
 	function handleNoteSelectorSelect(answer: ParsedNoteSelection) {
 		noteSelectorSelection = answer;
@@ -923,6 +953,10 @@
 	);
 	let chordSelectorSelection = $state<ParsedChordSelection | null>(null);
 	let chordSelectorTrace = $state<CallbackTrace | undefined>(undefined);
+	let chordSelectorExampleSelection = $state<ParsedChordSelection | null>({
+		root: { name: 'C', accidental: 0 },
+		quality: 'major'
+	});
 
 	function handleChordSelectorSelect(answer: ParsedChordSelection) {
 		chordSelectorSelection = answer;
@@ -1965,6 +1999,114 @@
 				>
 					<div class="flex min-w-0 flex-col gap-3" data-testid="bench-note-selector-props">
 						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+						<div
+							class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
+							data-testid="bench-note-selector-toolbar"
+						>
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+									{m.bench_state_toolbar()}
+								</span>
+								<code
+									class="font-mono text-xs break-all text-muted-foreground"
+									data-testid="bench-note-selector-live-props"
+								>
+									{noteSelectorLiveProps}
+								</code>
+							</div>
+							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={noteSelectorShowLetter}
+										data-testid="bench-note-selector-show-letter-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.showLetter}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={noteSelectorShowAccidental}
+										data-testid="bench-note-selector-show-accidental-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.showAccidental}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={noteSelectorAllowNatural}
+										data-testid="bench-note-selector-allow-natural-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.allowNatural}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={noteSelectorDisabled}
+										data-testid="bench-note-selector-disabled-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.disabled}
+									</code>
+								</label>
+							</div>
+							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+								<div class="flex flex-wrap items-center gap-2">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.accidentalDisplay}
+									</code>
+									<Tabs.Root
+										value={noteSelectorAccidentalDisplay}
+										onValueChange={(value: string) => {
+											if (value === 'symbols' || value === 'full') {
+												noteSelectorAccidentalDisplay = value;
+											}
+										}}
+									>
+										<Tabs.List aria-label={BENCH_PROPS.accidentalDisplay}>
+											{#each NOTE_ACCIDENTAL_DISPLAY_OPTIONS as option (option)}
+												<Tabs.Trigger
+													value={option}
+													data-testid={`bench-note-selector-accidental-display-${option}`}
+												>
+													{option}
+												</Tabs.Trigger>
+											{/each}
+										</Tabs.List>
+									</Tabs.Root>
+								</div>
+								<div class="flex flex-wrap items-center gap-2">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.noteNaming}
+									</code>
+									<Tabs.Root
+										value={noteSelectorNaming}
+										onValueChange={(value: string) => {
+											if (value === 'letters' || value === 'solfege') {
+												noteSelectorNaming = value;
+											}
+										}}
+									>
+										<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
+											<Tabs.Trigger
+												value="letters"
+												data-testid="bench-note-selector-naming-letters"
+											>
+												{m.bench_letters()}
+											</Tabs.Trigger>
+											<Tabs.Trigger
+												value="solfege"
+												data-testid="bench-note-selector-naming-solfege"
+											>
+												{m.bench_solfege()}
+											</Tabs.Trigger>
+										</Tabs.List>
+									</Tabs.Root>
+								</div>
+							</div>
+						</div>
 						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 							<figure
 								class="flex min-w-0 flex-col gap-2"
@@ -1975,8 +2117,9 @@
 								</figcaption>
 								<NoteSelector
 									allowAccidentals
-									selected={{ name: 'C', accidental: 1 }}
-									onSelect={noop}
+									selected={noteSelectorExampleSelection}
+									onSelect={(answer: ParsedNoteSelection) =>
+										(noteSelectorExampleSelection = answer)}
 								/>
 							</figure>
 							<figure
@@ -2007,6 +2150,12 @@
 						<div class="flex min-w-0 flex-col gap-2" data-testid="bench-note-selector-example">
 							<NoteSelector
 								selected={noteSelectorSelection}
+								showLetter={noteSelectorShowLetter}
+								showAccidental={noteSelectorShowAccidental}
+								allowNatural={noteSelectorAllowNatural}
+								accidentalDisplay={noteSelectorAccidentalDisplay}
+								noteNaming={noteSelectorNaming}
+								disabled={noteSelectorDisabled}
 								testIdPrefix="bench-note-example"
 								onSelect={handleNoteSelectorSelect}
 							/>
@@ -2108,10 +2257,11 @@
 								</figcaption>
 								<ChordSelector
 									representation="keyboard"
-									selected={{ root: { name: 'C', accidental: 0 }, quality: 'major' }}
+									selected={chordSelectorExampleSelection}
 									allowAccidentals
 									testIdPrefix="bench-chord"
-									onSelect={noop}
+									onSelect={(answer: ParsedChordSelection) =>
+										(chordSelectorExampleSelection = answer)}
 								/>
 							</figure>
 							<figure

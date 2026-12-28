@@ -19,6 +19,8 @@
 	let {
 		selected = null,
 		components = undefined,
+		showLetter = undefined,
+		showAccidental = undefined,
 		allowAccidentals = false,
 		allowNatural = true,
 		accidentalDisplay = 'symbols',
@@ -35,6 +37,10 @@
 		selected?: NoteSelectorAnswer | null;
 		/** Components to show; defaults to the letter plus accidental when allowed. */
 		components?: readonly NoteSelectorComponent[];
+		/** Explicit letter visibility; overrides the default component set when set. */
+		showLetter?: boolean;
+		/** Explicit accidental visibility; overrides the default component set when set. */
+		showAccidental?: boolean;
 		allowAccidentals?: boolean;
 		allowNatural?: boolean;
 		accidentalDisplay?: 'full' | 'symbols';
@@ -53,15 +59,21 @@
 	let chosenAccidental = $state<number | null>(null);
 
 	const explicitComponents = $derived(Array.isArray(components) && components.length > 0);
+	const hasVisibilityProps = $derived(showLetter !== undefined || showAccidental !== undefined);
 	const activeComponents = $derived<readonly NoteSelectorComponent[]>(
 		explicitComponents && components
 			? components
-			: allowAccidentals
-				? ['letter', 'accidental']
-				: ['letter']
+			: hasVisibilityProps
+				? [
+						...(showLetter === false ? [] : (['letter'] as const)),
+						...(showAccidental === true ? (['accidental'] as const) : [])
+					]
+				: allowAccidentals
+					? ['letter', 'accidental']
+					: ['letter']
 	);
-	const showLetter = $derived(activeComponents.includes('letter'));
-	const showAccidental = $derived(activeComponents.includes('accidental'));
+	const showLetterComponent = $derived(activeComponents.includes('letter'));
+	const showAccidentalComponent = $derived(activeComponents.includes('accidental'));
 
 	const noteNames = $derived(noteNamesForNaming(noteNaming));
 	const activeAccidental = $derived(
@@ -99,12 +111,12 @@
 	);
 
 	function selectNote(name: NoteName) {
-		if (disabled || !showLetter) return;
-		if (!explicitComponents && !showAccidental) {
+		if (disabled || !showLetterComponent) return;
+		if (!explicitComponents && !hasVisibilityProps && !showAccidentalComponent) {
 			onSelect({ name, accidental: 0 });
 			return;
 		}
-		if (!showAccidental) {
+		if (!showAccidentalComponent) {
 			onSelect({ name });
 			return;
 		}
@@ -113,7 +125,7 @@
 	}
 
 	function selectAccidental(value: number) {
-		if (disabled || !showAccidental) return;
+		if (disabled || !showAccidentalComponent) return;
 		chosenAccidental = value;
 		if (selected?.name) {
 			onSelect({ name: selected.name, accidental: value });
@@ -133,7 +145,7 @@
 			{m.answer_control_incompatible()}
 		</p>
 	{:else}
-		{#if showLetter}
+		{#if showLetterComponent}
 			<ButtonGroup.Root class="flex flex-wrap" aria-label={m.note_selector_note_name()}>
 				{#each noteNames as note (note.name)}
 					<AnswerButton
@@ -149,7 +161,7 @@
 				{/each}
 			</ButtonGroup.Root>
 		{/if}
-		{#if showAccidental}
+		{#if showAccidentalComponent}
 			<ButtonGroup.Root class="flex flex-wrap" aria-label={m.note_selector_accidental()}>
 				{#each accidentals as item (item.id)}
 					<AnswerButton
