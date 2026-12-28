@@ -26,6 +26,6 @@ if [ -n "$staged" ]; then
 	if printf '%s\n' "$staged" | grep -qE '(^|/)(package\.json|pnpm-lock\.yaml|vite\.config\.ts|tsconfig\.json|eslint\.config\.js|svelte\.config\.[a-z]+)$'; then
 		pnpm run test
 	else
-		printf '%s\n' "$staged" | tr '\n' '\0' | xargs -0 pnpm exec vitest related --run --passWithNoTests
+		printf '%s\n' "$staged" | tr '\n' '\0' | xargs -0t pnpm exec vitest related --run --passWithNoTests
 	fi
 fi
