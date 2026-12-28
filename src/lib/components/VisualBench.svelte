@@ -116,12 +116,12 @@
 		return found;
 	}
 
-	const rollEvents = [
+	const initialRollEvents: PianoRollEvent[] = [
 		{ id: 'C4', note: noteFrom(notes, 'C4'), start: 0, duration: 1 },
 		{ id: 'E4', note: noteFrom(notes, 'E4'), start: 1, duration: 2 },
 		{ id: 'G4', note: noteFrom(notes, 'G4'), start: 2, duration: 1 }
 	];
-	const chromaticRollEvents = [
+	const initialChromaticRollEvents: PianoRollEvent[] = [
 		{ id: 'C4', note: noteFrom(chromaticNotes, 'C4'), start: 0, duration: 1 },
 		{ id: 'C#4', note: noteFrom(chromaticNotes, 'C#4'), start: 1, duration: 1 },
 		{ id: 'E4', note: noteFrom(chromaticNotes, 'E4'), start: 2, duration: 2 },
@@ -296,6 +296,8 @@
 		keyboardNaming = 'letters';
 	}
 
+	let rollEvents = $state<PianoRollEvent[]>([...initialRollEvents]);
+	let chromaticRollEvents = $state<PianoRollEvent[]>([...initialChromaticRollEvents]);
 	let rollSelected = $state<string[]>(['E4']);
 	let rollSelectable = $state(true);
 	let rollEditable = $state(false);
@@ -311,7 +313,24 @@
 		rollSelected = toggledId(rollSelected, id);
 	}
 
+	function createRollEvent(list: PianoRollEvent[], event: PianoRollEvent) {
+		if (list.some((candidate) => candidate.id === event.id)) {
+			return list.map((candidate) => (candidate.id === event.id ? event : candidate));
+		}
+		return [...list, event];
+	}
+
+	function updateRollEvent(list: PianoRollEvent[], event: PianoRollEvent) {
+		return list.map((candidate) => (candidate.id === event.id ? event : candidate));
+	}
+
+	function deleteRollEvent(list: PianoRollEvent[], event: PianoRollEvent) {
+		return list.filter((candidate) => candidate.id !== event.id);
+	}
+
 	function resetRoll() {
+		rollEvents = [...initialRollEvents];
+		chromaticRollEvents = [...initialChromaticRollEvents];
 		rollSelected = [];
 		rollSelectable = true;
 		rollEditable = false;
@@ -744,6 +763,15 @@
 				testIdPrefix="bench-roll-cell"
 				containerTestId="bench-roll-diatonic"
 				onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
+				onEventCreate={(event: PianoRollEvent) => {
+					rollEvents = createRollEvent(rollEvents, event);
+				}}
+				onEventUpdate={(event: PianoRollEvent) => {
+					rollEvents = updateRollEvent(rollEvents, event);
+				}}
+				onEventDelete={(event: PianoRollEvent) => {
+					rollEvents = deleteRollEvent(rollEvents, event);
+				}}
 			/>
 		</div>
 		<div class="flex flex-col gap-2" data-testid="bench-roll-chromatic">
@@ -762,6 +790,15 @@
 				testIdPrefix="bench-roll-chromatic-cell"
 				containerTestId="bench-roll-chromatic"
 				onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
+				onEventCreate={(event: PianoRollEvent) => {
+					chromaticRollEvents = createRollEvent(chromaticRollEvents, event);
+				}}
+				onEventUpdate={(event: PianoRollEvent) => {
+					chromaticRollEvents = updateRollEvent(chromaticRollEvents, event);
+				}}
+				onEventDelete={(event: PianoRollEvent) => {
+					chromaticRollEvents = deleteRollEvent(chromaticRollEvents, event);
+				}}
 			/>
 		</div>
 	</BenchSection>
