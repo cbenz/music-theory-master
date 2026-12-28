@@ -2093,5 +2093,16 @@
 	"pilot_instruction_pitch_classes": "Visitez les 12 classes de hauteur pour débloquer la suite.",
 	"pilot_instruction_octave_match": "Associez la même classe de hauteur une octave au-dessus pour débloquer la suite.",
 	"pilot_instruction_more_octaves": "Jouez des notes sur au moins deux octaves pour débloquer la suite.",
-	"pilot_instruction_more_distance": "Déplacez la note d'au moins une quinte vers le haut ou le bas pour débloquer la suite."
+	"pilot_instruction_more_distance": "Déplacez la note d'au moins une quinte vers le haut ou le bas pour débloquer la suite.",
+	"notes_note_pitch_quiz_visual_higher_prompt": "Quelle note est plus aiguë que celle affichée ?",
+	"notes_note_pitch_quiz_visual_lower_prompt": "Quelle note est plus grave que celle affichée ?",
+	"notes_note_pitch_quiz_visual_higher_hint": "Plus aiguë signifie une hauteur plus élevée : la note se situe au-dessus de celle affichée.",
+	"notes_note_pitch_quiz_visual_lower_hint": "Plus grave signifie une hauteur plus basse : la note se situe en dessous de celle affichée.",
+	"notes_note_pitch_quiz_construction_higher_prompt": "Écrivez sur le piano roll une note plus aiguë que celle affichée.",
+	"notes_note_pitch_quiz_construction_lower_prompt": "Écrivez sur le piano roll une note plus grave que celle affichée.",
+	"notes_note_pitch_quiz_construction_higher_hint": "Sur le piano roll, les lignes du haut portent les hauteurs les plus élevées.",
+	"notes_note_pitch_quiz_construction_lower_hint": "Sur le piano roll, les lignes du bas portent les hauteurs les plus basses.",
+	"notes_note_pitch_shown_note": "Note affichée",
+	"notes_note_pitch_answer_higher_than": "Une note plus aiguë que {note}",
+	"notes_note_pitch_answer_lower_than": "Une note plus grave que {note}"
 }

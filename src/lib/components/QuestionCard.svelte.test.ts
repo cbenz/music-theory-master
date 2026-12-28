@@ -101,6 +101,63 @@ function numberQuestion(): Question {
 	};
 }
 
+function visualComparisonQuestion(surface: 'buttons' | 'keyboard' = 'buttons'): Question {
+	const base: Question = {
+		id: `q-visual-${surface}`,
+		topicId: 'note-pitch',
+		layer: 'cultural',
+		perception: 'read',
+		production: 'designate',
+		format: 'discriminate',
+		statement: { messageKey: 'notes_note_pitch_quiz_visual_higher_prompt' },
+		expectedAnswer: { type: 'note-relation', value: 'higher' },
+		representations: ['keyboard'],
+		parameters: {
+			kind: 'visual-comparison',
+			referenceNoteId: 'C4',
+			surface,
+			showNoteNames: true
+		}
+	};
+	if (surface === 'buttons') {
+		return {
+			...base,
+			parameters: {
+				...base.parameters,
+				options: [
+					{ id: 'C4', messageKey: 'content_opt_c4_aaa025b3' },
+					{ id: 'A4', messageKey: 'content_opt_a4_de69a629' }
+				]
+			}
+		};
+	}
+	return {
+		...base,
+		parameters: { ...base.parameters, octaves: [4, 5] }
+	};
+}
+
+function constructionQuestion(): Question {
+	return {
+		id: 'q-construct',
+		topicId: 'note-pitch',
+		layer: 'cultural',
+		perception: 'read',
+		production: 'play',
+		format: 'construct',
+		statement: { messageKey: 'notes_note_pitch_quiz_construction_higher_prompt' },
+		expectedAnswer: { type: 'note-relation', value: 'higher' },
+		representations: ['piano-roll'],
+		answerControl: 'note-builder',
+		parameters: {
+			kind: 'note-construction',
+			referenceNoteId: 'C4',
+			promptNotes: ['C4'],
+			octaves: [3, 4]
+		}
+	};
+}
+
 describe('QuestionCard', () => {
 	it('shows full accidental labels, keeps part scoring neutral and reports note answers', async () => {
 		const question = noteQuestion();
@@ -268,6 +325,124 @@ describe('QuestionCard', () => {
 		});
 		expect(screen.getByTestId('auditory-note-1').textContent).toContain('A4');
 		expect(screen.getByTestId('auditory-note-2').textContent).toContain('C4');
+	});
+
+	it('presents a shown note and higher options on note buttons, evaluating the choice', async () => {
+		const question = visualComparisonQuestion('buttons');
+		const onAnswer = vi.fn();
+		const { rerender } = render(QuestionCard, {
+			question,
+			questionState: stateFor(question, undefined),
+			noteNaming: 'letters',
+			onAnswer
+		});
+
+		expect(screen.getByTestId('visual-comparison-prompt')).toBeTruthy();
+		expect(screen.getByTestId('visual-reference-note').textContent).toContain('C4');
+		expect(screen.getByTestId('choice-C4')).toBeTruthy();
+		expect(screen.getByTestId('choice-A4')).toBeTruthy();
+		expect(screen.queryByTestId('synchronized-representations')).toBeNull();
+
+		await fireEvent.click(screen.getByTestId('choice-A4'));
+		expect(onAnswer).toHaveBeenLastCalledWith('A4');
+
+		await rerender({
+			question,
+			questionState: stateFor(question, 'A4'),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('true');
+		expect(screen.getByTestId('choice-A4').className).toContain('border-emerald-600');
+
+		await rerender({
+			question,
+			questionState: stateFor(question, 'C4'),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('false');
+		expect(screen.getByTestId('choice-C4').className).toContain('border-red-600');
+		expect(screen.getByTestId('choice-A4').className).toContain('border-emerald-600');
+	});
+
+	it('presents visual higher options on the piano keyboard and evaluates the selected key', async () => {
+		const question = visualComparisonQuestion('keyboard');
+		const onAnswer = vi.fn();
+		const { rerender } = render(QuestionCard, {
+			question,
+			questionState: stateFor(question, undefined),
+			noteNaming: 'letters',
+			onAnswer
+		});
+
+		expect(screen.getByTestId('visual-comparison-keyboard')).toBeTruthy();
+		expect(screen.getByTestId('visual-reference-note').textContent).toContain('C4');
+		expect(screen.getByTestId('visual-key-C4')).toBeTruthy();
+		expect(screen.getByTestId('visual-key-A4')).toBeTruthy();
+
+		await fireEvent.click(screen.getByTestId('visual-key-A4'));
+		expect(onAnswer).toHaveBeenLastCalledWith('A4');
+
+		await rerender({
+			question,
+			questionState: stateFor(question, 'A4'),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('true');
+		expect(screen.getByTestId('visual-comparison-keyboard').getAttribute('data-selectable')).toBe(
+			'false'
+		);
+		onAnswer.mockClear();
+		await fireEvent.click(screen.getByTestId('visual-key-B4'));
+		expect(onAnswer).not.toHaveBeenCalled();
+	});
+
+	it('builds a higher note on the piano roll with NoteBuilder and validates the selection', async () => {
+		const question = constructionQuestion();
+		const onAnswer = vi.fn();
+		const { rerender } = render(QuestionCard, {
+			question,
+			questionState: stateFor(question, undefined),
+			noteNaming: 'letters',
+			onAnswer
+		});
+
+		expect(screen.getByTestId('note-construction-prompt')).toBeTruthy();
+		expect(screen.getByTestId('visual-reference-note').textContent).toContain('C4');
+		expect(screen.getByTestId('note-construction-builder-piano-roll')).toBeTruthy();
+		expect(screen.queryByTestId('note-construction-builder-piano-roll-ruler')).toBeNull();
+		expect(screen.getByTestId<HTMLButtonElement>('note-construction-validate').disabled).toBe(true);
+
+		await fireEvent.click(screen.getByTestId('note-construction-builder-cell-D4'));
+		expect(screen.getByTestId<HTMLButtonElement>('note-construction-validate').disabled).toBe(
+			false
+		);
+		await fireEvent.click(screen.getByTestId('note-construction-validate'));
+		expect(onAnswer).toHaveBeenLastCalledWith(['D4']);
+
+		await rerender({
+			question,
+			questionState: stateFor(question, ['D4']),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('true');
+		expect(screen.getByTestId('note-construction-builder-cell-D4').hasAttribute('disabled')).toBe(
+			true
+		);
+
+		await rerender({
+			question,
+			questionState: stateFor(question, ['C3']),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('quiz-feedback').getAttribute('data-correct')).toBe('false');
+		await fireEvent.click(screen.getByTestId('note-construction-builder-cell-A4'));
+		await fireEvent.click(screen.getByTestId('note-construction-validate'));
+		expect(onAnswer).toHaveBeenLastCalledWith(['A4']);
 	});
 
 	it('keeps non-frank number validation inside the response card', async () => {

@@ -9,6 +9,7 @@ import {
 	createDefaultUserData,
 	createTopicCustomQuizSession,
 	createTopicQuizSession,
+	getTopic,
 	questionTypeKey,
 	recordCustomQuizSession as recordCustomQuizSessionInData,
 	recordMixedQuizSession as recordMixedQuizSessionInData,
@@ -703,6 +704,42 @@ describe('QuizFlow Topic Quiz question type filter', () => {
 			store.data?.activeQuizSession?.questions.every(
 				(question) => questionTypeKey(question) === readKey
 			)
+		).toBe(true);
+	});
+});
+
+describe('Note pitch Topic quiz type filter', () => {
+	it('shows all three Note pitch question types and starts a construction-only Custom quiz', async () => {
+		const notePitchTopic = getTopic(contentCatalog, 'note-pitch');
+		if (!notePitchTopic) throw new Error('expected Note pitch topic');
+		renderFlow(notePitchTopic, createDefaultUserData('en'));
+
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		const visualKey = 'note:read:designate:discriminate';
+		const constructionKey = 'note:read:play:construct';
+		const auditoryKey = 'note:hear:designate:discriminate';
+		expect(screen.getByTestId<HTMLButtonElement>(`quiz-question-type-${visualKey}`)).toBeTruthy();
+		expect(
+			screen.getByTestId<HTMLButtonElement>(`quiz-question-type-${constructionKey}`)
+		).toBeTruthy();
+		expect(screen.getByTestId<HTMLButtonElement>(`quiz-question-type-${auditoryKey}`)).toBeTruthy();
+
+		await fireEvent.click(screen.getByTestId(`quiz-question-type-${visualKey}`));
+		await fireEvent.click(screen.getByTestId(`quiz-question-type-${auditoryKey}`));
+		await waitFor(() => expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy());
+		expect(
+			screen
+				.getByTestId<HTMLButtonElement>(`quiz-question-type-${constructionKey}`)
+				.getAttribute('aria-pressed')
+		).toBe('true');
+
+		await fireEvent.click(screen.getByTestId('quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('note-construction-prompt')).toBeTruthy());
+		const active = store.data?.activeQuizSession;
+		expect(active?.scope).toBe('custom');
+		expect(active?.customConfig?.questionTypes).toEqual([constructionKey]);
+		expect(
+			active?.questions.every((question) => questionTypeKey(question) === constructionKey)
 		).toBe(true);
 	});
 });

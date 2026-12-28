@@ -1,6 +1,8 @@
 <script lang="ts">
 	import AnswerButton from './AnswerButton.svelte';
 	import AuditoryComparisonPrompt from './AuditoryComparisonPrompt.svelte';
+	import VisualComparisonPrompt from './VisualComparisonPrompt.svelte';
+	import NoteConstructionPrompt from './NoteConstructionPrompt.svelte';
 	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	import NoteSelector from './NoteSelector.svelte';
@@ -324,7 +326,7 @@
 			{/if}
 		</div>
 	</div>
-	{#if kind !== 'auditory-comparison'}
+	{#if kind !== 'auditory-comparison' && kind !== 'visual-comparison' && kind !== 'note-construction'}
 		<div class="mt-4">
 			<PromptFigure
 				{question}
@@ -340,6 +342,24 @@
 
 {#if kind === 'auditory-comparison'}
 	<AuditoryComparisonPrompt
+		{question}
+		{questionState}
+		{noteNaming}
+		{disabled}
+		{mode}
+		onAnswer={(value) => answer(value)}
+	/>
+{:else if kind === 'visual-comparison'}
+	<VisualComparisonPrompt
+		{question}
+		{questionState}
+		{noteNaming}
+		{disabled}
+		{mode}
+		onAnswer={(value) => answer(value)}
+	/>
+{:else if kind === 'note-construction'}
+	<NoteConstructionPrompt
 		{question}
 		{questionState}
 		{noteNaming}
