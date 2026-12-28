@@ -447,3 +447,69 @@ describe('Note pitch Tutorial Step 3', () => {
 		);
 	});
 });
+
+describe('Note pitch Tutorial Step 4', () => {
+	it('unlocks Next only after selecting five distinct notes across two octaves on the piano-roll playground', async () => {
+		const notePitchTopic = getTopic(contentCatalog, 'note-pitch')!;
+		render(Tutorial, { topic: notePitchTopic });
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-pitch-class-slider'
+			)
+		);
+		const firstSlider = screen.getByTestId('pitch-class-slider');
+		for (let index = 0; index < 12; index += 1) {
+			await fireEvent.input(firstSlider, { target: { value: String(index) } });
+		}
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-octave-match'
+			)
+		);
+		await fireEvent.click(screen.getByTestId('octave-match-reference-play'));
+		await fireEvent.input(screen.getByTestId('octave-match-target-slider'), {
+			target: { value: '12' }
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-keyboard-playground'
+			)
+		);
+		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'C5']) {
+			await fireEvent.click(screen.getByTestId(`keyboard-playground-key-${noteId}`));
+		}
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-piano-roll-playground'
+			)
+		);
+
+		const next = screen.getByTestId<HTMLButtonElement>('tutorial-next');
+		expect(next.disabled).toBe(true);
+		expect(screen.getByTestId('piano-roll-playground-roll').getAttribute('data-timeline')).toBe(
+			'false'
+		);
+		expect(screen.getByTestId('piano-roll-playground').getAttribute('data-octaves')).toBe('2');
+		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'G4']) {
+			await fireEvent.click(screen.getByTestId(`piano-roll-playground-cell-${noteId}`));
+		}
+		expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(true);
+
+		await fireEvent.click(screen.getByTestId('piano-roll-playground-cell-C5'));
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+	});
+});

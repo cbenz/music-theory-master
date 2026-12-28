@@ -4,6 +4,7 @@ import FrequencyNoteSlider from './FrequencyNoteSlider.svelte';
 import PitchClassSlider from './PitchClassSlider.svelte';
 import OctaveMatchSliders from './OctaveMatchSliders.svelte';
 import KeyboardPlayground from './KeyboardPlayground.svelte';
+import PianoRollPlayground from './PianoRollPlayground.svelte';
 import NoteFrequencyButtons from './NoteFrequencyButtons.svelte';
 import NoteLengthSlider from './NoteLengthSlider.svelte';
 import VolumeNuances from './VolumeNuances.svelte';
@@ -198,5 +199,50 @@ describe('keyboard playground block', () => {
 		expect(screen.getByTestId('keyboard-playground-key-C2')).toBeTruthy();
 		expect(screen.getByTestId('keyboard-playground-key-B4')).toBeTruthy();
 		expect(screen.queryByTestId('keyboard-playground-key-C5')).toBeNull();
+	});
+});
+
+describe('piano-roll playground block', () => {
+	it('renders a no-timeline multi-octave pitch picker, plays notes and reports each selection', async () => {
+		const played: string[] = [];
+		render(PianoRollPlayground, {
+			startOctave: 4,
+			octaves: 2,
+			onplay: (noteId: string) => played.push(noteId)
+		});
+
+		const playground = screen.getByTestId('piano-roll-playground');
+		expect(playground.getAttribute('data-octaves')).toBe('2');
+		expect(playground.getAttribute('data-show-note-names')).toBe('false');
+		const roll = screen.getByTestId('piano-roll-playground-roll');
+		expect(roll.getAttribute('data-timeline')).toBe('false');
+		expect(screen.queryByTestId('piano-roll-playground-roll-ruler')).toBeNull();
+
+		const c4 = screen.getByTestId('piano-roll-playground-cell-C4');
+		const c5 = screen.getByTestId('piano-roll-playground-cell-C5');
+		expect(c4.textContent).not.toContain('C');
+		expect(c5.textContent).not.toContain('C');
+		expect(c4.getAttribute('aria-label')).toMatch(/C4/);
+		expect(c5.getAttribute('aria-label')).toMatch(/C5/);
+
+		await fireEvent.click(screen.getByTestId('piano-roll-playground-cell-C#4'));
+		await fireEvent.click(c4);
+		await fireEvent.click(c5);
+
+		expect(played).toEqual(['C#4', 'C4', 'C5']);
+		expect(
+			audio.calls
+				.filter((call) => call.method === 'playNote')
+				.map((call) => (call.args[0] as { id?: string }).id)
+		).toEqual(['C#4', 'C4', 'C5']);
+		expect(c5.getAttribute('aria-pressed')).toBe('true');
+		expect(c4.getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('respects a configurable octave span and number of octaves', () => {
+		render(PianoRollPlayground, { startOctave: 2, octaves: 3 });
+		expect(screen.getByTestId('piano-roll-playground-cell-C2')).toBeTruthy();
+		expect(screen.getByTestId('piano-roll-playground-cell-B4')).toBeTruthy();
+		expect(screen.queryByTestId('piano-roll-playground-cell-C5')).toBeNull();
 	});
 });

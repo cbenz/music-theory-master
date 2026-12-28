@@ -291,6 +291,16 @@ export type KeyboardPlaygroundBlock = {
 	showNoteNames?: boolean;
 };
 
+export type PianoRollPlaygroundBlock = {
+	kind: 'piano-roll-playground';
+	/** First octave shown on the piano roll; defaults to 4. */
+	startOctave?: number;
+	/** Number of octaves shown; defaults to 2. */
+	octaves?: number;
+	/** Note names are hidden by default and stay hidden for Step playgrounds. */
+	showNoteNames?: boolean;
+};
+
 export type VolumeNuancesBlock = {
 	kind: 'volume-nuances';
 	initialAmplitude?: number;
@@ -307,6 +317,7 @@ export type ContentBlock =
 	| OctaveMatchSlidersBlock
 	| OctaveMatchSliderBlock
 	| KeyboardPlaygroundBlock
+	| PianoRollPlaygroundBlock
 	| VolumeNuancesBlock
 	| RhythmDurationBlock
 	| RhythmMetronomeBlock
@@ -1399,6 +1410,26 @@ function validateTutorialSteps(
 						issue(
 							'invalid-keyboard-playground',
 							`Keyboard playground block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'piano-roll-playground') {
+				const validOctaves =
+					block.octaves === undefined ||
+					(Number.isInteger(block.octaves) && block.octaves >= 1 && block.octaves <= 8);
+				const validStartOctave =
+					block.startOctave === undefined ||
+					(Number.isInteger(block.startOctave) && block.startOctave >= 0 && block.startOctave <= 8);
+				const validShowNoteNames =
+					block.showNoteNames === undefined || typeof block.showNoteNames === 'boolean';
+				if (!validOctaves || !validStartOctave || !validShowNoteNames) {
+					issues.push(
+						issue(
+							'invalid-piano-roll-playground',
+							`Piano-roll playground block in activity ${activity.id} step ${step.id} is invalid`,
 							`${path}.blocks`
 						)
 					);
