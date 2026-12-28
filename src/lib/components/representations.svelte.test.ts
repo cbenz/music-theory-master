@@ -1120,6 +1120,36 @@ describe('VisualBench', () => {
 		);
 	});
 
+	it('auditions the interactive bench keyboard when its playable switch is on', async () => {
+		render(VisualBench);
+		const key = screen.getByTestId('bench-key-C4');
+		expect(screen.getByTestId('bench-keyboard-live').getAttribute('data-playable')).toBe('false');
+		await fireEvent.click(screen.getByTestId('bench-key-playable-switch'));
+		expect(screen.getByTestId('bench-keyboard-live').getAttribute('data-playable')).toBe('true');
+		expect(screen.getByTestId('bench-keyboard-live-props').textContent).toContain('playable');
+
+		await fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
+		expect(audio.calls).toContainEqual({
+			method: 'pressNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId('bench-key-C4').getAttribute('data-pressed')).toBe('true')
+		);
+		await fireEvent.pointerUp(key, { pointerId: 1 });
+		clock.advance(120);
+		expect(audio.calls).toContainEqual({
+			method: 'releaseNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId('bench-key-C4').getAttribute('data-pressed')).toBeNull()
+		);
+
+		await fireEvent.click(screen.getByTestId('bench-keyboard-reset'));
+		expect(screen.getByTestId('bench-keyboard-live').getAttribute('data-playable')).toBe('false');
+	});
+
 	it('replaces representation selection without Shift and extends it with Shift', async () => {
 		render(VisualBench);
 
