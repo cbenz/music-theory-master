@@ -4,6 +4,7 @@ import { applyPointerCursor } from './pointer-cursor.ts';
 export type StaffNoteDuration = 'whole' | 'half' | 'quarter';
 
 export type StaffAdapterNote = {
+	/** Stable Note event identity, preserved across pitch changes and reorders. */
 	id: string;
 	name: string;
 	octave: number;
@@ -97,7 +98,6 @@ function movedNote(note: StaffAdapterNote, steps: number): StaffAdapterNote {
 	const nextName = `${nextLetter}${accidentalSuffix(accidental)}`;
 	const next: StaffAdapterNote = {
 		...note,
-		id: `${nextName}${octave}`,
 		name: nextName,
 		octave
 	};

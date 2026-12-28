@@ -30,7 +30,6 @@
 	import {
 		selectedAfterSelect,
 		selectionAfterBox,
-		selectionKeysAfterMove,
 		type SelectionOptions
 	} from './representations/selection.ts';
 	import type {
@@ -158,6 +157,11 @@
 	];
 	const staffNotes = notes.map((note) => ({
 		id: note.id,
+		name: note.name,
+		octave: note.octave
+	}));
+	const staffLiveInitialNotes = notes.map((note, index) => ({
+		id: `n${index}`,
 		name: note.name,
 		octave: note.octave
 	}));
@@ -832,8 +836,10 @@
 		rollDisplayedNoteIds = null;
 	}
 
-	let staffLiveNotes = $state<StaffAdapterNote[]>(staffNotes.map((note) => ({ ...note })));
-	let staffSelected = $state<string[]>(['C4']);
+	let staffLiveNotes = $state<StaffAdapterNote[]>(
+		staffLiveInitialNotes.map((note) => ({ ...note }))
+	);
+	let staffSelected = $state<string[]>(['n0']);
 	let staffSelectable = $state(true);
 	let staffEditable = $state(false);
 	let staffAllowBoxSelect = $state(false);
@@ -869,29 +875,18 @@
 		staffLiveNotes = staffLiveNotes.map((note, noteIndex) =>
 			noteIndex === index ? { ...note, ...next } : note
 		);
-		if (previousId && previousId !== next.id) {
-			staffSelected = staffSelected.map((id) => (id === previousId ? next.id : id));
-		}
 	}
 
 	function moveStaffNote(move: StaffNoteMove) {
-		const before = staffLiveNotes;
 		const next = staffLiveNotes.map((note) => ({ ...note }));
 		const [moved] = next.splice(move.fromIndex, 1);
 		if (!moved) return;
 		next.splice(move.toIndex, 0, { ...moved, ...move.note });
 		staffLiveNotes = next;
-		staffSelected = selectionKeysAfterMove({
-			before,
-			after: next,
-			fromIndex: move.fromIndex,
-			toIndex: move.toIndex,
-			selectedKeys: staffSelected
-		});
 	}
 
 	function resetStaff() {
-		staffLiveNotes = staffNotes.map((note) => ({ ...note }));
+		staffLiveNotes = staffLiveInitialNotes.map((note) => ({ ...note }));
 		staffSelected = [];
 		staffSelectable = true;
 		staffEditable = false;

@@ -155,16 +155,25 @@
 
 	const LETTER_SEMITONES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
+	function staffNoteAccidental(note: StaffAdapterNote): number {
+		return note.accidental ?? (note.name.includes('#') ? 1 : note.name.includes('b') ? -1 : 0);
+	}
+
 	function staffNoteMidi(note: StaffAdapterNote): number {
 		const letter = (note.name[0] ?? 'C').toUpperCase();
 		const semitone = LETTER_SEMITONES[letter] ?? 0;
-		const accidental =
-			note.accidental ?? (note.name.includes('#') ? 1 : note.name.includes('b') ? -1 : 0);
-		return (note.octave + 1) * 12 + semitone + accidental;
+		return (note.octave + 1) * 12 + semitone + staffNoteAccidental(note);
 	}
 
-	function noteFromUpdate(note: StaffAdapterNote, id: string): StaffAdapterNote {
-		const match = /^([A-G])(#+|b+)?(\d+)$/u.exec(id);
+	function staffNotePitchId(note: StaffAdapterNote): string {
+		const letter = (note.name[0] ?? 'C').toUpperCase();
+		const accidental = staffNoteAccidental(note);
+		const suffix = accidental > 0 ? '#'.repeat(accidental) : 'b'.repeat(-accidental);
+		return `${letter}${suffix}${note.octave}`;
+	}
+
+	function noteFromUpdate(note: StaffAdapterNote, pitchId: string): StaffAdapterNote {
+		const match = /^([A-G])(#+|b+)?(\d+)$/u.exec(pitchId);
 		if (!match) return note;
 		const accidental = match[2]
 			? match[2].startsWith('#')
@@ -173,7 +182,6 @@
 			: 0;
 		return {
 			...note,
-			id,
 			name: match[1] ?? note.name,
 			accidental,
 			octave: Number(match[3] ?? note.octave)
@@ -186,7 +194,7 @@
 				id: noteKeys[index] ?? note.id,
 				start: index,
 				duration: 1,
-				note: { id: note.id, midi: staffNoteMidi(note) }
+				note: { id: staffNotePitchId(note), midi: staffNoteMidi(note) }
 			})),
 			selectedIds,
 			availableNotes: [],

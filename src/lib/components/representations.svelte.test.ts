@@ -1186,15 +1186,15 @@ describe('VisualBench', () => {
 		const staffCall = vi
 			.mocked(renderStaff)
 			.mock.calls.find(([container]) => container.closest('[data-testid="bench-staff-live"]'));
-		staffCall?.[1].onNoteClick?.('E4');
+		staffCall?.[1].onNoteClick?.('n2');
 		await waitFor(() =>
-			expect(screen.getByTestId('bench-staff-live-props').textContent).toBe("selectedIds={['E4']}")
+			expect(screen.getByTestId('bench-staff-live-props').textContent).toBe("selectedIds={['n2']}")
 		);
-		staffCall?.[1].onNoteClick?.('C4', { additive: true });
+		staffCall?.[1].onNoteClick?.('n0', { additive: true });
 		await waitFor(() =>
-			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'C4'")
+			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'n0'")
 		);
-		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'E4'");
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'n2'");
 	});
 
 	it('switches the common representation interface while keeping notes, selection and shared props', async () => {
@@ -1330,16 +1330,16 @@ describe('VisualBench', () => {
 	it('composes staff states from its toolbar', async () => {
 		render(VisualBench);
 		expect(screen.getByTestId('bench-staff-toolbar')).toBeTruthy();
-		expect(screen.getByTestId('bench-staff-live-props').textContent).toBe("selectedIds={['C4']}");
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toBe("selectedIds={['n0']}");
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-selectable')).toBe('true');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-editable')).toBe('false');
 
 		const staffCall = vi
 			.mocked(renderStaff)
 			.mock.calls.find(([container]) => container.closest('[data-testid="bench-staff-live"]'));
-		staffCall?.[1].onNoteClick?.('E4');
+		staffCall?.[1].onNoteClick?.('n2');
 		await waitFor(() =>
-			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'E4'")
+			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'n2'")
 		);
 
 		await fireEvent.click(screen.getByTestId('bench-staff-selectable-switch'));
@@ -1388,32 +1388,82 @@ describe('VisualBench', () => {
 				.mock.calls.filter(([container]) => container.closest('[data-testid="bench-staff-live"]'))
 				.at(-1);
 		expect(liveStaffCall()?.[1].notes.map((note) => note.id)).toEqual([
-			'C4',
-			'D4',
-			'E4',
-			'F4',
-			'G4',
-			'A4',
-			'B4'
+			'n0',
+			'n1',
+			'n2',
+			'n3',
+			'n4',
+			'n5',
+			'n6'
 		]);
 
 		liveStaffCall()?.[1].onNoteMove?.({
 			fromIndex: 0,
 			toIndex: 1,
-			note: { id: 'D4', name: 'D', octave: 4 }
+			note: { id: 'n0', name: 'D', octave: 4 }
 		});
 		await waitFor(() => {
 			const notes = liveStaffCall()?.[1].notes;
-			expect(notes?.map((note) => note.id).slice(0, 3)).toEqual(['D4', 'D4', 'E4']);
+			expect(notes?.map((note) => note.id).slice(0, 3)).toEqual(['n1', 'n0', 'n2']);
 			expect(notes?.[1]?.name).toBe('D');
-			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("['D4#1']");
+			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("['n0']");
 		});
 
 		await fireEvent.click(screen.getByTestId('bench-staff-reset'));
 		await waitFor(() => {
 			const notes = liveStaffCall()?.[1].notes;
-			expect(notes?.map((note) => note.id).slice(0, 3)).toEqual(['C4', 'D4', 'E4']);
+			expect(notes?.map((note) => note.id).slice(0, 3)).toEqual(['n0', 'n1', 'n2']);
 			expect(notes?.[0]?.name).toBe('C');
+		});
+	});
+
+	it('keeps the repitched live staff note selected when it lands on an existing pitch', async () => {
+		render(VisualBench);
+		const liveStaffCall = () =>
+			vi
+				.mocked(renderStaff)
+				.mock.calls.filter(([container]) => container.closest('[data-testid="bench-staff-live"]'))
+				.at(-1);
+		await fireEvent.click(screen.getByTestId('bench-staff-editable-switch'));
+		liveStaffCall()?.[1].onNoteClick?.('n2');
+		const wrapper = screen.getByTestId('bench-staff-live');
+		wrapper.focus();
+		await fireEvent.keyDown(wrapper, { key: 'ArrowDown', ctrlKey: true });
+		await waitFor(() => {
+			expect(liveStaffCall()?.[1].notes[2]?.name).toBe('D');
+		});
+		await fireEvent.keyDown(wrapper, { key: 'ArrowDown', ctrlKey: true });
+		await waitFor(() => {
+			const notes = liveStaffCall()?.[1].notes;
+			expect(notes?.map((note) => note.name).slice(0, 3)).toEqual(['C', 'D', 'D']);
+			expect(liveStaffCall()?.[1].selectedIds).toEqual(['n2']);
+		});
+	});
+
+	it('steps the live staff note back down after repitching it to a new pitch', async () => {
+		render(VisualBench);
+		const liveStaffCall = () =>
+			vi
+				.mocked(renderStaff)
+				.mock.calls.filter(([container]) => container.closest('[data-testid="bench-staff-live"]'))
+				.at(-1);
+		await fireEvent.click(screen.getByTestId('bench-staff-editable-switch'));
+		liveStaffCall()?.[1].onNoteClick?.('n2');
+		const wrapper = screen.getByTestId('bench-staff-live');
+		wrapper.focus();
+		await fireEvent.keyDown(wrapper, { key: 'ArrowUp', ctrlKey: true });
+		await waitFor(() => {
+			expect(liveStaffCall()?.[1].notes[2]?.name).toBe('F');
+		});
+		await fireEvent.keyDown(wrapper, { key: 'ArrowDown', ctrlKey: true });
+		await waitFor(() => {
+			const notes = liveStaffCall()?.[1].notes;
+			expect(notes?.map((note) => note.name).slice(0, 3)).toEqual(['C', 'D', 'E']);
+			expect(liveStaffCall()?.[1].selectedIds).toEqual(['n2']);
+		});
+		await fireEvent.keyDown(wrapper, { key: 'ArrowDown', ctrlKey: true });
+		await waitFor(() => {
+			expect(liveStaffCall()?.[1].notes[2]?.accidental).toBe(1);
 		});
 	});
 

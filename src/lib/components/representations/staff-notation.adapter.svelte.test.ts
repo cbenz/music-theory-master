@@ -215,7 +215,7 @@ describe('StaffNotation adapter', () => {
 		const move = onNoteMove.mock.calls[0]?.[0] as StaffNoteMove | undefined;
 		expect(move?.fromIndex).toBe(0);
 		expect(move?.toIndex).toBe(1);
-		expect(move?.note).toMatchObject({ id: 'D4', name: 'D', octave: 4 });
+		expect(move?.note).toMatchObject({ id: 'n0', name: 'D', octave: 4 });
 		expect(note.hasAttribute('transform')).toBe(false);
 	});
 
@@ -338,31 +338,31 @@ describe('StaffNotation adapter', () => {
 		expect(onNoteSelect).toHaveBeenLastCalledWith('C4#1');
 	});
 
-	it('moves the selection up and down by a semitone with Ctrl+arrows', async () => {
+	it('moves the selection up and down by a semitone while keeping the event id', async () => {
 		const onNoteUpdate = vi.fn();
 		render(StaffNotation, {
 			notes: [
-				{ id: 'C4', name: 'C', octave: 4 },
-				{ id: 'D4', name: 'D', octave: 4 },
-				{ id: 'E4', name: 'E', octave: 4 }
+				{ id: 'n0', name: 'C', octave: 4 },
+				{ id: 'n1', name: 'D', octave: 4 },
+				{ id: 'n2', name: 'E', octave: 4 }
 			],
 			editable: true,
 			selectable: true,
-			selectedIds: ['D4'],
+			selectedIds: ['n1'],
 			onNoteUpdate
 		});
 		const wrapper = screen.getByTestId('staff-notation');
 		wrapper.focus();
 		await fireEvent.keyDown(wrapper, { key: 'ArrowUp', ctrlKey: true });
 		expect(onNoteUpdate).toHaveBeenCalledWith(
-			expect.objectContaining({ id: 'D#4', accidental: 1, octave: 4 }),
-			'D4'
+			expect.objectContaining({ id: 'n1', name: 'D', accidental: 1, octave: 4 }),
+			'n1'
 		);
 		onNoteUpdate.mockClear();
 		await fireEvent.keyDown(wrapper, { key: 'ArrowDown', ctrlKey: true });
 		expect(onNoteUpdate).toHaveBeenCalledWith(
-			expect.objectContaining({ id: 'C#4', accidental: 1, octave: 4 }),
-			'D4'
+			expect.objectContaining({ id: 'n1', name: 'C', accidental: 1, octave: 4 }),
+			'n1'
 		);
 	});
 
