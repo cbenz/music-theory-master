@@ -258,6 +258,58 @@ describe('StaffNotation adapter', () => {
 		await waitFor(() => expect(screen.queryByTestId('staff-notation-marquee')).toBeNull());
 	});
 
+	it('makes each chord note individually selectable', async () => {
+		const onNoteSelect = vi.fn();
+		render(StaffNotation, {
+			notes,
+			chord: true,
+			selectable: true,
+			onNoteSelect
+		});
+		const staff = svg(screen.getByTestId('staff-notation'));
+		expect(staff.querySelectorAll('[data-staff-note]')).toHaveLength(2);
+
+		const c4 = staff.querySelector<SVGElement>('[data-staff-note="C4"]')!;
+		const e4 = staff.querySelector<SVGElement>('[data-staff-note="E4"]')!;
+		expect(c4.getAttribute('role')).toBe('button');
+		expect(c4.getAttribute('tabindex')).toBe('0');
+
+		await fireEvent.click(c4);
+		expect(onNoteSelect).toHaveBeenLastCalledWith('C4');
+		await fireEvent.click(e4, { shiftKey: true });
+		expect(onNoteSelect).toHaveBeenLastCalledWith('E4', { additive: true });
+		await fireEvent.keyDown(c4, { key: 'Enter' });
+		expect(onNoteSelect).toHaveBeenLastCalledWith('C4');
+	});
+
+	it('selects individual chord notes with a marquee', () => {
+		const onSelectionChange = vi.fn();
+		render(StaffNotation, {
+			notes,
+			chord: true,
+			allowBoxSelect: true,
+			selectable: true,
+			onSelectionChange
+		});
+		const wrapper = screen.getByTestId('staff-notation');
+		mockRect(wrapper, { width: 400, height: 200 });
+		const staff = svg(wrapper);
+		mockRect(staff.querySelector<SVGElement>('[data-staff-note="C4"]')!, {
+			left: 80,
+			top: 20,
+			width: 20
+		});
+		mockRect(staff.querySelector<SVGElement>('[data-staff-note="E4"]')!, {
+			left: 180,
+			top: 20,
+			width: 20
+		});
+		wrapper.dispatchEvent(pointerEvent('pointerdown', { clientX: 70, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointermove', { clientX: 110, clientY: 50 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 110, clientY: 50 }));
+		expect(onSelectionChange).toHaveBeenLastCalledWith(['C4'], undefined);
+	});
+
 	it('clears the selection when clicking the staff background', () => {
 		const onSelectionChange = vi.fn();
 		render(StaffNotation, { notes, selectable: true, onSelectionChange });

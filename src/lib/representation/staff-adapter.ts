@@ -146,6 +146,28 @@ export function renderStaff(
 			suppressClickTimer = null;
 		}, 0);
 	};
+	const makeNoteInteractive = (element: SVGElement, note: StaffAdapterNote) => {
+		if (!options.interactive) return;
+		element.setAttribute('role', 'button');
+		element.setAttribute('tabindex', '0');
+		element.setAttribute('aria-label', note.id);
+		element.classList.add('cursor-default');
+		element.addEventListener('click', (event) => {
+			if (suppressClick) {
+				suppressClick = false;
+				return;
+			}
+			if (event.shiftKey) options.onNoteClick?.(note.id, { additive: true });
+			else options.onNoteClick?.(note.id);
+		});
+		element.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter' || event.key === ' ') {
+				event.preventDefault();
+				if (event.shiftKey) options.onNoteClick?.(note.id, { additive: true });
+				else options.onNoteClick?.(note.id);
+			}
+		});
+	};
 	const staveNotes = renderAsChord
 		? [
 				(() => {
@@ -158,6 +180,9 @@ export function renderStaff(
 						const accidental = accidentalSymbol(note);
 						if (accidental) {
 							staveNote.addModifier(new Accidental(accidental), index);
+						}
+						if (selectedIds.includes(note.id)) {
+							staveNote.setKeyStyle(index, { fillStyle: '#2563eb', strokeStyle: '#2563eb' });
 						}
 					});
 					return staveNote;
@@ -224,6 +249,16 @@ export function renderStaff(
 			const noteIds = options.notes.map((note) => note.id).join(' ');
 			chordElement.setAttribute('data-note-id', noteIds);
 			chordElement.setAttribute('data-staff-chord', noteIds);
+			const noteHeads = Array.from(chordElement.querySelectorAll<SVGElement>('.vf-notehead'));
+			options.notes.forEach((note, index) => {
+				const element = noteHeads[index];
+				if (!element) return;
+				noteElements.set(index, element);
+				element.setAttribute('data-note-id', note.id);
+				element.setAttribute('data-staff-note', note.id);
+				element.classList.add('staff-note', 'staff-notehead');
+				makeNoteInteractive(element, note);
+			});
 		}
 	} else {
 		staveNotes.forEach((staveNote, index) => {
@@ -238,27 +273,7 @@ export function renderStaff(
 			}
 			element.classList.add('staff-note');
 			element.querySelector('.vf-notehead')?.classList.add('staff-notehead');
-			if (options.interactive) {
-				element.setAttribute('role', 'button');
-				element.setAttribute('tabindex', '0');
-				element.setAttribute('aria-label', note.id);
-				element.classList.add('cursor-default');
-				element.addEventListener('click', (event) => {
-					if (suppressClick) {
-						suppressClick = false;
-						return;
-					}
-					if (event.shiftKey) options.onNoteClick?.(note.id, { additive: true });
-					else options.onNoteClick?.(note.id);
-				});
-				element.addEventListener('keydown', (event) => {
-					if (event.key === 'Enter' || event.key === ' ') {
-						event.preventDefault();
-						if (event.shiftKey) options.onNoteClick?.(note.id, { additive: true });
-						else options.onNoteClick?.(note.id);
-					}
-				});
-			}
+			makeNoteInteractive(element, note);
 			if (editable) {
 				element.classList.add('staff-note-draggable');
 				element.style.cursor = 'grab';

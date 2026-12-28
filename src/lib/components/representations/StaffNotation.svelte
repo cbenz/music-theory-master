@@ -113,11 +113,6 @@
 				ids.push(noteId);
 			}
 		}
-		for (const element of staffContainer.querySelectorAll<SVGElement>('[data-staff-chord]')) {
-			if (!selectionRectsIntersect(rect, element.getBoundingClientRect())) continue;
-			const chordIds = element.dataset.staffChord?.split(/\s+/).filter(Boolean) ?? [];
-			ids.push(...chordIds);
-		}
 		return [...new Set(ids)];
 	}
 
