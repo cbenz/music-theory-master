@@ -268,9 +268,14 @@ describe('StaffNotation adapter', () => {
 		});
 		const staff = svg(screen.getByTestId('staff-notation'));
 		expect(staff.querySelectorAll('[data-staff-note]')).toHaveLength(2);
+		expect(staff.querySelector('.vf-stavenote > rect')?.getAttribute('pointer-events')).toBe(
+			'none'
+		);
 
 		const c4 = staff.querySelector<SVGElement>('[data-staff-note="C4"]')!;
 		const e4 = staff.querySelector<SVGElement>('[data-staff-note="E4"]')!;
+		expect(c4.tagName.toLowerCase()).toBe('rect');
+		expect(c4.getAttribute('pointer-events')).toBe('auto');
 		expect(c4.getAttribute('role')).toBe('button');
 		expect(c4.getAttribute('tabindex')).toBe('0');
 

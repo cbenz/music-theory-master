@@ -244,20 +244,42 @@ export function renderStaff(
 	voice.draw(context, stave);
 
 	if (renderAsChord) {
-		const chordElement = staveNotes[0]?.getSVGElement();
+		const chordStaveNote = staveNotes[0];
+		const chordElement = chordStaveNote?.getSVGElement();
 		if (chordElement) {
 			const noteIds = options.notes.map((note) => note.id).join(' ');
 			chordElement.setAttribute('data-note-id', noteIds);
 			chordElement.setAttribute('data-staff-chord', noteIds);
+			// VexFlow's chord-level hit rect covers every note and would swallow
+			// clicks meant for an individual notehead.
+			for (const rect of chordElement.querySelectorAll<SVGElement>(':scope > rect')) {
+				rect.setAttribute('pointer-events', 'none');
+			}
+			const inkBoxes = chordStaveNote.getHeadInk();
 			const noteHeads = Array.from(chordElement.querySelectorAll<SVGElement>('.vf-notehead'));
 			options.notes.forEach((note, index) => {
 				const element = noteHeads[index];
 				if (!element) return;
 				noteElements.set(index, element);
-				element.setAttribute('data-note-id', note.id);
-				element.setAttribute('data-staff-note', note.id);
 				element.classList.add('staff-note', 'staff-notehead');
-				makeNoteInteractive(element, note);
+				const text = element.querySelector<SVGElement>('text');
+				const ink = inkBoxes[index];
+				const x = ink && ink.getW() > 0 ? ink.getX() : Number(text?.getAttribute('x') ?? 0) - 10;
+				const y = ink && ink.getH() > 0 ? ink.getY() : Number(text?.getAttribute('y') ?? 0) - 20;
+				const width = ink && ink.getW() > 0 ? ink.getW() : 20;
+				const height = ink && ink.getH() > 0 ? ink.getH() : 24;
+				const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+				hit.setAttribute('x', String(x));
+				hit.setAttribute('y', String(y));
+				hit.setAttribute('width', String(width));
+				hit.setAttribute('height', String(height));
+				hit.setAttribute('opacity', '0');
+				hit.setAttribute('pointer-events', 'auto');
+				hit.setAttribute('class', 'staff-note-hit');
+				hit.setAttribute('data-note-id', note.id);
+				hit.setAttribute('data-staff-note', note.id);
+				makeNoteInteractive(hit, note);
+				element.appendChild(hit);
 			});
 		}
 	} else {
