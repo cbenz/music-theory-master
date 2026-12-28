@@ -11,7 +11,7 @@
 	import {
 		createRollEvent,
 		deleteRollEvent,
-		toggledId,
+		selectedAfterEventSelect,
 		updateRollEvent
 	} from './bench-piano-roll-events.ts';
 
@@ -79,8 +79,12 @@
 		selectedEventIds = selectedEventIds.filter((candidate) => candidate !== event.id);
 	}
 
-	function toggleSelected(event: PianoRollEvent) {
-		selectedEventIds = toggledId(selectedEventIds, event.id);
+	function selectEvent(event: PianoRollEvent, options?: { additive?: boolean }) {
+		selectedEventIds = selectedAfterEventSelect(
+			selectedEventIds,
+			event.id,
+			options?.additive ?? false
+		);
 	}
 </script>
 
@@ -115,7 +119,7 @@
 		highlightedEventIds={initialHighlightedEventIds}
 		testIdPrefix={`bench-roll-example-${id}-cell`}
 		containerTestId={`bench-roll-example-${id}-roll`}
-		onEventSelect={toggleSelected}
+		onEventSelect={selectEvent}
 		onEventCreate={createEvent}
 		onEventUpdate={updateEvent}
 		onEventDelete={deleteEvent}

@@ -1,7 +1,16 @@
 import type { PianoRollEvent, TimeScale } from './representations/piano-layout.ts';
 
-export function toggledId(ids: string[], id: string): string[] {
+export function toggledId(ids: readonly string[], id: string): string[] {
 	return ids.includes(id) ? ids.filter((candidate) => candidate !== id) : [...ids, id];
+}
+
+export function selectedAfterEventSelect(
+	ids: readonly string[],
+	id: string,
+	additive = false
+): string[] {
+	if (additive) return toggledId(ids, id);
+	return ids.length === 1 && ids[0] === id ? [...ids] : [id];
 }
 
 export function createRollEvent(list: PianoRollEvent[], event: PianoRollEvent): PianoRollEvent[] {

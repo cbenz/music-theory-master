@@ -52,6 +52,10 @@ export type PianoRollEditorLayout = {
 	explicitDuration: boolean;
 };
 
+export type EventSelectOptions = {
+	additive?: boolean;
+};
+
 export type PianoRollEditorConfig = {
 	getLayout: () => PianoRollEditorLayout;
 	getEvents: () => readonly PianoRollEvent[];
@@ -60,7 +64,7 @@ export type PianoRollEditorConfig = {
 	onEventCreate?: (event: PianoRollEvent) => void;
 	onEventUpdate?: (event: PianoRollEvent) => void;
 	onEventDelete?: (event: PianoRollEvent) => void;
-	onEventSelect?: (event: PianoRollEvent) => void;
+	onEventSelect?: (event: PianoRollEvent, options?: EventSelectOptions) => void;
 };
 
 type DrawGesture = {
@@ -83,8 +87,8 @@ type MoveGesture = {
 	pointerStartTime: number;
 	startX: number;
 	startY: number;
-	axis: 'time' | 'pitch' | null;
 	moved: boolean;
+	selectedOnPointerDown: boolean;
 	lastX: number;
 	lastY: number;
 	preview: PianoRollEvent | null;
@@ -253,8 +257,11 @@ export class PianoRollEditor {
 		if (layout.disabled) return;
 		if (!layout.editable || !layout.allowMove || event.readonly) return;
 
-		if (layout.selectable) {
-			this.config.onEventSelect?.(event);
+		const selectedIds = this.config.getSelectedEventIds?.() ?? [];
+		const alreadySelected = selectedIds.includes(event.id);
+		const selectedOnPointerDown = layout.selectable && !alreadySelected;
+		if (selectedOnPointerDown) {
+			this.selectEvent(event, pointer.shiftKey);
 		}
 
 		this.clearGesture();
@@ -267,8 +274,8 @@ export class PianoRollEditor {
 			pointerStartTime: this.timeAt(pointer.clientX, lane),
 			startX: pointer.clientX,
 			startY: pointer.clientY,
-			axis: null,
 			moved: false,
+			selectedOnPointerDown,
 			lastX: pointer.clientX,
 			lastY: pointer.clientY,
 			preview: null
@@ -349,38 +356,29 @@ export class PianoRollEditor {
 		gesture.lastY = clientY;
 
 		if (gesture.kind === 'move') {
-			if (gesture.axis === null) {
-				const canPitch = layout.mode !== 'rhythm' && layout.pitchRows.length > 1;
-				gesture.axis = canPitch && Math.abs(dy) > Math.abs(dx) ? 'pitch' : 'time';
+			const pointerTime = this.timeAt(clientX, gesture.lane);
+			const delta = pointerTime - gesture.pointerStartTime;
+			let nextStart = snapValue(gesture.event.start + delta, layout.snapStep, 'nearest');
+			nextStart = Math.max(0, nextStart);
+			if (layout.explicitDuration) {
+				nextStart = Math.min(nextStart, Math.max(0, layout.timelineTotal - gesture.event.duration));
 			}
-			if (gesture.axis === 'time') {
-				const pointerTime = this.timeAt(clientX, gesture.lane);
-				const delta = pointerTime - gesture.pointerStartTime;
-				let nextStart = snapValue(gesture.event.start + delta, layout.snapStep, 'nearest');
-				nextStart = Math.max(0, nextStart);
-				if (layout.explicitDuration) {
-					nextStart = Math.min(
-						nextStart,
-						Math.max(0, layout.timelineTotal - gesture.event.duration)
-					);
-				}
-				const preview = { ...gesture.event, start: clean(nextStart) };
-				gesture.preview = sameEvent(preview, gesture.event) ? null : preview;
-				this.previewEvent = gesture.preview;
-			} else {
+
+			let nextNote = gesture.event.note;
+			const canPitch = layout.mode !== 'rhythm' && layout.pitchRows.length > 1;
+			if (canPitch) {
 				const rowDelta = Math.round(dy / ROW_HEIGHT);
 				const targetIndex = clamp(
 					gesture.originalRowIndex + rowDelta,
 					0,
 					layout.pitchRows.length - 1
 				);
-				const targetNote = layout.pitchRows[targetIndex]?.note;
-				if (targetNote && targetNote.midi !== gesture.event.note.midi) {
-					const preview = { ...gesture.event, note: targetNote };
-					gesture.preview = preview;
-					this.previewEvent = preview;
-				}
+				nextNote = layout.pitchRows[targetIndex]?.note ?? gesture.event.note;
 			}
+
+			const preview = { ...gesture.event, start: clean(nextStart), note: nextNote };
+			gesture.preview = sameEvent(preview, gesture.event) ? null : preview;
+			this.previewEvent = gesture.preview;
 			return;
 		}
 
@@ -489,8 +487,10 @@ export class PianoRollEditor {
 				};
 			}
 		} else if (gesture.kind === 'move') {
-			selectedOnPointerDown =
-				layout.selectable && layout.editable && layout.allowMove && !gesture.event.readonly;
+			selectedOnPointerDown = gesture.selectedOnPointerDown;
+			if (!selectedOnPointerDown && gesture.moved) {
+				selectedOnPointerDown = true;
+			}
 			if (commit && gesture.preview && !sameEvent(gesture.preview, gesture.event)) {
 				updated = gesture.preview;
 			}
@@ -511,14 +511,22 @@ export class PianoRollEditor {
 		this.finishGesture(true);
 	};
 
-	handleEventClick(event: PianoRollEvent) {
+	private selectEvent(event: PianoRollEvent, additive: boolean) {
+		const select = this.config.onEventSelect;
+		if (!select) return;
+		if (additive) select(event, { additive: true });
+		else select(event);
+	}
+
+	handleEventClick(event: PianoRollEvent, options?: EventSelectOptions) {
 		if (this.suppressClick) {
 			this.suppressClick = false;
 			return;
 		}
 		const layout = this.config.getLayout();
 		if (layout.disabled || !layout.selectable) return;
-		this.config.onEventSelect?.(event);
+		if (options?.additive) this.config.onEventSelect?.(event, options);
+		else this.config.onEventSelect?.(event);
 	}
 
 	handleEventKeyDown(event: PianoRollEvent, keyEvent: KeyboardEvent) {
@@ -528,7 +536,7 @@ export class PianoRollEditor {
 		if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
 			if (layout.selectable && this.config.onEventSelect) {
 				keyEvent.preventDefault();
-				this.config.onEventSelect(event);
+				this.selectEvent(event, keyEvent.shiftKey);
 				this.suppressClick = true;
 				this.scheduleSuppressClickReset();
 			}

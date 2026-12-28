@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Trash2 } from '@lucide/svelte';
+	import { tick } from 'svelte';
 	import NoteName from '#lib/components/NoteName.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { formatNoteName, spelledNoteFromId, type NoteNaming } from '#lib/domain/index.ts';
@@ -10,6 +11,7 @@
 		TimeScale
 	} from './piano-layout.ts';
 	import { buildPianoRollPitchRows, isAccidentalRepresentationNote } from './piano-layout.ts';
+	import type { EventSelectOptions } from './PianoRollEditor.svelte.ts';
 	import TimelineRuler from './TimelineRuler.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -81,7 +83,7 @@
 			rowKey: string,
 			lane: HTMLElement
 		) => void;
-		onEventClick?: (event: PianoRollEvent) => void;
+		onEventClick?: (event: PianoRollEvent, options?: EventSelectOptions) => void;
 		onResizePointerDown?: (
 			event: PianoRollEvent,
 			side: 'left' | 'right',
@@ -95,6 +97,8 @@
 	} = $props();
 
 	const PIXELS_PER_UNIT = 128;
+
+	let containerElement = $state<HTMLElement | null>(null);
 
 	const isTimeline = $derived(events !== undefined);
 	const pitchRows = $derived(
@@ -194,11 +198,27 @@
 		onLanePointerDown?.(rowKey, event, lane);
 	}
 
+	function focusEventButton(eventId: string) {
+		const buttons = containerElement?.querySelectorAll<HTMLElement>('[data-event-id]') ?? [];
+		for (const button of buttons) {
+			if (button.dataset.eventId === eventId) {
+				button.focus({ preventScroll: true });
+				return;
+			}
+		}
+	}
+
+	function focusCurrentEventButton(target: EventTarget | null) {
+		const button = (target as Element | null)?.closest<HTMLElement>('button[data-event-id]');
+		button?.focus({ preventScroll: true });
+	}
+
 	function handleEventPointerDown(event: PianoRollEvent, rowKey: string, pointer: PointerEvent) {
 		pointer.stopPropagation();
 		if (disabled) return;
 		const lane = laneFor(pointer.currentTarget);
 		if (!lane) return;
+		focusCurrentEventButton(pointer.currentTarget);
 		capturePointer(pointer);
 		onEventPointerDown?.(event, pointer, rowKey, lane);
 	}
@@ -212,13 +232,22 @@
 		if (disabled) return;
 		const lane = laneFor(pointer.currentTarget);
 		if (!lane) return;
+		focusCurrentEventButton(pointer.currentTarget);
 		capturePointer(pointer);
 		onResizePointerDown?.(event, side, pointer, lane);
 	}
 
-	function handleEventClick(event: PianoRollEvent) {
+	function handleEventClick(event: PianoRollEvent, clickEvent: MouseEvent) {
 		if (!canSelectEvent) return;
-		onEventClick?.(event);
+		if (clickEvent.shiftKey) onEventClick?.(event, { additive: true });
+		else onEventClick?.(event);
+	}
+
+	async function handleEventKeyDown(event: PianoRollEvent, keyEvent: KeyboardEvent) {
+		onEventKeyDown?.(event, keyEvent);
+		if (!keyEvent.defaultPrevented) return;
+		await tick();
+		focusEventButton(event.id);
 	}
 
 	function selectNote(note: RepresentationNote) {
@@ -242,21 +271,24 @@
 	data-timeline={isTimeline ? 'true' : 'false'}
 	aria-disabled={disabled ? 'true' : undefined}
 	role="group"
+	bind:this={containerElement}
 >
 	{#if isTimeline}
-		{#if showDeleteButton}
-			<div class="flex justify-end" data-testid={`${containerTestId}-toolbar`}>
-				<Button
-					variant="outline"
-					size="icon"
-					class="h-10 w-10 sm:h-9 sm:w-9"
-					aria-label={m.piano_roll_delete_selected()}
-					title={m.piano_roll_delete_selected()}
-					data-testid={`${containerTestId}-delete`}
-					onclick={() => onDeleteSelected?.()}
-				>
-					<Trash2 class="h-4 w-4" aria-hidden="true" />
-				</Button>
+		{#if editable && !disabled}
+			<div class="flex h-10 shrink-0 justify-end sm:h-9" data-testid={`${containerTestId}-toolbar`}>
+				{#if showDeleteButton}
+					<Button
+						variant="outline"
+						size="icon"
+						class="h-10 w-10 sm:h-9 sm:w-9"
+						aria-label={m.piano_roll_delete_selected()}
+						title={m.piano_roll_delete_selected()}
+						data-testid={`${containerTestId}-delete`}
+						onclick={() => onDeleteSelected?.()}
+					>
+						<Trash2 class="h-4 w-4" aria-hidden="true" />
+					</Button>
+				{/if}
 			</div>
 		{/if}
 		<div
@@ -354,8 +386,8 @@
 										data-draft={event.id === '__draft__' ? 'true' : undefined}
 										{disabled}
 										onpointerdown={(pointer) => handleEventPointerDown(event, row.key, pointer)}
-										onclick={() => handleEventClick(event)}
-										onkeydown={(keyEvent) => onEventKeyDown?.(event, keyEvent)}
+										onclick={(clickEvent) => handleEventClick(event, clickEvent)}
+										onkeydown={(keyEvent) => handleEventKeyDown(event, keyEvent)}
 									>
 										{#if canResizeEvent(event)}
 											<span

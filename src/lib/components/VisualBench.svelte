@@ -8,6 +8,7 @@
 		createRollEvent,
 		deleteRollEvent,
 		eventsForTimeScale,
+		selectedAfterEventSelect,
 		toggledId,
 		updateRollEvent
 	} from './bench-piano-roll-events.ts';
@@ -691,8 +692,8 @@
 		});
 	}
 
-	function toggleRollSelected(id: string) {
-		rollSelected = toggledId(rollSelected, id);
+	function selectRollEvent(id: string, options?: { additive?: boolean }) {
+		rollSelected = selectedAfterEventSelect(rollSelected, id, options?.additive ?? false);
 	}
 
 	function toggleRollDisplayedNote(id: string) {
@@ -1564,7 +1565,8 @@
 								displayedNoteIds={rollDisplayedNoteIds ?? undefined}
 								testIdPrefix="bench-roll-cell"
 								containerTestId="bench-roll-diatonic"
-								onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
+								onEventSelect={(event: PianoRollEvent, options?: { additive?: boolean }) =>
+									selectRollEvent(event.id, options)}
 								onEventCreate={(event: PianoRollEvent) => storeRollEvent(false, event)}
 								onEventUpdate={(event: PianoRollEvent) => modifyRollEvent(false, event)}
 								onEventDelete={(event: PianoRollEvent) => removeRollEvent(false, event)}
@@ -1595,7 +1597,8 @@
 								displayedNoteIds={rollDisplayedNoteIds ?? undefined}
 								testIdPrefix="bench-roll-chromatic-cell"
 								containerTestId="bench-roll-chromatic"
-								onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
+								onEventSelect={(event: PianoRollEvent, options?: { additive?: boolean }) =>
+									selectRollEvent(event.id, options)}
 								onEventCreate={(event: PianoRollEvent) => storeRollEvent(true, event)}
 								onEventUpdate={(event: PianoRollEvent) => modifyRollEvent(true, event)}
 								onEventDelete={(event: PianoRollEvent) => removeRollEvent(true, event)}

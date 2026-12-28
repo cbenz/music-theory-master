@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { notesInOctave } from '#lib/domain/index.ts';
+import BenchPianoRollExample from '../BenchPianoRollExample.svelte';
 import PianoRoll from './PianoRoll.svelte';
 import PianoRollViewer from './PianoRollViewer.svelte';
 import type { PianoRollEvent } from './piano-layout.ts';
@@ -231,11 +232,11 @@ describe('PianoRoll editing', () => {
 		expect(onEventCreate).not.toHaveBeenCalled();
 	});
 
-	it('moves an event locked to the time axis after the drag starts', () => {
+	it('moves an event freely on time and pitch during the same drag', () => {
 		const onEventUpdate = vi.fn();
 		renderRoll({
-			notes: octave,
-			events: [{ id: 'e1', note: note('C4'), start: 1, duration: 1 }],
+			notes: [note('E4'), note('D4'), note('C4')],
+			events: [{ id: 'e1', note: note('E4'), start: 0, duration: 1 }],
 			editable: true,
 			snapStep: 0.25,
 			duration: 4,
@@ -244,17 +245,16 @@ describe('PianoRoll editing', () => {
 		const bar = screen.getByTestId('piano-roll-cell-e1');
 		const lane = bar.closest('[data-piano-roll-lane]')!;
 		mockRect(lane, { width: 400 });
-		firePointer(bar, 'pointerdown', { clientX: 100, clientY: 10 });
-		firePointer(window, 'pointermove', { clientX: 106, clientY: 10 });
-		firePointer(window, 'pointermove', { clientX: 150, clientY: 74 });
-		firePointer(window, 'pointerup', { clientX: 150, clientY: 74 });
+		firePointer(bar, 'pointerdown', { clientX: 40, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 80, clientY: 42 });
+		firePointer(window, 'pointerup', { clientX: 80, clientY: 42 });
 
 		expect(onEventUpdate).toHaveBeenCalledTimes(1);
 		expect(onEventUpdate).toHaveBeenCalledWith(
 			expect.objectContaining({
 				id: 'e1',
-				note: note('C4'),
-				start: 1.5,
+				note: note('D4'),
+				start: 0.5,
 				duration: 1
 			})
 		);
@@ -403,6 +403,93 @@ describe('PianoRoll editing', () => {
 		onEventSelect.mockClear();
 		await fireEvent.click(lockedBar);
 		expect(onEventSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'locked' }));
+	});
+
+	it('keeps the delete toolbar slot stable when selection changes', async () => {
+		const events = [{ id: 'e1', note: note('C4'), start: 1, duration: 1 }];
+		const { rerender } = renderRoll({
+			notes: octave,
+			events,
+			selectedEventIds: [],
+			editable: true,
+			duration: 4
+		});
+		const toolbar = screen.getByTestId('piano-roll-toolbar');
+		expect(toolbar.className).toContain('h-10');
+		expect(screen.queryByTestId('piano-roll-delete')).toBeNull();
+
+		await rerender({
+			notes: octave,
+			events,
+			selectedEventIds: ['e1'],
+			editable: true,
+			duration: 4
+		});
+		expect(screen.getByTestId('piano-roll-toolbar')).toBe(toolbar);
+		expect(screen.getByTestId('piano-roll-delete')).toBeTruthy();
+	});
+
+	it('keeps focus on an event moved across pitch rows with the keyboard', async () => {
+		render(BenchPianoRollExample, {
+			props: {
+				id: 'focus',
+				label: 'Focus',
+				propsCode: '',
+				notes: [note('E4'), note('D4'), note('C4')],
+				initialEvents: [{ id: 'e1', note: note('E4'), start: 0, duration: 1 }],
+				editable: true,
+				duration: 4,
+				snapStep: 0.25
+			}
+		});
+		const bar = screen.getByTestId('bench-roll-example-focus-cell-e1');
+		bar.focus();
+		await fireEvent.keyDown(bar, { key: 'ArrowDown' });
+		await waitFor(() => {
+			const moved = screen.getByTestId('bench-roll-example-focus-cell-e1');
+			expect(moved.getAttribute('data-note-id')).toBe('D4');
+			expect(document.activeElement).toBe(moved);
+		});
+	});
+
+	it('replaces selection without Shift, adds with Shift and keeps selection while dragging', async () => {
+		const events = [
+			{ id: 'a', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'b', note: note('D4'), start: 1, duration: 1 }
+		];
+		render(BenchPianoRollExample, {
+			props: {
+				id: 'selection',
+				label: 'Selection',
+				propsCode: '',
+				notes: [note('C4'), note('D4')],
+				initialEvents: events,
+				initialSelectedEventIds: ['a'],
+				editable: true,
+				selectable: true,
+				duration: 4,
+				snapStep: 0.25
+			}
+		});
+		const a = () => screen.getByTestId('bench-roll-example-selection-cell-a');
+		const b = () => screen.getByTestId('bench-roll-example-selection-cell-b');
+		expect(a().getAttribute('data-selected')).toBe('true');
+
+		await fireEvent.click(b());
+		expect(b().getAttribute('data-selected')).toBe('true');
+		expect(a().getAttribute('data-selected')).toBeNull();
+
+		await fireEvent.click(a(), { shiftKey: true });
+		expect(a().getAttribute('data-selected')).toBe('true');
+		expect(b().getAttribute('data-selected')).toBe('true');
+
+		const lane = b().closest('[data-piano-roll-lane]')!;
+		mockRect(lane, { width: 400 });
+		firePointer(b(), 'pointerdown', { clientX: 40, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 100, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 100, clientY: 10 });
+		expect(b().getAttribute('data-selected')).toBe('true');
+		expect(a().getAttribute('data-selected')).toBe('true');
 	});
 
 	it('removes selected events through the Lucide delete button and keyboard', async () => {
