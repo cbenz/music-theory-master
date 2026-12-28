@@ -732,7 +732,7 @@
 										tabindex="-1"
 										data-focused={focusedEventId === event.id ? 'true' : undefined}
 										class={[
-											'group absolute top-0 bottom-0 min-w-2 touch-none rounded-sm border px-1 text-xs leading-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+											'group absolute top-0 bottom-0 min-w-2 touch-none rounded-sm border px-1 text-xs leading-none transition-colors focus:outline-none',
 											isEventOverlapping(event)
 												? 'border-destructive bg-destructive/15 text-destructive'
 												: 'border-primary/60 bg-primary/15 text-foreground',
@@ -814,7 +814,7 @@
 					tabindex="-1"
 					data-focused={focusedEventId === event.id ? 'true' : undefined}
 					class={[
-						'flex h-10 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:h-7',
+						'flex h-10 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus:outline-none sm:h-7',
 						isEventOverlapping(event)
 							? 'border border-destructive bg-destructive/15 text-destructive'
 							: 'bg-secondary/50 text-foreground',
@@ -863,7 +863,7 @@
 					type="button"
 					tabindex="-1"
 					class={[
-						'flex h-10 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:h-7',
+						'flex h-10 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus:outline-none sm:h-7',
 						isSelected(note) ? 'roll-cell-selected' : 'bg-secondary/50 text-foreground',
 						isHighlighted(note) ? 'roll-cell-highlighted' : '',
 						canSelectNote && !isSelected(note) ? 'hover:bg-accent/60' : '',
