@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { X } from '@lucide/svelte';
 	import NoteName from '#lib/components/NoteName.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -15,6 +16,8 @@
 		disabled = false,
 		selectable = true,
 		editable = false,
+		playable = false,
+		pressedIds = [],
 		showNoteNames = false,
 		noteNaming = 'letters',
 		allowKeyboardNoteNamesToggle = false,
@@ -26,6 +29,8 @@
 		testIdPrefix = 'piano-key',
 		containerTestId = 'piano-keyboard',
 		onNoteSelect,
+		onNotePressStart,
+		onNotePressEnd,
 		class: className = ''
 	}: {
 		notes: readonly RepresentationNote[];
@@ -37,6 +42,12 @@
 		disabled?: boolean;
 		selectable?: boolean;
 		editable?: boolean;
+		/** Accept pressed and held keys, emitting press and release intents. */
+		playable?: boolean;
+		/** Controlled held keys, rendered as pressed and distinct from selection. */
+		pressedIds?: readonly string[];
+		onNotePressStart?: (note: RepresentationNote) => void;
+		onNotePressEnd?: (note: RepresentationNote) => void;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
 		allowKeyboardNoteNamesToggle?: boolean;
@@ -80,6 +91,17 @@
 	);
 
 	const canSelect = $derived(selectable && !disabled && onNoteSelect !== undefined);
+	const canPlay = $derived(
+		playable && !disabled && onNotePressStart !== undefined && onNotePressEnd !== undefined
+	);
+	const pressedIdSet = $derived(new Set(pressedIds));
+	const pressedMidiSet = $derived(
+		new Set(
+			pressedIds
+				.map((id) => spelledNoteFromId(id)?.midi)
+				.filter((midi): midi is number => midi !== undefined)
+		)
+	);
 	const whiteSeparatorPercentages = $derived.by(() => {
 		const percentages: number[] = [];
 		for (let index = 0; index < whiteKeys.length - 1; index += 1) {
@@ -94,9 +116,15 @@
 	});
 	let dragging = $state(false);
 	let dragAdditive = false;
+	const activePresses = new SvelteMap<number, PianoKeyState>();
+	const pressingPointers = new SvelteSet<number>();
 
 	function isSelected(key: { id: string; midi: number }): boolean {
 		return selectedIdSet.has(key.id) || selectedMidiSet.has(key.midi);
+	}
+
+	function isPressed(key: { id: string; midi: number }): boolean {
+		return pressedIdSet.has(key.id) || pressedMidiSet.has(key.midi);
 	}
 
 	function isHighlighted(key: { id: string; midi: number }): boolean {
@@ -134,7 +162,7 @@
 
 	function whiteKeyClasses(key: PianoKeyState, index: number): string[] {
 		return [
-			'relative z-0 flex flex-1 flex-col items-center justify-end text-center text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+			'piano-key piano-key-white relative z-0 flex flex-1 flex-col items-center justify-end text-center text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 			compact ? 'p-1 pb-2' : 'p-2 pb-8 sm:pb-10',
 			index === 0
 				? 'rounded-l-lg rounded-br-md'
@@ -146,20 +174,30 @@
 			isSelected(key) && hasSelectedNeighbor(index, -1) ? 'key-selected-join-left' : '',
 			isHighlighted(key) ? 'key-highlighted' : '',
 			isHighlighted(key) && hasHighlightedNeighbor(index, -1) ? 'key-highlighted-join-left' : '',
-			canSelect && !isKeyDisabled(key) ? 'hover:bg-muted' : '',
-			isKeyDisabled(key) ? 'cursor-not-allowed' : canSelect ? 'cursor-pointer' : 'cursor-default'
+			isPressed(key) ? 'key-pressed' : '',
+			(canSelect || canPlay) && !isKeyDisabled(key) ? 'hover:bg-muted' : '',
+			isKeyDisabled(key)
+				? 'cursor-not-allowed'
+				: canSelect || canPlay
+					? 'cursor-pointer'
+					: 'cursor-default'
 		];
 	}
 
 	function blackKeyClasses(key: PianoKeyState): string[] {
 		return [
-			'absolute top-0 z-20 flex w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border-x border-b border-background text-center text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+			'piano-key piano-key-black absolute top-0 z-20 flex w-[8%] -translate-x-1/2 flex-col items-center justify-center rounded-b-md border-x border-b border-background text-center text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
 			compact ? 'h-12' : 'h-24',
 			'bg-foreground text-background',
-			canSelect && !isKeyDisabled(key) ? 'hover:bg-muted-foreground' : '',
+			(canSelect || canPlay) && !isKeyDisabled(key) ? 'hover:bg-muted-foreground' : '',
 			isSelected(key) ? 'key-selected' : '',
 			isHighlighted(key) ? 'key-highlighted' : '',
-			isKeyDisabled(key) ? 'cursor-not-allowed' : canSelect ? 'cursor-pointer' : 'cursor-default'
+			isPressed(key) ? 'key-pressed' : '',
+			isKeyDisabled(key)
+				? 'cursor-not-allowed'
+				: canSelect || canPlay
+					? 'cursor-pointer'
+					: 'cursor-default'
 		];
 	}
 
@@ -169,18 +207,58 @@
 		else onNoteSelect?.(key.note);
 	}
 
-	function handlePointerDown(event: PointerEvent, key: PianoKeyState) {
-		if (!dragSelect) return;
-		if (event.pointerType === 'mouse' && event.button !== 0) return;
-		if (!canSelect || isKeyDisabled(key)) return;
-		dragging = true;
-		dragAdditive = event.shiftKey;
-		select(key, selectionOptionsFromEvent(event));
+	function releaseCurrentPress(pointerId: number) {
+		const key = activePresses.get(pointerId);
+		if (!key) return;
+		activePresses.delete(pointerId);
+		onNotePressEnd?.(key.note);
 	}
 
-	function handlePointerEnter(key: PianoKeyState) {
-		if (!dragging) return;
-		select(key, dragAdditive ? { additive: true } : undefined);
+	function beginPress(pointerId: number, key: PianoKeyState) {
+		if (!canPlay || isKeyDisabled(key)) return;
+		if (activePresses.has(pointerId)) releaseCurrentPress(pointerId);
+		pressingPointers.add(pointerId);
+		activePresses.set(pointerId, key);
+		onNotePressStart?.(key.note);
+	}
+
+	function endPress(pointerId?: number) {
+		if (pointerId !== undefined) {
+			pressingPointers.delete(pointerId);
+			releaseCurrentPress(pointerId);
+			return;
+		}
+		pressingPointers.clear();
+		for (const [id, key] of [...activePresses.entries()]) {
+			activePresses.delete(id);
+			onNotePressEnd?.(key.note);
+		}
+	}
+
+	function handlePointerDown(event: PointerEvent, key: PianoKeyState) {
+		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		if (dragSelect && canSelect && !isKeyDisabled(key)) {
+			dragging = true;
+			dragAdditive = event.shiftKey;
+			select(key, selectionOptionsFromEvent(event));
+		}
+		beginPress(event.pointerId, key);
+	}
+
+	function handlePointerEnter(event: PointerEvent, key: PianoKeyState) {
+		if (dragging) select(key, dragAdditive ? { additive: true } : undefined);
+		if (!pressingPointers.has(event.pointerId)) return;
+		const current = activePresses.get(event.pointerId);
+		if (!current || current.id !== key.id) beginPress(event.pointerId, key);
+	}
+
+	function handlePointerLeave(event: PointerEvent, key: PianoKeyState) {
+		if (activePresses.get(event.pointerId)?.id === key.id) releaseCurrentPress(event.pointerId);
+	}
+
+	function stopPointerActivity(event?: PointerEvent) {
+		stopDragging();
+		endPress(event?.pointerId);
 	}
 
 	function stopDragging() {
@@ -188,7 +266,7 @@
 	}
 </script>
 
-<svelte:window onpointerup={stopDragging} onpointercancel={stopDragging} />
+<svelte:window onpointerup={stopPointerActivity} onpointercancel={stopPointerActivity} />
 
 {#snippet whiteKeyContent(key: PianoKeyState)}
 	{#if isKeyDisabled(key)}
@@ -268,6 +346,7 @@
 		data-testid={containerTestId}
 		data-selectable={selectable ? 'true' : 'false'}
 		data-editable={editable ? 'true' : 'false'}
+		data-playable={playable ? 'true' : 'false'}
 		data-disabled={disabled ? 'true' : 'false'}
 		aria-disabled={disabled ? 'true' : undefined}
 		role="group"
@@ -281,11 +360,17 @@
 				data-testid={`${testIdPrefix}-${key.id}`}
 				data-selected={isSelected(key) ? 'true' : undefined}
 				data-highlighted={isHighlighted(key) ? 'true' : undefined}
+				data-pressed={isPressed(key) ? 'true' : undefined}
 				data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
 				disabled={isKeyDisabled(key)}
 				onpointerdown={(event) => handlePointerDown(event, key)}
-				onpointerenter={() => handlePointerEnter(key)}
+				onpointerenter={(event) => handlePointerEnter(event, key)}
+				onpointerleave={(event) => handlePointerLeave(event, key)}
 				onclick={(event) => {
+					if (event.detail === 0 && canPlay && !isKeyDisabled(key)) {
+						onNotePressStart?.(key.note);
+						onNotePressEnd?.(key.note);
+					}
 					if (dragSelect && event.detail !== 0) return;
 					select(key, selectionOptionsFromEvent(event));
 				}}
@@ -303,11 +388,17 @@
 				data-testid={`${testIdPrefix}-${key.id}`}
 				data-selected={isSelected(key) ? 'true' : undefined}
 				data-highlighted={isHighlighted(key) ? 'true' : undefined}
+				data-pressed={isPressed(key) ? 'true' : undefined}
 				data-key-disabled={isKeyDisabled(key) ? 'true' : undefined}
 				disabled={isKeyDisabled(key)}
 				onpointerdown={(event) => handlePointerDown(event, key)}
-				onpointerenter={() => handlePointerEnter(key)}
+				onpointerenter={(event) => handlePointerEnter(event, key)}
+				onpointerleave={(event) => handlePointerLeave(event, key)}
 				onclick={(event) => {
+					if (event.detail === 0 && canPlay && !isKeyDisabled(key)) {
+						onNotePressStart?.(key.note);
+						onNotePressEnd?.(key.note);
+					}
 					if (dragSelect && event.detail !== 0) return;
 					select(key, selectionOptionsFromEvent(event));
 				}}
@@ -344,6 +435,31 @@
 </div>
 
 <style>
+	.piano-key {
+		transition:
+			background-color 80ms ease-out,
+			box-shadow 80ms ease-out;
+	}
+
+	.piano-key.key-pressed {
+		transition-duration: 0ms;
+		box-shadow: inset 0 2px 5px var(--piano-key-pressed-shadow);
+	}
+
+	.piano-key-white.key-pressed {
+		background-color: var(--piano-key-white-pressed);
+	}
+
+	.piano-key-black.key-pressed {
+		background-color: var(--piano-key-black-pressed);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.piano-key {
+			transition: none;
+		}
+	}
+
 	.key-selected::before,
 	.key-highlighted::after {
 		content: '';

@@ -126,6 +126,18 @@ Listening to a sequence of **Note events** read from a **Representation**, with 
 **Pressed**:
 The transient state of a key or note while it sounds, whether from an **Audition** or a **Playback**. Distinct from selected and highlighted, which persist after the gesture.
 
+**Audition**:
+Hearing a note when its key or notehead is activated on a **Representation**, for example to explore a keyboard before answering. It applies to the piano keyboard, the piano roll and the staff. The gesture belongs to the learner; it becomes a **Production** response only when an activity evaluates it.
+
+**Playable**:
+A capability of a **Representation** whose keys can be pressed and held, emitting press and release intents and showing their pressed state. The piano keyboard is playable; the piano roll and the staff offer **Audition** only.
+
+**Pressed**:
+The transient state of a key while it is held down, by a learner's gesture or by a controller such as a **Tutorial** playing the keyboard. Distinct from selected and highlighted, which persist after the gesture.
+
+**Playback**:
+Listening to a sequence of **Note events** read from a **Representation**, with sounding notes marked and, where the geometry permits, a moving playhead. Timing belongs to whoever operates playback, not to the Representation; a **Tutorial** may play a sequence at its own tempo.
+
 **Representation lesson**:
 A **Step** or block of a **Tutorial** that teaches how to read or manipulate one **Representation** for a given notion. It is tagged by that Representation and appears both in its Topic's Tutorial and in the virtual tutorial of that Representation.
 

@@ -182,6 +182,12 @@ export function createFakeAudioPort(options: FakeAudioPortOptions = {}): FakeAud
 		playNote(note) {
 			return deferPlayback('playNote', [note]);
 		},
+		pressNote(note) {
+			record('pressNote', [note]);
+		},
+		releaseNote(note) {
+			record('releaseNote', [note]);
+		},
 		playFrequencyHz(frequencyHz, playbackOptions) {
 			return deferPlayback('playFrequencyHz', [
 				frequencyHz,

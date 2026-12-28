@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playChordNotes, playNoteInfo } from './note-player.ts';
 import {
 	configureSampledPianoLoader,
 	isSampledPianoReady,
 	resetSampledPiano,
-	tryPlaySampledPiano
+	tryPlaySampledPiano,
+	tryStartSampledPiano
 } from './sampled-piano.ts';
 import { playRhythmPercussion, playRhythmTick } from './rhythm-player.ts';
 
@@ -46,6 +47,32 @@ describe('sampled piano adapter boundary', () => {
 		expect(isSampledPianoReady()).toBe(true);
 		expect(tryPlaySampledPiano(fakeContext, 60, { duration: 0.5 })).toBe(true);
 		expect(started).toEqual([60]);
+	});
+
+	it('starts a held sampled note and returns a stop handle that cuts it', async () => {
+		let resolveReady: (() => void) | undefined;
+		const stop = vi.fn();
+		const started: number[] = [];
+		configureSampledPianoLoader(() => ({
+			ready: new Promise<void>((resolve) => {
+				resolveReady = resolve;
+			}),
+			start: ({ note }) => {
+				started.push(note);
+				return { stop };
+			}
+		}));
+
+		const fakeContext = {} as AudioContext;
+		expect(tryStartSampledPiano(fakeContext, 60)).toBeNull();
+		resolveReady?.();
+		await Promise.resolve();
+		await Promise.resolve();
+		const held = tryStartSampledPiano(fakeContext, 60);
+		expect(held).not.toBeNull();
+		expect(started).toEqual([60]);
+		held?.stop?.();
+		expect(stop).toHaveBeenCalledTimes(1);
 	});
 
 	it('falls back safely when the sampler loader throws', () => {

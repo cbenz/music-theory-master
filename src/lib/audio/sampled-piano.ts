@@ -1,8 +1,17 @@
 import { SplendidGrandPiano } from 'smplr';
 
+export type SampledPianoHandle = {
+	stop?: () => void;
+};
+
 export type SampledPianoInstrument = {
 	ready?: Promise<void>;
-	start: (args: { note: number; velocity?: number; time?: number; duration?: number }) => void;
+	start: (args: {
+		note: number;
+		velocity?: number;
+		time?: number;
+		duration?: number;
+	}) => SampledPianoHandle | void;
 	stop?: () => void;
 	dispose?: () => void;
 };
@@ -87,6 +96,51 @@ export function tryPlaySampledPiano(
 		instrument = null;
 		instrumentReady = false;
 		return false;
+	}
+}
+
+/**
+ * Starts a sampled piano note and returns a handle whose `stop()` cuts it,
+ * or null when the sampler is unavailable so callers can fall back to the
+ * oscillator voice. Omitting `duration` lets the sample decay on its own
+ * until the caller stops it.
+ */
+export function tryStartSampledPiano(
+	context: AudioContext | null | undefined,
+	midi: number,
+	options: { duration?: number; velocity?: number; time?: number } = {}
+): SampledPianoHandle | null {
+	if (!context) return null;
+	if (!instrumentReady) {
+		ensureInstrument(context);
+		return null;
+	}
+	if (!instrument) return null;
+	try {
+		const args: { note: number; velocity?: number; time?: number; duration?: number } = {
+			note: midi,
+			velocity: options.velocity ?? 80
+		};
+		if (options.time !== undefined) args.time = options.time;
+		if (options.duration !== undefined) args.duration = options.duration;
+		const handle = instrument.start(args);
+		let stopped = false;
+		return {
+			stop() {
+				if (stopped) return;
+				stopped = true;
+				try {
+					handle?.stop?.();
+				} catch {
+					// the sample may already have ended
+				}
+			}
+		};
+	} catch {
+		instrumentFailed = true;
+		instrument = null;
+		instrumentReady = false;
+		return null;
 	}
 }
 

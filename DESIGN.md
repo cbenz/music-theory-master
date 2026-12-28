@@ -140,6 +140,12 @@ A near-white mist canvas, white surfaces and ink-navy primary, with emerald, amb
 - **Hairline** (`oklch(0.9 0.012 255)`): borders, separators and input outlines.
 - **Alert Red** (`oklch(0.58 0.22 27)`): destructive actions, errors and storage warnings.
 
+### Piano key states
+
+- **White key pressed** (`--piano-key-white-pressed`): the neutral surface a white key takes while held down, distinct from the blue selection ring and the amber highlight ring.
+- **Black key pressed** (`--piano-key-black-pressed`): the matching pressed surface for black keys.
+- **Pressed shadow** (`--piano-key-pressed-shadow`): the inset shadow that makes a held key read as depressed. Keys never translate when pressed; the surface and inset shadow carry the state.
+
 ### Status and feedback tones
 
 These are role colors rather than theme tokens, drawn from the Tailwind palette already used by components:

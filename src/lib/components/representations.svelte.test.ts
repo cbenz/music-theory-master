@@ -40,13 +40,20 @@ import {
 } from '#lib/domain/index.ts';
 import { renderStaff } from '#lib/representation/staff-adapter.ts';
 import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
-import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
+import {
+	createFakeAudioPort,
+	createFakeClock,
+	type FakeAudioPort,
+	type FakeClock
+} from '#lib/testing/ports.ts';
 
 let audio: FakeAudioPort;
+let clock: FakeClock;
 
 beforeEach(() => {
 	audio = createFakeAudioPort();
-	configurePorts({ audio, clock: createFakeClock(0) });
+	clock = createFakeClock(0);
+	configurePorts({ audio, clock });
 });
 
 afterEach(() => {
@@ -97,16 +104,35 @@ describe('synchronized representations', () => {
 		expect(audio.calls.some((call) => call.method === 'playNote')).toBe(false);
 	});
 
-	it('plays a note through the injected audio port when playable', async () => {
+	it('plays a held note through the injected audio port when playable', async () => {
 		render(SynchronizedNoteRepresentations, {
 			representations: ['keyboard'],
 			notes: notesInOctave(4),
 			selectable: true,
 			playable: true
 		});
-
-		await fireEvent.click(screen.getByTestId('note-representation-key-C4'));
-		expect(audio.calls.some((call) => call.method === 'playNote')).toBe(true);
+		const key = screen.getByTestId('note-representation-key-C4');
+		await fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
+		expect(audio.calls).toContainEqual({
+			method: 'pressNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId('note-representation-key-C4').getAttribute('data-pressed')).toBe(
+				'true'
+			)
+		);
+		await fireEvent.pointerUp(key, { pointerId: 1 });
+		clock.advance(120);
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('note-representation-key-C4').getAttribute('data-pressed')
+			).toBeNull()
+		);
+		expect(audio.calls).toContainEqual({
+			method: 'releaseNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
 	});
 
 	it('removes staff toggles when hide staff is on and reports toggles', async () => {
@@ -293,6 +319,104 @@ describe('PianoKeyboard', () => {
 		expect(screen.getByTestId('piano-keyboard').getAttribute('data-disabled')).toBe('true');
 		await fireEvent.click(screen.getByTestId('piano-key-C4'));
 		expect(onNoteSelect).not.toHaveBeenCalled();
+	});
+
+	it('emits press and release intents on pointer gestures and renders controlled pressed state', async () => {
+		const onNotePressStart = vi.fn();
+		const onNotePressEnd = vi.fn();
+		const { rerender } = render(PianoKeyboard, {
+			notes: notesInOctave(4),
+			playable: true,
+			pressedIds: [],
+			onNotePressStart,
+			onNotePressEnd
+		});
+		expect(screen.getByTestId('piano-keyboard').getAttribute('data-playable')).toBe('true');
+		const c4 = screen.getByTestId('piano-key-C4');
+		expect(c4.getAttribute('data-pressed')).toBeNull();
+
+		await fireEvent.pointerDown(c4, { pointerId: 1, button: 0 });
+		expect(onNotePressStart).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
+		expect(onNotePressEnd).not.toHaveBeenCalled();
+
+		await rerender({
+			notes: notesInOctave(4),
+			playable: true,
+			pressedIds: ['C4'],
+			onNotePressStart,
+			onNotePressEnd
+		});
+		expect(screen.getByTestId('piano-key-C4').getAttribute('data-pressed')).toBe('true');
+		expect(screen.getByTestId('piano-key-C4').className).toContain('key-pressed');
+		expect(screen.getByTestId('piano-key-C4').getAttribute('data-selected')).toBeNull();
+
+		await fireEvent.pointerUp(screen.getByTestId('piano-key-C4'), { pointerId: 1 });
+		expect(onNotePressEnd).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
+	});
+
+	it('glides presses across keys without dragSelect and releases the previous key', async () => {
+		const onNotePressStart = vi.fn();
+		const onNotePressEnd = vi.fn();
+		render(PianoKeyboard, {
+			notes: notesInOctave(4),
+			playable: true,
+			onNotePressStart,
+			onNotePressEnd
+		});
+
+		await fireEvent.pointerDown(screen.getByTestId('piano-key-C4'), {
+			pointerId: 1,
+			button: 0
+		});
+		await fireEvent.pointerLeave(screen.getByTestId('piano-key-C4'), { pointerId: 1 });
+		await fireEvent.pointerEnter(screen.getByTestId('piano-key-D4'), { pointerId: 1 });
+		expect(onNotePressStart.mock.calls.map(([note]) => (note as { id: string }).id)).toEqual([
+			'C4',
+			'D4'
+		]);
+		expect(onNotePressEnd.mock.calls.map(([note]) => (note as { id: string }).id)).toEqual(['C4']);
+
+		await fireEvent.pointerLeave(screen.getByTestId('piano-key-D4'), { pointerId: 1 });
+		expect(onNotePressEnd.mock.calls.map(([note]) => (note as { id: string }).id)).toEqual([
+			'C4',
+			'D4'
+		]);
+	});
+
+	it('auditions without selecting when playable and not selectable, and stays silent when disabled', async () => {
+		const onNoteSelect = vi.fn();
+		const onNotePressStart = vi.fn();
+		const onNotePressEnd = vi.fn();
+		const { rerender } = render(PianoKeyboard, {
+			notes: notesInOctave(4),
+			selectable: false,
+			playable: true,
+			onNoteSelect,
+			onNotePressStart,
+			onNotePressEnd
+		});
+		await fireEvent.click(screen.getByTestId('piano-key-C4'));
+		expect(onNoteSelect).not.toHaveBeenCalled();
+		expect(onNotePressStart).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
+		expect(onNotePressEnd).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
+
+		onNotePressStart.mockClear();
+		onNotePressEnd.mockClear();
+		await rerender({
+			notes: notesInOctave(4),
+			selectable: false,
+			playable: true,
+			disabled: true,
+			onNoteSelect,
+			onNotePressStart,
+			onNotePressEnd
+		});
+		await fireEvent.pointerDown(screen.getByTestId('piano-key-C4'), {
+			pointerId: 1,
+			button: 0
+		});
+		expect(onNotePressStart).not.toHaveBeenCalled();
+		expect(onNotePressEnd).not.toHaveBeenCalled();
 	});
 });
 
@@ -679,6 +803,66 @@ describe('Representation wrappers', () => {
 		expect(onNoteSelect).not.toHaveBeenCalled();
 	});
 
+	it('auditions held keys through the player when playable, without selecting when not selectable', async () => {
+		const onNoteSelect = vi.fn();
+		const notes = notesInOctave(4);
+		const { rerender } = render(NoteRepresentation, {
+			representation: 'keyboard',
+			notes,
+			selectable: false,
+			playable: true,
+			showPlayButton: false,
+			onNoteSelect
+		});
+		const key = screen.getByTestId('note-representation-key-C4');
+		await fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
+		expect(audio.calls).toContainEqual({
+			method: 'pressNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId('note-representation-key-C4').getAttribute('data-pressed')).toBe(
+				'true'
+			)
+		);
+		await fireEvent.click(key, { detail: 1 });
+		expect(onNoteSelect).not.toHaveBeenCalled();
+
+		await fireEvent.pointerUp(key, { pointerId: 1 });
+		expect(audio.calls.some((call) => call.method === 'releaseNote')).toBe(false);
+		clock.advance(120);
+		expect(audio.calls).toContainEqual({
+			method: 'releaseNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('note-representation-key-C4').getAttribute('data-pressed')
+			).toBeNull()
+		);
+
+		await rerender({
+			representation: 'keyboard',
+			notes,
+			selectable: true,
+			playable: true,
+			showPlayButton: false,
+			onNoteSelect
+		});
+		await fireEvent.click(screen.getByTestId('note-representation-key-E4'), { detail: 1 });
+		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'E4' }));
+
+		audio.calls.length = 0;
+		await fireEvent.pointerDown(screen.getByTestId('note-representation-key-E4'), {
+			pointerId: 1,
+			button: 0
+		});
+		expect(audio.calls).toContainEqual({
+			method: 'pressNote',
+			args: [expect.objectContaining({ id: 'E4' })]
+		});
+	});
+
 	it('forwards selectable, editable and disabled from IntervalRepresentation', async () => {
 		const onNoteSelect = vi.fn();
 		const notes = [createSpelledNote('C', 0, 4), createSpelledNote('E', 0, 4)];
@@ -1054,6 +1238,34 @@ describe('VisualBench', () => {
 		expect(live.textContent).toContain("selectedIds={['C4']}");
 		expect(live.textContent).not.toContain('B3');
 		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-editable')).toBe('false');
+	});
+
+	it('auditions the common keyboard when playable is toggled on', async () => {
+		render(VisualBench);
+		const keyboard = screen.getByTestId('bench-common-keyboard');
+		expect(keyboard.getAttribute('data-playable')).toBe('false');
+		await fireEvent.click(screen.getByTestId('bench-common-playable-switch'));
+		expect(keyboard.getAttribute('data-playable')).toBe('true');
+		expect(screen.getByTestId('bench-common-live-props').textContent).toContain('playable');
+
+		const key = screen.getByTestId('bench-common-key-C4');
+		await fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
+		expect(audio.calls).toContainEqual({
+			method: 'pressNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId('bench-common-key-C4').getAttribute('data-pressed')).toBe('true')
+		);
+		await fireEvent.pointerUp(key, { pointerId: 1 });
+		clock.advance(120);
+		expect(audio.calls).toContainEqual({
+			method: 'releaseNote',
+			args: [expect.objectContaining({ id: 'C4' })]
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId('bench-common-key-C4').getAttribute('data-pressed')).toBeNull()
+		);
 	});
 
 	it('uses bass-register notes in the bass clef staff example and a realistic C7 chord example', () => {
