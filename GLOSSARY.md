@@ -98,7 +98,7 @@ A surface used to present or manipulate musical notions, such as **Sheet music**
 Staff notation as a **Representation**, with reading and writing.
 
 **Note event**:
-A note rendered as one selectable item in a **Representation**: with a start and a duration on the **Piano roll**, or a written position on **Sheet music**. It is distinct from a pitch row: several **Note events** can share a pitch and are selected individually.
+A note rendered as one selectable item in a **Representation**: with a start and a duration on the **Piano roll**, or a written position on **Sheet music**. It is distinct from a pitch row: several **Note events** can share a pitch and are selected individually. Each Note event has a stable identity, distinct from its pitch and preserved when its pitch, time or order changes; selection and keyboard focus reference that identity.
 _Avoid_: Bar, cell, note (when referring to an event).
 
 **Note events editable**:
