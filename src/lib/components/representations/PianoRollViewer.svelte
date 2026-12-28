@@ -505,8 +505,8 @@
 <div
 	class={[
 		'relative flex flex-col gap-1 rounded-lg border bg-card p-3',
+		'select-none',
 		disabled ? 'opacity-60' : '',
-		marquee ? 'select-none' : '',
 		className
 	]}
 	data-testid={containerTestId}
