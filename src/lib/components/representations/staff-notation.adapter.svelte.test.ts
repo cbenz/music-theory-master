@@ -28,6 +28,27 @@ describe('StaffNotation adapter', () => {
 		).toHaveLength(5);
 	});
 
+	it('repositions notes in the new clef without changing their pitch', async () => {
+		const single = [{ id: 'C4', name: 'C', octave: 4 }];
+		const { rerender } = render(StaffNotation, { notes: single, clef: 'treble' });
+		const noteY = () =>
+			svg(screen.getByTestId('staff-notation'))
+				.querySelector('[data-staff-note="C4"] .vf-notehead text')
+				?.getAttribute('y');
+		const trebleY = noteY();
+		expect(trebleY).toBeTruthy();
+
+		await rerender({ notes: single, clef: 'bass' });
+		const bassY = noteY();
+		expect(bassY).toBeTruthy();
+		expect(bassY).not.toBe(trebleY);
+		expect(
+			svg(screen.getByTestId('staff-notation'))
+				.querySelector('[data-staff-note]')
+				?.getAttribute('data-note-id')
+		).toBe('C4');
+	});
+
 	it('renders rhythm mode as one clef-less line with pitch-ignoring notes', () => {
 		render(StaffNotation, {
 			notes: [

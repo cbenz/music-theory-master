@@ -67,6 +67,7 @@ export function renderStaff(
 
 	const mode = options.mode ?? 'pitched';
 	const clef = mode === 'rhythm' ? 'none' : (options.clef ?? 'treble');
+	const noteClef = clef === 'none' ? 'treble' : clef;
 	const width = options.width ?? Math.max(320, options.notes.length * 76 + 110);
 	const height = options.height ?? 180;
 	const renderer = new Renderer(container, Renderer.Backends.SVG);
@@ -98,7 +99,8 @@ export function renderStaff(
 				(() => {
 					const staveNote = new StaveNote({
 						keys: options.notes.map((note) => noteKey(note)),
-						duration: durationCode(options.notes[0] ?? { id: '', name: 'C', octave: 4 })
+						duration: durationCode(options.notes[0] ?? { id: '', name: 'C', octave: 4 }),
+						clef: noteClef
 					});
 					options.notes.forEach((note, index) => {
 						const accidental = accidentalSymbol(note);
@@ -112,7 +114,8 @@ export function renderStaff(
 		: options.notes.map((note) => {
 				const staveNote = new StaveNote({
 					keys: [noteKey(note)],
-					duration: durationCode(note)
+					duration: durationCode(note),
+					clef: noteClef
 				});
 				const accidental = mode === 'rhythm' ? undefined : accidentalSymbol(note);
 				if (accidental) {
