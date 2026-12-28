@@ -223,7 +223,15 @@ describe('notes block validation', () => {
 			},
 			{ kind: 'note-frequency-buttons', notes: ['A3', 'A4'], initialNoteId: 'A4', showHz: true },
 			{ kind: 'note-length-slider', minSeconds: 0.1, maxSeconds: 4, initialSeconds: 1 },
-			{ kind: 'volume-nuances', initialAmplitude: 0.5, noteId: 'A4' }
+			{ kind: 'volume-nuances', initialAmplitude: 0.5, noteId: 'A4' },
+			{ kind: 'octave-match-sliders', referenceNoteId: 'C4' },
+			{
+				kind: 'octave-match-sliders',
+				notes: ['D4', 'E4'],
+				selectableNotes: ['D5', 'E5'],
+				referenceNoteId: 'D4',
+				initialNoteId: 'D5'
+			}
 		];
 		for (const block of blocks) {
 			expect(validateCatalog(blocksCatalog(block))).toEqual([]);
@@ -255,6 +263,18 @@ describe('notes block validation', () => {
 				blocksCatalog({ kind: 'volume-nuances', initialAmplitude: 1.5, noteId: 'A4' })
 			).map((issue) => issue.code)
 		).toContain('invalid-volume-nuances');
+		for (const block of [
+			{ kind: 'octave-match-sliders', notes: ['C4'] },
+			{ kind: 'octave-match-sliders', referenceNoteId: 'H9' },
+			{ kind: 'octave-match-sliders', notes: ['C4', 'D4'], referenceNoteId: 'E4' },
+			{ kind: 'octave-match-sliders', selectableNotes: ['C5', 'D5'], initialNoteId: 'E5' },
+			{ kind: 'octave-match-sliders', selectableNotes: ['H9'] }
+		] as Step['blocks'][number][]) {
+			expect(
+				validateCatalog(blocksCatalog(block)).map((issue) => issue.code),
+				JSON.stringify(block)
+			).toContain('invalid-octave-match-sliders');
+		}
 	});
 });
 

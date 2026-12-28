@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import FrequencyNoteSlider from './FrequencyNoteSlider.svelte';
 import PitchClassSlider from './PitchClassSlider.svelte';
+import OctaveMatchSliders from './OctaveMatchSliders.svelte';
 import NoteFrequencyButtons from './NoteFrequencyButtons.svelte';
 import NoteLengthSlider from './NoteLengthSlider.svelte';
 import VolumeNuances from './VolumeNuances.svelte';
@@ -116,5 +117,44 @@ describe('notes components', () => {
 		await fireEvent.click(screen.getByTestId('note-frequency-button-A3'));
 		expect(screen.getByTestId('note-frequency-selected').textContent?.trim()).toBe('A3');
 		expect(audio.calls.some((call) => call.method === 'playNote')).toBe(true);
+	});
+});
+
+describe('octave-match sliders block', () => {
+	it('presents a readonly playable reference note and a selectable second slider', async () => {
+		const selected: string[] = [];
+		render(OctaveMatchSliders, {
+			referenceNoteId: 'C4',
+			onselect: (note: { id: string }) => selected.push(note.id)
+		});
+
+		const reference = screen.getByTestId<HTMLInputElement>('octave-match-reference-slider');
+		expect(reference.disabled).toBe(true);
+		expect(reference.getAttribute('aria-readonly')).toBe('true');
+		expect(screen.getByTestId('octave-match-reference-note').getAttribute('data-note-id')).toBe(
+			'C4'
+		);
+		expect(document.querySelectorAll('[data-slider-block]')).toHaveLength(2);
+		expect(document.querySelectorAll('[data-slot="slider"]')).toHaveLength(2);
+
+		await fireEvent.click(screen.getByTestId('octave-match-reference-play'));
+		expect(
+			audio.calls.some(
+				(call) => call.method === 'playNote' && (call.args[0] as { id?: string }).id === 'C4'
+			)
+		).toBe(true);
+
+		const target = screen.getByTestId<HTMLInputElement>('octave-match-target-slider');
+		expect(target.disabled).toBe(false);
+		await fireEvent.input(target, { target: { value: '14' } });
+		expect(screen.getByTestId('octave-match-target-note').getAttribute('data-note-id')).toBe('D5');
+		await fireEvent.input(target, { target: { value: '12' } });
+		expect(screen.getByTestId('octave-match-target-note').getAttribute('data-note-id')).toBe('C5');
+		expect(selected).toEqual(['D5', 'C5']);
+		expect(
+			audio.calls.some(
+				(call) => call.method === 'playNote' && (call.args[0] as { id?: string }).id === 'C5'
+			)
+		).toBe(true);
 	});
 });

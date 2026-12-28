@@ -38,6 +38,33 @@ export default {
 					pitchClassCount: 12
 				}
 			}
+		},
+		{
+			id: 'note-pitch-octave-match',
+			title: {
+				messageKey: 'notes_note_pitch_step_octave_title'
+			},
+			body: {
+				messageKey: 'notes_note_pitch_step_octave_body'
+			},
+			instruction: {
+				messageKey: 'notes_note_pitch_step_octave_instruction'
+			},
+			blocks: [
+				{
+					kind: 'octave-match-sliders',
+					referenceNoteId: 'C4'
+				}
+			],
+			representations: ['keyboard', 'audio'],
+			checkpoint: {
+				action: {
+					octaveMatch: {
+						referenceNoteId: 'C4',
+						semitones: 12
+					}
+				}
+			}
 		}
 	],
 	quiz: {

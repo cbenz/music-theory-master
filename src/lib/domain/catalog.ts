@@ -262,6 +262,25 @@ export type PitchClassSliderBlock = {
 	initialNoteId?: string;
 };
 
+type OctaveMatchSlidersConfig = {
+	/** Ordered note ids of the readonly reference slider; defaults to the chromatic C4–B4 octave. */
+	notes?: string[];
+	/** Ordered note ids of the selectable slider; defaults to notes plus one octave above. */
+	selectableNotes?: string[];
+	/** Fixed reference note id from notes; defaults to the first note. */
+	referenceNoteId?: string;
+	/** Initial selected note id from selectableNotes; defaults to the first selectable note. */
+	initialNoteId?: string;
+};
+
+export type OctaveMatchSlidersBlock = OctaveMatchSlidersConfig & {
+	kind: 'octave-match-sliders';
+};
+
+export type OctaveMatchSliderBlock = OctaveMatchSlidersConfig & {
+	kind: 'octave-match-slider';
+};
+
 export type VolumeNuancesBlock = {
 	kind: 'volume-nuances';
 	initialAmplitude?: number;
@@ -275,6 +294,8 @@ export type ContentBlock =
 	| NoteFrequencyButtonsBlock
 	| NoteLengthSliderBlock
 	| PitchClassSliderBlock
+	| OctaveMatchSlidersBlock
+	| OctaveMatchSliderBlock
 	| VolumeNuancesBlock
 	| RhythmDurationBlock
 	| RhythmMetronomeBlock
@@ -1390,6 +1411,45 @@ function validateTutorialSteps(
 						issue(
 							'invalid-pitch-class-slider',
 							`Pitch-class slider block in activity ${activity.id} step ${step.id} is invalid`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'octave-match-sliders' || block.kind === 'octave-match-slider') {
+				const validNotes =
+					block.notes === undefined ||
+					(Array.isArray(block.notes) &&
+						block.notes.length >= 2 &&
+						block.notes.every(
+							(noteId) => isNonEmptyString(noteId) && spelledNoteFromId(noteId) !== undefined
+						));
+				const validSelectableNotes =
+					block.selectableNotes === undefined ||
+					(Array.isArray(block.selectableNotes) &&
+						block.selectableNotes.length >= 2 &&
+						block.selectableNotes.every(
+							(noteId) => isNonEmptyString(noteId) && spelledNoteFromId(noteId) !== undefined
+						));
+				const validReference =
+					block.referenceNoteId === undefined ||
+					(isNonEmptyString(block.referenceNoteId) &&
+						spelledNoteFromId(block.referenceNoteId) !== undefined &&
+						(block.notes === undefined ||
+							(Array.isArray(block.notes) && block.notes.includes(block.referenceNoteId))));
+				const validInitial =
+					block.initialNoteId === undefined ||
+					(isNonEmptyString(block.initialNoteId) &&
+						spelledNoteFromId(block.initialNoteId) !== undefined &&
+						(block.selectableNotes === undefined ||
+							(Array.isArray(block.selectableNotes) &&
+								block.selectableNotes.includes(block.initialNoteId))));
+				if (!validNotes || !validSelectableNotes || !validReference || !validInitial) {
+					issues.push(
+						issue(
+							'invalid-octave-match-sliders',
+							`Octave-match sliders block in activity ${activity.id} step ${step.id} is invalid`,
 							`${path}.blocks`
 						)
 					);

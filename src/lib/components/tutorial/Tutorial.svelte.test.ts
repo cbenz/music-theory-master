@@ -345,3 +345,50 @@ describe('Note pitch Tutorial Step 1', () => {
 		expect(screen.getByTestId('pitch-class-note').getAttribute('data-note-id')).toBe('B4');
 	});
 });
+
+describe('Note pitch Tutorial Step 2', () => {
+	it('unlocks Next only when the selectable slider matches the reference an octave above', async () => {
+		const notePitchTopic = getTopic(contentCatalog, 'note-pitch')!;
+		render(Tutorial, { topic: notePitchTopic });
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-pitch-class-slider'
+			)
+		);
+		const firstSlider = screen.getByTestId('pitch-class-slider');
+		for (let index = 0; index < 12; index += 1) {
+			await fireEvent.input(firstSlider, { target: { value: String(index) } });
+		}
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-octave-match'
+			)
+		);
+
+		const next = screen.getByTestId<HTMLButtonElement>('tutorial-next');
+		expect(next.disabled).toBe(true);
+		expect(screen.getByTestId('octave-match-reference-note').getAttribute('data-note-id')).toBe(
+			'C4'
+		);
+		await fireEvent.click(screen.getByTestId('octave-match-reference-play'));
+
+		const target = screen.getByTestId('octave-match-target-slider');
+		await fireEvent.input(target, { target: { value: '14' } });
+		await waitFor(() =>
+			expect(screen.getByTestId('octave-match-target-note').getAttribute('data-note-id')).toBe('D5')
+		);
+		expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(true);
+
+		await fireEvent.input(target, { target: { value: '12' } });
+		await waitFor(() =>
+			expect(screen.getByTestId('octave-match-target-note').getAttribute('data-note-id')).toBe('C5')
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+	});
+});
