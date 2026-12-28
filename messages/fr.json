@@ -2065,6 +2065,7 @@
 	"custom_quiz_constraint_duration_modifiers": "Modificateurs",
 	"bench_regenerate": "Régénérer",
 	"piano_roll_rhythm_row": "Rythme",
+	"piano_roll_delete_selected": "Supprimer les événements sélectionnés",
 	"topic_note_pitch": "Hauteur des notes",
 	"activity_note_pitch_title": "Hauteur des notes",
 	"activity_note_pitch_description": "Compare les hauteurs du grave à l'aigu, d'abord en glissant sur une octave.",
