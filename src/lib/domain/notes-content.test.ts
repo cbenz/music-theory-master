@@ -225,6 +225,7 @@ describe('notes block validation', () => {
 			{ kind: 'note-length-slider', minSeconds: 0.1, maxSeconds: 4, initialSeconds: 1 },
 			{ kind: 'volume-nuances', initialAmplitude: 0.5, noteId: 'A4' },
 			{ kind: 'octave-match-sliders', referenceNoteId: 'C4' },
+			{ kind: 'keyboard-playground', startOctave: 4, octaves: 2, showNoteNames: false },
 			{
 				kind: 'octave-match-sliders',
 				notes: ['D4', 'E4'],
@@ -263,6 +264,16 @@ describe('notes block validation', () => {
 				blocksCatalog({ kind: 'volume-nuances', initialAmplitude: 1.5, noteId: 'A4' })
 			).map((issue) => issue.code)
 		).toContain('invalid-volume-nuances');
+		for (const block of [
+			{ kind: 'keyboard-playground', octaves: 0 },
+			{ kind: 'keyboard-playground', startOctave: -1 },
+			{ kind: 'keyboard-playground', showNoteNames: 'no' }
+		] as Step['blocks'][number][]) {
+			expect(
+				validateCatalog(blocksCatalog(block)).map((issue) => issue.code),
+				JSON.stringify(block)
+			).toContain('invalid-keyboard-playground');
+		}
 		for (const block of [
 			{ kind: 'octave-match-sliders', notes: ['C4'] },
 			{ kind: 'octave-match-sliders', referenceNoteId: 'H9' },

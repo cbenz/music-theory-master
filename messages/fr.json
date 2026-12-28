@@ -2093,5 +2093,11 @@
 	"pilot_instruction_pitch_classes": "Visitez les 12 classes de hauteur pour débloquer la suite.",
 	"pilot_instruction_octave_match": "Associez la même classe de hauteur une octave au-dessus pour débloquer la suite.",
 	"pilot_instruction_more_octaves": "Jouez des notes sur au moins deux octaves pour débloquer la suite.",
-	"pilot_instruction_more_distance": "Déplacez la note d'au moins une quinte vers le haut ou le bas pour débloquer la suite."
+	"pilot_instruction_more_distance": "Déplacez la note d'au moins une quinte vers le haut ou le bas pour débloquer la suite.",
+	"notes_note_pitch_step_keyboard_title": "Jouer sur deux octaves",
+	"notes_note_pitch_step_keyboard_body": "Jouez cinq notes différentes sur le clavier, sur au moins deux octaves. Les touches n'ont pas de nom : écoutez les hauteurs et remarquez comment le clavier se répète une octave plus haut.",
+	"notes_note_pitch_step_keyboard_instruction": "Jouez cinq notes différentes sur au moins deux octaves pour débloquer Suivant.",
+	"notes_keyboard_playground_label": "Clavier",
+	"notes_keyboard_playground_hint": "Cliquez ou glissez sur les touches pour jouer chaque note.",
+	"pilot_instruction_more_distinct_notes": "Jouez {count} notes différentes pour débloquer la suite."
 }

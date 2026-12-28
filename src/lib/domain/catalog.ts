@@ -281,6 +281,16 @@ export type OctaveMatchSliderBlock = OctaveMatchSlidersConfig & {
 	kind: 'octave-match-slider';
 };
 
+export type KeyboardPlaygroundBlock = {
+	kind: 'keyboard-playground';
+	/** First octave shown on the keyboard; defaults to 4. */
+	startOctave?: number;
+	/** Number of octaves shown; defaults to 2. */
+	octaves?: number;
+	/** Note names are hidden by default and stay hidden for Step playgrounds. */
+	showNoteNames?: boolean;
+};
+
 export type VolumeNuancesBlock = {
 	kind: 'volume-nuances';
 	initialAmplitude?: number;
@@ -296,6 +306,7 @@ export type ContentBlock =
 	| PitchClassSliderBlock
 	| OctaveMatchSlidersBlock
 	| OctaveMatchSliderBlock
+	| KeyboardPlaygroundBlock
 	| VolumeNuancesBlock
 	| RhythmDurationBlock
 	| RhythmMetronomeBlock
@@ -1368,6 +1379,26 @@ function validateTutorialSteps(
 						issue(
 							'invalid-rhythm-tapping',
 							`Rhythm tapping block in activity ${activity.id} step ${step.id} has invalid parameters (${localIssues.join(', ')})`,
+							`${path}.blocks`
+						)
+					);
+				}
+				continue;
+			}
+			if (block.kind === 'keyboard-playground') {
+				const validOctaves =
+					block.octaves === undefined ||
+					(Number.isInteger(block.octaves) && block.octaves >= 1 && block.octaves <= 8);
+				const validStartOctave =
+					block.startOctave === undefined ||
+					(Number.isInteger(block.startOctave) && block.startOctave >= 0 && block.startOctave <= 8);
+				const validShowNoteNames =
+					block.showNoteNames === undefined || typeof block.showNoteNames === 'boolean';
+				if (!validOctaves || !validStartOctave || !validShowNoteNames) {
+					issues.push(
+						issue(
+							'invalid-keyboard-playground',
+							`Keyboard playground block in activity ${activity.id} step ${step.id} is invalid`,
 							`${path}.blocks`
 						)
 					);

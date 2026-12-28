@@ -65,6 +65,33 @@ export default {
 					}
 				}
 			}
+		},
+		{
+			id: 'note-pitch-keyboard-playground',
+			title: {
+				messageKey: 'notes_note_pitch_step_keyboard_title'
+			},
+			body: {
+				messageKey: 'notes_note_pitch_step_keyboard_body'
+			},
+			instruction: {
+				messageKey: 'notes_note_pitch_step_keyboard_instruction'
+			},
+			blocks: [
+				{
+					kind: 'keyboard-playground',
+					startOctave: 4,
+					octaves: 2,
+					showNoteNames: false
+				}
+			],
+			representations: ['keyboard', 'audio'],
+			checkpoint: {
+				action: {
+					minDistinctNotes: 5,
+					minOctaves: 2
+				}
+			}
 		}
 	],
 	quiz: {

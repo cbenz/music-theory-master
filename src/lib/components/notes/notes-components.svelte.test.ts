@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import FrequencyNoteSlider from './FrequencyNoteSlider.svelte';
 import PitchClassSlider from './PitchClassSlider.svelte';
 import OctaveMatchSliders from './OctaveMatchSliders.svelte';
+import KeyboardPlayground from './KeyboardPlayground.svelte';
 import NoteFrequencyButtons from './NoteFrequencyButtons.svelte';
 import NoteLengthSlider from './NoteLengthSlider.svelte';
 import VolumeNuances from './VolumeNuances.svelte';
@@ -156,5 +157,46 @@ describe('octave-match sliders block', () => {
 				(call) => call.method === 'playNote' && (call.args[0] as { id?: string }).id === 'C5'
 			)
 		).toBe(true);
+	});
+});
+
+describe('keyboard playground block', () => {
+	it('renders multiple octaves with hidden note names, plays notes and reports each selection', async () => {
+		const played: string[] = [];
+		render(KeyboardPlayground, {
+			startOctave: 4,
+			octaves: 2,
+			onplay: (noteId: string) => played.push(noteId)
+		});
+
+		expect(screen.getByTestId('keyboard-playground').getAttribute('data-octaves')).toBe('2');
+		expect(screen.getByTestId('keyboard-playground').getAttribute('data-show-note-names')).toBe(
+			'false'
+		);
+		const c4 = screen.getByTestId('keyboard-playground-key-C4');
+		const c5 = screen.getByTestId('keyboard-playground-key-C5');
+		expect(c4.textContent).not.toContain('C');
+		expect(c4.getAttribute('aria-label')).toMatch(/Key/);
+		expect(c5.getAttribute('aria-label')).toMatch(/Key/);
+
+		await fireEvent.click(screen.getByTestId('keyboard-playground-key-C#4'));
+		await fireEvent.click(c4);
+		await fireEvent.click(c5);
+
+		expect(played).toEqual(['C#4', 'C4', 'C5']);
+		expect(
+			audio.calls
+				.filter((call) => call.method === 'playNote')
+				.map((call) => (call.args[0] as { id?: string }).id)
+		).toEqual(['C#4', 'C4', 'C5']);
+		expect(c5.getAttribute('aria-pressed')).toBe('true');
+		expect(c4.getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('respects a configurable octave span and number of octaves', () => {
+		render(KeyboardPlayground, { startOctave: 2, octaves: 3 });
+		expect(screen.getByTestId('keyboard-playground-key-C2')).toBeTruthy();
+		expect(screen.getByTestId('keyboard-playground-key-B4')).toBeTruthy();
+		expect(screen.queryByTestId('keyboard-playground-key-C5')).toBeNull();
 	});
 });
