@@ -1900,8 +1900,6 @@
 	"bench_clef_none": "Sans clé",
 	"bench_mode_pitched": "Avec hauteur",
 	"bench_mode_rhythm": "Rythme",
-	"bench_variant_diatonic": "7 notes diatoniques",
-	"bench_variant_chromatic": "12 notes chromatiques",
 	"bench_variant_interactive": "Interactif",
 	"bench_note_selector_accidentals": "Avec altérations",
 	"bench_answer_buttons_title": "Tons des boutons de réponse",

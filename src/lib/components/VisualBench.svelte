@@ -185,7 +185,7 @@
 		{ id: 'E4', note: noteFrom(notes, 'E4'), start: 1, duration: 2 },
 		{ id: 'G4', note: noteFrom(notes, 'G4'), start: 2, duration: 1 }
 	];
-	const initialChromaticRollEvents: PianoRollEvent[] = [
+	const initialLiveRollEvents: PianoRollEvent[] = [
 		{ id: 'C4', note: noteFrom(chromaticNotes, 'C4'), start: 0, duration: 1 },
 		{ id: 'C#4', note: noteFrom(chromaticNotes, 'C#4'), start: 1, duration: 1 },
 		{ id: 'E4', note: noteFrom(chromaticNotes, 'E4'), start: 2, duration: 2 },
@@ -196,7 +196,7 @@
 		{ id: 'E4', note: noteFrom(notes, 'E4'), start: 0.75, duration: 1.25 },
 		{ id: 'G4', note: noteFrom(notes, 'G4'), start: 2.25, duration: 0.5 }
 	];
-	const initialChromaticSecondsEvents: PianoRollEvent[] = [
+	const initialLiveSecondsEvents: PianoRollEvent[] = [
 		{ id: 'C4', note: noteFrom(chromaticNotes, 'C4'), start: 0, duration: 0.5 },
 		{ id: 'C#4', note: noteFrom(chromaticNotes, 'C#4'), start: 0.75, duration: 0.5 },
 		{ id: 'E4', note: noteFrom(chromaticNotes, 'E4'), start: 1.5, duration: 1 },
@@ -431,21 +431,14 @@
 	let rollMode = $state<PianoRollMode>('pitched');
 	let rollDisplayedNoteIds = $state<string[] | null>(null);
 
-	let rollEvents = $state<PianoRollEvent[]>([...initialRollEvents]);
-	let chromaticRollEvents = $state<PianoRollEvent[]>([...initialChromaticRollEvents]);
-	let rollSecondsEvents = $state<PianoRollEvent[]>([...initialSecondsRollEvents]);
-	let chromaticSecondsRollEvents = $state<PianoRollEvent[]>([...initialChromaticSecondsEvents]);
+	let rollEvents = $state<PianoRollEvent[]>([...initialLiveRollEvents]);
+	let rollSecondsEvents = $state<PianoRollEvent[]>([...initialLiveSecondsEvents]);
 	let rollSecondsDuration = $state<number | null>(null);
 
 	const rollDisplayedEvents = $derived(
 		rollTimeScale === 'seconds'
 			? rollSecondsEvents
 			: eventsForTimeScale(rollEvents, rollTimeScale, rollBeatsPerBar)
-	);
-	const chromaticDisplayedEvents = $derived(
-		rollTimeScale === 'seconds'
-			? chromaticSecondsRollEvents
-			: eventsForTimeScale(chromaticRollEvents, rollTimeScale, rollBeatsPerBar)
 	);
 	const rollDisplayedDuration = $derived.by(() => {
 		if (rollTimeScale === 'seconds') return rollSecondsDuration ?? undefined;
@@ -709,40 +702,31 @@
 		return Number.isFinite(parsed) ? parsed : null;
 	}
 
-	function storeRollEvent(chromatic: boolean, event: PianoRollEvent) {
+	function storeRollEvent(event: PianoRollEvent) {
 		if (rollTimeScale === 'seconds') {
-			if (chromatic)
-				chromaticSecondsRollEvents = createRollEvent(chromaticSecondsRollEvents, event);
-			else rollSecondsEvents = createRollEvent(rollSecondsEvents, event);
+			rollSecondsEvents = createRollEvent(rollSecondsEvents, event);
 			return;
 		}
 		const canonical = canonicalBeatEvent(event, rollTimeScale, rollBeatsPerBar);
-		if (chromatic) chromaticRollEvents = createRollEvent(chromaticRollEvents, canonical);
-		else rollEvents = createRollEvent(rollEvents, canonical);
+		rollEvents = createRollEvent(rollEvents, canonical);
 	}
 
-	function modifyRollEvent(chromatic: boolean, event: PianoRollEvent) {
+	function modifyRollEvent(event: PianoRollEvent) {
 		if (rollTimeScale === 'seconds') {
-			if (chromatic)
-				chromaticSecondsRollEvents = updateRollEvent(chromaticSecondsRollEvents, event);
-			else rollSecondsEvents = updateRollEvent(rollSecondsEvents, event);
+			rollSecondsEvents = updateRollEvent(rollSecondsEvents, event);
 			return;
 		}
 		const canonical = canonicalBeatEvent(event, rollTimeScale, rollBeatsPerBar);
-		if (chromatic) chromaticRollEvents = updateRollEvent(chromaticRollEvents, canonical);
-		else rollEvents = updateRollEvent(rollEvents, canonical);
+		rollEvents = updateRollEvent(rollEvents, canonical);
 	}
 
-	function removeRollEvent(chromatic: boolean, event: PianoRollEvent) {
+	function removeRollEvent(event: PianoRollEvent) {
 		if (rollTimeScale === 'seconds') {
-			if (chromatic)
-				chromaticSecondsRollEvents = deleteRollEvent(chromaticSecondsRollEvents, event);
-			else rollSecondsEvents = deleteRollEvent(rollSecondsEvents, event);
+			rollSecondsEvents = deleteRollEvent(rollSecondsEvents, event);
 			return;
 		}
 		const canonical = canonicalBeatEvent(event, rollTimeScale, rollBeatsPerBar);
-		if (chromatic) chromaticRollEvents = deleteRollEvent(chromaticRollEvents, canonical);
-		else rollEvents = deleteRollEvent(rollEvents, canonical);
+		rollEvents = deleteRollEvent(rollEvents, canonical);
 	}
 
 	function setRollDurationFromInput(event: Event) {
@@ -760,10 +744,8 @@
 	}
 
 	function resetRoll() {
-		rollEvents = [...initialRollEvents];
-		chromaticRollEvents = [...initialChromaticRollEvents];
-		rollSecondsEvents = [...initialSecondsRollEvents];
-		chromaticSecondsRollEvents = [...initialChromaticSecondsEvents];
+		rollEvents = [...initialLiveRollEvents];
+		rollSecondsEvents = [...initialLiveSecondsEvents];
 		rollSecondsDuration = null;
 		rollBeatsPerBar = 4;
 		rollSelected = [];
@@ -1539,12 +1521,9 @@
 						<h3 class="text-sm font-medium text-muted-foreground">
 							{m.bench_variant_interactive()}
 						</h3>
-						<div class="flex flex-col gap-2" data-testid="bench-roll-diatonic">
-							<h3 class="text-sm font-medium text-muted-foreground">
-								{m.bench_variant_diatonic()}
-							</h3>
+						<div class="flex flex-col gap-2">
 							<PianoRoll
-								{notes}
+								notes={chromaticNotes}
 								events={rollDisplayedEvents}
 								selectedEventIds={rollSelected}
 								highlightedEventIds={rollHighlightedIds}
@@ -1563,42 +1542,11 @@
 								mode={rollMode}
 								displayedNoteIds={rollDisplayedNoteIds ?? undefined}
 								testIdPrefix="bench-roll-cell"
-								containerTestId="bench-roll-diatonic"
+								containerTestId="bench-roll-live"
 								onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
-								onEventCreate={(event: PianoRollEvent) => storeRollEvent(false, event)}
-								onEventUpdate={(event: PianoRollEvent) => modifyRollEvent(false, event)}
-								onEventDelete={(event: PianoRollEvent) => removeRollEvent(false, event)}
-							/>
-						</div>
-						<div class="flex flex-col gap-2" data-testid="bench-roll-chromatic">
-							<h3 class="text-sm font-medium text-muted-foreground">
-								{m.bench_variant_chromatic()}
-							</h3>
-							<PianoRoll
-								notes={chromaticNotes}
-								events={chromaticDisplayedEvents}
-								selectedEventIds={rollSelected}
-								highlightedEventIds={rollHighlightedIds}
-								disabled={rollDisabled}
-								selectable={rollSelectable}
-								editable={rollEditable}
-								allowResize={rollAllowResize}
-								allowMove={rollAllowMove}
-								duration={rollDisplayedDuration}
-								snapStep={rollSnapStep ?? undefined}
-								defaultDuration={rollDefaultDuration ?? undefined}
-								showNoteNames={rollShowNoteNames}
-								noteNaming={rollNaming}
-								timeScale={rollTimeScale}
-								beatsPerBar={rollBeatsPerBar}
-								mode={rollMode}
-								displayedNoteIds={rollDisplayedNoteIds ?? undefined}
-								testIdPrefix="bench-roll-chromatic-cell"
-								containerTestId="bench-roll-chromatic"
-								onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
-								onEventCreate={(event: PianoRollEvent) => storeRollEvent(true, event)}
-								onEventUpdate={(event: PianoRollEvent) => modifyRollEvent(true, event)}
-								onEventDelete={(event: PianoRollEvent) => removeRollEvent(true, event)}
+								onEventCreate={(event: PianoRollEvent) => storeRollEvent(event)}
+								onEventUpdate={(event: PianoRollEvent) => modifyRollEvent(event)}
+								onEventDelete={(event: PianoRollEvent) => removeRollEvent(event)}
 							/>
 						</div>
 					</div>

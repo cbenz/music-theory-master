@@ -6,10 +6,10 @@ test.describe('piano roll editing geometry', () => {
 	}) => {
 		await page.goto('/bench');
 		await page.getByTestId('bench-roll-editable-switch').click();
-		const roll = page.locator('[data-testid="bench-roll-diatonic"][data-timeline="true"]');
+		const roll = page.locator('[data-testid="bench-roll-live"][data-timeline="true"]');
 		await expect(roll).toBeVisible();
 
-		const lane = page.getByTestId('bench-roll-diatonic-lane-C4');
+		const lane = page.getByTestId('bench-roll-live-lane-C4');
 		await lane.scrollIntoViewIfNeeded();
 		const laneBox = await lane.boundingBox();
 		expect(laneBox).toBeTruthy();
@@ -42,7 +42,7 @@ test.describe('piano roll editing geometry', () => {
 			steps: 5
 		});
 		await page.mouse.up();
-		await expect(bar).toHaveAttribute('data-note-id', 'D4');
+		await expect(bar).toHaveAttribute('data-note-id', 'C#4');
 	});
 });
 
@@ -55,13 +55,13 @@ test.describe('piano roll mobile geometry', () => {
 		await page.goto('/bench');
 		await page.getByTestId('bench-roll-editable-switch').click();
 
-		const lane = page.getByTestId('bench-roll-diatonic-lane-D4');
+		const lane = page.getByTestId('bench-roll-live-lane-D4');
 		const bar = page.getByTestId('bench-roll-cell-C4');
 		await lane.scrollIntoViewIfNeeded();
 		await expect(lane).toHaveCSS('touch-action', 'pan-y');
 		await expect(bar).toHaveCSS('touch-action', 'none');
 
-		const viewport = page.getByTestId('bench-roll-diatonic-viewport');
+		const viewport = page.getByTestId('bench-roll-live-viewport');
 		await viewport.scrollIntoViewIfNeeded();
 		await viewport.evaluate((element) => {
 			element.scrollLeft = 0;
