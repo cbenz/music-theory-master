@@ -12,8 +12,9 @@ import {
 
 const topic = getTopic(contentCatalog, 'note-pitch');
 if (!topic) throw new Error('expected Note pitch topic');
-const [step] = topic.activity.tutorial.steps;
+const [step, stepTwo] = topic.activity.tutorial.steps;
 if (!step) throw new Error('expected Note pitch Step 1');
+if (!stepTwo) throw new Error('expected Note pitch Step 2');
 
 const chromaticC4ToB4 = [
 	'C4',
@@ -58,5 +59,49 @@ describe('Note pitch Step 1 checkpoint', () => {
 		expect(isTutorialStepComplete(getTutorialProgress(completed, topic.id)?.steps[step.id])).toBe(
 			true
 		);
+	});
+});
+
+describe('Note pitch Step 2 octave-match checkpoint', () => {
+	it('offers a readonly playable slider and a selectable second slider', () => {
+		expect(stepTwo.id).toBe('note-pitch-octave-match');
+		expect(stepTwo.blocks).toContainEqual(
+			expect.objectContaining({ kind: 'octave-match-sliders' })
+		);
+	});
+
+	it('unlocks only when the selected note is the same pitch class an octave above the reference', () => {
+		expect(isManipulationGateMet(stepTwo, ['C4'])).toBe(false);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'C4'])).toBe(false);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'D5'])).toBe(false);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'C3'])).toBe(false);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'C5'])).toBe(true);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'C#5'])).toBe(false);
+	});
+
+	it('completes Step 2 only with the octave match after Step 1 is complete', () => {
+		const initial = visitTutorialStep(
+			contentCatalog,
+			createDefaultUserData('en'),
+			topic.id,
+			step.id
+		);
+		const stepOneDone = completeTutorialStep(contentCatalog, initial, topic.id, step.id, {
+			playedNotes: chromaticC4ToB4
+		});
+		const visited = visitTutorialStep(contentCatalog, stepOneDone, topic.id, stepTwo.id);
+
+		expect(() =>
+			completeTutorialStep(contentCatalog, visited, topic.id, stepTwo.id, {
+				playedNotes: ['C4', 'D5']
+			})
+		).toThrow(/manipulation/i);
+
+		const completed = completeTutorialStep(contentCatalog, visited, topic.id, stepTwo.id, {
+			playedNotes: ['C4', 'C5']
+		});
+		expect(
+			isTutorialStepComplete(getTutorialProgress(completed, topic.id)?.steps[stepTwo.id])
+		).toBe(true);
 	});
 });
