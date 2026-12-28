@@ -91,6 +91,32 @@ test.describe('mobile layout geometry', () => {
 		).toBe(true);
 	});
 
+	test('keeps bench tabs and matrices inside the viewport on mobile', async ({ page }) => {
+		await page.goto('/bench');
+		await expect(page.getByTestId('visual-bench')).toBeVisible();
+
+		const pageOverflow = () =>
+			page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+		expect(await pageOverflow()).toBeLessThanOrEqual(0);
+
+		for (const tab of [
+			'representations',
+			'selectors',
+			'builders',
+			'design-system',
+			'generators',
+			'answer-controls',
+			'questions'
+		]) {
+			await page.getByTestId(`bench-tab-${tab}`).click();
+			expect(
+				await pageOverflow(),
+				`bench tab ${tab} should not overflow the page`
+			).toBeLessThanOrEqual(0);
+		}
+	});
+
 	test('keeps Section page Topic rows readable without horizontal overflow', async ({ page }) => {
 		await page.goto('/sections/notes');
 		await expect(page.getByTestId('section-page')).toBeVisible();

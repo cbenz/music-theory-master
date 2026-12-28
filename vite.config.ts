@@ -7,7 +7,9 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig(({ command }) => ({
 	plugins: [
-		tailwindcss(),
+		// Vitest replaces component CSS with empty modules, but Vite runs pre
+		// plugins before it can, which makes Tailwind parse raw Svelte source.
+		...(process.env.VITEST ? [] : [tailwindcss()]),
 		withPwa(
 			{
 				compilerOptions: {

@@ -7,6 +7,9 @@
 	import ChordSelector from './ChordSelector.svelte';
 	import NoteName from './NoteName.svelte';
 	import NoteSelector from './NoteSelector.svelte';
+	import NoteBuilder from './NoteBuilder.svelte';
+	import IntervalBuilder from './IntervalBuilder.svelte';
+	import ChordBuilder from './ChordBuilder.svelte';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
@@ -20,16 +23,34 @@
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
 	import {
+		ANSWER_CONTROL_IDS,
+		CANONICAL_REPRESENTATIONS,
+		GENERATOR_KINDS,
+		OBJECT_PROPERTIES,
 		createSeededRandom,
 		createSpelledNote,
 		enumerateGeneratorObjects,
+		getAllowedAnswerControls,
+		getAllowedDiscriminatePredicates,
+		getAllowedQuestionFormats,
+		getAnswerControlDefinition,
+		isAnswerControlCompatible,
 		NOTE_NAMES,
 		notesInOctave,
 		randomSeed,
 		topicContentModules,
+		type AnswerControlId,
+		type GeneratorKind,
 		type NoteNaming
 	} from '#lib/domain/index.ts';
-	import { topicTitle } from '#lib/i18n/labels.ts';
+	import {
+		discriminatePredicateLabel,
+		messageTextWith,
+		musicalObjectKindLabel,
+		questionFormatLabel,
+		representationLabel,
+		topicTitle
+	} from '#lib/i18n/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	const sectionIds = [
@@ -39,11 +60,27 @@
 		'bench-staff',
 		'bench-note-selector',
 		'bench-chord-selector',
+		'bench-note-builder',
+		'bench-interval-builder',
+		'bench-chord-builder',
 		'bench-answer-buttons',
 		'bench-generated-questions',
 		'bench-content-preview'
 	] as const;
 	type SectionId = (typeof sectionIds)[number];
+
+	const BENCH_TAB_IDS = [
+		'representations',
+		'selectors',
+		'builders',
+		'design-system',
+		'generators',
+		'answer-controls',
+		'questions'
+	] as const;
+	type BenchTabId = (typeof BENCH_TAB_IDS)[number];
+
+	let activeTab = $state<BenchTabId>('representations');
 
 	let expanded = $state<Record<SectionId, boolean>>({
 		'bench-note-name': true,
@@ -52,6 +89,9 @@
 		'bench-staff': true,
 		'bench-note-selector': true,
 		'bench-chord-selector': true,
+		'bench-note-builder': true,
+		'bench-interval-builder': true,
+		'bench-chord-builder': true,
 		'bench-answer-buttons': true,
 		'bench-generated-questions': true,
 		'bench-content-preview': true
@@ -352,6 +392,50 @@
 		staffClef = 'treble';
 		staffMode = 'pitched';
 	}
+
+	let noteNameNaming = $state<NoteNaming>('letters');
+
+	const GENERATOR_BOOLEAN_PROPERTIES = [
+		'invertible',
+		'nameable',
+		'selectable',
+		'buildable',
+		'fixable'
+	] as const;
+
+	function answerControlLabel(control: AnswerControlId): string {
+		const definition = getAnswerControlDefinition(control);
+		return messageTextWith(definition.messageKey) ?? control;
+	}
+
+	function generatorAxisLabel(kind: GeneratorKind): string {
+		const axis = OBJECT_PROPERTIES[kind].comparable?.axis;
+		if (!axis) return '';
+		return messageTextWith(`bench_axis_${axis}`) ?? axis;
+	}
+
+	function generatorPredicates(kind: GeneratorKind): string {
+		const axis = generatorAxisLabel(kind);
+		const predicates = getAllowedDiscriminatePredicates(kind).map((predicate) =>
+			discriminatePredicateLabel(predicate)
+		);
+		if (predicates.length === 0) return '';
+		return axis ? `${axis}: ${predicates.join(', ')}` : predicates.join(', ');
+	}
+
+	function generatorFormats(kind: GeneratorKind): string {
+		return getAllowedQuestionFormats(kind)
+			.map((format) => questionFormatLabel(format))
+			.join(', ');
+	}
+
+	function generatorAnswerControls(kind: GeneratorKind): string {
+		const controls = getAllowedAnswerControls(kind);
+		if (controls.length > 0)
+			return controls.map((control) => answerControlLabel(control)).join(', ');
+		const properties = OBJECT_PROPERTIES[kind];
+		return properties.selectable || properties.buildable ? m.bench_matrix_todo() : '';
+	}
 </script>
 
 <div class="flex flex-col gap-6" data-testid="visual-bench">
@@ -380,595 +464,1006 @@
 		</div>
 	</header>
 
-	<BenchSection
-		id="bench-note-name"
-		title={m.bench_note_name_title()}
-		expanded={expanded['bench-note-name']}
-		onToggle={() => toggleSection('bench-note-name')}
+	<Tabs.Root
+		value={activeTab}
+		onValueChange={(value: string) => {
+			if ((BENCH_TAB_IDS as readonly string[]).includes(value)) activeTab = value as BenchTabId;
+		}}
+		class="gap-4"
 	>
-		<div class="flex flex-col gap-2" data-testid="bench-note-name-letters">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_letters()}</h3>
-			<div class="flex flex-wrap items-center gap-2 text-sm">
-				{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
-					<span class="rounded-md border bg-card px-2 py-1">
-						<NoteName {note} naming="letters" />
-					</span>
-				{/each}
-			</div>
-		</div>
-		<div class="flex flex-col gap-2" data-testid="bench-note-name-solfege">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_solfege()}</h3>
-			<div class="flex flex-wrap items-center gap-2 text-sm">
-				{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
-					<span class="rounded-md border bg-card px-2 py-1">
-						<NoteName {note} naming="solfege" />
-					</span>
-				{/each}
-			</div>
-		</div>
-	</BenchSection>
-
-	<BenchSection
-		id="bench-keyboard"
-		title={m.bench_keyboard_title()}
-		expanded={expanded['bench-keyboard']}
-		onToggle={() => toggleSection('bench-keyboard')}
-	>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_interactive()}</h3>
-			<PianoKeyboard
-				{notes}
-				selectedIds={keyboardSelected}
-				highlightedIds={keyboardHighlightedIds}
-				disabledIds={keyboardDisabledIds}
-				disabled={keyboardDisabled}
-				selectable={keyboardSelectable}
-				editable={keyboardEditable}
-				showNoteNames={keyboardShowNoteNames}
-				noteNaming={keyboardNaming}
-				showSelectionOrder={keyboardSelectionOrder}
-				testIdPrefix="bench-key"
-				containerTestId="bench-keyboard-live"
-				onNoteSelect={(note: RepresentationNote) => toggleKeyboardSelected(note.id)}
-			/>
-		</div>
-
-		<div
-			class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
-			data-testid="bench-keyboard-toolbar"
+		<Tabs.List
+			aria-label={m.bench_title()}
+			class="flex h-auto w-full flex-wrap justify-start gap-1"
+			data-testid="bench-tabs"
 		>
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-					{m.bench_state_toolbar()}
-				</span>
-				<div class="flex flex-wrap items-center gap-2">
-					<code
-						class="font-mono text-xs break-all text-muted-foreground"
-						data-testid="bench-keyboard-live-props"
-					>
-						{keyboardLiveTitle}
-					</code>
-					<Button
-						variant="outline"
-						size="sm"
-						class="h-7 px-2 text-xs"
-						onclick={resetKeyboard}
-						data-testid="bench-keyboard-reset"
-					>
-						{BENCH_ACTIONS.reset}
-					</Button>
-				</div>
-			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardDisabled} data-testid="bench-key-disabled-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.disabled}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardSelectable} data-testid="bench-key-selectable-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.selectable}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardEditable} data-testid="bench-key-editable-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.editable}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardShowNoteNames} data-testid="bench-key-names-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.showNoteNames}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardSelectionOrder} data-testid="bench-key-order-switch" />
-					<code class="font-mono text-xs text-muted-foreground">
-						{BENCH_PROPS.showSelectionOrder}
-					</code>
-				</label>
-			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<div class="flex flex-wrap items-center gap-2">
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.noteNaming}</code>
-					<Tabs.Root
-						value={keyboardNaming}
-						onValueChange={(value: string) => {
-							if (value === 'letters' || value === 'solfege') keyboardNaming = value;
-						}}
-					>
-						<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
-							<Tabs.Trigger value="letters" data-testid="bench-key-naming-letters">
-								{m.bench_letters()}
-							</Tabs.Trigger>
-							<Tabs.Trigger value="solfege" data-testid="bench-key-naming-solfege">
-								{m.bench_solfege()}
-							</Tabs.Trigger>
-						</Tabs.List>
-					</Tabs.Root>
-				</div>
-			</div>
-			<div class="flex flex-col gap-2" data-testid="bench-key-highlighted-picker">
-				<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.highlightedIds}</code>
-				<div
-					class="flex flex-wrap items-center gap-1.5"
-					role="group"
-					aria-label={BENCH_PROPS.highlightedIds}
-				>
-					{#each chromaticNotes as note (note.id)}
-						<Button
-							variant="outline"
-							size="sm"
-							class={[
-								'h-11 min-w-11 px-2 text-xs sm:h-8 sm:min-w-10',
-								keyboardHighlighted.includes(note.id)
-									? 'border-amber-500 bg-amber-500/10 text-foreground ring-1 ring-amber-500/40'
-									: ''
-							]}
-							aria-pressed={keyboardHighlighted.includes(note.id)}
-							onclick={() => toggleKeyboardHighlighted(note.id)}
-							data-testid={`bench-key-highlight-${note.id}`}
-						>
-							<NoteName note={note.name} naming={keyboardNaming} />
-						</Button>
-					{/each}
-					{#if keyboardHighlighted.length > 0}
-						<Button
-							variant="ghost"
-							size="sm"
-							class="h-11 px-2 text-xs sm:h-8"
-							onclick={() => (keyboardHighlighted = [])}
-							data-testid="bench-key-highlight-clear"
-						>
-							{m.bench_clear()}
-						</Button>
-					{/if}
-				</div>
-			</div>
-			<div class="flex flex-col gap-2" data-testid="bench-key-disabled-picker">
-				<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.disabledIds}</code>
-				<div
-					class="flex flex-wrap items-center gap-1.5"
-					role="group"
-					aria-label={BENCH_PROPS.disabledIds}
-				>
-					{#each chromaticNotes as note (note.id)}
-						<Button
-							variant="outline"
-							size="sm"
-							class={[
-								'h-11 min-w-11 px-2 text-xs sm:h-8 sm:min-w-10',
-								keyboardDisabledKeys.includes(note.id)
-									? 'border-foreground/40 bg-muted text-muted-foreground'
-									: ''
-							]}
-							aria-pressed={keyboardDisabledKeys.includes(note.id)}
-							onclick={() => toggleKeyboardDisabled(note.id)}
-							data-testid={`bench-key-disable-${note.id}`}
-						>
-							<NoteName note={note.name} naming={keyboardNaming} />
-						</Button>
-					{/each}
-					{#if keyboardDisabledKeys.length > 0}
-						<Button
-							variant="ghost"
-							size="sm"
-							class="h-11 px-2 text-xs sm:h-8"
-							onclick={() => (keyboardDisabledKeys = [])}
-							data-testid="bench-key-disable-clear"
-						>
-							{m.bench_clear()}
-						</Button>
-					{/if}
-				</div>
-			</div>
-		</div>
+			<Tabs.Trigger
+				value="representations"
+				class="flex-none"
+				data-testid="bench-tab-representations"
+			>
+				{m.bench_tab_representations()}
+			</Tabs.Trigger>
+			<Tabs.Trigger value="selectors" class="flex-none" data-testid="bench-tab-selectors">
+				{m.bench_tab_selectors()}
+			</Tabs.Trigger>
+			<Tabs.Trigger value="builders" class="flex-none" data-testid="bench-tab-builders">
+				{m.bench_tab_builders()}
+			</Tabs.Trigger>
+			<Tabs.Trigger value="design-system" class="flex-none" data-testid="bench-tab-design-system">
+				{m.bench_tab_design_system()}
+			</Tabs.Trigger>
+			<Tabs.Trigger value="generators" class="flex-none" data-testid="bench-tab-generators">
+				{m.bench_tab_generators()}
+			</Tabs.Trigger>
+			<Tabs.Trigger
+				value="answer-controls"
+				class="flex-none"
+				data-testid="bench-tab-answer-controls"
+			>
+				{m.bench_tab_answer_controls()}
+			</Tabs.Trigger>
+			<Tabs.Trigger value="questions" class="flex-none" data-testid="bench-tab-questions">
+				{m.bench_tab_questions()}
+			</Tabs.Trigger>
+		</Tabs.List>
 
-		<div class="flex flex-col gap-3">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_states_title()}</h3>
-			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-				{#each keyboardExamples as example (example.id)}
-					<figure
-						class="grid min-w-0 grid-cols-[1fr_auto] items-start gap-x-2 gap-y-2"
-						data-testid={`bench-keyboard-example-${example.id}`}
-					>
-						<figcaption
-							class="font-mono text-xs leading-snug text-balance break-words text-muted-foreground"
-							data-testid={`bench-key-example-title-${example.id}`}
-						>
-							{keyboardPropsTitle(example.props)}
-						</figcaption>
-						<div class="flex items-center gap-1">
-							{#if example.generated}
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									onclick={() => regenerateExample(example.id)}
-									aria-label={m.bench_regenerate()}
-									title={m.bench_regenerate()}
-									data-testid={`bench-key-example-regenerate-${example.id}`}
-								>
-									<RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
-								</Button>
-							{/if}
-							<Button
-								variant="outline"
-								size="sm"
-								class="h-8 px-2 text-xs"
-								onclick={() => useExample(example)}
-								data-testid={`bench-key-example-use-${example.id}`}
-							>
-								{BENCH_ACTIONS.use}
-							</Button>
+		<Tabs.Content
+			value="representations"
+			class="flex min-w-0 flex-col gap-6"
+			data-testid="bench-panel-representations"
+		>
+			{#if activeTab === 'representations'}
+				<BenchSection
+					id="bench-note-name"
+					title={m.bench_note_name_title()}
+					expanded={expanded['bench-note-name']}
+					onToggle={() => toggleSection('bench-note-name')}
+				>
+					<div class="flex flex-col gap-2" data-testid="bench-note-name-live">
+						<h3 class="text-sm font-medium text-muted-foreground">
+							{m.bench_variant_interactive()}
+						</h3>
+						<div class="flex flex-wrap items-center gap-2 text-sm">
+							{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
+								<span class="rounded-md border bg-card px-2 py-1">
+									<NoteName {note} naming={noteNameNaming} />
+								</span>
+							{/each}
 						</div>
-						<div class="col-span-2">
-							<PianoKeyboard
+					</div>
+					<div class="flex flex-col gap-2" data-testid="bench-note-name-props">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+						<div class="flex flex-wrap items-center gap-2">
+							<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.noteNaming}</code>
+							<Tabs.Root
+								value={noteNameNaming}
+								onValueChange={(value: string) => {
+									if (value === 'letters' || value === 'solfege') noteNameNaming = value;
+								}}
+							>
+								<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
+									<Tabs.Trigger value="letters" data-testid="bench-note-name-naming-letters">
+										{m.bench_letters()}
+									</Tabs.Trigger>
+									<Tabs.Trigger value="solfege" data-testid="bench-note-name-naming-solfege">
+										{m.bench_solfege()}
+									</Tabs.Trigger>
+								</Tabs.List>
+							</Tabs.Root>
+						</div>
+					</div>
+					<div class="flex flex-col gap-3" data-testid="bench-note-name-examples">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
+						<div class="flex flex-col gap-2" data-testid="bench-note-name-letters">
+							<span class="text-xs text-muted-foreground">{m.bench_letters()}</span>
+							<div class="flex flex-wrap items-center gap-2 text-sm">
+								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
+									<span class="rounded-md border bg-card px-2 py-1">
+										<NoteName {note} naming="letters" />
+									</span>
+								{/each}
+							</div>
+						</div>
+						<div class="flex flex-col gap-2" data-testid="bench-note-name-solfege">
+							<span class="text-xs text-muted-foreground">{m.bench_solfege()}</span>
+							<div class="flex flex-wrap items-center gap-2 text-sm">
+								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
+									<span class="rounded-md border bg-card px-2 py-1">
+										<NoteName {note} naming="solfege" />
+									</span>
+								{/each}
+							</div>
+						</div>
+					</div>
+				</BenchSection>
+
+				<BenchSection
+					id="bench-keyboard"
+					title={m.bench_keyboard_title()}
+					expanded={expanded['bench-keyboard']}
+					onToggle={() => toggleSection('bench-keyboard')}
+				>
+					<div class="flex flex-col gap-2">
+						<h3 class="text-sm font-medium text-muted-foreground">
+							{m.bench_variant_interactive()}
+						</h3>
+						<PianoKeyboard
+							{notes}
+							selectedIds={keyboardSelected}
+							highlightedIds={keyboardHighlightedIds}
+							disabledIds={keyboardDisabledIds}
+							disabled={keyboardDisabled}
+							selectable={keyboardSelectable}
+							editable={keyboardEditable}
+							showNoteNames={keyboardShowNoteNames}
+							noteNaming={keyboardNaming}
+							showSelectionOrder={keyboardSelectionOrder}
+							testIdPrefix="bench-key"
+							containerTestId="bench-keyboard-live"
+							onNoteSelect={(note: RepresentationNote) => toggleKeyboardSelected(note.id)}
+						/>
+					</div>
+
+					<div class="flex flex-col gap-3" data-testid="bench-keyboard-props">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+						<div
+							class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
+							data-testid="bench-keyboard-toolbar"
+						>
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+									{m.bench_state_toolbar()}
+								</span>
+								<div class="flex flex-wrap items-center gap-2">
+									<code
+										class="font-mono text-xs break-all text-muted-foreground"
+										data-testid="bench-keyboard-live-props"
+									>
+										{keyboardLiveTitle}
+									</code>
+									<Button
+										variant="outline"
+										size="sm"
+										class="h-7 px-2 text-xs"
+										onclick={resetKeyboard}
+										data-testid="bench-keyboard-reset"
+									>
+										{BENCH_ACTIONS.reset}
+									</Button>
+								</div>
+							</div>
+							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={keyboardDisabled} data-testid="bench-key-disabled-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.disabled}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={keyboardSelectable}
+										data-testid="bench-key-selectable-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.selectable}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={keyboardEditable} data-testid="bench-key-editable-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.editable}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={keyboardShowNoteNames}
+										data-testid="bench-key-names-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.showNoteNames}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={keyboardSelectionOrder}
+										data-testid="bench-key-order-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.showSelectionOrder}
+									</code>
+								</label>
+							</div>
+							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+								<div class="flex flex-wrap items-center gap-2">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.noteNaming}
+									</code>
+									<Tabs.Root
+										value={keyboardNaming}
+										onValueChange={(value: string) => {
+											if (value === 'letters' || value === 'solfege') keyboardNaming = value;
+										}}
+									>
+										<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
+											<Tabs.Trigger value="letters" data-testid="bench-key-naming-letters">
+												{m.bench_letters()}
+											</Tabs.Trigger>
+											<Tabs.Trigger value="solfege" data-testid="bench-key-naming-solfege">
+												{m.bench_solfege()}
+											</Tabs.Trigger>
+										</Tabs.List>
+									</Tabs.Root>
+								</div>
+							</div>
+							<div class="flex flex-col gap-2" data-testid="bench-key-highlighted-picker">
+								<code class="font-mono text-xs text-muted-foreground">
+									{BENCH_PROPS.highlightedIds}
+								</code>
+								<div
+									class="flex flex-wrap items-center gap-1.5"
+									role="group"
+									aria-label={BENCH_PROPS.highlightedIds}
+								>
+									{#each chromaticNotes as note (note.id)}
+										<Button
+											variant="outline"
+											size="sm"
+											class={[
+												'h-11 min-w-11 px-2 text-xs sm:h-8 sm:min-w-10',
+												keyboardHighlighted.includes(note.id)
+													? 'border-amber-500 bg-amber-500/10 text-foreground ring-1 ring-amber-500/40'
+													: ''
+											]}
+											aria-pressed={keyboardHighlighted.includes(note.id)}
+											onclick={() => toggleKeyboardHighlighted(note.id)}
+											data-testid={`bench-key-highlight-${note.id}`}
+										>
+											<NoteName note={note.name} naming={keyboardNaming} />
+										</Button>
+									{/each}
+									{#if keyboardHighlighted.length > 0}
+										<Button
+											variant="ghost"
+											size="sm"
+											class="h-11 px-2 text-xs sm:h-8"
+											onclick={() => (keyboardHighlighted = [])}
+											data-testid="bench-key-highlight-clear"
+										>
+											{m.bench_clear()}
+										</Button>
+									{/if}
+								</div>
+							</div>
+							<div class="flex flex-col gap-2" data-testid="bench-key-disabled-picker">
+								<code class="font-mono text-xs text-muted-foreground">
+									{BENCH_PROPS.disabledIds}
+								</code>
+								<div
+									class="flex flex-wrap items-center gap-1.5"
+									role="group"
+									aria-label={BENCH_PROPS.disabledIds}
+								>
+									{#each chromaticNotes as note (note.id)}
+										<Button
+											variant="outline"
+											size="sm"
+											class={[
+												'h-11 min-w-11 px-2 text-xs sm:h-8 sm:min-w-10',
+												keyboardDisabledKeys.includes(note.id)
+													? 'border-foreground/40 bg-muted text-muted-foreground'
+													: ''
+											]}
+											aria-pressed={keyboardDisabledKeys.includes(note.id)}
+											onclick={() => toggleKeyboardDisabled(note.id)}
+											data-testid={`bench-key-disable-${note.id}`}
+										>
+											<NoteName note={note.name} naming={keyboardNaming} />
+										</Button>
+									{/each}
+									{#if keyboardDisabledKeys.length > 0}
+										<Button
+											variant="ghost"
+											size="sm"
+											class="h-11 px-2 text-xs sm:h-8"
+											onclick={() => (keyboardDisabledKeys = [])}
+											data-testid="bench-key-disable-clear"
+										>
+											{m.bench_clear()}
+										</Button>
+									{/if}
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="flex flex-col gap-3" data-testid="bench-keyboard-examples">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
+						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+							{#each keyboardExamples as example (example.id)}
+								<figure
+									class="grid min-w-0 grid-cols-[1fr_auto] items-start gap-x-2 gap-y-2"
+									data-testid={`bench-keyboard-example-${example.id}`}
+								>
+									<figcaption
+										class="font-mono text-xs leading-snug text-balance break-words text-muted-foreground"
+										data-testid={`bench-key-example-title-${example.id}`}
+									>
+										{keyboardPropsTitle(example.props)}
+									</figcaption>
+									<div class="flex items-center gap-1">
+										{#if example.generated}
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												onclick={() => regenerateExample(example.id)}
+												aria-label={m.bench_regenerate()}
+												title={m.bench_regenerate()}
+												data-testid={`bench-key-example-regenerate-${example.id}`}
+											>
+												<RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
+											</Button>
+										{/if}
+										<Button
+											variant="outline"
+											size="sm"
+											class="h-8 px-2 text-xs"
+											onclick={() => useExample(example)}
+											data-testid={`bench-key-example-use-${example.id}`}
+										>
+											{BENCH_ACTIONS.use}
+										</Button>
+									</div>
+									<div class="col-span-2">
+										<PianoKeyboard
+											{notes}
+											compact
+											testIdPrefix={`bench-key-${example.id}`}
+											containerTestId={`bench-keyboard-example-${example.id}-piano`}
+											{...example.props}
+											onNoteSelect={(note: RepresentationNote) =>
+												toggleExampleId(example.id, note.id)}
+										/>
+									</div>
+								</figure>
+							{/each}
+						</div>
+					</div>
+				</BenchSection>
+
+				<BenchSection
+					id="bench-piano-roll"
+					title={m.bench_piano_roll_title()}
+					expanded={expanded['bench-piano-roll']}
+					onToggle={() => toggleSection('bench-piano-roll')}
+				>
+					<div class="flex flex-col gap-3" data-testid="bench-piano-roll-interactive">
+						<h3 class="text-sm font-medium text-muted-foreground">
+							{m.bench_variant_interactive()}
+						</h3>
+						<div class="flex flex-col gap-2" data-testid="bench-roll-diatonic">
+							<h3 class="text-sm font-medium text-muted-foreground">
+								{m.bench_variant_diatonic()}
+							</h3>
+							<PianoRoll
 								{notes}
-								compact
-								testIdPrefix={`bench-key-${example.id}`}
-								containerTestId={`bench-keyboard-example-${example.id}-piano`}
-								{...example.props}
-								onNoteSelect={(note: RepresentationNote) => toggleExampleId(example.id, note.id)}
+								events={rollEvents}
+								selectedEventIds={rollSelected}
+								highlightedEventIds={rollHighlightedIds}
+								disabled={rollDisabled}
+								selectable={rollSelectable}
+								editable={rollEditable}
+								showNoteNames={rollShowNoteNames}
+								noteNaming={rollNaming}
+								timeScale={rollTimeScale}
+								testIdPrefix="bench-roll-cell"
+								containerTestId="bench-roll-diatonic"
+								onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
 							/>
 						</div>
-					</figure>
-				{/each}
-			</div>
-		</div>
-	</BenchSection>
+						<div class="flex flex-col gap-2" data-testid="bench-roll-chromatic">
+							<h3 class="text-sm font-medium text-muted-foreground">
+								{m.bench_variant_chromatic()}
+							</h3>
+							<PianoRoll
+								notes={chromaticNotes}
+								events={chromaticRollEvents}
+								selectedEventIds={rollSelected}
+								highlightedEventIds={rollHighlightedIds}
+								disabled={rollDisabled}
+								selectable={rollSelectable}
+								editable={rollEditable}
+								showNoteNames={rollShowNoteNames}
+								noteNaming={rollNaming}
+								timeScale={rollTimeScale}
+								testIdPrefix="bench-roll-chromatic-cell"
+								containerTestId="bench-roll-chromatic"
+								onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
+							/>
+						</div>
+					</div>
+					<div class="flex flex-col gap-3" data-testid="bench-piano-roll-props">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+						<div
+							class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
+							data-testid="bench-piano-roll-toolbar"
+						>
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+									{m.bench_state_toolbar()}
+								</span>
+								<Button
+									variant="outline"
+									size="sm"
+									class="h-7 px-2 text-xs"
+									onclick={resetRoll}
+									data-testid="bench-roll-reset"
+								>
+									{BENCH_ACTIONS.reset}
+								</Button>
+							</div>
+							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={rollShowNoteNames} data-testid="bench-roll-names-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.showNoteNames}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={rollSelectable}
+										data-testid="bench-roll-selectable-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.selectable}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={rollEditable} data-testid="bench-roll-editable-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.editable}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={rollDisabled} data-testid="bench-roll-disabled-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.disabled}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={rollHighlight} data-testid="bench-roll-highlight-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.highlightedEventIds}
+									</code>
+								</label>
+							</div>
+							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+								<div class="flex flex-wrap items-center gap-2">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.noteNaming}
+									</code>
+									<Tabs.Root
+										value={rollNaming}
+										onValueChange={(value: string) => {
+											if (value === 'letters' || value === 'solfege') rollNaming = value;
+										}}
+									>
+										<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
+											<Tabs.Trigger value="letters" data-testid="bench-roll-naming-letters">
+												{m.bench_letters()}
+											</Tabs.Trigger>
+											<Tabs.Trigger value="solfege" data-testid="bench-roll-naming-solfege">
+												{m.bench_solfege()}
+											</Tabs.Trigger>
+										</Tabs.List>
+									</Tabs.Root>
+								</div>
+								<div class="flex flex-wrap items-center gap-2">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.timeScale}
+									</code>
+									<Tabs.Root
+										value={rollTimeScale}
+										onValueChange={(value: string) => {
+											if (value === 'seconds' || value === 'beats' || value === 'bars') {
+												rollTimeScale = value;
+											}
+										}}
+									>
+										<Tabs.List aria-label={BENCH_PROPS.timeScale}>
+											<Tabs.Trigger value="seconds" data-testid="bench-roll-scale-seconds">
+												{m.bench_scale_seconds()}
+											</Tabs.Trigger>
+											<Tabs.Trigger value="beats" data-testid="bench-roll-scale-beats">
+												{m.bench_scale_beats()}
+											</Tabs.Trigger>
+											<Tabs.Trigger value="bars" data-testid="bench-roll-scale-bars">
+												{m.bench_scale_bars()}
+											</Tabs.Trigger>
+										</Tabs.List>
+									</Tabs.Root>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="flex flex-col gap-2" data-testid="bench-piano-roll-examples">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
+						<p class="text-sm text-muted-foreground">{m.bench_examples_pending()}</p>
+					</div>
+				</BenchSection>
 
-	<BenchSection
-		id="bench-piano-roll"
-		title={m.bench_piano_roll_title()}
-		expanded={expanded['bench-piano-roll']}
-		onToggle={() => toggleSection('bench-piano-roll')}
-	>
-		<div
-			class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
-			data-testid="bench-piano-roll-toolbar"
+				<BenchSection
+					id="bench-staff"
+					title={m.bench_staff_title()}
+					expanded={expanded['bench-staff']}
+					onToggle={() => toggleSection('bench-staff')}
+				>
+					<div class="flex flex-col gap-2">
+						<h3 class="text-sm font-medium text-muted-foreground">
+							{m.bench_variant_interactive()}
+						</h3>
+						<StaffNotation
+							notes={staffNotes}
+							selectedIds={staffSelected}
+							disabled={staffDisabled}
+							selectable={staffSelectable}
+							editable={staffEditable}
+							chord={staffChord}
+							clef={staffClef}
+							mode={staffMode}
+							containerTestId="bench-staff-live"
+							onNoteSelect={(noteId: string) => toggleStaffSelected(noteId)}
+						/>
+					</div>
+
+					<div class="flex flex-col gap-3" data-testid="bench-staff-props">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+						<div
+							class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
+							data-testid="bench-staff-toolbar"
+						>
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+									{m.bench_state_toolbar()}
+								</span>
+								<div class="flex flex-wrap items-center gap-2">
+									<code
+										class="font-mono text-xs break-all text-muted-foreground"
+										data-testid="bench-staff-live-props"
+									>
+										{staffLiveTitle}
+									</code>
+									<Button
+										variant="outline"
+										size="sm"
+										class="h-7 px-2 text-xs"
+										onclick={resetStaff}
+										data-testid="bench-staff-reset"
+									>
+										{BENCH_ACTIONS.reset}
+									</Button>
+								</div>
+							</div>
+							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={staffSelectable}
+										data-testid="bench-staff-selectable-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.selectable}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={staffEditable} data-testid="bench-staff-editable-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.editable}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={staffDisabled} data-testid="bench-staff-disabled-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.disabled}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={staffChord} data-testid="bench-staff-chord-switch" />
+									<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.chord}</code>
+								</label>
+							</div>
+							<div class="flex flex-wrap items-center gap-2">
+								<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.clef}</code>
+								<Tabs.Root
+									value={staffClef}
+									onValueChange={(value: string) => {
+										if (
+											value === 'treble' ||
+											value === 'bass' ||
+											value === 'alto' ||
+											value === 'none'
+										) {
+											staffClef = value;
+										}
+									}}
+								>
+									<Tabs.List aria-label={BENCH_PROPS.clef}>
+										<Tabs.Trigger value="treble" data-testid="bench-staff-clef-treble">
+											{m.bench_clef_treble()}
+										</Tabs.Trigger>
+										<Tabs.Trigger value="bass" data-testid="bench-staff-clef-bass">
+											{m.bench_clef_bass()}
+										</Tabs.Trigger>
+										<Tabs.Trigger value="alto" data-testid="bench-staff-clef-alto">
+											{m.bench_clef_alto()}
+										</Tabs.Trigger>
+										<Tabs.Trigger value="none" data-testid="bench-staff-clef-none">
+											{m.bench_clef_none()}
+										</Tabs.Trigger>
+									</Tabs.List>
+								</Tabs.Root>
+							</div>
+							<div class="flex flex-wrap items-center gap-2">
+								<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.mode}</code>
+								<Tabs.Root
+									value={staffMode}
+									onValueChange={(value: string) => {
+										if (value === 'pitched' || value === 'rhythm') {
+											staffMode = value;
+										}
+									}}
+								>
+									<Tabs.List aria-label={BENCH_PROPS.mode}>
+										<Tabs.Trigger value="pitched" data-testid="bench-staff-mode-pitched">
+											{m.bench_mode_pitched()}
+										</Tabs.Trigger>
+										<Tabs.Trigger value="rhythm" data-testid="bench-staff-mode-rhythm">
+											{m.bench_mode_rhythm()}
+										</Tabs.Trigger>
+									</Tabs.List>
+								</Tabs.Root>
+							</div>
+						</div>
+					</div>
+					<div class="flex flex-col gap-3" data-testid="bench-staff-examples">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
+						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+							<figure class="flex min-w-0 flex-col gap-2">
+								<figcaption class="font-mono text-xs text-muted-foreground">
+									{`${BENCH_PROPS.clef}="bass"`}
+								</figcaption>
+								<StaffNotation
+									notes={staffNotes}
+									clef="bass"
+									containerTestId="bench-staff-example-bass"
+								/>
+							</figure>
+							<figure class="flex min-w-0 flex-col gap-2">
+								<figcaption class="font-mono text-xs text-muted-foreground">
+									{`${BENCH_PROPS.mode}="rhythm"`}
+								</figcaption>
+								<StaffNotation
+									notes={staffNotes}
+									mode="rhythm"
+									containerTestId="bench-staff-example-rhythm"
+								/>
+							</figure>
+						</div>
+					</div>
+				</BenchSection>
+			{/if}
+		</Tabs.Content>
+
+		<Tabs.Content
+			value="selectors"
+			class="flex min-w-0 flex-col gap-6"
+			data-testid="bench-panel-selectors"
 		>
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-					{m.bench_state_toolbar()}
-				</span>
-				<Button
-					variant="outline"
-					size="sm"
-					class="h-7 px-2 text-xs"
-					onclick={resetRoll}
-					data-testid="bench-roll-reset"
+			{#if activeTab === 'selectors'}
+				<BenchSection
+					id="bench-note-selector"
+					title={m.answer_control_note_selector()}
+					expanded={expanded['bench-note-selector']}
+					onToggle={() => toggleSection('bench-note-selector')}
 				>
-					{BENCH_ACTIONS.reset}
-				</Button>
-			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollShowNoteNames} data-testid="bench-roll-names-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.showNoteNames}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollSelectable} data-testid="bench-roll-selectable-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.selectable}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollEditable} data-testid="bench-roll-editable-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.editable}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollDisabled} data-testid="bench-roll-disabled-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.disabled}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollHighlight} data-testid="bench-roll-highlight-switch" />
-					<code class="font-mono text-xs text-muted-foreground">
-						{BENCH_PROPS.highlightedEventIds}
-					</code>
-				</label>
-			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<div class="flex flex-wrap items-center gap-2">
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.noteNaming}</code>
-					<Tabs.Root
-						value={rollNaming}
-						onValueChange={(value: string) => {
-							if (value === 'letters' || value === 'solfege') rollNaming = value;
-						}}
-					>
-						<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
-							<Tabs.Trigger value="letters" data-testid="bench-roll-naming-letters">
-								{m.bench_letters()}
-							</Tabs.Trigger>
-							<Tabs.Trigger value="solfege" data-testid="bench-roll-naming-solfege">
-								{m.bench_solfege()}
-							</Tabs.Trigger>
-						</Tabs.List>
-					</Tabs.Root>
-				</div>
-				<div class="flex flex-wrap items-center gap-2">
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.timeScale}</code>
-					<Tabs.Root
-						value={rollTimeScale}
-						onValueChange={(value: string) => {
-							if (value === 'seconds' || value === 'beats' || value === 'bars') {
-								rollTimeScale = value;
-							}
-						}}
-					>
-						<Tabs.List aria-label={BENCH_PROPS.timeScale}>
-							<Tabs.Trigger value="seconds" data-testid="bench-roll-scale-seconds">
-								{m.bench_scale_seconds()}
-							</Tabs.Trigger>
-							<Tabs.Trigger value="beats" data-testid="bench-roll-scale-beats">
-								{m.bench_scale_beats()}
-							</Tabs.Trigger>
-							<Tabs.Trigger value="bars" data-testid="bench-roll-scale-bars">
-								{m.bench_scale_bars()}
-							</Tabs.Trigger>
-						</Tabs.List>
-					</Tabs.Root>
-				</div>
-			</div>
-		</div>
+					<div class="flex flex-col gap-2">
+						<h3 class="text-sm font-medium text-muted-foreground">
+							{m.bench_note_selector_accidentals()}
+						</h3>
+						<NoteSelector
+							allowAccidentals
+							selected={{ name: 'C', accidental: 1 }}
+							onSelect={noop}
+						/>
+					</div>
+					<div class="flex flex-col gap-2">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_disabled()}</h3>
+						<NoteSelector allowAccidentals disabled onSelect={noop} testIdPrefix="disabled" />
+					</div>
+				</BenchSection>
 
-		<div class="flex flex-col gap-2" data-testid="bench-roll-diatonic">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_diatonic()}</h3>
-			<PianoRoll
-				{notes}
-				events={rollEvents}
-				selectedEventIds={rollSelected}
-				highlightedEventIds={rollHighlightedIds}
-				disabled={rollDisabled}
-				selectable={rollSelectable}
-				editable={rollEditable}
-				showNoteNames={rollShowNoteNames}
-				noteNaming={rollNaming}
-				timeScale={rollTimeScale}
-				testIdPrefix="bench-roll-cell"
-				containerTestId="bench-roll-diatonic"
-				onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
-			/>
-		</div>
-		<div class="flex flex-col gap-2" data-testid="bench-roll-chromatic">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_chromatic()}</h3>
-			<PianoRoll
-				notes={chromaticNotes}
-				events={chromaticRollEvents}
-				selectedEventIds={rollSelected}
-				highlightedEventIds={rollHighlightedIds}
-				disabled={rollDisabled}
-				selectable={rollSelectable}
-				editable={rollEditable}
-				showNoteNames={rollShowNoteNames}
-				noteNaming={rollNaming}
-				timeScale={rollTimeScale}
-				testIdPrefix="bench-roll-chromatic-cell"
-				containerTestId="bench-roll-chromatic"
-				onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
-			/>
-		</div>
-	</BenchSection>
+				<BenchSection
+					id="bench-chord-selector"
+					title={m.answer_control_chord_selector()}
+					expanded={expanded['bench-chord-selector']}
+					onToggle={() => toggleSection('bench-chord-selector')}
+				>
+					<div class="flex flex-col gap-2">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.representation_keyboard()}</h3>
+						<ChordSelector
+							{notes}
+							representation="keyboard"
+							selectedIds={['C4', 'E4']}
+							expectedIds={['C4', 'E4', 'G4']}
+							testIdPrefix="bench-chord"
+							onSelect={noop}
+						/>
+					</div>
+					<div class="flex flex-col gap-2">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.representation_staff()}</h3>
+						<ChordSelector
+							{notes}
+							representation="staff"
+							selectedIds={['C4']}
+							disabled
+							testIdPrefix="bench-chord-staff"
+						/>
+					</div>
+				</BenchSection>
+			{/if}
+		</Tabs.Content>
 
-	<BenchSection
-		id="bench-staff"
-		title={m.bench_staff_title()}
-		expanded={expanded['bench-staff']}
-		onToggle={() => toggleSection('bench-staff')}
-	>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_interactive()}</h3>
-			<StaffNotation
-				notes={staffNotes}
-				selectedIds={staffSelected}
-				disabled={staffDisabled}
-				selectable={staffSelectable}
-				editable={staffEditable}
-				chord={staffChord}
-				clef={staffClef}
-				mode={staffMode}
-				containerTestId="bench-staff-live"
-				onNoteSelect={(noteId: string) => toggleStaffSelected(noteId)}
-			/>
-		</div>
-
-		<div
-			class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3"
-			data-testid="bench-staff-toolbar"
+		<Tabs.Content
+			value="builders"
+			class="flex min-w-0 flex-col gap-6"
+			data-testid="bench-panel-builders"
 		>
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-					{m.bench_state_toolbar()}
-				</span>
-				<div class="flex flex-wrap items-center gap-2">
-					<code
-						class="font-mono text-xs break-all text-muted-foreground"
-						data-testid="bench-staff-live-props"
-					>
-						{staffLiveTitle}
-					</code>
-					<Button
-						variant="outline"
-						size="sm"
-						class="h-7 px-2 text-xs"
-						onclick={resetStaff}
-						data-testid="bench-staff-reset"
-					>
-						{BENCH_ACTIONS.reset}
-					</Button>
-				</div>
-			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={staffSelectable} data-testid="bench-staff-selectable-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.selectable}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={staffEditable} data-testid="bench-staff-editable-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.editable}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={staffDisabled} data-testid="bench-staff-disabled-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.disabled}</code>
-				</label>
-				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={staffChord} data-testid="bench-staff-chord-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.chord}</code>
-				</label>
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
-				<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.clef}</code>
-				<Tabs.Root
-					value={staffClef}
-					onValueChange={(value: string) => {
-						if (value === 'treble' || value === 'bass' || value === 'alto' || value === 'none') {
-							staffClef = value;
-						}
-					}}
+			{#if activeTab === 'builders'}
+				<BenchSection
+					id="bench-note-builder"
+					title={m.answer_control_note_builder()}
+					expanded={expanded['bench-note-builder']}
+					onToggle={() => toggleSection('bench-note-builder')}
 				>
-					<Tabs.List aria-label={BENCH_PROPS.clef}>
-						<Tabs.Trigger value="treble" data-testid="bench-staff-clef-treble">
-							{m.bench_clef_treble()}
-						</Tabs.Trigger>
-						<Tabs.Trigger value="bass" data-testid="bench-staff-clef-bass">
-							{m.bench_clef_bass()}
-						</Tabs.Trigger>
-						<Tabs.Trigger value="alto" data-testid="bench-staff-clef-alto">
-							{m.bench_clef_alto()}
-						</Tabs.Trigger>
-						<Tabs.Trigger value="none" data-testid="bench-staff-clef-none">
-							{m.bench_clef_none()}
-						</Tabs.Trigger>
-					</Tabs.List>
-				</Tabs.Root>
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
-				<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.mode}</code>
-				<Tabs.Root
-					value={staffMode}
-					onValueChange={(value: string) => {
-						if (value === 'pitched' || value === 'rhythm') {
-							staffMode = value;
-						}
-					}}
+					<div class="flex flex-col gap-3" data-testid="bench-note-builder-example">
+						<NoteBuilder {notes} representation="keyboard" testIdPrefix="bench-note-builder" />
+						<p class="text-sm text-muted-foreground">{m.bench_examples_pending()}</p>
+					</div>
+				</BenchSection>
+
+				<BenchSection
+					id="bench-interval-builder"
+					title={m.answer_control_interval_builder()}
+					expanded={expanded['bench-interval-builder']}
+					onToggle={() => toggleSection('bench-interval-builder')}
 				>
-					<Tabs.List aria-label={BENCH_PROPS.mode}>
-						<Tabs.Trigger value="pitched" data-testid="bench-staff-mode-pitched">
-							{m.bench_mode_pitched()}
-						</Tabs.Trigger>
-						<Tabs.Trigger value="rhythm" data-testid="bench-staff-mode-rhythm">
-							{m.bench_mode_rhythm()}
-						</Tabs.Trigger>
-					</Tabs.List>
-				</Tabs.Root>
-			</div>
-		</div>
-	</BenchSection>
+					<div class="flex flex-col gap-3" data-testid="bench-interval-builder-example">
+						<IntervalBuilder
+							{notes}
+							representation="keyboard"
+							testIdPrefix="bench-interval-builder"
+						/>
+						<p class="text-sm text-muted-foreground">{m.bench_examples_pending()}</p>
+					</div>
+				</BenchSection>
 
-	<BenchSection
-		id="bench-note-selector"
-		title={m.answer_control_note_selector()}
-		expanded={expanded['bench-note-selector']}
-		onToggle={() => toggleSection('bench-note-selector')}
-	>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">
-				{m.bench_note_selector_accidentals()}
-			</h3>
-			<NoteSelector allowAccidentals selected={{ name: 'C', accidental: 1 }} onSelect={noop} />
-		</div>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_disabled()}</h3>
-			<NoteSelector allowAccidentals disabled onSelect={noop} testIdPrefix="disabled" />
-		</div>
-	</BenchSection>
+				<BenchSection
+					id="bench-chord-builder"
+					title={m.answer_control_chord_builder()}
+					expanded={expanded['bench-chord-builder']}
+					onToggle={() => toggleSection('bench-chord-builder')}
+				>
+					<div class="flex flex-col gap-3" data-testid="bench-chord-builder-example">
+						<ChordBuilder {notes} representation="keyboard" testIdPrefix="bench-chord-builder" />
+						<p class="text-sm text-muted-foreground">{m.bench_examples_pending()}</p>
+					</div>
+				</BenchSection>
+			{/if}
+		</Tabs.Content>
 
-	<BenchSection
-		id="bench-chord-selector"
-		title={m.answer_control_chord_selector()}
-		expanded={expanded['bench-chord-selector']}
-		onToggle={() => toggleSection('bench-chord-selector')}
-	>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.representation_keyboard()}</h3>
-			<ChordSelector
-				{notes}
-				representation="keyboard"
-				selectedIds={['C4', 'E4']}
-				expectedIds={['C4', 'E4', 'G4']}
-				testIdPrefix="bench-chord"
-				onSelect={noop}
-			/>
-		</div>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.representation_staff()}</h3>
-			<ChordSelector
-				{notes}
-				representation="staff"
-				selectedIds={['C4']}
-				disabled
-				testIdPrefix="bench-chord-staff"
-			/>
-		</div>
-	</BenchSection>
+		<Tabs.Content
+			value="design-system"
+			class="flex min-w-0 flex-col gap-6"
+			data-testid="bench-panel-design-system"
+		>
+			{#if activeTab === 'design-system'}
+				<BenchSection
+					id="bench-answer-buttons"
+					title={m.bench_answer_buttons_title()}
+					expanded={expanded['bench-answer-buttons']}
+					onToggle={() => toggleSection('bench-answer-buttons')}
+				>
+					<div class="flex flex-wrap gap-2">
+						<AnswerButton tone="default">{m.bench_answer_button_default()}</AnswerButton>
+						<AnswerButton tone="selected">{m.bench_answer_button_selected()}</AnswerButton>
+						<AnswerButton tone="correct" data-testid="bench-answer-button-correct">
+							{m.bench_answer_button_correct()}
+						</AnswerButton>
+						<AnswerButton tone="incorrect" data-testid="bench-answer-button-incorrect">
+							{m.bench_answer_button_incorrect()}
+						</AnswerButton>
+						<AnswerButton disabled>{m.bench_answer_button_disabled()}</AnswerButton>
+					</div>
+				</BenchSection>
+			{/if}
+		</Tabs.Content>
 
-	<BenchSection
-		id="bench-answer-buttons"
-		title={m.bench_answer_buttons_title()}
-		expanded={expanded['bench-answer-buttons']}
-		onToggle={() => toggleSection('bench-answer-buttons')}
-	>
-		<div class="flex flex-wrap gap-2">
-			<AnswerButton tone="default">{m.bench_answer_button_default()}</AnswerButton>
-			<AnswerButton tone="selected">{m.bench_answer_button_selected()}</AnswerButton>
-			<AnswerButton tone="correct" data-testid="bench-answer-button-correct">
-				{m.bench_answer_button_correct()}
-			</AnswerButton>
-			<AnswerButton tone="incorrect" data-testid="bench-answer-button-incorrect">
-				{m.bench_answer_button_incorrect()}
-			</AnswerButton>
-			<AnswerButton disabled>{m.bench_answer_button_disabled()}</AnswerButton>
-		</div>
-	</BenchSection>
+		<Tabs.Content
+			value="generators"
+			class="flex min-w-0 flex-col gap-6"
+			data-testid="bench-panel-generators"
+		>
+			{#if activeTab === 'generators'}
+				<BenchSection
+					id="bench-generator-matrix-section"
+					title={m.bench_generator_matrix_title()}
+					expanded={true}
+					onToggle={() => {}}
+				>
+					<p class="text-sm text-muted-foreground">{m.bench_generator_matrix_description()}</p>
+					<div class="max-w-full overflow-x-auto" data-testid="bench-generator-matrix-wrap">
+						<table
+							class="w-full min-w-max border-collapse text-left text-sm"
+							data-testid="bench-generator-matrix"
+						>
+							<thead>
+								<tr class="border-b">
+									<th class="px-2 py-1.5 font-medium">{m.bench_matrix_generator()}</th>
+									<th class="px-2 py-1.5 font-medium">{m.bench_property_predicates()}</th>
+									{#each GENERATOR_BOOLEAN_PROPERTIES as property (property)}
+										<th class="px-2 py-1.5 font-medium">
+											{messageTextWith(`bench_property_${property}`) ?? property}
+										</th>
+									{/each}
+									<th class="px-2 py-1.5 font-medium">{m.bench_property_formats()}</th>
+									<th class="px-2 py-1.5 font-medium">{m.bench_property_answer_controls()}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each GENERATOR_KINDS as kind (kind)}
+									<tr
+										class="border-b last:border-b-0"
+										data-testid={`bench-generator-matrix-row-${kind}`}
+									>
+										<th scope="row" class="px-2 py-1.5 font-medium whitespace-nowrap">
+											{musicalObjectKindLabel(kind)}
+										</th>
+										<td
+											class="px-2 py-1.5 text-xs"
+											data-testid={`bench-generator-matrix-${kind}-predicates`}
+											data-values={getAllowedDiscriminatePredicates(kind).join(' ')}
+										>
+											{generatorPredicates(kind)}
+										</td>
+										{#each GENERATOR_BOOLEAN_PROPERTIES as property (property)}
+											<td
+												class="px-2 py-1.5 text-center text-xs"
+												data-testid={`bench-generator-matrix-${kind}-${property}`}
+												data-value={OBJECT_PROPERTIES[kind][property] ? 'true' : 'false'}
+											>
+												{#if OBJECT_PROPERTIES[kind][property]}
+													{m.bench_matrix_yes()}
+												{/if}
+											</td>
+										{/each}
+										<td
+											class="px-2 py-1.5 text-xs"
+											data-testid={`bench-generator-matrix-${kind}-formats`}
+											data-values={getAllowedQuestionFormats(kind).join(' ')}
+										>
+											{generatorFormats(kind)}
+										</td>
+										<td
+											class="px-2 py-1.5 text-xs"
+											data-testid={`bench-generator-matrix-${kind}-answer-controls`}
+											data-values={getAllowedAnswerControls(kind).join(' ')}
+										>
+											{generatorAnswerControls(kind)}
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</BenchSection>
+			{/if}
+		</Tabs.Content>
 
-	<GeneratedQuestionPreview
-		expanded={expanded['bench-generated-questions']}
-		showToggle
-		onToggle={() => toggleSection('bench-generated-questions')}
-	/>
+		<Tabs.Content
+			value="answer-controls"
+			class="flex min-w-0 flex-col gap-6"
+			data-testid="bench-panel-answer-controls"
+		>
+			{#if activeTab === 'answer-controls'}
+				<BenchSection
+					id="bench-answer-control-matrix-section"
+					title={m.bench_answer_control_matrix_title()}
+					expanded={true}
+					onToggle={() => {}}
+				>
+					<p class="text-sm text-muted-foreground">{m.bench_answer_control_matrix_description()}</p>
+					<div class="max-w-full overflow-x-auto" data-testid="bench-answer-control-matrix-wrap">
+						<table
+							class="w-full min-w-max border-collapse text-left text-sm"
+							data-testid="bench-answer-control-matrix"
+						>
+							<thead>
+								<tr class="border-b">
+									<th class="px-2 py-1.5 font-medium">{m.bench_matrix_answer_control()}</th>
+									{#each CANONICAL_REPRESENTATIONS as representation (representation)}
+										<th class="px-2 py-1.5 text-xs font-medium whitespace-nowrap">
+											{representationLabel(representation)}
+										</th>
+									{/each}
+								</tr>
+							</thead>
+							<tbody>
+								{#each ANSWER_CONTROL_IDS as control (control)}
+									<tr
+										class="border-b last:border-b-0"
+										data-testid={`bench-answer-matrix-row-${control}`}
+									>
+										<th scope="row" class="px-2 py-1.5 font-medium whitespace-nowrap">
+											{answerControlLabel(control)}
+										</th>
+										{#each CANONICAL_REPRESENTATIONS as representation (representation)}
+											<td
+												class={[
+													'px-2 py-1.5 text-center text-xs whitespace-nowrap',
+													isAnswerControlCompatible(control, representation)
+														? 'font-medium text-foreground'
+														: ''
+												]}
+												data-testid={`bench-answer-matrix-${control}-${representation}`}
+												data-compatible={isAnswerControlCompatible(control, representation)
+													? 'true'
+													: 'false'}
+											>
+												{isAnswerControlCompatible(control, representation)
+													? m.bench_matrix_compatible()
+													: ''}
+											</td>
+										{/each}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</BenchSection>
+			{/if}
+		</Tabs.Content>
 
-	<BenchSection
-		id="bench-content-preview"
-		title={m.bench_content_preview_title()}
-		expanded={expanded['bench-content-preview']}
-		onToggle={() => toggleSection('bench-content-preview')}
-	>
-		<p class="text-sm text-muted-foreground">{m.bench_content_preview_description()}</p>
-		<ul class="grid gap-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
-			{#each topicContentModules as module (module.id)}
-				<li>
-					<a
-						href={resolve('/bench/topics/[topicId]', { topicId: module.id })}
-						class="text-primary underline-offset-4 hover:underline"
-						data-testid="bench-content-preview-link"
-					>
-						{topicTitle(module)}
-					</a>
-				</li>
-			{/each}
-		</ul>
-	</BenchSection>
+		<Tabs.Content
+			value="questions"
+			class="flex min-w-0 flex-col gap-6"
+			data-testid="bench-panel-questions"
+		>
+			{#if activeTab === 'questions'}
+				<GeneratedQuestionPreview
+					expanded={expanded['bench-generated-questions']}
+					showToggle
+					onToggle={() => toggleSection('bench-generated-questions')}
+				/>
+
+				<BenchSection
+					id="bench-content-preview"
+					title={m.bench_content_preview_title()}
+					expanded={expanded['bench-content-preview']}
+					onToggle={() => toggleSection('bench-content-preview')}
+				>
+					<p class="text-sm text-muted-foreground">{m.bench_content_preview_description()}</p>
+					<ul class="grid gap-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+						{#each topicContentModules as module (module.id)}
+							<li>
+								<a
+									href={resolve('/bench/topics/[topicId]', { topicId: module.id })}
+									class="text-primary underline-offset-4 hover:underline"
+									data-testid="bench-content-preview-link"
+								>
+									{topicTitle(module)}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</BenchSection>
+			{/if}
+		</Tabs.Content>
+	</Tabs.Root>
 </div>

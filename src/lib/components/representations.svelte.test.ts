@@ -25,7 +25,20 @@ import VisualBench from './VisualBench.svelte';
 import PianoKeyboard from './representations/PianoKeyboard.svelte';
 import PianoRoll from './representations/PianoRoll.svelte';
 import StaffNotation from './representations/StaffNotation.svelte';
-import { createSpelledNote, notesInOctave, parseChordSymbol } from '#lib/domain/index.ts';
+import {
+	ANSWER_CONTROL_IDS,
+	ANSWER_CONTROL_REGISTRY,
+	CANONICAL_REPRESENTATIONS,
+	GENERATOR_KINDS,
+	OBJECT_PROPERTIES,
+	createSpelledNote,
+	getAllowedAnswerControls,
+	getAllowedDiscriminatePredicates,
+	getAllowedQuestionFormats,
+	isAnswerControlCompatible,
+	notesInOctave,
+	parseChordSymbol
+} from '#lib/domain/index.ts';
 import { renderStaff } from '#lib/representation/staff-adapter.ts';
 import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
 import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
@@ -843,40 +856,70 @@ describe('ChordSelector', () => {
 });
 
 describe('VisualBench', () => {
-	it('renders every Representation, Answer control and AnswerButton variant', () => {
+	it('renders seven localized tabs with Representations active by default', async () => {
 		render(VisualBench);
 		for (const testId of [
-			'bench-note-name',
-			'bench-keyboard',
-			'bench-keyboard-example-selectedIds',
-			'bench-keyboard-example-highlightedIds',
-			'bench-keyboard-example-disabledIds',
-			'bench-keyboard-example-passive',
-			'bench-piano-roll',
-			'bench-staff',
-			'bench-note-selector',
-			'bench-chord-selector',
-			'bench-answer-buttons',
-			'bench-generated-questions'
+			'bench-tab-representations',
+			'bench-tab-selectors',
+			'bench-tab-builders',
+			'bench-tab-design-system',
+			'bench-tab-generators',
+			'bench-tab-answer-controls',
+			'bench-tab-questions'
 		]) {
 			expect(screen.getByTestId(testId)).toBeTruthy();
 		}
+		for (const testId of ['bench-note-name', 'bench-keyboard', 'bench-piano-roll', 'bench-staff']) {
+			expect(screen.getByTestId(testId)).toBeTruthy();
+		}
+		expect(screen.queryByTestId('bench-note-selector')).toBeNull();
+
+		await fireEvent.click(screen.getByTestId('bench-tab-selectors'));
+		expect(screen.getByTestId('bench-note-selector')).toBeTruthy();
+		expect(screen.getByTestId('bench-chord-selector')).toBeTruthy();
+		expect(screen.queryByTestId('bench-keyboard')).toBeNull();
+
+		await fireEvent.click(screen.getByTestId('bench-tab-builders'));
+		expect(screen.getByTestId('bench-note-builder')).toBeTruthy();
+		expect(screen.getByTestId('bench-interval-builder')).toBeTruthy();
+		expect(screen.getByTestId('bench-chord-builder')).toBeTruthy();
+
+		await fireEvent.click(screen.getByTestId('bench-tab-design-system'));
+		expect(screen.getByTestId('bench-answer-buttons')).toBeTruthy();
 		expect(screen.getByTestId('bench-answer-button-correct')).toBeTruthy();
 		expect(screen.getByTestId('bench-answer-button-incorrect')).toBeTruthy();
+
+		await fireEvent.click(screen.getByTestId('bench-tab-generators'));
+		expect(screen.getByTestId('bench-generator-matrix')).toBeTruthy();
+
+		await fireEvent.click(screen.getByTestId('bench-tab-answer-controls'));
+		expect(screen.getByTestId('bench-answer-control-matrix')).toBeTruthy();
+
+		await fireEvent.click(screen.getByTestId('bench-tab-questions'));
+		expect(screen.getByTestId('bench-generated-questions')).toBeTruthy();
+		expect(screen.getByTestId('bench-content-preview')).toBeTruthy();
+	});
+
+	it('names Representation Props and Examples blocks', () => {
+		render(VisualBench);
+		for (const prefix of ['bench-keyboard', 'bench-piano-roll', 'bench-staff']) {
+			const props = screen.getByTestId(`${prefix}-props`);
+			const examples = screen.getByTestId(`${prefix}-examples`);
+			expect(props.textContent).toContain('Props');
+			expect(examples.textContent).toContain('Examples');
+		}
+		expect(screen.getByTestId('bench-keyboard-example-selectedIds')).toBeTruthy();
+		expect(screen.getByTestId('bench-keyboard-example-highlightedIds')).toBeTruthy();
+		expect(screen.getByTestId('bench-keyboard-example-disabledIds')).toBeTruthy();
+		expect(screen.getByTestId('bench-keyboard-example-passive')).toBeTruthy();
 	});
 
 	it('collapses every card with open all and close all, and composes keyboard states from the toolbar', async () => {
 		render(VisualBench);
 		await fireEvent.click(screen.getByTestId('bench-close-all'));
 		expect(screen.getByTestId('bench-keyboard').getAttribute('data-expanded')).toBe('false');
-		expect(screen.getByTestId('bench-generated-questions').getAttribute('data-expanded')).toBe(
-			'false'
-		);
 		await fireEvent.click(screen.getByTestId('bench-open-all'));
 		expect(screen.getByTestId('bench-keyboard').getAttribute('data-expanded')).toBe('true');
-		expect(screen.getByTestId('bench-generated-questions').getAttribute('data-expanded')).toBe(
-			'true'
-		);
 
 		const titleTrigger = screen.getByTestId('bench-keyboard-toggle');
 		expect(titleTrigger.textContent).toContain('Piano keyboard');
@@ -972,5 +1015,88 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-disabled')).toBe('false');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-mode')).toBe('pitched');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-clef')).toBe('treble');
+	});
+
+	it('derives the Answer control x Representation matrix from the domain registry', async () => {
+		const noteSelector = ANSWER_CONTROL_REGISTRY['note-selector'] as {
+			representations: readonly string[];
+		};
+		const original = noteSelector.representations;
+		try {
+			noteSelector.representations = ['piano-roll'];
+			render(VisualBench);
+			await fireEvent.click(screen.getByTestId('bench-tab-answer-controls'));
+			for (const control of ANSWER_CONTROL_IDS) {
+				for (const representation of CANONICAL_REPRESENTATIONS) {
+					const cell = screen.getByTestId(`bench-answer-matrix-${control}-${representation}`);
+					if (control === 'note-selector') {
+						if (representation === 'piano-roll') {
+							expect(cell.textContent).toContain('Compatible');
+						} else {
+							expect(cell.textContent?.trim()).toBe('');
+						}
+					} else {
+						const compatible = isAnswerControlCompatible(control, representation);
+						if (compatible) {
+							expect(cell.textContent).toContain('Compatible');
+						} else {
+							expect(cell.textContent?.trim()).toBe('');
+						}
+					}
+				}
+			}
+		} finally {
+			noteSelector.representations = original;
+		}
+	});
+
+	it('derives the Generator x Properties matrix from the object-properties registry', async () => {
+		const original = OBJECT_PROPERTIES.duration.selectable;
+		try {
+			OBJECT_PROPERTIES.duration.selectable = true;
+			render(VisualBench);
+			await fireEvent.click(screen.getByTestId('bench-tab-generators'));
+			for (const kind of GENERATOR_KINDS) {
+				const properties = OBJECT_PROPERTIES[kind];
+				const predicates = getAllowedDiscriminatePredicates(kind);
+				const formats = getAllowedQuestionFormats(kind);
+				const controls = getAllowedAnswerControls(kind);
+				const predicatesCell = screen.getByTestId(`bench-generator-matrix-${kind}-predicates`);
+				expect(predicatesCell.getAttribute('data-values')).toBe(predicates.join(' '));
+				if (predicates.length > 0) {
+					expect(predicatesCell.textContent?.trim()).not.toBe('');
+				} else {
+					expect(predicatesCell.textContent?.trim()).toBe('');
+				}
+				const formatsCell = screen.getByTestId(`bench-generator-matrix-${kind}-formats`);
+				expect(formatsCell.getAttribute('data-values')).toBe(formats.join(' '));
+				if (formats.length > 0) {
+					expect(formatsCell.textContent?.trim()).not.toBe('');
+				} else {
+					expect(formatsCell.textContent?.trim()).toBe('');
+				}
+				const controlsCell = screen.getByTestId(`bench-generator-matrix-${kind}-answer-controls`);
+				expect(controlsCell.getAttribute('data-values')).toBe(controls.join(' '));
+				if (controls.length > 0) {
+					expect(controlsCell.textContent?.trim()).not.toBe('');
+				} else if (properties.selectable || properties.buildable) {
+					expect(controlsCell.textContent).toContain('TODO');
+				} else {
+					expect(controlsCell.textContent?.trim()).toBe('');
+				}
+				for (const key of [
+					'invertible',
+					'nameable',
+					'selectable',
+					'buildable',
+					'fixable'
+				] as const) {
+					const cell = screen.getByTestId(`bench-generator-matrix-${kind}-${key}`);
+					expect(cell.getAttribute('data-value')).toBe(properties[key] ? 'true' : 'false');
+				}
+			}
+		} finally {
+			OBJECT_PROPERTIES.duration.selectable = original;
+		}
 	});
 });
