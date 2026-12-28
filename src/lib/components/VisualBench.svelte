@@ -5,6 +5,7 @@
 	import BenchSection from './BenchSection.svelte';
 	import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
 	import ChordSelector from './ChordSelector.svelte';
+	import IntervalSelector from './IntervalSelector.svelte';
 	import NoteName from './NoteName.svelte';
 	import NoteSelector from './NoteSelector.svelte';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
@@ -38,6 +39,7 @@
 		'bench-piano-roll',
 		'bench-staff',
 		'bench-note-selector',
+		'bench-interval-selector',
 		'bench-chord-selector',
 		'bench-answer-buttons',
 		'bench-generated-questions',
@@ -51,6 +53,7 @@
 		'bench-piano-roll': true,
 		'bench-staff': true,
 		'bench-note-selector': true,
+		'bench-interval-selector': true,
 		'bench-chord-selector': true,
 		'bench-answer-buttons': true,
 		'bench-generated-questions': true,
@@ -897,6 +900,22 @@
 	</BenchSection>
 
 	<BenchSection
+		id="bench-interval-selector"
+		title={m.answer_control_interval_selector()}
+		expanded={expanded['bench-interval-selector']}
+		onToggle={() => toggleSection('bench-interval-selector')}
+	>
+		<div class="flex flex-col gap-2">
+			<h3 class="text-sm font-medium text-muted-foreground">{m.representation_keyboard()}</h3>
+			<IntervalSelector selected={{ number: 5, quality: 'perfect' }} onSelect={noop} />
+		</div>
+		<div class="flex flex-col gap-2">
+			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_disabled()}</h3>
+			<IntervalSelector disabled onSelect={noop} testIdPrefix="disabled" />
+		</div>
+	</BenchSection>
+
+	<BenchSection
 		id="bench-chord-selector"
 		title={m.answer_control_chord_selector()}
 		expanded={expanded['bench-chord-selector']}
@@ -905,10 +924,9 @@
 		<div class="flex flex-col gap-2">
 			<h3 class="text-sm font-medium text-muted-foreground">{m.representation_keyboard()}</h3>
 			<ChordSelector
-				{notes}
 				representation="keyboard"
-				selectedIds={['C4', 'E4']}
-				expectedIds={['C4', 'E4', 'G4']}
+				selected={{ root: { name: 'C', accidental: 0 }, quality: 'major' }}
+				allowAccidentals
 				testIdPrefix="bench-chord"
 				onSelect={noop}
 			/>
@@ -916,11 +934,11 @@
 		<div class="flex flex-col gap-2">
 			<h3 class="text-sm font-medium text-muted-foreground">{m.representation_staff()}</h3>
 			<ChordSelector
-				{notes}
 				representation="staff"
-				selectedIds={['C4']}
+				selected={{ quality: 'major' }}
 				disabled
 				testIdPrefix="bench-chord-staff"
+				onSelect={noop}
 			/>
 		</div>
 	</BenchSection>

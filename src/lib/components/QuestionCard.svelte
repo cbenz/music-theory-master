@@ -4,22 +4,33 @@
 	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import type { ComponentProps } from 'svelte';
 	import NoteSelector from './NoteSelector.svelte';
+	import IntervalSelector from './IntervalSelector.svelte';
+	import ChordSelector from './ChordSelector.svelte';
 	import NumberInput from './NumberInput.svelte';
 	import PromptFigure from './PromptFigure.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import HelpPopover from './HelpPopover.svelte';
 	import {
 		isAudioOnlyQuestion,
+		isChordType,
 		isNoteName,
+		parseChordSelection,
+		parseIntervalSelection,
+		parseNoteSelection,
 		parseSpelledNoteName,
+		type ChordSelectorComponent,
 		type ChordType,
+		type IntervalQuality,
+		type IntervalSelectorComponent,
 		type NoteName,
 		type NoteNaming,
+		type NoteSelectorComponent,
+		type ParsedChordSelection,
+		type ParsedIntervalSelection,
 		type Question,
 		type QuizQuestionState
 	} from '#lib/domain/index.ts';
 	import {
-		chordTypeLabel,
 		hintText as formatHintText,
 		optionText,
 		questionAnswerLabel,
@@ -34,8 +45,6 @@
 	} from '#lib/i18n/question-labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
-	type NoteAnswerValue = { name: NoteName; accidental?: number };
-	type ChordDraft = { root: NoteAnswerValue | null; quality: string | undefined };
 	type AnswerButtonToneValue = ComponentProps<typeof AnswerButton>['tone'];
 
 	let {
@@ -71,11 +80,45 @@
 	const kind = $derived(questionKind(question));
 	const parameters = $derived(questionParameters(question));
 	const options = $derived(choiceOptions(question));
-	const qualities = $derived(
-		questionQualities(question).length > 0
-			? questionQualities(question)
-			: ['major', 'minor', 'diminished', 'augmented']
+	const chordQualities = $derived.by((): ChordType[] => {
+		const selected = questionQualities(question);
+		const base = selected.length > 0 ? selected : ['major', 'minor', 'diminished', 'augmented'];
+		return base.filter((quality): quality is ChordType => isChordType(quality));
+	});
+	const intervalQualities = $derived.by((): IntervalQuality[] | undefined => {
+		const selected = questionQualities(question);
+		if (selected.length === 0) return undefined;
+		const allowed: IntervalQuality[] = ['perfect', 'major', 'minor', 'augmented', 'diminished'];
+		return selected.filter((quality): quality is IntervalQuality =>
+			allowed.includes(quality as IntervalQuality)
+		);
+	});
+	const rawComponents = $derived(
+		Array.isArray(parameters.components)
+			? parameters.components.filter((item): item is string => typeof item === 'string')
+			: undefined
 	);
+	const noteComponents = $derived.by((): readonly NoteSelectorComponent[] | undefined => {
+		if (!rawComponents) return undefined;
+		const allowed = rawComponents.filter(
+			(item): item is NoteSelectorComponent => item === 'letter' || item === 'accidental'
+		);
+		return allowed.length === rawComponents.length && allowed.length > 0 ? allowed : undefined;
+	});
+	const intervalComponents = $derived.by((): readonly IntervalSelectorComponent[] | undefined => {
+		if (!rawComponents) return undefined;
+		const allowed = rawComponents.filter(
+			(item): item is IntervalSelectorComponent => item === 'number' || item === 'quality'
+		);
+		return allowed.length === rawComponents.length && allowed.length > 0 ? allowed : undefined;
+	});
+	const chordComponents = $derived.by((): readonly ChordSelectorComponent[] | undefined => {
+		if (!rawComponents) return undefined;
+		const allowed = rawComponents.filter(
+			(item): item is ChordSelectorComponent => item === 'root' || item === 'quality'
+		);
+		return allowed.length === rawComponents.length && allowed.length > 0 ? allowed : undefined;
+	});
 	const isCorrect = $derived(evaluation.correct === true);
 	const isIncorrect = $derived(evaluation.correct === false);
 	const firstAttemptWrong = $derived(questionState.firstEvaluation?.correct === false);
@@ -136,43 +179,25 @@
 	);
 	const answerDisabled = $derived(disabled || isCorrect || audioGated);
 
-	const selectedNote = $derived.by((): NoteAnswerValue | null => {
+	const selectedNote = $derived.by(() => {
 		const answer = questionState.answer;
-		if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return null;
-		const record = answer as Record<string, unknown>;
-		if (typeof record.name !== 'string' || !isNoteName(record.name)) return null;
-		return {
-			name: record.name,
-			...(typeof record.accidental === 'number' ? { accidental: record.accidental } : {})
-		};
+		if (answer === undefined || answer === null || answer === '') return null;
+		return parseNoteSelection(answer) ?? null;
 	});
 	const selectedChoice = $derived(
 		typeof questionState.answer === 'string' ? questionState.answer : null
 	);
-	const chordDraft = $derived.by((): ChordDraft => {
-		const answer = questionState.answer;
-		if (!answer || typeof answer !== 'object' || Array.isArray(answer)) {
-			return { root: null, quality: undefined };
-		}
-		const record = answer as Record<string, unknown>;
-		const rootRaw = record.root;
-		let root: NoteAnswerValue | null = null;
-		if (rootRaw && typeof rootRaw === 'object' && !Array.isArray(rootRaw)) {
-			const rootRecord = rootRaw as Record<string, unknown>;
-			if (typeof rootRecord.name === 'string' && isNoteName(rootRecord.name)) {
-				root = {
-					name: rootRecord.name,
-					...(typeof rootRecord.accidental === 'number'
-						? { accidental: rootRecord.accidental }
-						: {})
-				};
-			}
-		}
-		return {
-			root,
-			quality: typeof record.quality === 'string' ? record.quality : undefined
-		};
+	const chordDraft = $derived.by((): ParsedChordSelection | null => {
+		if (questionState.answer === undefined || questionState.answer === null) return null;
+		return parseChordSelection(questionState.answer) ?? null;
 	});
+	const selectedInterval = $derived.by((): ParsedIntervalSelection | null => {
+		if (questionState.answer === undefined || questionState.answer === null) return null;
+		return parseIntervalSelection(questionState.answer) ?? null;
+	});
+	const expectedInterval = $derived(
+		kind === 'interval' ? (parseIntervalSelection(question.expectedAnswer.value) ?? null) : null
+	);
 	const numberInitial = $derived(
 		typeof questionState.answer === 'number' ? questionState.answer : null
 	);
@@ -202,17 +227,6 @@
 			return 'selected';
 		}
 		if (showCorrectAnswer && expectedChoiceId === optionId) return 'correct';
-		return 'default';
-	}
-
-	function qualityTone(quality: string): AnswerButtonToneValue {
-		if (chordDraft.quality === quality) {
-			const verdict = partVerdict('quality');
-			if (verdict === true) return 'correct';
-			if (verdict === false) return 'incorrect';
-			return 'selected';
-		}
-		if (showCorrectAnswer && expectedChord?.quality === quality) return 'correct';
 		return 'default';
 	}
 
@@ -340,6 +354,7 @@
 			{#if kind === 'note'}
 				<NoteSelector
 					selected={selectedNote}
+					components={noteComponents}
 					allowAccidentals={parameters.allowAccidentals === true}
 					allowNatural={parameters.allowNatural !== false}
 					accidentalDisplay={parameters.accidentalDisplay === 'full' ? 'full' : 'symbols'}
@@ -353,48 +368,40 @@
 					onSelect={(value) => answer(value)}
 				/>
 			{:else if kind === 'chord'}
-				<div class="flex flex-col gap-4">
-					<div class="flex flex-col gap-1.5">
-						<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-							{m.quiz_root()}
-						</span>
-						<NoteSelector
-							selected={chordDraft.root}
-							allowAccidentals={parameters.allowAccidentals === true}
-							allowNatural={parameters.allowNatural !== false}
-							accidentalDisplay={parameters.accidentalDisplay === 'full' ? 'full' : 'symbols'}
-							{noteNaming}
-							noteVerdict={partVerdict('root-note')}
-							accidentalVerdict={partVerdict('root-accidental')}
-							correctNoteName={showCorrectAnswer ? (expectedChord?.root?.name ?? null) : null}
-							correctAccidental={showCorrectAnswer
-								? (expectedChord?.root?.accidental ?? null)
-								: null}
-							disabled={answerDisabled}
-							testIdPrefix="chord-root"
-							onSelect={(root: { name: NoteName; accidental?: number }) =>
-								answer({ root, quality: chordDraft.quality })}
-						/>
-					</div>
-					<div class="flex flex-col gap-1.5">
-						<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-							{m.quiz_quality()}
-						</span>
-						<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.quiz_quality()}>
-							{#each qualities as quality (quality)}
-								<AnswerButton
-									tone={qualityTone(quality)}
-									aria-pressed={chordDraft.quality === quality}
-									disabled={answerDisabled}
-									data-testid={`quality-${quality}`}
-									onclick={() => answer({ root: chordDraft.root, quality })}
-								>
-									{chordTypeLabel(quality as ChordType)}
-								</AnswerButton>
-							{/each}
-						</div>
-					</div>
-				</div>
+				<ChordSelector
+					selected={chordDraft}
+					components={chordComponents}
+					qualities={chordQualities}
+					allowAccidentals={parameters.allowAccidentals === true}
+					allowNatural={parameters.allowNatural !== false}
+					accidentalDisplay={parameters.accidentalDisplay === 'full' ? 'full' : 'symbols'}
+					{noteNaming}
+					rootVerdict={partVerdict('root-note')}
+					rootAccidentalVerdict={partVerdict('root-accidental')}
+					qualityVerdict={partVerdict('quality')}
+					correctRoot={showCorrectAnswer ? (expectedChord?.root ?? null) : null}
+					correctQuality={showCorrectAnswer &&
+					expectedChord?.quality &&
+					isChordType(expectedChord.quality)
+						? expectedChord.quality
+						: null}
+					disabled={answerDisabled}
+					testIdPrefix="chord"
+					onSelect={(value) => answer(value)}
+				/>
+			{:else if kind === 'interval'}
+				<IntervalSelector
+					selected={selectedInterval}
+					components={intervalComponents}
+					qualities={intervalQualities}
+					numberVerdict={partVerdict('interval-number') ?? partVerdict('interval')}
+					qualityVerdict={partVerdict('interval-quality') ?? partVerdict('interval')}
+					correctNumber={showCorrectAnswer ? (expectedInterval?.number ?? null) : null}
+					correctQuality={showCorrectAnswer ? (expectedInterval?.quality ?? null) : null}
+					disabled={answerDisabled}
+					testIdPrefix="interval"
+					onSelect={(value) => answer(value)}
+				/>
 			{:else if kind === 'number'}
 				<NumberInput
 					initial={numberInitial}
