@@ -17,9 +17,9 @@
 		bars = undefined,
 		selectedIds = [],
 		highlightedIds = [],
-		readonly = false,
 		disabled = false,
-		interactive = true,
+		selectable = true,
+		editable = false,
 		showNoteNames = false,
 		noteNaming = 'letters',
 		timeScale = 'beats',
@@ -34,9 +34,9 @@
 		bars?: readonly PianoRollBar[];
 		selectedIds?: readonly string[];
 		highlightedIds?: readonly string[];
-		readonly?: boolean;
 		disabled?: boolean;
-		interactive?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
 		timeScale?: TimeScale;
@@ -82,7 +82,7 @@
 				.filter((midi): midi is number => midi !== undefined)
 		)
 	);
-	const canSelect = $derived(interactive && !readonly && !disabled && onNoteSelect !== undefined);
+	const canSelect = $derived(selectable && !disabled && onNoteSelect !== undefined);
 
 	function isSelected(note: RepresentationNote): boolean {
 		return selectedIdSet.has(note.id) || selectedMidiSet.has(note.midi);
@@ -111,7 +111,8 @@
 		className
 	]}
 	data-testid={containerTestId}
-	data-readonly={readonly ? 'true' : 'false'}
+	data-selectable={selectable ? 'true' : 'false'}
+	data-editable={editable ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 	aria-disabled={disabled ? 'true' : undefined}
 	role="group"

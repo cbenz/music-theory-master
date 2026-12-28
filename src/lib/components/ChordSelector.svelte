@@ -22,7 +22,6 @@
 		representation = 'keyboard',
 		selectedIds = [],
 		expectedIds = [],
-		readonly = false,
 		disabled = false,
 		showNoteNames = true,
 		noteNaming = 'letters',
@@ -36,7 +35,6 @@
 		representation?: Representation;
 		selectedIds?: readonly string[];
 		expectedIds?: readonly string[];
-		readonly?: boolean;
 		disabled?: boolean;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
@@ -52,7 +50,7 @@
 
 	const canonical = $derived(normalizeRepresentation(representation));
 	const compatible = $derived(isAnswerControlCompatible('chord-selector', representation));
-	const locked = $derived(disabled || readonly);
+	const locked = $derived(disabled);
 
 	const staffNotes = $derived(
 		notes.map((note) => {
@@ -91,7 +89,6 @@
 <div
 	class={['flex flex-col gap-3', className]}
 	data-testid={`${testIdPrefix}-control`}
-	data-readonly={readonly ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 >
 	{#if !compatible}
@@ -102,8 +99,9 @@
 		<PianoKeyboard
 			{notes}
 			selectedIds={localSelected}
-			{readonly}
 			{disabled}
+			selectable={!disabled}
+			editable={false}
 			{showNoteNames}
 			{noteNaming}
 			showSelectionOrder
@@ -115,8 +113,9 @@
 		<PianoRoll
 			{notes}
 			selectedIds={localSelected}
-			{readonly}
 			{disabled}
+			selectable={!disabled}
+			editable={false}
 			{showNoteNames}
 			{noteNaming}
 			testIdPrefix={`${testIdPrefix}-cell`}
@@ -127,8 +126,9 @@
 		<StaffNotation
 			notes={staffNotes}
 			selectedIds={localSelected}
-			{readonly}
 			{disabled}
+			selectable={!disabled}
+			editable={false}
 			containerTestId={`${testIdPrefix}-staff`}
 			onNoteSelect={(noteId: string) => toggle(noteId)}
 		/>

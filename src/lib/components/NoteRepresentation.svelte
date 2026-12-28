@@ -19,7 +19,8 @@
 		representation,
 		notes,
 		highlightId = null,
-		interactive = false,
+		selectable = false,
+		editable = false,
 		showNoteNames = false,
 		noteNaming = 'letters',
 		globalKeyboardNoteNames = true,
@@ -29,7 +30,6 @@
 		playLabel = null,
 		showPlayButton = true,
 		playable = true,
-		readonly = false,
 		disabled = false,
 		onNoteSelect,
 		class: className = ''
@@ -37,7 +37,8 @@
 		representation: Representation;
 		notes: NoteInfo[];
 		highlightId?: string | null;
-		interactive?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
 		globalKeyboardNoteNames?: boolean;
@@ -47,7 +48,6 @@
 		playLabel?: string | null;
 		showPlayButton?: boolean;
 		playable?: boolean;
-		readonly?: boolean;
 		disabled?: boolean;
 		onNoteSelect?: (note: NoteInfo) => void;
 		class?: string;
@@ -111,8 +111,7 @@
 		if (disabled) return;
 		if (playable && (options.allowUnavailable || isAvailable(note))) audio.playNote(note);
 		if (
-			interactive &&
-			!readonly &&
+			selectable &&
 			!disabled &&
 			onNoteSelect !== undefined &&
 			(options.allowUnavailable || isAvailable(note))
@@ -142,16 +141,17 @@
 
 <div
 	class={['flex flex-col gap-3', className]}
-	data-readonly={readonly ? 'true' : 'false'}
+	data-selectable={selectable ? 'true' : 'false'}
+	data-editable={editable ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 >
 	{#if canonical === 'staff'}
 		<StaffNotation
 			notes={staffNotes}
 			{selectedIds}
-			{readonly}
 			{disabled}
-			{interactive}
+			{selectable}
+			{editable}
 			containerTestId="note-representation-staff"
 			onNoteSelect={(noteId) => {
 				const note = notes.find((candidate) => candidate.id === noteId);
@@ -162,9 +162,9 @@
 		<PianoKeyboard
 			notes={keyboardNotes.length > 0 ? keyboardNotes : octaveNotes}
 			{selectedIds}
-			{readonly}
 			{disabled}
-			interactive={interactive || playable ? true : interactive}
+			selectable={selectable || playable}
+			{editable}
 			showNoteNames={keyboardNoteNamesVisible}
 			{noteNaming}
 			{allowKeyboardNoteNamesToggle}
@@ -177,9 +177,9 @@
 		<PianoRoll
 			{notes}
 			{selectedIds}
-			{readonly}
 			{disabled}
-			interactive={interactive || playable ? true : interactive}
+			selectable={selectable || playable}
+			{editable}
 			{showNoteNames}
 			{noteNaming}
 			testIdPrefix="note-representation-piano-roll"

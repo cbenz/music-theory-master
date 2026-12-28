@@ -19,35 +19,35 @@
 		representation,
 		notes,
 		selectedIds = [],
-		interactive = false,
+		disabled = false,
+		selectable = false,
+		editable = false,
 		showNoteNames = true,
 		noteNaming = 'letters',
 		globalKeyboardNoteNames = true,
 		keyboardNoteNamesOverride = null,
 		allowKeyboardNoteNamesToggle = true,
-		readonly = false,
-		disabled = false,
 		onNoteSelect,
 		class: className = ''
 	}: {
 		representation: Representation;
 		notes: SpelledNote[];
 		selectedIds?: string[];
-		interactive?: boolean;
+		disabled?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
 		globalKeyboardNoteNames?: boolean;
 		keyboardNoteNamesOverride?: boolean | null;
 		allowKeyboardNoteNamesToggle?: boolean;
-		readonly?: boolean;
-		disabled?: boolean;
 		onNoteSelect?: (note: SpelledNote) => void;
 		class?: string;
 	} = $props();
 
 	let localKeyboardNoteNames = $state<boolean | null>(null);
 	const canonical = $derived(normalizeRepresentation(representation));
-	const canSelect = $derived(interactive && !readonly && !disabled && onNoteSelect !== undefined);
+	const canSelect = $derived(selectable && !disabled && onNoteSelect !== undefined);
 
 	const keyboardNoteNamesVisible = $derived(
 		resolveKeyboardNoteNames({
@@ -136,16 +136,17 @@
 
 <div
 	class={['flex flex-col gap-3', className]}
-	data-readonly={readonly ? 'true' : 'false'}
+	data-selectable={selectable ? 'true' : 'false'}
+	data-editable={editable ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 >
 	{#if canonical === 'staff'}
 		<StaffNotation
 			notes={staffNotes}
 			{selectedIds}
-			{readonly}
 			{disabled}
-			{interactive}
+			{selectable}
+			{editable}
 			containerTestId="interval-representation-staff"
 			onNoteSelect={selectKey}
 		/>
@@ -153,9 +154,9 @@
 		<PianoKeyboard
 			{notes}
 			{selectedIds}
-			{readonly}
 			{disabled}
-			{interactive}
+			{selectable}
+			{editable}
 			showNoteNames={keyboardNoteNamesVisible}
 			{noteNaming}
 			showSelectionOrder
@@ -169,9 +170,9 @@
 		<PianoRoll
 			{notes}
 			{selectedIds}
-			{readonly}
 			{disabled}
-			{interactive}
+			{selectable}
+			{editable}
 			{showNoteNames}
 			{noteNaming}
 			testIdPrefix="interval-piano-roll"
@@ -200,7 +201,7 @@
 									]}
 									aria-pressed={selectedMidiSet.has(cell.note.midi)}
 									data-testid={`interval-fretboard-${cell.note.id}-${cell.fret}`}
-									disabled={disabled || !interactive}
+									disabled={disabled || !selectable}
 									onclick={() => {
 										const note = cell.note;
 										if (note) selectNote(note);
@@ -234,7 +235,7 @@
 					]}
 					aria-pressed={selectedMidiSet.has(note.midi)}
 					data-testid={`interval-${canonical}-${note.id}`}
-					disabled={disabled || !interactive}
+					disabled={disabled || !selectable}
 					onclick={() => selectNote(note)}
 				>
 					<span class="text-base font-semibold">{displayLabel(note)}</span>
@@ -269,7 +270,7 @@
 					aria-pressed={selectedPitchClasses.has(entry.pitchClass)}
 					aria-label={formatNoteName(entry.label, noteNaming)}
 					data-testid={`interval-circle-${entry.pitchClass}`}
-					disabled={disabled || !interactive}
+					disabled={disabled || !selectable}
 					onclick={() => entry.note && selectNote(entry.note)}
 				>
 					<NoteName note={entry.label} naming={noteNaming} />
@@ -289,7 +290,7 @@
 						disabled ? 'cursor-not-allowed opacity-60' : ''
 					]}
 					data-testid={`interval-note-${note.id}`}
-					disabled={disabled || !interactive}
+					disabled={disabled || !selectable}
 					onclick={() => selectNote(note)}
 				>
 					<NoteName note={note.id} naming={noteNaming} />

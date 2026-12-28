@@ -4,9 +4,9 @@
 	let {
 		notes,
 		selectedIds = [],
-		readonly = false,
 		disabled = false,
-		interactive = true,
+		selectable = true,
+		editable = false,
 		chord = false,
 		clef = 'treble',
 		width = undefined,
@@ -17,9 +17,9 @@
 	}: {
 		notes: readonly StaffAdapterNote[];
 		selectedIds?: readonly string[];
-		readonly?: boolean;
 		disabled?: boolean;
-		interactive?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
 		chord?: boolean;
 		clef?: 'treble' | 'bass' | 'alto';
 		width?: number;
@@ -30,7 +30,7 @@
 	} = $props();
 
 	let staffContainer = $state<HTMLDivElement | null>(null);
-	const canSelect = $derived(interactive && !readonly && !disabled && onNoteSelect !== undefined);
+	const canSelect = $derived(selectable && !disabled && onNoteSelect !== undefined);
 
 	$effect(() => {
 		if (!staffContainer) return;
@@ -58,10 +58,10 @@
 		className
 	]}
 	data-testid={containerTestId}
-	data-readonly={readonly ? 'true' : 'false'}
+	data-selectable={selectable ? 'true' : 'false'}
+	data-editable={editable ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 	aria-disabled={disabled ? 'true' : undefined}
-	aria-readonly={readonly ? 'true' : undefined}
 >
 	<div bind:this={staffContainer}></div>
 </div>

@@ -173,7 +173,7 @@
 							{representation}
 							notes={surfaceNotes}
 							highlightId={activeNoteId}
-							interactive
+							selectable
 							showNoteNames={false}
 							{noteNaming}
 							globalKeyboardNoteNames={false}

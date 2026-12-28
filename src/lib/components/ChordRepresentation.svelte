@@ -23,8 +23,9 @@
 		playable = true,
 		playLabel = null,
 		noteNaming = 'letters',
-		readonly = false,
 		disabled = false,
+		selectable = false,
+		editable = false,
 		class: className = ''
 	}: {
 		representation: Representation;
@@ -34,8 +35,9 @@
 		playable?: boolean;
 		playLabel?: string | null;
 		noteNaming?: NoteNaming;
-		readonly?: boolean;
 		disabled?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
 		class?: string;
 	} = $props();
 
@@ -64,16 +66,18 @@
 
 <div
 	class={['flex flex-col gap-3', className]}
-	data-readonly={readonly ? 'true' : 'false'}
+	data-testid="chord-representation"
+	data-selectable={selectable ? 'true' : 'false'}
+	data-editable={editable ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 >
 	{#if canonical === 'staff'}
 		<StaffNotation
 			notes={staffNotes}
 			{selectedIds}
-			{readonly}
 			{disabled}
-			interactive={false}
+			{selectable}
+			{editable}
 			chord
 			containerTestId="note-representation-staff"
 		/>
@@ -82,15 +86,18 @@
 			<PianoKeyboard
 				notes={representedNotes}
 				{selectedIds}
-				{readonly}
 				{disabled}
-				interactive={false}
+				{selectable}
+				{editable}
 				allowAllKeys
 				{noteNaming}
 				testIdPrefix="chord-representation-key"
 				containerTestId="chord-representation-keyboard"
 			/>
-			<div class="flex flex-wrap gap-1.5" data-testid="chord-representation-notes">
+			<div
+				class={['flex flex-wrap gap-1.5', disabled ? 'opacity-60' : '']}
+				data-testid="chord-representation-notes"
+			>
 				{#each displayedNotes as note (note.id)}
 					<span
 						class={[
@@ -110,16 +117,19 @@
 		<PianoRoll
 			notes={representedNotes}
 			{selectedIds}
-			{readonly}
 			{disabled}
-			interactive={false}
+			{selectable}
+			{editable}
 			showNoteNames
 			{noteNaming}
 			testIdPrefix="chord-representation-cell"
 			containerTestId="chord-representation-roll"
 		/>
 	{:else if canonical === 'degrees'}
-		<div class="flex flex-wrap gap-2" data-testid="chord-representation-degrees">
+		<div
+			class={['flex flex-wrap gap-2', disabled ? 'opacity-60' : '']}
+			data-testid="chord-representation-degrees"
+		>
 			{#each displayedNotes as note (note.id)}
 				<div
 					class="flex min-w-16 flex-col items-center gap-0.5 rounded-lg border border-primary bg-primary/10 px-3 py-2 text-sm font-medium"
@@ -134,13 +144,19 @@
 		</div>
 	{:else if canonical === 'audio'}
 		<div
-			class="flex items-center justify-center rounded-lg border border-dashed bg-muted/40 p-6 text-sm text-muted-foreground"
+			class={[
+				'flex items-center justify-center rounded-lg border border-dashed bg-muted/40 p-6 text-sm text-muted-foreground',
+				disabled ? 'opacity-60' : ''
+			]}
 			data-testid="chord-representation-audio"
 		>
 			{m.representation_audio()}
 		</div>
 	{:else}
-		<div class="flex flex-wrap gap-2" data-testid={`chord-representation-${canonical}`}>
+		<div
+			class={['flex flex-wrap gap-2', disabled ? 'opacity-60' : '']}
+			data-testid={`chord-representation-${canonical}`}
+		>
 			{#each displayedNotes as note (note.id)}
 				<span
 					class="rounded-lg border border-primary bg-primary/10 px-3 py-2 text-sm font-medium"

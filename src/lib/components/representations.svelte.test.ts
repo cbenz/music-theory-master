@@ -12,7 +12,10 @@ vi.mock('#lib/audio/note-player.ts', () => ({
 vi.mock('#lib/representation/staff-adapter.ts', () => ({
 	renderStaff: vi.fn(() => ({ destroy: () => {} }))
 }));
+import ChordRepresentation from './ChordRepresentation.svelte';
 import ChordSelector from './ChordSelector.svelte';
+import IntervalRepresentation from './IntervalRepresentation.svelte';
+import NoteRepresentation from './NoteRepresentation.svelte';
 import NoteSelector from './NoteSelector.svelte';
 import NoteName from './NoteName.svelte';
 import NotationNudge from './NotationNudge.svelte';
@@ -22,7 +25,7 @@ import VisualBench from './VisualBench.svelte';
 import PianoKeyboard from './representations/PianoKeyboard.svelte';
 import PianoRoll from './representations/PianoRoll.svelte';
 import StaffNotation from './representations/StaffNotation.svelte';
-import { notesInOctave } from '#lib/domain/index.ts';
+import { createSpelledNote, notesInOctave, parseChordSymbol } from '#lib/domain/index.ts';
 import { renderStaff } from '#lib/representation/staff-adapter.ts';
 import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
 import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
@@ -59,11 +62,11 @@ describe('NoteName', () => {
 });
 
 describe('synchronized representations', () => {
-	it('keeps keyboard and grid selection synchronized in interactive mode', async () => {
+	it('keeps keyboard and grid selection synchronized in selectable mode', async () => {
 		render(SynchronizedNoteRepresentations, {
 			representations: ['keyboard', 'piano-roll'],
 			notes: notesInOctave(4),
-			interactive: true,
+			selectable: true,
 			playable: false
 		});
 
@@ -86,7 +89,7 @@ describe('synchronized representations', () => {
 		render(SynchronizedNoteRepresentations, {
 			representations: ['keyboard'],
 			notes: notesInOctave(4),
-			interactive: true,
+			selectable: true,
 			playable: true
 		});
 
@@ -221,24 +224,35 @@ describe('PianoKeyboard', () => {
 		expect(blackKey.textContent).toContain('C♯');
 	});
 
-	it('shows the selected key and refuses interaction when readonly or disabled', async () => {
+	it('reports selection when selectable and non-editable, and stays inert and muted when disabled', async () => {
 		const onNoteSelect = vi.fn();
 		const { rerender } = render(PianoKeyboard, {
 			notes: notesInOctave(4),
 			selectedIds: ['D4'],
+			selectable: true,
+			editable: false,
 			onNoteSelect
 		});
 		expect(screen.getByTestId('piano-key-D4').getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByTestId('piano-keyboard').getAttribute('data-selectable')).toBe('true');
+		expect(screen.getByTestId('piano-keyboard').getAttribute('data-editable')).toBe('false');
+		expect(screen.getByTestId('piano-keyboard').hasAttribute('data-readonly')).toBe(false);
+
+		await fireEvent.click(screen.getByTestId('piano-key-C4'));
+		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
 
 		await rerender({
 			notes: notesInOctave(4),
 			selectedIds: ['D4'],
-			readonly: true,
+			selectable: false,
+			editable: true,
 			onNoteSelect
 		});
+		onNoteSelect.mockClear();
 		await fireEvent.click(screen.getByTestId('piano-key-C4'));
 		expect(onNoteSelect).not.toHaveBeenCalled();
-		expect(screen.getByTestId('piano-keyboard').getAttribute('data-readonly')).toBe('true');
+		expect(screen.getByTestId('piano-keyboard').getAttribute('data-selectable')).toBe('false');
+		expect(screen.getByTestId('piano-keyboard').getAttribute('data-editable')).toBe('true');
 
 		await rerender({
 			notes: notesInOctave(4),
@@ -248,9 +262,10 @@ describe('PianoKeyboard', () => {
 		});
 		expect(screen.getByTestId('piano-key-C4').hasAttribute('disabled')).toBe(true);
 		expect(screen.getByTestId('piano-key-C4').className).toContain('cursor-not-allowed');
+		expect(screen.getByTestId('piano-keyboard').className).toContain('opacity-60');
+		expect(screen.getByTestId('piano-keyboard').getAttribute('data-disabled')).toBe('true');
 		await fireEvent.click(screen.getByTestId('piano-key-C4'));
 		expect(onNoteSelect).not.toHaveBeenCalled();
-		expect(screen.getByTestId('piano-keyboard').getAttribute('data-disabled')).toBe('true');
 	});
 });
 
@@ -277,23 +292,39 @@ describe('PianoRoll', () => {
 		expect(shortBar.getAttribute('style')).toContain('left: 0%');
 	});
 
-	it('renders pitch rows and respects readonly and disabled', async () => {
+	it('separates selectable non-editable selection from disabled state', async () => {
 		const onNoteSelect = vi.fn();
 		const { rerender } = render(PianoRoll, {
 			notes: notesInOctave(4),
 			showNoteNames: true,
+			selectable: true,
+			editable: false,
 			onNoteSelect
 		});
 		expect(screen.getByTestId('piano-roll')).toBeTruthy();
+		expect(screen.getByTestId('piano-roll').getAttribute('data-selectable')).toBe('true');
+		expect(screen.getByTestId('piano-roll').getAttribute('data-editable')).toBe('false');
+		expect(screen.getByTestId('piano-roll').hasAttribute('data-readonly')).toBe(false);
 		await fireEvent.click(screen.getByTestId('piano-roll-cell-E4'));
 		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'E4' }));
 
-		await rerender({ notes: notesInOctave(4), readonly: true, onNoteSelect });
+		await rerender({
+			notes: notesInOctave(4),
+			selectable: false,
+			editable: true,
+			onNoteSelect
+		});
 		await fireEvent.click(screen.getByTestId('piano-roll-cell-E4'));
 		expect(onNoteSelect).toHaveBeenCalledTimes(1);
+		expect(screen.getByTestId('piano-roll').getAttribute('data-selectable')).toBe('false');
+		expect(screen.getByTestId('piano-roll').getAttribute('data-editable')).toBe('true');
 
 		await rerender({ notes: notesInOctave(4), disabled: true, onNoteSelect });
+		expect(screen.getByTestId('piano-roll').getAttribute('data-disabled')).toBe('true');
+		expect(screen.getByTestId('piano-roll').className).toContain('opacity-60');
 		expect(screen.getByTestId('piano-roll-cell-E4').hasAttribute('disabled')).toBe(true);
+		await fireEvent.click(screen.getByTestId('piano-roll-cell-E4'));
+		expect(onNoteSelect).toHaveBeenCalledTimes(1);
 	});
 
 	it('labels the time ruler from 1 for beats and bars, and from 0 for seconds', async () => {
@@ -325,24 +356,194 @@ describe('PianoRoll', () => {
 });
 
 describe('StaffNotation', () => {
-	it('renders through the staff adapter and blocks readonly interaction', () => {
+	it('renders through the staff adapter and maps selectable, editable and disabled', async () => {
 		const onNoteSelect = vi.fn();
-		render(StaffNotation, {
-			notes: [{ id: 'C4', name: 'C', octave: 4 }],
+		const notes = [{ id: 'C4', name: 'C', octave: 4 }];
+		const { rerender } = render(StaffNotation, {
+			notes,
 			selectedIds: ['C4'],
-			readonly: true,
+			selectable: true,
+			editable: false,
 			onNoteSelect
 		});
-		expect(screen.getByTestId('staff-notation').getAttribute('data-readonly')).toBe('true');
-		expect(renderStaff).toHaveBeenCalledWith(
+		expect(screen.getByTestId('staff-notation').getAttribute('data-selectable')).toBe('true');
+		expect(screen.getByTestId('staff-notation').getAttribute('data-editable')).toBe('false');
+		expect(screen.getByTestId('staff-notation').getAttribute('data-disabled')).toBe('false');
+		expect(screen.getByTestId('staff-notation').hasAttribute('data-readonly')).toBe(false);
+		expect(renderStaff).toHaveBeenLastCalledWith(
 			expect.any(HTMLElement),
-			expect.objectContaining({ interactive: false, selectedIds: ['C4'] })
+			expect.objectContaining({ interactive: true, selectedIds: ['C4'] })
+		);
+
+		await rerender({
+			notes,
+			selectable: false,
+			editable: true,
+			onNoteSelect
+		});
+		expect(screen.getByTestId('staff-notation').getAttribute('data-selectable')).toBe('false');
+		expect(screen.getByTestId('staff-notation').getAttribute('data-editable')).toBe('true');
+		expect(renderStaff).toHaveBeenLastCalledWith(
+			expect.any(HTMLElement),
+			expect.objectContaining({ interactive: false })
+		);
+
+		await rerender({
+			notes,
+			selectable: true,
+			disabled: true,
+			onNoteSelect
+		});
+		expect(screen.getByTestId('staff-notation').getAttribute('data-disabled')).toBe('true');
+		expect(screen.getByTestId('staff-notation').className).toContain('opacity-60');
+		expect(renderStaff).toHaveBeenLastCalledWith(
+			expect.any(HTMLElement),
+			expect.objectContaining({ interactive: false })
 		);
 	});
 });
 
+describe('Representation wrappers', () => {
+	it('forwards selectable, editable and disabled from NoteRepresentation', async () => {
+		const onNoteSelect = vi.fn();
+		const notes = notesInOctave(4);
+		const { rerender } = render(NoteRepresentation, {
+			representation: 'keyboard',
+			notes,
+			selectable: true,
+			editable: false,
+			playable: false,
+			showPlayButton: false,
+			onNoteSelect
+		});
+		await fireEvent.click(screen.getByTestId('note-representation-key-C4'));
+		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
+		expect(screen.getByTestId('note-representation-keyboard').getAttribute('data-selectable')).toBe(
+			'true'
+		);
+		expect(screen.getByTestId('note-representation-keyboard').getAttribute('data-editable')).toBe(
+			'false'
+		);
+
+		await rerender({
+			representation: 'keyboard',
+			notes,
+			selectable: false,
+			editable: true,
+			playable: false,
+			showPlayButton: false,
+			onNoteSelect
+		});
+		onNoteSelect.mockClear();
+		await fireEvent.click(screen.getByTestId('note-representation-key-C4'));
+		expect(onNoteSelect).not.toHaveBeenCalled();
+		expect(screen.getByTestId('note-representation-keyboard').getAttribute('data-selectable')).toBe(
+			'false'
+		);
+		expect(screen.getByTestId('note-representation-keyboard').getAttribute('data-editable')).toBe(
+			'true'
+		);
+
+		await rerender({
+			representation: 'keyboard',
+			notes,
+			selectable: true,
+			disabled: true,
+			playable: false,
+			showPlayButton: false,
+			onNoteSelect
+		});
+		expect(screen.getByTestId('note-representation-keyboard').getAttribute('data-disabled')).toBe(
+			'true'
+		);
+		expect(screen.getByTestId('note-representation-keyboard').className).toContain('opacity-60');
+		await fireEvent.click(screen.getByTestId('note-representation-key-C4'));
+		expect(onNoteSelect).not.toHaveBeenCalled();
+	});
+
+	it('forwards selectable, editable and disabled from IntervalRepresentation', async () => {
+		const onNoteSelect = vi.fn();
+		const notes = [createSpelledNote('C', 0, 4), createSpelledNote('E', 0, 4)];
+		const { rerender } = render(IntervalRepresentation, {
+			representation: 'keyboard',
+			notes,
+			selectable: true,
+			editable: false,
+			onNoteSelect
+		});
+		await fireEvent.click(screen.getByTestId('interval-key-C4'));
+		expect(onNoteSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'C4' }));
+		expect(
+			screen.getByTestId('interval-representation-keyboard').getAttribute('data-selectable')
+		).toBe('true');
+		expect(
+			screen.getByTestId('interval-representation-keyboard').getAttribute('data-editable')
+		).toBe('false');
+
+		await rerender({
+			representation: 'keyboard',
+			notes,
+			selectable: false,
+			editable: true,
+			onNoteSelect
+		});
+		onNoteSelect.mockClear();
+		await fireEvent.click(screen.getByTestId('interval-key-C4'));
+		expect(onNoteSelect).not.toHaveBeenCalled();
+		expect(
+			screen.getByTestId('interval-representation-keyboard').getAttribute('data-selectable')
+		).toBe('false');
+		expect(
+			screen.getByTestId('interval-representation-keyboard').getAttribute('data-editable')
+		).toBe('true');
+
+		await rerender({
+			representation: 'keyboard',
+			notes,
+			selectable: true,
+			disabled: true,
+			onNoteSelect
+		});
+		expect(
+			screen.getByTestId('interval-representation-keyboard').getAttribute('data-disabled')
+		).toBe('true');
+		expect(screen.getByTestId('interval-representation-keyboard').className).toContain(
+			'opacity-60'
+		);
+		await fireEvent.click(screen.getByTestId('interval-key-C4'));
+		expect(onNoteSelect).not.toHaveBeenCalled();
+	});
+
+	it('exposes selectable, editable and disabled on ChordRepresentation', async () => {
+		const chord = parseChordSymbol('C');
+		if (!chord) throw new Error('expected chord');
+		const { rerender } = render(ChordRepresentation, {
+			representation: 'degrees',
+			chord,
+			selectable: true,
+			editable: false
+		});
+		const root = screen.getByTestId('chord-representation');
+		expect(root.getAttribute('data-selectable')).toBe('true');
+		expect(root.getAttribute('data-editable')).toBe('false');
+		expect(root.getAttribute('data-disabled')).toBe('false');
+		expect(root.hasAttribute('data-readonly')).toBe(false);
+
+		await rerender({
+			representation: 'degrees',
+			chord,
+			selectable: true,
+			editable: true,
+			disabled: true
+		});
+		expect(root.getAttribute('data-editable')).toBe('true');
+		expect(root.getAttribute('data-disabled')).toBe('true');
+		expect(screen.getByTestId('chord-representation-degrees').className).toContain('opacity-60');
+	});
+});
+
 describe('NoteSelector', () => {
-	it('reports note and accidental selections and respects readonly and disabled', async () => {
+	it('reports note and accidental selections and locks with disabled', async () => {
 		const onSelect = vi.fn();
 		const { rerender } = render(NoteSelector, {
 			allowAccidentals: true,
@@ -354,12 +555,13 @@ describe('NoteSelector', () => {
 		await fireEvent.click(screen.getByTestId('accidental-note-sharp'));
 		expect(onSelect).toHaveBeenLastCalledWith({ name: 'C', accidental: 1 });
 
-		await rerender({ allowAccidentals: true, readonly: true, onSelect });
-		await fireEvent.click(screen.getByTestId('note-note-D'));
-		expect(onSelect).toHaveBeenCalledTimes(2);
-
 		await rerender({ allowAccidentals: true, disabled: true, onSelect });
 		expect(screen.getByTestId('note-note-D').hasAttribute('disabled')).toBe(true);
+		await fireEvent.click(screen.getByTestId('note-note-D'));
+		expect(onSelect).toHaveBeenCalledTimes(2);
+		const root = screen.getByTestId('note-selector-note');
+		expect(root.getAttribute('data-disabled')).toBe('true');
+		expect(root.hasAttribute('data-readonly')).toBe(false);
 	});
 
 	it('rejects an incompatible representation pair', () => {
@@ -397,7 +599,7 @@ describe('ChordSelector', () => {
 		expect(screen.getByTestId('chord-feedback').textContent).toBe('Correct');
 	});
 
-	it('reports an incorrect chord and blocks readonly, disabled and incompatible states', async () => {
+	it('reports an incorrect chord and blocks disabled and incompatible states', async () => {
 		const onValidate = vi.fn();
 		const { rerender } = render(ChordSelector, {
 			notes: notesInOctave(4),
@@ -412,18 +614,17 @@ describe('ChordSelector', () => {
 		const onSelect = vi.fn();
 		await rerender({
 			notes: notesInOctave(4),
-			readonly: true,
-			onSelect
-		});
-		await fireEvent.click(screen.getByTestId('chord-key-C4'));
-		expect(onSelect).not.toHaveBeenCalled();
-
-		await rerender({
-			notes: notesInOctave(4),
+			expectedIds: ['C4', 'E4', 'G4'],
 			disabled: true,
 			onSelect
 		});
 		expect(screen.getByTestId('chord-key-C4').hasAttribute('disabled')).toBe(true);
+		const root = screen.getByTestId('chord-control');
+		expect(root.getAttribute('data-disabled')).toBe('true');
+		expect(root.hasAttribute('data-readonly')).toBe(false);
+		await fireEvent.click(screen.getByTestId('chord-key-C4'));
+		expect(onSelect).not.toHaveBeenCalled();
+		expect(screen.getByTestId('chord-validate').hasAttribute('disabled')).toBe(true);
 
 		await rerender({ notes: notesInOctave(4), representation: 'audio', onSelect });
 		expect(screen.getByTestId('chord-selector-incompatible')).toBeTruthy();
@@ -448,7 +649,7 @@ describe('VisualBench', () => {
 			'bench-keyboard-example-selectedIds',
 			'bench-keyboard-example-highlightedIds',
 			'bench-keyboard-example-disabledIds',
-			'bench-keyboard-example-readonly',
+			'bench-keyboard-example-passive',
 			'bench-piano-roll',
 			'bench-staff',
 			'bench-note-selector',
@@ -482,8 +683,10 @@ describe('VisualBench', () => {
 		await fireEvent.click(titleTrigger);
 		expect(screen.getByTestId('bench-keyboard').getAttribute('data-expanded')).toBe('true');
 
-		expect(screen.getByTestId('bench-key-readonly-E4').tagName).toBe('BUTTON');
-		expect(screen.getByTestId('bench-key-example-title-readonly').textContent).toBe('readonly');
+		expect(screen.getByTestId('bench-key-passive-E4').tagName).toBe('BUTTON');
+		expect(screen.getByTestId('bench-key-example-title-passive').textContent).toBe(
+			'selectable={false}'
+		);
 		expect(screen.getByTestId('bench-key-example-title-selectedIds').textContent).toContain(
 			'selectedIds={'
 		);
@@ -522,7 +725,8 @@ describe('VisualBench', () => {
 		render(VisualBench);
 		expect(screen.getByTestId('bench-staff-toolbar')).toBeTruthy();
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toBe("selectedIds={['C4']}");
-		expect(screen.getByTestId('bench-staff-live').getAttribute('data-readonly')).toBe('false');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-selectable')).toBe('true');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-editable')).toBe('false');
 
 		const staffCall = vi
 			.mocked(renderStaff)
@@ -532,9 +736,15 @@ describe('VisualBench', () => {
 			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'E4'")
 		);
 
-		await fireEvent.click(screen.getByTestId('bench-staff-readonly-switch'));
-		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('readonly');
-		expect(screen.getByTestId('bench-staff-live').getAttribute('data-readonly')).toBe('true');
+		await fireEvent.click(screen.getByTestId('bench-staff-selectable-switch'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain(
+			'selectable={false}'
+		);
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-selectable')).toBe('false');
+
+		await fireEvent.click(screen.getByTestId('bench-staff-editable-switch'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('editable');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-editable')).toBe('true');
 
 		await fireEvent.click(screen.getByTestId('bench-staff-disabled-switch'));
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('disabled');
@@ -548,7 +758,8 @@ describe('VisualBench', () => {
 
 		await fireEvent.click(screen.getByTestId('bench-staff-reset'));
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toBe('default');
-		expect(screen.getByTestId('bench-staff-live').getAttribute('data-readonly')).toBe('false');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-selectable')).toBe('true');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-editable')).toBe('false');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-disabled')).toBe('false');
 	});
 });

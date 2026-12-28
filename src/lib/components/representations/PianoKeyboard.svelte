@@ -11,9 +11,9 @@
 		selectedIds = [],
 		highlightedIds = [],
 		disabledIds = [],
-		readonly = false,
 		disabled = false,
-		interactive = true,
+		selectable = true,
+		editable = false,
 		showNoteNames = false,
 		noteNaming = 'letters',
 		allowKeyboardNoteNamesToggle = false,
@@ -33,9 +33,9 @@
 		highlightedIds?: readonly string[];
 		/** Individual keys disabled while the rest of the keyboard stays active. */
 		disabledIds?: readonly string[];
-		readonly?: boolean;
 		disabled?: boolean;
-		interactive?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
 		allowKeyboardNoteNamesToggle?: boolean;
@@ -78,7 +78,7 @@
 		)
 	);
 
-	const canSelect = $derived(interactive && !readonly && !disabled && onNoteSelect !== undefined);
+	const canSelect = $derived(selectable && !disabled && onNoteSelect !== undefined);
 	const whiteSeparatorPercentages = $derived.by(() => {
 		const percentages: number[] = [];
 		for (let index = 0; index < whiteKeys.length - 1; index += 1) {
@@ -259,10 +259,11 @@
 		class={[
 			'relative isolate flex w-full touch-none overflow-hidden rounded-lg bg-card select-none',
 			compact ? 'h-24' : 'h-44 sm:h-48',
-			readonly ? 'cursor-default' : ''
+			disabled ? 'opacity-60' : ''
 		]}
 		data-testid={containerTestId}
-		data-readonly={readonly ? 'true' : 'false'}
+		data-selectable={selectable ? 'true' : 'false'}
+		data-editable={editable ? 'true' : 'false'}
 		data-disabled={disabled ? 'true' : 'false'}
 		aria-disabled={disabled ? 'true' : undefined}
 		role="group"

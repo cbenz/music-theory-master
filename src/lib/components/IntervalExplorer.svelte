@@ -200,7 +200,7 @@
 						{representation}
 						notes={selectableNotes}
 						{selectedIds}
-						interactive
+						selectable
 						showNoteNames={true}
 						{noteNaming}
 						{globalKeyboardNoteNames}
@@ -356,7 +356,7 @@
 							{representation}
 							notes={constructedNotes}
 							selectedIds={constructedIds}
-							interactive={false}
+							selectable={false}
 							showNoteNames={true}
 							{noteNaming}
 							{globalKeyboardNoteNames}
