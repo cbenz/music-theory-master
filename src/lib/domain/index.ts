@@ -3,6 +3,7 @@ export * from './representations';
 export * from './answer-controls';
 export * from './builders';
 export * from './notes';
+export * from './note-pitch';
 export * from './rhythm';
 export * from './rhythm-tapping';
 export * from './rhythm-tapping-progress';

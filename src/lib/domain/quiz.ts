@@ -1,6 +1,7 @@
 import { isBuilderAnswerControl } from './answer-controls';
 import { evaluateBuilderQuestionAnswer } from './builders';
 import { isChordType, type ChordType } from './chords';
+import { isAuditoryComparisonAnswer } from './note-pitch';
 import { isNoteName, type NoteName } from './notes';
 import { createSeededRandom } from './random';
 import { recordTopicAwardResults } from './awards';
@@ -251,6 +252,14 @@ function evaluateChord(question: Question, answer: unknown): AnswerEvaluation {
 	]);
 }
 
+function evaluateAuditoryComparison(question: Question, answer: unknown): AnswerEvaluation {
+	if (answer === undefined || answer === null || answer === '') return unansweredEvaluation();
+	if (typeof answer !== 'string') return unansweredEvaluation();
+	const correct =
+		isAuditoryComparisonAnswer(answer) && answer === String(question.expectedAnswer.value);
+	return finishEvaluation([{ id: 'comparison', correct }]);
+}
+
 function evaluateNumber(question: Question, answer: unknown): AnswerEvaluation {
 	if (answer === undefined || answer === null || answer === '') return unansweredEvaluation();
 	if (typeof answer !== 'number' || !Number.isFinite(answer)) return unansweredEvaluation();
@@ -293,6 +302,8 @@ export function evaluateAnswer(question: Question, answer: unknown): AnswerEvalu
 			return evaluateNoteSet(question, answer);
 		case 'interval':
 			return evaluateChoice(question, answer, 'interval');
+		case 'auditory-comparison':
+			return evaluateAuditoryComparison(question, answer);
 		case 'choice':
 		case 'pitch-comparison':
 		default:
