@@ -1056,6 +1056,25 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-editable')).toBe('false');
 	});
 
+	it('uses bass-register notes in the bass clef staff example', () => {
+		render(VisualBench);
+		const bassCall = vi
+			.mocked(renderStaff)
+			.mock.calls.find(([container]) =>
+				container.closest('[data-testid="bench-staff-example-bass"]')
+			);
+		expect(bassCall?.[1].clef).toBe('bass');
+		expect(bassCall?.[1].notes.map((note) => note.id)).toEqual([
+			'C3',
+			'D3',
+			'E3',
+			'F3',
+			'G3',
+			'A3',
+			'B3'
+		]);
+	});
+
 	it('composes staff states from its toolbar', async () => {
 		render(VisualBench);
 		expect(screen.getByTestId('bench-staff-toolbar')).toBeTruthy();

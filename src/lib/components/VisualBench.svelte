@@ -154,6 +154,11 @@
 		name: note.name,
 		octave: note.octave
 	}));
+	const bassStaffNotes = notesInOctave(3).map((note) => ({
+		id: note.id,
+		name: note.name,
+		octave: note.octave
+	}));
 	const noop = () => {};
 	const BENCH_PROPS = {
 		disabled: 'disabled',
@@ -1956,7 +1961,7 @@
 									{`${BENCH_PROPS.clef}="bass"`}
 								</figcaption>
 								<StaffNotation
-									notes={staffNotes}
+									notes={bassStaffNotes}
 									clef="bass"
 									containerTestId="bench-staff-example-bass"
 								/>
