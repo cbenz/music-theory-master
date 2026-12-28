@@ -376,17 +376,18 @@
 		keyboardNaming = 'letters';
 	}
 
-	const dMajorDisplayedNoteIds = ['D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C#4'];
+	const dMajorRollNotes = [...chromaticNotes, createSpelledNote('C', 1, 5)];
+	const dMajorDisplayedNoteIds = ['D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C#5'];
 	const dMajorRollEvents: PianoRollEvent[] = [
-		{ id: 'd-major-hidden-c4', note: noteFrom(chromaticNotes, 'C4'), start: 0, duration: 1 },
-		{ id: 'd-major-hidden-gsharp4', note: noteFrom(chromaticNotes, 'G#4'), start: 1, duration: 1 },
-		{ id: 'd-major-d4', note: noteFrom(chromaticNotes, 'D4'), start: 0, duration: 1 },
-		{ id: 'd-major-e4', note: noteFrom(chromaticNotes, 'E4'), start: 1, duration: 1 },
-		{ id: 'd-major-fsharp4', note: noteFrom(chromaticNotes, 'F#4'), start: 2, duration: 1 },
-		{ id: 'd-major-g4', note: noteFrom(chromaticNotes, 'G4'), start: 3, duration: 1 },
-		{ id: 'd-major-a4', note: noteFrom(chromaticNotes, 'A4'), start: 4, duration: 1 },
-		{ id: 'd-major-b4', note: noteFrom(chromaticNotes, 'B4'), start: 5, duration: 1 },
-		{ id: 'd-major-csharp4', note: noteFrom(chromaticNotes, 'C#4'), start: 6, duration: 1 }
+		{ id: 'd-major-hidden-c4', note: noteFrom(dMajorRollNotes, 'C4'), start: 0, duration: 1 },
+		{ id: 'd-major-hidden-gsharp4', note: noteFrom(dMajorRollNotes, 'G#4'), start: 1, duration: 1 },
+		{ id: 'd-major-d4', note: noteFrom(dMajorRollNotes, 'D4'), start: 0, duration: 1 },
+		{ id: 'd-major-e4', note: noteFrom(dMajorRollNotes, 'E4'), start: 1, duration: 1 },
+		{ id: 'd-major-fsharp4', note: noteFrom(dMajorRollNotes, 'F#4'), start: 2, duration: 1 },
+		{ id: 'd-major-g4', note: noteFrom(dMajorRollNotes, 'G4'), start: 3, duration: 1 },
+		{ id: 'd-major-a4', note: noteFrom(dMajorRollNotes, 'A4'), start: 4, duration: 1 },
+		{ id: 'd-major-b4', note: noteFrom(dMajorRollNotes, 'B4'), start: 5, duration: 1 },
+		{ id: 'd-major-csharp5', note: noteFrom(dMajorRollNotes, 'C#5'), start: 6, duration: 1 }
 	];
 	const dictationEvents: PianoRollEvent[] = [
 		{
@@ -652,7 +653,7 @@
 		},
 		{
 			id: 'd-major',
-			notes: chromaticNotes,
+			notes: dMajorRollNotes,
 			initialEvents: dMajorRollEvents,
 			editable: true,
 			selectable: true,

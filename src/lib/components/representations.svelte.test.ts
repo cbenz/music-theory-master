@@ -1427,9 +1427,13 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-roll-example-rhythm-roll-row-rhythm')).toBeTruthy();
 		expect(screen.queryByTestId('bench-roll-example-rhythm-roll-row-C4')).toBeNull();
 
-		for (const rowId of ['D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C#4']) {
-			expect(screen.getByTestId(`bench-roll-example-d-major-roll-row-${rowId}`)).toBeTruthy();
-		}
+		const dMajorRows = [
+			...screen
+				.getByTestId('bench-roll-example-d-major-roll-rows')
+				.querySelectorAll<HTMLElement>('[data-row-id]')
+		].map((row) => row.dataset.rowId);
+		expect(dMajorRows).toEqual(['D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C#5']);
+		expect(screen.queryByTestId('bench-roll-example-d-major-roll-row-C#4')).toBeNull();
 		expect(screen.queryByTestId('bench-roll-example-d-major-roll-row-C4')).toBeNull();
 		expect(screen.queryByTestId('bench-roll-example-d-major-roll-row-G#4')).toBeNull();
 		expect(screen.getByTestId('bench-roll-example-d-major-cell-d-major-d4')).toBeTruthy();

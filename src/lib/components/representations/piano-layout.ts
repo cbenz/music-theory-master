@@ -140,7 +140,12 @@ export function buildPianoRollPitchRows(
 	if (timeline && mode === 'rhythm') {
 		return [{ key: 'rhythm', note: null }];
 	}
-	const displayedSet = displayedNoteIds ? new Set(displayedNoteIds) : null;
-	const displayed = displayedSet ? unique.filter((note) => displayedSet.has(note.id)) : unique;
-	return displayed.map((note) => ({ key: note.id, note }));
+	if (displayedNoteIds) {
+		const byId = new Map(unique.map((note) => [note.id, note]));
+		return displayedNoteIds
+			.map((id) => byId.get(id))
+			.filter((note): note is RepresentationNote => note !== undefined)
+			.map((note) => ({ key: note.id, note }));
+	}
+	return unique.map((note) => ({ key: note.id, note }));
 }
