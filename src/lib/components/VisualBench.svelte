@@ -10,7 +10,12 @@
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
-	import type { RepresentationNote, TimeScale } from './representations/piano-layout.ts';
+	import type {
+		PianoRollEvent,
+		RepresentationNote,
+		TimeScale
+	} from './representations/piano-layout.ts';
+	import type { StaffClef, StaffMode } from '#lib/representation/staff-adapter.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
@@ -89,9 +94,11 @@
 		showSelectionOrder: 'showSelectionOrder',
 		noteNaming: 'noteNaming',
 		highlightedIds: 'highlightedIds',
+		highlightedEventIds: 'highlightedEventIds',
 		disabledIds: 'disabledIds',
 		timeScale: 'timeScale',
 		clef: 'clef',
+		mode: 'mode',
 		chord: 'chord'
 	} as const;
 
@@ -107,15 +114,15 @@
 	}
 
 	const rollEvents = [
-		{ note: noteFrom(notes, 'C4'), start: 0, duration: 1 },
-		{ note: noteFrom(notes, 'E4'), start: 1, duration: 2 },
-		{ note: noteFrom(notes, 'G4'), start: 2, duration: 1 }
+		{ id: 'C4', note: noteFrom(notes, 'C4'), start: 0, duration: 1 },
+		{ id: 'E4', note: noteFrom(notes, 'E4'), start: 1, duration: 2 },
+		{ id: 'G4', note: noteFrom(notes, 'G4'), start: 2, duration: 1 }
 	];
 	const chromaticRollEvents = [
-		{ note: noteFrom(chromaticNotes, 'C4'), start: 0, duration: 1 },
-		{ note: noteFrom(chromaticNotes, 'C#4'), start: 1, duration: 1 },
-		{ note: noteFrom(chromaticNotes, 'E4'), start: 2, duration: 2 },
-		{ note: noteFrom(chromaticNotes, 'G4'), start: 4, duration: 1 }
+		{ id: 'C4', note: noteFrom(chromaticNotes, 'C4'), start: 0, duration: 1 },
+		{ id: 'C#4', note: noteFrom(chromaticNotes, 'C#4'), start: 1, duration: 1 },
+		{ id: 'E4', note: noteFrom(chromaticNotes, 'E4'), start: 2, duration: 2 },
+		{ id: 'G4', note: noteFrom(chromaticNotes, 'G4'), start: 4, duration: 1 }
 	];
 
 	const generatedNotePool = [
@@ -317,7 +324,8 @@
 	let staffEditable = $state(false);
 	let staffDisabled = $state(false);
 	let staffChord = $state(false);
-	let staffClef = $state<'treble' | 'bass' | 'alto'>('treble');
+	let staffClef = $state<StaffClef>('treble');
+	let staffMode = $state<StaffMode>('pitched');
 
 	const staffLiveTitle = $derived.by(() => {
 		const parts: string[] = [];
@@ -327,6 +335,7 @@
 		if (staffChord) parts.push('chord');
 		if (staffSelected.length) parts.push(`selectedIds={${formatPropIds(staffSelected)}}`);
 		if (staffClef !== 'treble') parts.push(`clef="${staffClef}"`);
+		if (staffMode !== 'pitched') parts.push(`mode="${staffMode}"`);
 		return parts.join(' ') || 'default';
 	});
 
@@ -341,6 +350,7 @@
 		staffDisabled = false;
 		staffChord = false;
 		staffClef = 'treble';
+		staffMode = 'pitched';
 	}
 </script>
 
@@ -665,7 +675,9 @@
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollHighlight} data-testid="bench-roll-highlight-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.highlightedIds}</code>
+					<code class="font-mono text-xs text-muted-foreground">
+						{BENCH_PROPS.highlightedEventIds}
+					</code>
 				</label>
 			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -717,9 +729,9 @@
 			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_diatonic()}</h3>
 			<PianoRoll
 				{notes}
-				bars={rollEvents}
-				selectedIds={rollSelected}
-				highlightedIds={rollHighlightedIds}
+				events={rollEvents}
+				selectedEventIds={rollSelected}
+				highlightedEventIds={rollHighlightedIds}
 				disabled={rollDisabled}
 				selectable={rollSelectable}
 				editable={rollEditable}
@@ -728,16 +740,16 @@
 				timeScale={rollTimeScale}
 				testIdPrefix="bench-roll-cell"
 				containerTestId="bench-roll-diatonic"
-				onNoteSelect={(note: RepresentationNote) => toggleRollSelected(note.id)}
+				onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
 			/>
 		</div>
 		<div class="flex flex-col gap-2" data-testid="bench-roll-chromatic">
 			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_variant_chromatic()}</h3>
 			<PianoRoll
 				notes={chromaticNotes}
-				bars={chromaticRollEvents}
-				selectedIds={rollSelected}
-				highlightedIds={rollHighlightedIds}
+				events={chromaticRollEvents}
+				selectedEventIds={rollSelected}
+				highlightedEventIds={rollHighlightedIds}
 				disabled={rollDisabled}
 				selectable={rollSelectable}
 				editable={rollEditable}
@@ -746,7 +758,7 @@
 				timeScale={rollTimeScale}
 				testIdPrefix="bench-roll-chromatic-cell"
 				containerTestId="bench-roll-chromatic"
-				onNoteSelect={(note: RepresentationNote) => toggleRollSelected(note.id)}
+				onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
 			/>
 		</div>
 	</BenchSection>
@@ -767,6 +779,7 @@
 				editable={staffEditable}
 				chord={staffChord}
 				clef={staffClef}
+				mode={staffMode}
 				containerTestId="bench-staff-live"
 				onNoteSelect={(noteId: string) => toggleStaffSelected(noteId)}
 			/>
@@ -821,7 +834,7 @@
 				<Tabs.Root
 					value={staffClef}
 					onValueChange={(value: string) => {
-						if (value === 'treble' || value === 'bass' || value === 'alto') {
+						if (value === 'treble' || value === 'bass' || value === 'alto' || value === 'none') {
 							staffClef = value;
 						}
 					}}
@@ -835,6 +848,29 @@
 						</Tabs.Trigger>
 						<Tabs.Trigger value="alto" data-testid="bench-staff-clef-alto">
 							{m.bench_clef_alto()}
+						</Tabs.Trigger>
+						<Tabs.Trigger value="none" data-testid="bench-staff-clef-none">
+							{m.bench_clef_none()}
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			</div>
+			<div class="flex flex-wrap items-center gap-2">
+				<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.mode}</code>
+				<Tabs.Root
+					value={staffMode}
+					onValueChange={(value: string) => {
+						if (value === 'pitched' || value === 'rhythm') {
+							staffMode = value;
+						}
+					}}
+				>
+					<Tabs.List aria-label={BENCH_PROPS.mode}>
+						<Tabs.Trigger value="pitched" data-testid="bench-staff-mode-pitched">
+							{m.bench_mode_pitched()}
+						</Tabs.Trigger>
+						<Tabs.Trigger value="rhythm" data-testid="bench-staff-mode-rhythm">
+							{m.bench_mode_rhythm()}
 						</Tabs.Trigger>
 					</Tabs.List>
 				</Tabs.Root>

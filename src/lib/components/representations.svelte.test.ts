@@ -270,26 +270,211 @@ describe('PianoKeyboard', () => {
 });
 
 describe('PianoRoll', () => {
-	it('renders pitch-by-time events with start and duration geometry', () => {
-		const octave = notesInOctave(4);
-		const c4 = octave.find((note) => note.id === 'C4')!;
-		const e4 = octave.find((note) => note.id === 'E4')!;
+	const octave = notesInOctave(4);
+	const note = (id: string) => octave.find((candidate) => candidate.id === id)!;
+
+	it('renders pitch-by-time events with stable ids and start and duration geometry', () => {
+		const events = [
+			{ id: 'c4-short', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'e4-long', note: note('E4'), start: 1, duration: 3 }
+		];
 		render(PianoRoll, {
-			notes: octave,
-			bars: [
-				{ note: c4, start: 0, duration: 1 },
-				{ note: e4, start: 1, duration: 3 }
-			],
-			showNoteNames: true
+			props: { notes: octave, events, showNoteNames: true }
 		});
 		expect(screen.getByTestId('piano-roll')).toBeTruthy();
-		const shortBar = screen.getByTestId('piano-roll-cell-C4');
-		const longBar = screen.getByTestId('piano-roll-cell-E4');
+		const shortBar = screen.getByTestId('piano-roll-cell-c4-short');
+		const longBar = screen.getByTestId('piano-roll-cell-e4-long');
+		expect(shortBar.getAttribute('data-event-id')).toBe('c4-short');
 		expect(shortBar.getAttribute('data-start')).toBe('0');
 		expect(shortBar.getAttribute('data-duration')).toBe('1');
 		expect(longBar.getAttribute('data-duration')).toBe('3');
 		expect(longBar.getAttribute('style')).toContain('width: 75%');
 		expect(shortBar.getAttribute('style')).toContain('left: 0%');
+	});
+
+	it('selects and highlights timeline events individually, including events of the same pitch', async () => {
+		const onEventSelect = vi.fn();
+		const events = [
+			{ id: 'c4-first', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'c4-second', note: note('C4'), start: 1, duration: 1 }
+		];
+		const { rerender } = render(PianoRoll, {
+			props: {
+				notes: octave,
+				events,
+				selectedEventIds: ['c4-second'],
+				highlightedEventIds: ['c4-first'],
+				onEventSelect
+			}
+		});
+		const first = screen.getByTestId('piano-roll-cell-c4-first');
+		const second = screen.getByTestId('piano-roll-cell-c4-second');
+		expect(first.getAttribute('aria-pressed')).toBe('false');
+		expect(second.getAttribute('aria-pressed')).toBe('true');
+		expect(first.getAttribute('data-highlighted')).toBe('true');
+		expect(second.getAttribute('data-highlighted')).toBeNull();
+
+		await fireEvent.click(first);
+		expect(onEventSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'c4-first' }));
+
+		await rerender({
+			notes: octave,
+			events,
+			selectedEventIds: ['c4-second'],
+			selectable: false,
+			onEventSelect
+		});
+		onEventSelect.mockClear();
+		await fireEvent.click(first);
+		expect(onEventSelect).not.toHaveBeenCalled();
+
+		await rerender({
+			notes: octave,
+			events,
+			selectedEventIds: ['c4-second'],
+			disabled: true,
+			onEventSelect
+		});
+		expect(first.hasAttribute('disabled')).toBe(true);
+		expect(screen.getByTestId('piano-roll').className).toContain('opacity-60');
+		await fireEvent.click(first);
+		expect(onEventSelect).not.toHaveBeenCalled();
+	});
+
+	it('filters displayed rows and hides events on other rows without mutating stored events', async () => {
+		const events = [
+			{ id: 'c4', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'e4', note: note('E4'), start: 1, duration: 1 },
+			{ id: 'g4', note: note('G4'), start: 2, duration: 1 }
+		];
+		const { rerender } = render(PianoRoll, {
+			props: { notes: octave, events, displayedNoteIds: ['C4', 'E4'] }
+		});
+		expect(screen.getByTestId('piano-roll-row-C4')).toBeTruthy();
+		expect(screen.getByTestId('piano-roll-row-E4')).toBeTruthy();
+		expect(screen.queryByTestId('piano-roll-row-G4')).toBeNull();
+		expect(screen.queryByTestId('piano-roll-row-D4')).toBeNull();
+		expect(screen.getByTestId('piano-roll-cell-c4')).toBeTruthy();
+		expect(screen.getByTestId('piano-roll-cell-e4')).toBeTruthy();
+		expect(screen.queryByTestId('piano-roll-cell-g4')).toBeNull();
+		expect(events).toHaveLength(3);
+
+		const foreign = [{ id: 'foreign', note: createSpelledNote('F', 1, 4), start: 0, duration: 2 }];
+		await rerender({ notes: [note('C4')], events: foreign, displayedNoteIds: ['C4'] });
+		expect(screen.queryByTestId('piano-roll-row-F#4')).toBeNull();
+		expect(screen.queryByTestId('piano-roll-cell-foreign')).toBeNull();
+
+		await rerender({ notes: octave, events, displayedNoteIds: ['C4', 'E4', 'G4'] });
+		expect(screen.getByTestId('piano-roll-cell-g4')).toBeTruthy();
+	});
+
+	it('expresses events and duration in the active time scale unit with no conversion', async () => {
+		const events = [{ id: 'event', note: note('C4'), start: 0, duration: 2 }];
+		const { rerender } = render(PianoRoll, {
+			props: { notes: octave, events, timeScale: 'bars', beatsPerBar: 4 }
+		});
+		const labels = () =>
+			screen.getAllByTestId('piano-roll-ruler-label').map((node) => node.textContent?.trim());
+		expect(labels()).toEqual(['1', '2']);
+		expect(screen.getByTestId('piano-roll').getAttribute('data-duration')).toBe('2');
+
+		await rerender({ notes: octave, events, timeScale: 'bars', beatsPerBar: 3 });
+		expect(labels()).toEqual(['1', '2']);
+
+		await rerender({
+			notes: octave,
+			events: [{ id: 'event', note: note('C4'), start: 0, duration: 8 }],
+			timeScale: 'beats'
+		});
+		expect(labels()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+
+		await rerender({
+			notes: octave,
+			events: [{ id: 'event', note: note('C4'), start: 0, duration: 3 }],
+			timeScale: 'seconds'
+		});
+		expect(labels()).toEqual(['0', '1', '2', '3']);
+	});
+
+	it('defaults duration to the enclosing span of rendered events with a minimum of one', async () => {
+		const { rerender } = render(PianoRoll, {
+			props: {
+				notes: octave,
+				events: [{ id: 'tiny', note: note('C4'), start: 0, duration: 0.25 }],
+				timeScale: 'seconds'
+			}
+		});
+		expect(screen.getByTestId('piano-roll').getAttribute('data-duration')).toBe('1');
+		expect(
+			screen.getAllByTestId('piano-roll-ruler-label').map((node) => node.textContent?.trim())
+		).toEqual(['0', '1']);
+
+		await rerender({
+			notes: octave,
+			events: [
+				{ id: 'c4', note: note('C4'), start: 0, duration: 2 },
+				{ id: 'hidden', note: note('G4'), start: 0, duration: 10 }
+			],
+			displayedNoteIds: ['C4']
+		});
+		expect(screen.getByTestId('piano-roll').getAttribute('data-duration')).toBe('2');
+
+		await rerender({
+			notes: octave,
+			events: [{ id: 'c4', note: note('C4'), start: 1, duration: 2 }],
+			duration: 8,
+			timeScale: 'beats'
+		});
+		expect(screen.getByTestId('piano-roll').getAttribute('data-duration')).toBe('8');
+		expect(screen.getByTestId('piano-roll-cell-c4').getAttribute('style')).toContain('left: 12.5%');
+		expect(screen.getByTestId('piano-roll-cell-c4').getAttribute('style')).toContain('width: 25%');
+	});
+
+	it('renders one pitch-ignoring row in rhythm mode', () => {
+		const events = [
+			{ id: 'first', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'second', note: note('G4'), start: 1, duration: 1 }
+		];
+		render(PianoRoll, {
+			props: { notes: octave, events, mode: 'rhythm' }
+		});
+		expect(screen.getByTestId('piano-roll').getAttribute('data-mode')).toBe('rhythm');
+		expect(document.querySelectorAll('[data-row-id]')).toHaveLength(1);
+		expect(screen.getByTestId('piano-roll-cell-first')).toBeTruthy();
+		expect(screen.getByTestId('piano-roll-cell-second')).toBeTruthy();
+	});
+
+	it('supports no-timeline pitch picking across displayed octaves without enforcing cardinality', async () => {
+		const onNoteSelect = vi.fn();
+		const multiOctave = [...notesInOctave(3), ...notesInOctave(4)];
+		const { rerender } = render(PianoRoll, {
+			notes: multiOctave,
+			displayedNoteIds: ['C3', 'D3', 'C4'],
+			selectedIds: ['C3', 'C4'],
+			highlightedIds: ['D3'],
+			onNoteSelect
+		});
+		expect(screen.queryByTestId('piano-roll-cell-E4')).toBeNull();
+		expect(screen.getByTestId('piano-roll-cell-C3').getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByTestId('piano-roll-cell-C4').getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByTestId('piano-roll-cell-D3').getAttribute('data-highlighted')).toBe('true');
+		expect(screen.getByTestId('piano-roll-rows').className).toContain('overflow-y-auto');
+
+		await fireEvent.click(screen.getByTestId('piano-roll-cell-D3'));
+		expect(onNoteSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'D3' }));
+		await fireEvent.click(screen.getByTestId('piano-roll-cell-C3'));
+		expect(onNoteSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'C3' }));
+		expect(onNoteSelect).toHaveBeenCalledTimes(2);
+
+		await rerender({
+			notes: multiOctave,
+			displayedNoteIds: ['C3', 'D3', 'C4'],
+			selectedIds: ['C3', 'D3', 'C4'],
+			onNoteSelect
+		});
+		expect(screen.getByTestId('piano-roll-cell-C3').getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByTestId('piano-roll-cell-D3').getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByTestId('piano-roll-cell-C4').getAttribute('aria-pressed')).toBe('true');
 	});
 
 	it('separates selectable non-editable selection from disabled state', async () => {
@@ -326,33 +511,6 @@ describe('PianoRoll', () => {
 		await fireEvent.click(screen.getByTestId('piano-roll-cell-E4'));
 		expect(onNoteSelect).toHaveBeenCalledTimes(1);
 	});
-
-	it('labels the time ruler from 1 for beats and bars, and from 0 for seconds', async () => {
-		const octave = notesInOctave(4);
-		const c4 = octave.find((note) => note.id === 'C4')!;
-		const { rerender } = render(PianoRoll, {
-			notes: octave,
-			bars: [{ note: c4, start: 0, duration: 8 }],
-			timeScale: 'beats'
-		});
-		const labels = () =>
-			screen.getAllByTestId('piano-roll-ruler-label').map((node) => node.textContent?.trim());
-		expect(labels()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
-
-		await rerender({
-			notes: octave,
-			bars: [{ note: c4, start: 0, duration: 8 }],
-			timeScale: 'bars'
-		});
-		expect(labels()).toEqual(['1', '2']);
-
-		await rerender({
-			notes: octave,
-			bars: [{ note: c4, start: 0, duration: 3 }],
-			timeScale: 'seconds'
-		});
-		expect(labels()).toEqual(['0', '1', '2', '3']);
-	});
 });
 
 describe('StaffNotation', () => {
@@ -370,9 +528,15 @@ describe('StaffNotation', () => {
 		expect(screen.getByTestId('staff-notation').getAttribute('data-editable')).toBe('false');
 		expect(screen.getByTestId('staff-notation').getAttribute('data-disabled')).toBe('false');
 		expect(screen.getByTestId('staff-notation').hasAttribute('data-readonly')).toBe(false);
+		expect(screen.getByTestId('staff-notation').className).toContain('select-none');
 		expect(renderStaff).toHaveBeenLastCalledWith(
 			expect.any(HTMLElement),
-			expect.objectContaining({ interactive: true, selectedIds: ['C4'] })
+			expect.objectContaining({
+				interactive: true,
+				selectedIds: ['C4'],
+				clef: 'treble',
+				mode: 'pitched'
+			})
 		);
 
 		await rerender({
@@ -400,6 +564,33 @@ describe('StaffNotation', () => {
 			expect.any(HTMLElement),
 			expect.objectContaining({ interactive: false })
 		);
+	});
+
+	it('forwards every clef value and the pitched or rhythm mode to the adapter', async () => {
+		const notes = [{ id: 'C4', name: 'C', octave: 4 }];
+		const { rerender } = render(StaffNotation, { notes });
+		expect(renderStaff).toHaveBeenLastCalledWith(
+			expect.any(HTMLElement),
+			expect.objectContaining({ clef: 'treble', mode: 'pitched' })
+		);
+		expect(screen.getByTestId('staff-notation').getAttribute('data-mode')).toBe('pitched');
+
+		for (const clef of ['bass', 'alto', 'none'] as const) {
+			await rerender({ notes, clef });
+			expect(renderStaff).toHaveBeenLastCalledWith(
+				expect.any(HTMLElement),
+				expect.objectContaining({ clef, mode: 'pitched' })
+			);
+			expect(screen.getByTestId('staff-notation').getAttribute('data-clef')).toBe(clef);
+		}
+
+		await rerender({ notes, clef: 'none', mode: 'rhythm' });
+		expect(renderStaff).toHaveBeenLastCalledWith(
+			expect.any(HTMLElement),
+			expect.objectContaining({ clef: 'none', mode: 'rhythm' })
+		);
+		expect(screen.getByTestId('staff-notation').getAttribute('data-mode')).toBe('rhythm');
+		expect(screen.getByTestId('staff-notation').getAttribute('data-clef')).toBe('none');
 	});
 });
 
@@ -756,10 +947,19 @@ describe('VisualBench', () => {
 		await fireEvent.click(screen.getByTestId('bench-staff-clef-bass'));
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('clef="bass"');
 
+		await fireEvent.click(screen.getByTestId('bench-staff-clef-none'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('clef="none"');
+
+		await fireEvent.click(screen.getByTestId('bench-staff-mode-rhythm'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('mode="rhythm"');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-mode')).toBe('rhythm');
+
 		await fireEvent.click(screen.getByTestId('bench-staff-reset'));
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toBe('default');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-selectable')).toBe('true');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-editable')).toBe('false');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-disabled')).toBe('false');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-mode')).toBe('pitched');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-clef')).toBe('treble');
 	});
 });
