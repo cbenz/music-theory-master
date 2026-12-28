@@ -3,7 +3,6 @@
 	import AnswerButton from './AnswerButton.svelte';
 	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
-	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
@@ -107,19 +106,6 @@
 			showSelectionOrder
 			testIdPrefix={`${testIdPrefix}-key`}
 			containerTestId={`${testIdPrefix}-keyboard`}
-			onNoteSelect={(note: RepresentationNote) => toggle(note.id)}
-		/>
-	{:else if canonical === 'piano-roll'}
-		<PianoRoll
-			{notes}
-			selectedIds={localSelected}
-			{disabled}
-			selectable={!disabled}
-			editable={false}
-			{showNoteNames}
-			{noteNaming}
-			testIdPrefix={`${testIdPrefix}-cell`}
-			containerTestId={`${testIdPrefix}-roll`}
 			onNoteSelect={(note: RepresentationNote) => toggle(note.id)}
 		/>
 	{:else if canonical === 'staff'}

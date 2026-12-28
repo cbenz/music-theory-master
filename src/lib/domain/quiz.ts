@@ -1,3 +1,5 @@
+import { isBuilderAnswerControl } from './answer-controls';
+import { evaluateBuilderQuestionAnswer } from './builders';
 import { isChordType, type ChordType } from './chords';
 import { isNoteName, type NoteName } from './notes';
 import { createSeededRandom } from './random';
@@ -276,6 +278,10 @@ function evaluateNoteSet(question: Question, answer: unknown): AnswerEvaluation 
  * marked incorrect before the learner made a complete choice.
  */
 export function evaluateAnswer(question: Question, answer: unknown): AnswerEvaluation {
+	if (question.answerControl && isBuilderAnswerControl(question.answerControl)) {
+		const builderEvaluation = evaluateBuilderQuestionAnswer(question, answer);
+		if (builderEvaluation) return builderEvaluation;
+	}
 	switch (question.expectedAnswer.type) {
 		case 'note':
 			return evaluateNote(question, answer);

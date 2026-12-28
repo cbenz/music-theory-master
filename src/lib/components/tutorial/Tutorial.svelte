@@ -17,6 +17,7 @@
 	import NotationNudge from '#lib/components/NotationNudge.svelte';
 	import NotePlayground from '#lib/components/tutorial/NotePlayground.svelte';
 	import FrequencyNoteSlider from '#lib/components/notes/FrequencyNoteSlider.svelte';
+	import PitchClassSlider from '#lib/components/notes/PitchClassSlider.svelte';
 	import NoteFrequencyButtons from '#lib/components/notes/NoteFrequencyButtons.svelte';
 	import NoteLengthSlider from '#lib/components/notes/NoteLengthSlider.svelte';
 	import VolumeNuances from '#lib/components/notes/VolumeNuances.svelte';
@@ -216,6 +217,12 @@
 				});
 			}
 			if (requirement.kind === 'more-interactions') return m.pilot_instruction_interact();
+			if (requirement.kind === 'more-pitch-classes') return m.pilot_instruction_pitch_classes();
+			if (requirement.kind === 'octave-match') return m.pilot_instruction_octave_match();
+			if (requirement.kind === 'more-octaves') return m.pilot_instruction_more_octaves();
+			if (requirement.kind === 'more-semitone-distance') {
+				return m.pilot_instruction_more_distance();
+			}
 		}
 		return m.pilot_instruction_more();
 	});
@@ -363,6 +370,12 @@
 	function handleInteraction(key: string) {
 		if (!interactions.includes(key)) {
 			interactions = [...interactions, key];
+		}
+	}
+
+	function handleNotePlayed(noteId: string) {
+		if (!playedNotes.includes(noteId)) {
+			playedNotes = [...playedNotes, noteId];
 		}
 	}
 
@@ -641,6 +654,13 @@
 							allowKeyboardNoteNamesToggle
 							selectedId={selectedNoteId}
 							onselect={handleNoteSelect}
+						/>
+					{:else if block.kind === 'pitch-class-slider'}
+						<PitchClassSlider
+							notes={block.notes}
+							initialNoteId={block.initialNoteId}
+							{naming}
+							onplay={handleNotePlayed}
 						/>
 					{:else if block.kind === 'rhythm-duration'}
 						<RhythmDuration

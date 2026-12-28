@@ -960,16 +960,6 @@
 				testIdPrefix="bench-chord-staff"
 			/>
 		</div>
-		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.representation_piano_roll()}</h3>
-			<ChordSelector
-				{notes}
-				representation="piano-roll"
-				selectedIds={['C4']}
-				disabled
-				testIdPrefix="bench-chord-roll"
-			/>
-		</div>
 	</BenchSection>
 
 	<BenchSection

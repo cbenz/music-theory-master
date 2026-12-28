@@ -1,17 +1,54 @@
 import { normalizeRepresentation } from './representations';
+import type { GeneratorKind } from './object-generators';
 import type { CanonicalRepresentation, Representation, ValidationIssue } from './types';
 
-export type AnswerControlId = 'note-selector' | 'chord-selector';
+export type AnswerControlId =
+	| 'note-selector'
+	| 'interval-selector'
+	| 'chord-selector'
+	| 'note-builder'
+	| 'interval-builder'
+	| 'chord-builder';
+export type AnswerControlFamily = 'selector' | 'builder';
 export type AnswerControlSelection = 'single' | 'multi';
 
 export type AnswerControlDefinition = {
 	id: AnswerControlId;
+	family: AnswerControlFamily;
+	generatorKind?: GeneratorKind;
 	selection: AnswerControlSelection;
 	representations: readonly CanonicalRepresentation[];
 	messageKey: string;
 };
 
-export const ANSWER_CONTROL_IDS: readonly AnswerControlId[] = ['note-selector', 'chord-selector'];
+export const SELECTOR_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
+	'note-selector',
+	'interval-selector',
+	'chord-selector'
+];
+
+export const BUILDER_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
+	'note-builder',
+	'interval-builder',
+	'chord-builder'
+];
+
+export const ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
+	...SELECTOR_ANSWER_CONTROL_IDS,
+	...BUILDER_ANSWER_CONTROL_IDS
+];
+
+const SELECTOR_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
+	'keyboard',
+	'staff',
+	'fretboard',
+	'chromatic-circle',
+	'degrees',
+	'solfege',
+	'audio'
+];
+
+const BUILDER_REPRESENTATIONS: readonly CanonicalRepresentation[] = ['keyboard', 'piano-roll'];
 
 /**
  * Single source of compatibility between Answer controls and Representation
@@ -21,25 +58,61 @@ export const ANSWER_CONTROL_IDS: readonly AnswerControlId[] = ['note-selector', 
 export const ANSWER_CONTROL_REGISTRY: Record<AnswerControlId, AnswerControlDefinition> = {
 	'note-selector': {
 		id: 'note-selector',
+		family: 'selector',
+		generatorKind: 'note',
 		selection: 'single',
-		representations: [
-			'keyboard',
-			'staff',
-			'fretboard',
-			'chromatic-circle',
-			'degrees',
-			'solfege',
-			'audio'
-		],
+		representations: SELECTOR_REPRESENTATIONS,
 		messageKey: 'answer_control_note_selector'
+	},
+	'interval-selector': {
+		id: 'interval-selector',
+		family: 'selector',
+		generatorKind: 'interval',
+		selection: 'single',
+		representations: SELECTOR_REPRESENTATIONS,
+		messageKey: 'answer_control_interval_selector'
 	},
 	'chord-selector': {
 		id: 'chord-selector',
+		family: 'selector',
+		generatorKind: 'chord',
 		selection: 'multi',
-		representations: ['keyboard', 'staff', 'piano-roll', 'degrees', 'solfege'],
+		representations: ['keyboard', 'staff', 'degrees', 'solfege'],
 		messageKey: 'answer_control_chord_selector'
+	},
+	'note-builder': {
+		id: 'note-builder',
+		family: 'builder',
+		generatorKind: 'note',
+		selection: 'single',
+		representations: BUILDER_REPRESENTATIONS,
+		messageKey: 'answer_control_note_builder'
+	},
+	'interval-builder': {
+		id: 'interval-builder',
+		family: 'builder',
+		generatorKind: 'interval',
+		selection: 'multi',
+		representations: BUILDER_REPRESENTATIONS,
+		messageKey: 'answer_control_interval_builder'
+	},
+	'chord-builder': {
+		id: 'chord-builder',
+		family: 'builder',
+		generatorKind: 'chord',
+		selection: 'multi',
+		representations: BUILDER_REPRESENTATIONS,
+		messageKey: 'answer_control_chord_builder'
 	}
 };
+
+export function isSelectorAnswerControl(control: AnswerControlId): boolean {
+	return ANSWER_CONTROL_REGISTRY[control].family === 'selector';
+}
+
+export function isBuilderAnswerControl(control: AnswerControlId): boolean {
+	return ANSWER_CONTROL_REGISTRY[control].family === 'builder';
+}
 
 export function isAnswerControlId(value: unknown): value is AnswerControlId {
 	return typeof value === 'string' && (ANSWER_CONTROL_IDS as readonly string[]).includes(value);
