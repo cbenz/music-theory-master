@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import {
 	accidentalSuffix,
 	formatNoteName,
+	getQuestionClassification,
 	intervalNatureFromId,
 	intervalNatureId,
 	intervalNatureLabel as fallbackIntervalNatureLabel,
@@ -147,14 +148,6 @@ export function statementText(statement: Statement | undefined): string {
 	return statementValue(statement) ?? '';
 }
 
-const GENERATOR_OBJECT_KINDS: readonly GeneratorKind[] = [
-	'note',
-	'interval',
-	'chord',
-	'duration',
-	'frequency'
-];
-
 export function musicalObjectKindLabel(kind: GeneratorKind): string {
 	return messageTextWith(`question_object_${kind}`) ?? kind;
 }
@@ -179,28 +172,18 @@ export function discriminatePredicateLabel(predicate: string): string {
 	return messageTextWith(`question_predicate_${predicate}`) ?? predicate;
 }
 
-function inferQuestionObjectKind(question: Question): GeneratorKind | undefined {
-	const kind = question.parameters?.kind;
-	if (typeof kind === 'string' && (GENERATOR_OBJECT_KINDS as readonly string[]).includes(kind)) {
-		return kind as GeneratorKind;
-	}
-	if (question.generated) return question.generated.object.kind;
-	return undefined;
-}
-
 /** Readable label of a Question derived from object, Perception, Production and format. */
 export function questionTypeLabel(question: Question): string {
-	const label = question.typeLabel;
-	const objectKind = label?.object ?? inferQuestionObjectKind(question);
-	const object = objectKind
-		? musicalObjectKindLabel(objectKind)
+	const classification = getQuestionClassification(question);
+	const object = classification.object
+		? musicalObjectKindLabel(classification.object)
 		: (messageTextWith('question_object_unknown') ?? 'Object');
 	return (
 		messageTextWith('question_type_label', {
 			object,
-			perception: perceptionLabel(label?.perception ?? question.perception),
-			production: productionLabel(label?.production ?? question.production),
-			format: questionFormatLabel(label?.format ?? question.format)
+			perception: perceptionLabel(classification.perception),
+			production: productionLabel(classification.production),
+			format: questionFormatLabel(classification.format)
 		}) ?? ''
 	);
 }

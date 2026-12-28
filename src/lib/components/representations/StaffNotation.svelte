@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { renderStaff, type StaffAdapterNote } from '#lib/representation/staff-adapter.ts';
+	import {
+		renderStaff,
+		type StaffAdapterNote,
+		type StaffClef,
+		type StaffMode
+	} from '#lib/representation/staff-adapter.ts';
 
 	let {
 		notes,
@@ -9,6 +14,7 @@
 		editable = false,
 		chord = false,
 		clef = 'treble',
+		mode = 'pitched',
 		width = undefined,
 		height = undefined,
 		containerTestId = 'staff-notation',
@@ -21,7 +27,8 @@
 		selectable?: boolean;
 		editable?: boolean;
 		chord?: boolean;
-		clef?: 'treble' | 'bass' | 'alto';
+		clef?: StaffClef;
+		mode?: StaffMode;
 		width?: number;
 		height?: number;
 		containerTestId?: string;
@@ -31,6 +38,7 @@
 
 	let staffContainer = $state<HTMLDivElement | null>(null);
 	const canSelect = $derived(selectable && !disabled && onNoteSelect !== undefined);
+	const resolvedClef = $derived<StaffClef>(mode === 'rhythm' ? 'none' : clef);
 
 	$effect(() => {
 		if (!staffContainer) return;
@@ -39,7 +47,8 @@
 			selectedIds: [...selectedIds],
 			interactive: canSelect,
 			chord,
-			clef,
+			clef: resolvedClef,
+			mode,
 			width,
 			height,
 			onNoteClick: (noteId: string) => {
@@ -53,7 +62,7 @@
 
 <div
 	class={[
-		'overflow-x-auto rounded-lg border bg-white p-2',
+		'staff-notation overflow-x-auto rounded-lg border bg-white p-2 select-none',
 		disabled ? 'opacity-60' : '',
 		className
 	]}
@@ -61,7 +70,26 @@
 	data-selectable={selectable ? 'true' : 'false'}
 	data-editable={editable ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
+	data-clef={resolvedClef}
+	data-mode={mode}
 	aria-disabled={disabled ? 'true' : undefined}
 >
-	<div bind:this={staffContainer}></div>
+	<div class="staff-canvas" bind:this={staffContainer}></div>
 </div>
+
+<style>
+	.staff-canvas :global(svg) {
+		user-select: none;
+		-webkit-user-select: none;
+	}
+
+	.staff-canvas :global(g.staff-note) {
+		outline: none;
+	}
+
+	.staff-canvas :global(g.staff-note:focus-visible .staff-notehead) {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+		border-radius: 9999px;
+	}
+</style>

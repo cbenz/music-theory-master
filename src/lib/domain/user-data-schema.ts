@@ -213,6 +213,7 @@ function normalizeCustomQuizConfig(value: unknown): CustomQuizConfig {
 	const production = normalizeAxis(classification.production);
 	const format = normalizeAxis(classification.format);
 	const sourceTopicId = typeof record.sourceTopicId === 'string' ? record.sourceTopicId.trim() : '';
+	const questionTypes = normalizeAxis(record.questionTypes);
 	return {
 		...(title ? { title } : {}),
 		generators: Array.isArray(record.generators)
@@ -253,7 +254,8 @@ function normalizeCustomQuizConfig(value: unknown): CustomQuizConfig {
 			typeof record.difficulty === 'string'
 				? (record.difficulty as CustomQuizConfig['difficulty'])
 				: 'all',
-		...(sourceTopicId ? { sourceTopicId } : {})
+		...(sourceTopicId ? { sourceTopicId } : {}),
+		...(questionTypes ? { questionTypes } : {})
 	};
 }
 
@@ -343,6 +345,15 @@ function validateCustomQuizConfigShape(value: unknown, path: string): void {
 			if (!Array.isArray(entries) || !entries.every((entry) => validator(entry))) {
 				invalid(`${path}.classification.${axis}`, `must be an array of valid ${axis} values`);
 			}
+		}
+	}
+	if (value.questionTypes !== undefined) {
+		if (
+			!Array.isArray(value.questionTypes) ||
+			value.questionTypes.length === 0 ||
+			!value.questionTypes.every((entry) => typeof entry === 'string' && entry.length > 0)
+		) {
+			invalid(`${path}.questionTypes`, 'must be a non-empty array of question type keys');
 		}
 	}
 	if (

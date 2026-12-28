@@ -2,12 +2,39 @@ import { describe, expect, it } from 'vitest';
 import {
 	CustomQuizValidationError,
 	contentCatalog,
-	createCustomQuizSession,
 	createDefaultUserData,
+	createCustomQuizSession,
+	createInMemoryAdapter,
+	createTopicCustomQuizSession,
+	createTopicQuizSession,
+	customQuizIdFor,
+	defaultCustomQuizConfig,
+	exportUserData,
+	getActiveQuizSession,
+	getStarredCustomQuiz,
 	getTopic,
+	goToNextQuestion,
+	importUserData,
+	isCustomQuizStarred,
+	listQuestionTypes,
+	listStarredCustomQuizzes,
+	loadUserData,
+	migrateUserData,
+	modifyStarredCustomQuiz,
+	questionTypeKey,
+	recordCustomQuizSession,
+	saveUserData,
+	setActiveQuizSession,
+	starCustomQuiz,
+	submitQuizAnswer,
+	toggleCustomQuizStar,
 	topicCustomQuizConfig,
+	unstarCustomQuiz,
 	validateCustomQuizConfig,
-	type CustomQuizConfig
+	type CustomQuizConfig,
+	type MixedActivity,
+	type Question,
+	type Topic
 } from './index';
 
 function chordConfig(overrides: Partial<CustomQuizConfig> = {}): CustomQuizConfig {
@@ -157,29 +184,6 @@ describe('Custom quiz session creation', () => {
 		);
 	});
 });
-
-import {
-	customQuizIdFor,
-	defaultCustomQuizConfig,
-	exportUserData,
-	getStarredCustomQuiz,
-	goToNextQuestion,
-	importUserData,
-	isCustomQuizStarred,
-	listStarredCustomQuizzes,
-	loadUserData,
-	createInMemoryAdapter,
-	migrateUserData,
-	modifyStarredCustomQuiz,
-	recordCustomQuizSession,
-	saveUserData,
-	setActiveQuizSession,
-	getActiveQuizSession,
-	starCustomQuiz,
-	submitQuizAnswer,
-	toggleCustomQuizStar,
-	unstarCustomQuiz
-} from './index';
 
 describe('Custom quiz star lifecycle', () => {
 	it('stars a valid configuration with its title, constraints and empty stats', () => {
@@ -374,5 +378,230 @@ describe('Topic-derived Custom quiz configuration', () => {
 		expect(validateCustomQuizConfig(unknown).map((issue) => issue.code)).toContain(
 			'unknown-custom-topic'
 		);
+	});
+});
+
+function typedQuestion(
+	id: string,
+	classification: {
+		object?: 'note' | 'chord';
+		perception: 'read' | 'hear';
+		production: 'name' | 'designate' | 'play';
+		format: 'identify' | 'discriminate' | 'construct';
+	},
+	overrides: Partial<Question> = {}
+): Question {
+	return {
+		id,
+		topicId: 'note-names',
+		layer: 'cultural',
+		perception: classification.perception,
+		production: classification.production,
+		format: classification.format,
+		statement: { text: `Prompt ${id}` },
+		expectedAnswer: { type: 'choice', value: 'yes' },
+		representations: ['keyboard'],
+		difficulty: 'easy',
+		parameters: {
+			kind: 'choice',
+			options: [
+				{ id: 'yes', text: 'Yes' },
+				{ id: 'no', text: 'No' }
+			]
+		},
+		...(classification.object
+			? {
+					typeLabel: {
+						object: classification.object,
+						perception: classification.perception,
+						production: classification.production,
+						format: classification.format
+					}
+				}
+			: {}),
+		...overrides
+	};
+}
+
+function mixedTypeTopic(): Topic {
+	const questions = [
+		typedQuestion('q-note-1', {
+			object: 'note',
+			perception: 'read',
+			production: 'name',
+			format: 'identify'
+		}),
+		typedQuestion('q-note-3', {
+			object: 'note',
+			perception: 'hear',
+			production: 'designate',
+			format: 'discriminate'
+		}),
+		typedQuestion('q-note-2', {
+			object: 'note',
+			perception: 'read',
+			production: 'name',
+			format: 'identify'
+		}),
+		typedQuestion('q-note-4', {
+			object: 'note',
+			perception: 'hear',
+			production: 'designate',
+			format: 'discriminate'
+		})
+	];
+	const activity: MixedActivity = {
+		id: 'activity-test',
+		topicId: 'note-names',
+		layer: 'cultural',
+		requiresNotation: false,
+		tutorial: { steps: [] },
+		pool: { questions },
+		quizConfig: { length: 2 }
+	};
+	return { id: 'note-names', title: 'Note names', activity };
+}
+
+function catalogFor(topic: Topic) {
+	return { sections: [{ id: 'notes', title: 'Notes' }], topics: [topic] };
+}
+
+describe('Topic question type filtering', () => {
+	it('derives distinct question types from the existing Question classification', () => {
+		const questions = [
+			typedQuestion('q-1', {
+				object: 'note',
+				perception: 'read',
+				production: 'name',
+				format: 'identify'
+			}),
+			typedQuestion('q-2', {
+				object: 'note',
+				perception: 'read',
+				production: 'name',
+				format: 'identify'
+			}),
+			typedQuestion('q-3', {
+				object: 'note',
+				perception: 'hear',
+				production: 'designate',
+				format: 'discriminate'
+			})
+		];
+		const types = listQuestionTypes(questions);
+		expect(types).toHaveLength(2);
+		expect(types[0]).toMatchObject({
+			key: questionTypeKey(questions[0]),
+			count: 2
+		});
+		expect(types[1]).toMatchObject({
+			key: questionTypeKey(questions[2]),
+			count: 1
+		});
+		expect(types[0].key).not.toBe(types[1].key);
+	});
+
+	it('falls back to Question fields when no typeLabel is stored', () => {
+		const draft = typedQuestion('q-draft', {
+			perception: 'hear',
+			production: 'designate',
+			format: 'discriminate'
+		});
+		expect(questionTypeKey(draft)).toBe('object:hear:designate:discriminate');
+	});
+
+	it('keeps the fixed Topic Quiz mixed across question types', () => {
+		const topic = mixedTypeTopic();
+		const fixed = createTopicQuizSession(topic, createDefaultUserData('en'), { seed: 3 });
+		expect(fixed.scope).toBe('topic');
+		expect(fixed.questions).toHaveLength(2);
+		expect(new Set(fixed.questions.map(questionTypeKey)).size).toBe(2);
+	});
+
+	it('narrows a Topic-derived Custom quiz to selected question types', () => {
+		const topic = mixedTypeTopic();
+		const targetKey = questionTypeKey(topic.activity.pool.questions[2]);
+		const config = topicCustomQuizConfig(topic, {
+			length: 2,
+			difficulty: 'all',
+			questionTypes: [targetKey]
+		});
+		expect(config.questionTypes).toEqual([targetKey]);
+		expect(validateCustomQuizConfig(config, catalogFor(topic))).toEqual([]);
+
+		const session = createTopicCustomQuizSession(topic, createDefaultUserData('en'), {
+			seed: 4,
+			length: 2,
+			difficulty: 'all',
+			questionTypes: [targetKey]
+		});
+		expect(session.scope).toBe('custom');
+		expect(session.questions).toHaveLength(2);
+		expect(session.questions.every((question) => questionTypeKey(question) === targetKey)).toBe(
+			true
+		);
+		expect(session.customConfig?.questionTypes).toEqual([targetKey]);
+	});
+
+	it('restores the fixed Topic Quiz configuration when every type is selected', () => {
+		const topic = mixedTypeTopic();
+		const allKeys = listQuestionTypes(topic.activity.pool.questions).map((type) => type.key);
+		const allSelected = topicCustomQuizConfig(topic, {
+			length: 2,
+			difficulty: 'all',
+			questionTypes: allKeys
+		});
+		expect(allSelected.questionTypes).toBeUndefined();
+		expect(allSelected).toEqual(topicCustomQuizConfig(topic, { length: 2 }));
+	});
+
+	it('rejects unknown question types and lengths larger than the filtered pool', () => {
+		const topic = mixedTypeTopic();
+		const targetKey = questionTypeKey(topic.activity.pool.questions[2]);
+		const unknown = topicCustomQuizConfig(topic, {
+			length: 1,
+			difficulty: 'all',
+			questionTypes: ['missing-type']
+		});
+		expect(
+			validateCustomQuizConfig(unknown, catalogFor(topic)).map((issue) => issue.code)
+		).toContain('invalid-custom-question-type');
+
+		const tooLong = topicCustomQuizConfig(topic, {
+			length: 3,
+			difficulty: 'all',
+			questionTypes: [targetKey]
+		});
+		const insufficient = validateCustomQuizConfig(tooLong, catalogFor(topic)).find(
+			(issue) => issue.code === 'insufficient-custom-pool'
+		);
+		expect(insufficient).toMatchObject({ requested: 3, available: 2 });
+	});
+
+	it('persists filtered Custom sessions and updates shared SRS without Topic progress or Awards', () => {
+		const topic = mixedTypeTopic();
+		const targetKey = questionTypeKey(topic.activity.pool.questions[2]);
+		const initial = createDefaultUserData('en');
+		let session = createTopicCustomQuizSession(topic, initial, {
+			seed: 5,
+			length: 2,
+			difficulty: 'all',
+			questionTypes: [targetKey]
+		});
+		const stored = setActiveQuizSession(initial, session);
+		const loaded = migrateUserData(JSON.parse(JSON.stringify(stored)));
+		expect(getActiveQuizSession(loaded)?.customConfig?.questionTypes).toEqual([targetKey]);
+
+		for (let index = 0; index < session.questions.length; index += 1) {
+			session = submitQuizAnswer(session, 'yes');
+			session = goToNextQuestion(session);
+		}
+		expect(session.completed).toBe(true);
+		const recorded = recordCustomQuizSession(initial, session, '2026-12-24T10:00:00.000Z');
+		expect(recorded.topicProgress).toEqual(initial.topicProgress);
+		expect(recorded.topicAwards).toEqual(initial.topicAwards);
+		for (const question of session.questions) {
+			expect(recorded.questionSrs[question.id]?.lastResult).toBe('pass');
+		}
 	});
 });
