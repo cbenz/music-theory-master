@@ -787,16 +787,18 @@
 					{disabled}
 					onclick={(clickEvent) => selectNote(note, clickEvent)}
 				>
-					<span
-						class={[
-							'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-xs font-semibold',
-							isAccidentalRepresentationNote(note)
-								? 'border-foreground bg-foreground text-background'
-								: 'border-border bg-background text-muted-foreground'
-						]}
-					>
-						{#if showNoteNames}<NoteName note={note.name} naming={noteNaming} />{/if}
-					</span>
+					{#if showNoteNames}
+						<span
+							class={[
+								'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-xs font-semibold',
+								isAccidentalRepresentationNote(note)
+									? 'border-foreground bg-foreground text-background'
+									: 'border-border bg-background text-muted-foreground'
+							]}
+						>
+							<NoteName note={note.name} naming={noteNaming} />
+						</span>
+					{/if}
 					<span
 						class={[
 							'h-5 flex-1 rounded-sm border',

@@ -912,6 +912,15 @@ describe('PianoRoll editing', () => {
 		expect(onEventSelectionChange).toHaveBeenLastCalledWith([]);
 	});
 
+	it('omits the empty pitch label column in the no-timeline picker', () => {
+		const { unmount } = renderViewer({ notes: octave });
+		expect(screen.getByTestId('piano-roll-cell-C4').querySelector('.w-10')).toBeNull();
+		unmount();
+
+		renderViewer({ notes: octave, showNoteNames: true });
+		expect(screen.getByTestId('piano-roll-cell-C4').querySelector('.w-10')).toBeTruthy();
+	});
+
 	it('renders events as full-width selectable rows when the timeline is disabled', async () => {
 		const onEventSelect = vi.fn();
 		const events = [
