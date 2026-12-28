@@ -11,6 +11,7 @@ node_modules
 
 # Tool caches
 .eslintcache
+.impeccable/hook.cache.json
 
 # OS
 .DS_Store

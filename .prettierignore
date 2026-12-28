@@ -16,6 +16,7 @@ static/icons/*.png
 
 # Project-local agent tooling (Impeccable skills and hook)
 .pi/
+.impeccable/hook.cache.json
 
 # Existing prose documentation
 docs/
