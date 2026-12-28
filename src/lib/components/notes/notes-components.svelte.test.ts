@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import FrequencyNoteSlider from './FrequencyNoteSlider.svelte';
+import PitchClassSlider from './PitchClassSlider.svelte';
 import NoteFrequencyButtons from './NoteFrequencyButtons.svelte';
 import NoteLengthSlider from './NoteLengthSlider.svelte';
 import VolumeNuances from './VolumeNuances.svelte';
@@ -47,6 +48,32 @@ describe('notes components', () => {
 		expect(screen.getByTestId('volume-amplitude').textContent).toBe('100 %');
 		await fireEvent.click(screen.getByTestId('volume-play'));
 		expect(audio.calls.some((call) => call.method === 'playFrequencyHz')).toBe(true);
+	});
+
+	it('shares the slider primitive and block layout between frequency and pitch-class sliders', () => {
+		render(FrequencyNoteSlider);
+		expect(document.querySelector('[data-slider-block]')).toBeTruthy();
+		expect(document.querySelector('[data-slot="slider"]')).toBeTruthy();
+	});
+
+	it('plays each of the 12 pitch classes from C4 to B4 as the pitch-class slider moves', async () => {
+		render(PitchClassSlider);
+		const slider = screen.getByTestId('pitch-class-slider');
+		expect(slider.getAttribute('min')).toBe('0');
+		expect(slider.getAttribute('max')).toBe('11');
+		expect(slider.getAttribute('step')).toBe('1');
+		expect(document.querySelector('[data-slider-block]')).toBeTruthy();
+		expect(document.querySelector('[data-slot="slider"]')).toBeTruthy();
+
+		const noteIds = ['C4', 'C#4', 'D4', 'D#4', 'E4', 'F4', 'F#4', 'G4', 'G#4', 'A4', 'A#4', 'B4'];
+		for (let index = 0; index < noteIds.length; index += 1) {
+			await fireEvent.input(slider, { target: { value: String(index) } });
+		}
+		const played = audio.calls
+			.filter((call) => call.method === 'playNote')
+			.map((call) => (call.args[0] as { id?: string }).id);
+		expect(played).toEqual(noteIds);
+		expect(screen.getByTestId('pitch-class-note').getAttribute('data-note-id')).toBe('B4');
 	});
 
 	it('snaps the frequency-to-note slider and shows the offset when unsnapped', async () => {

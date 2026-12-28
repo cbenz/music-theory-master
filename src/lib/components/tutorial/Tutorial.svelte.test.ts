@@ -322,3 +322,26 @@ describe('Tutorial checkpoint, skip and revisit flow', () => {
 		expect(userDataStore.data?.reviewItems).toEqual([]);
 	}, 20_000);
 });
+
+describe('Note pitch Tutorial Step 1', () => {
+	it('plays each pitch class and unlocks Next after visiting all 12', async () => {
+		const notePitchTopic = getTopic(contentCatalog, 'note-pitch')!;
+		render(Tutorial, { topic: notePitchTopic });
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-pitch-class-slider'
+			)
+		);
+		const slider = screen.getByTestId('pitch-class-slider');
+		const next = screen.getByTestId<HTMLButtonElement>('tutorial-next');
+		expect(next.disabled).toBe(true);
+
+		for (let index = 0; index < 12; index += 1) {
+			await fireEvent.input(slider, { target: { value: String(index) } });
+		}
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		expect(screen.getByTestId('pitch-class-note').getAttribute('data-note-id')).toBe('B4');
+	});
+});

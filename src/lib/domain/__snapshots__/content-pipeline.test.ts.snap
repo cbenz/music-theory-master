@@ -15856,6 +15856,46 @@ exports[`Topic content snapshots > locks the generated Questions of note-names-w
 ]
 `;
 
+exports[`Topic content snapshots > locks the generated Questions of note-pitch 1`] = `
+[
+  {
+    "expectedAnswer": {
+      "type": "choice",
+      "value": "A4",
+    },
+    "format": "identify",
+    "hint": {
+      "messageKey": "notes_note_pitch_quiz_higher_hint",
+    },
+    "id": "note-pitch-higher-C4-A4",
+    "layer": "cultural",
+    "parameters": {
+      "kind": "choice",
+      "options": [
+        {
+          "id": "C4",
+          "messageKey": "content_opt_c4_aaa025b3",
+        },
+        {
+          "id": "A4",
+          "messageKey": "content_opt_a4_de69a629",
+        },
+      ],
+    },
+    "perception": "read",
+    "production": "name",
+    "representations": [
+      "keyboard",
+    ],
+    "statement": {
+      "messageKey": "notes_note_pitch_quiz_higher_prompt",
+    },
+    "topicId": "note-pitch",
+    "tradition": "western-common-practice",
+  },
+]
+`;
+
 exports[`Topic content snapshots > locks the generated Questions of note-representations 1`] = `
 [
   {

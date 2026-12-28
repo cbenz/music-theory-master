@@ -1,4 +1,5 @@
 import type { TopicContentModule } from '#lib/domain/content-module.ts';
+import topicPitch from './topics/note-pitch.ts';
 import topic0 from './topics/frequency-to-note.ts';
 import topic1 from './topics/note-to-frequency.ts';
 import topic2 from './topics/note-representations.ts';
@@ -40,6 +41,7 @@ import topic36 from './topics/cadences.ts';
 export { contentSections } from './sections.ts';
 
 export const topicContentModules: TopicContentModule[] = [
+	topicPitch,
 	topic0,
 	topic1,
 	topic2,

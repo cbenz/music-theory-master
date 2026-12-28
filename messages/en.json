@@ -2046,5 +2046,21 @@
 	"custom_quiz_constraint_list_placeholder": "Comma-separated values",
 	"custom_quiz_constraint_duration_modifiers": "Modifiers",
 	"bench_regenerate": "Regenerate",
-	"piano_roll_rhythm_row": "Rhythm"
+	"piano_roll_rhythm_row": "Rhythm",
+	"topic_note_pitch": "Note pitch",
+	"activity_note_pitch_title": "Note pitch",
+	"activity_note_pitch_description": "Compare pitches from low to high, first by sliding through one octave.",
+	"notes_note_pitch_step_slider_title": "Slide through the pitches",
+	"notes_note_pitch_step_slider_body": "Move the slider from the lowest position to the highest. Each position sounds a different pitch, rising step by step across an octave. Listen to how the pitches move from low to high without naming them yet.",
+	"notes_note_pitch_step_slider_instruction": "Visit all 12 positions from low to high to unlock Next.",
+	"notes_pitch_slider_label": "Pitch",
+	"notes_pitch_slider_low": "Low",
+	"notes_pitch_slider_high": "High",
+	"notes_pitch_slider_position": "{position} / {total}",
+	"notes_note_pitch_quiz_higher_prompt": "Which note is higher: C4 or A4?",
+	"notes_note_pitch_quiz_higher_hint": "A4 is above C4 by a major sixth.",
+	"pilot_instruction_pitch_classes": "Visit all 12 pitch classes to unlock the rest.",
+	"pilot_instruction_octave_match": "Match the same pitch class an octave above to unlock the rest.",
+	"pilot_instruction_more_octaves": "Play notes across at least two octaves to unlock the rest.",
+	"pilot_instruction_more_distance": "Move the note at least a fifth up or down to unlock the rest."
 }
