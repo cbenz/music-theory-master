@@ -54,7 +54,8 @@
 		return value.replaceAll('#', '♯').replaceAll('b', '♭');
 	}
 
-	function selectRoot(answer: { name: NoteName; accidental?: number }) {
+	function selectRoot(answer: { name?: NoteName; accidental?: number }) {
+		if (!answer.name) return;
 		const accidental = answer.accidental ?? 0;
 		root = `${answer.name}${
 			accidental > 0 ? '#'.repeat(accidental) : accidental < 0 ? 'b'.repeat(-accidental) : ''

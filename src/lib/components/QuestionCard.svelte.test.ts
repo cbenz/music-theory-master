@@ -145,7 +145,7 @@ describe('QuestionCard', () => {
 
 		expect(screen.getByTestId('accidental-chord-root-flat').textContent).toBe('♭');
 		expect(screen.getByTestId('accidental-chord-root-sharp').textContent).toBe('♯');
-		await fireEvent.click(screen.getByTestId('quality-major'));
+		await fireEvent.click(screen.getByTestId('chord-quality-major'));
 		expect(onAnswer).toHaveBeenLastCalledWith({
 			root: { name: 'B', accidental: 0 },
 			quality: 'major'

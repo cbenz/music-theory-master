@@ -91,6 +91,13 @@ function isPerfectClass(number: SimpleIntervalNumber): boolean {
 	return PERFECT_CLASS_NUMBERS.includes(number);
 }
 
+export function isIntervalQualityCompatible(
+	number: SimpleIntervalNumber,
+	quality: IntervalQuality
+): boolean {
+	return qualityOffset(number, quality) !== undefined;
+}
+
 function qualityOffset(number: SimpleIntervalNumber, quality: IntervalQuality): number | undefined {
 	if (isPerfectClass(number)) {
 		if (quality === 'perfect') return 0;

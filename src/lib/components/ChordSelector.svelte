@@ -1,92 +1,97 @@
 <script lang="ts">
-	import NoteName from '#lib/components/NoteName.svelte';
+	import NoteSelector from './NoteSelector.svelte';
 	import AnswerButton from './AnswerButton.svelte';
-	import { answerFeedbackTextClass } from './answer-button-tone.ts';
-	import PianoKeyboard from './representations/PianoKeyboard.svelte';
-	import StaffNotation from './representations/StaffNotation.svelte';
-	import { Button } from '#lib/components/ui/button/index.ts';
+	import type { ComponentProps } from 'svelte';
+	type AnswerButtonTone = ComponentProps<typeof AnswerButton>['tone'];
+	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
+	import { chordTypeLabel } from '#lib/i18n/labels.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
-		formatNoteName,
+		CHORD_TYPE_IDS,
 		isAnswerControlCompatible,
-		normalizeRepresentation,
-		spelledNoteFromId,
+		type ChordSelectorComponent,
+		type ChordType,
+		type NoteName,
 		type NoteNaming,
+		type NoteSelectorComponent,
+		type ParsedChordSelection,
 		type Representation
 	} from '#lib/domain/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
-	import type { RepresentationNote } from './representations/piano-layout.ts';
 
 	let {
-		notes,
-		representation = 'keyboard',
-		selectedIds = [],
-		expectedIds = [],
-		disabled = false,
-		showNoteNames = true,
+		selected = null,
+		components = undefined,
+		qualities = CHORD_TYPE_IDS,
+		rootComponents = undefined,
+		allowAccidentals = false,
+		allowNatural = true,
+		accidentalDisplay = 'symbols',
 		noteNaming = 'letters',
-		showValidate = true,
+		rootVerdict,
+		rootAccidentalVerdict,
+		qualityVerdict,
+		correctRoot = null,
+		correctQuality = null,
+		disabled = false,
+		representation = null,
 		testIdPrefix = 'chord',
-		onSelect,
-		onValidate,
-		class: className = ''
+		onSelect
 	}: {
-		notes: readonly RepresentationNote[];
-		representation?: Representation;
-		selectedIds?: readonly string[];
-		expectedIds?: readonly string[];
-		disabled?: boolean;
-		showNoteNames?: boolean;
+		selected?: ParsedChordSelection | null;
+		components?: readonly ChordSelectorComponent[];
+		qualities?: readonly ChordType[];
+		rootComponents?: readonly NoteSelectorComponent[];
+		allowAccidentals?: boolean;
+		allowNatural?: boolean;
+		accidentalDisplay?: 'full' | 'symbols';
 		noteNaming?: NoteNaming;
-		showValidate?: boolean;
+		rootVerdict?: boolean;
+		rootAccidentalVerdict?: boolean;
+		qualityVerdict?: boolean;
+		correctRoot?: { name: NoteName; accidental?: number } | null;
+		correctQuality?: ChordType | null;
+		disabled?: boolean;
+		representation?: Representation | null;
 		testIdPrefix?: string;
-		onSelect?: (selectedIds: string[]) => void;
-		onValidate?: (selectedIds: string[], correct: boolean) => void;
-		class?: string;
+		onSelect: (answer: ParsedChordSelection) => void;
 	} = $props();
 
-	let localSelected = $derived<string[]>([...selectedIds]);
-	let verdict = $state<'idle' | 'correct' | 'incorrect'>('idle');
-
-	const canonical = $derived(normalizeRepresentation(representation));
-	const compatible = $derived(isAnswerControlCompatible('chord-selector', representation));
-	const locked = $derived(disabled);
-
-	const staffNotes = $derived(
-		notes.map((note) => {
-			const spelled = spelledNoteFromId(note.id);
-			return {
-				id: note.id,
-				name: spelled?.letter ?? note.name.charAt(0),
-				accidental: spelled?.accidental ?? 0,
-				octave: note.octave
-			};
-		})
+	const activeComponents = $derived<readonly ChordSelectorComponent[]>(
+		Array.isArray(components) && components.length > 0 ? components : ['root', 'quality']
+	);
+	const showRoot = $derived(activeComponents.includes('root'));
+	const showQuality = $derived(activeComponents.includes('quality'));
+	const compatible = $derived(
+		representation === null || isAnswerControlCompatible('chord-selector', representation)
 	);
 
-	function toggle(noteId: string) {
-		if (locked) return;
-		const next = localSelected.includes(noteId)
-			? localSelected.filter((candidate) => candidate !== noteId)
-			: [...localSelected, noteId];
-		localSelected = next;
-		verdict = 'idle';
-		onSelect?.(next);
+	function toneForQuality(quality: ChordType): AnswerButtonTone {
+		if (selected?.quality === quality) {
+			if (qualityVerdict === true) return 'correct';
+			if (qualityVerdict === false) return 'incorrect';
+			return 'selected';
+		}
+		if (qualityVerdict === false && correctQuality === quality) return 'correct';
+		return 'default';
 	}
 
-	function validate() {
-		if (locked) return;
-		const expected = new Set(expectedIds);
-		const selected = new Set(localSelected);
-		const correct =
-			expected.size === selected.size &&
-			[...expected].every((candidate) => selected.has(candidate));
-		verdict = correct ? 'correct' : 'incorrect';
-		onValidate?.(localSelected, correct);
+	function selectRoot(root: ParsedChordSelection['root']) {
+		if (disabled || !root) return;
+		const next: ParsedChordSelection = { root };
+		if (showQuality && selected?.quality !== undefined) next.quality = selected.quality;
+		onSelect(next);
+	}
+
+	function selectQuality(quality: ChordType) {
+		if (disabled) return;
+		const next: ParsedChordSelection = { quality };
+		if (showRoot && selected?.root !== undefined) next.root = selected.root;
+		onSelect(next);
 	}
 </script>
 
 <div
-	class={['flex flex-col gap-3', className]}
+	class="flex flex-col gap-3"
 	data-testid={`${testIdPrefix}-control`}
 	data-disabled={disabled ? 'true' : 'false'}
 >
@@ -94,72 +99,48 @@
 		<p class="text-sm font-medium text-destructive" data-testid="chord-selector-incompatible">
 			{m.answer_control_incompatible()}
 		</p>
-	{:else if canonical === 'keyboard'}
-		<PianoKeyboard
-			{notes}
-			selectedIds={localSelected}
-			{disabled}
-			selectable={!disabled}
-			editable={false}
-			{showNoteNames}
-			{noteNaming}
-			showSelectionOrder
-			testIdPrefix={`${testIdPrefix}-key`}
-			containerTestId={`${testIdPrefix}-keyboard`}
-			onNoteSelect={(note: RepresentationNote) => toggle(note.id)}
-		/>
-	{:else if canonical === 'staff'}
-		<StaffNotation
-			notes={staffNotes}
-			selectedIds={localSelected}
-			{disabled}
-			selectable={!disabled}
-			editable={false}
-			containerTestId={`${testIdPrefix}-staff`}
-			onNoteSelect={(noteId: string) => toggle(noteId)}
-		/>
 	{:else}
-		<div class="flex flex-wrap gap-1.5" role="group" data-testid={`${testIdPrefix}-notes`}>
-			{#each notes as note (note.id)}
-				<AnswerButton
-					tone={localSelected.includes(note.id) ? 'selected' : 'default'}
-					aria-pressed={localSelected.includes(note.id)}
-					aria-label={formatNoteName(note.id, noteNaming)}
+		{#if showRoot}
+			<div class="flex flex-col gap-1.5">
+				<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+					{m.chord_selector_root()}
+				</span>
+				<NoteSelector
+					selected={selected?.root ?? null}
+					components={rootComponents}
+					allowAccidentals={allowAccidentals || rootComponents?.includes('accidental') === true}
+					{allowNatural}
+					{accidentalDisplay}
+					{noteNaming}
+					noteVerdict={rootVerdict}
+					accidentalVerdict={rootAccidentalVerdict}
+					correctNoteName={correctRoot?.name ?? null}
+					correctAccidental={correctRoot?.accidental ?? null}
 					{disabled}
-					data-testid={`${testIdPrefix}-note-${note.id}`}
-					onclick={() => toggle(note.id)}
-				>
-					{#if canonical === 'degrees' && note.degree !== undefined}
-						{note.degree}
-					{:else if canonical === 'solfege'}
-						{note.solfege}
-					{:else}
-						<NoteName note={note.name} naming={noteNaming} />
-					{/if}
-				</AnswerButton>
-			{/each}
-		</div>
-	{/if}
-
-	{#if showValidate && compatible}
-		<div class="flex flex-wrap items-center gap-3">
-			<Button
-				size="sm"
-				disabled={locked}
-				onclick={validate}
-				data-testid={`${testIdPrefix}-validate`}
-			>
-				{m.quiz_validate()}
-			</Button>
-			{#if verdict !== 'idle'}
-				<p
-					class={['text-sm font-medium', answerFeedbackTextClass(verdict === 'correct')]}
-					data-testid={`${testIdPrefix}-feedback`}
-					data-correct={verdict === 'correct' ? 'true' : 'false'}
-				>
-					{verdict === 'correct' ? m.question_feedback_correct() : m.question_feedback_incorrect()}
-				</p>
-			{/if}
-		</div>
+					testIdPrefix={`${testIdPrefix}-root`}
+					onSelect={selectRoot}
+				/>
+			</div>
+		{/if}
+		{#if showQuality}
+			<div class="flex flex-col gap-1.5">
+				<span class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+					{m.chord_selector_quality()}
+				</span>
+				<ButtonGroup.Root class="flex flex-wrap" aria-label={m.chord_selector_quality()}>
+					{#each qualities as quality (quality)}
+						<AnswerButton
+							tone={toneForQuality(quality)}
+							aria-pressed={selected?.quality === quality}
+							{disabled}
+							data-testid={`${testIdPrefix}-quality-${quality}`}
+							onclick={() => selectQuality(quality)}
+						>
+							{chordTypeLabel(quality)}
+						</AnswerButton>
+					{/each}
+				</ButtonGroup.Root>
+			</div>
+		{/if}
 	{/if}
 </div>

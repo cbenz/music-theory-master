@@ -9,13 +9,15 @@
 		isAnswerControlCompatible,
 		type NoteName,
 		type NoteNaming,
+		type NoteSelectorComponent,
 		type Representation
 	} from '#lib/domain/index.ts';
 
-	type NoteSelectorAnswer = { name: NoteName; accidental?: number };
+	type NoteSelectorAnswer = { name?: NoteName; accidental?: number };
 
 	let {
 		selected = null,
+		components = undefined,
 		allowAccidentals = false,
 		allowNatural = true,
 		accidentalDisplay = 'symbols',
@@ -30,6 +32,8 @@
 		onSelect
 	}: {
 		selected?: NoteSelectorAnswer | null;
+		/** Components to show; defaults to the letter plus accidental when allowed. */
+		components?: readonly NoteSelectorComponent[];
 		allowAccidentals?: boolean;
 		allowNatural?: boolean;
 		accidentalDisplay?: 'full' | 'symbols';
@@ -46,6 +50,17 @@
 	} = $props();
 
 	let chosenAccidental = $state<number | null>(null);
+
+	const explicitComponents = $derived(Array.isArray(components) && components.length > 0);
+	const activeComponents = $derived<readonly NoteSelectorComponent[]>(
+		explicitComponents && components
+			? components
+			: allowAccidentals
+				? ['letter', 'accidental']
+				: ['letter']
+	);
+	const showLetter = $derived(activeComponents.includes('letter'));
+	const showAccidental = $derived(activeComponents.includes('accidental'));
 
 	const noteNames = $derived(noteNamesForNaming(noteNaming));
 	const activeAccidental = $derived(
@@ -71,7 +86,7 @@
 	}
 
 	function toneForAccidental(value: number): AnswerButtonTone {
-		if (selected?.name !== undefined && activeAccidental === value) {
+		if (activeAccidental === value && (selected !== null || chosenAccidental !== null)) {
 			if (accidentalVerdict === true) return 'correct';
 			if (accidentalVerdict === false) return 'incorrect';
 			return 'selected';
@@ -85,9 +100,13 @@
 	);
 
 	function selectNote(name: NoteName) {
-		if (disabled) return;
-		if (!allowAccidentals) {
+		if (disabled || !showLetter) return;
+		if (!explicitComponents && !showAccidental) {
 			onSelect({ name, accidental: 0 });
+			return;
+		}
+		if (!showAccidental) {
+			onSelect({ name });
 			return;
 		}
 		const accidental = chosenAccidental ?? selected?.accidental;
@@ -95,10 +114,12 @@
 	}
 
 	function selectAccidental(value: number) {
-		if (disabled || !allowAccidentals) return;
+		if (disabled || !showAccidental) return;
 		chosenAccidental = value;
 		if (selected?.name) {
 			onSelect({ name: selected.name, accidental: value });
+		} else {
+			onSelect({ accidental: value });
 		}
 	}
 </script>
@@ -113,21 +134,23 @@
 			{m.answer_control_incompatible()}
 		</p>
 	{:else}
-		<ButtonGroup.Root class="flex flex-wrap" aria-label={m.note_selector_note_name()}>
-			{#each noteNames as note (note.name)}
-				<AnswerButton
-					tone={toneForNote(note.name)}
-					aria-pressed={selected?.name === note.name}
-					aria-label={note.label}
-					{disabled}
-					data-testid={`note-${testIdPrefix}-${note.name}`}
-					onclick={() => selectNote(note.name)}
-				>
-					{note.label}
-				</AnswerButton>
-			{/each}
-		</ButtonGroup.Root>
-		{#if allowAccidentals}
+		{#if showLetter}
+			<ButtonGroup.Root class="flex flex-wrap" aria-label={m.note_selector_note_name()}>
+				{#each noteNames as note (note.name)}
+					<AnswerButton
+						tone={toneForNote(note.name)}
+						aria-pressed={selected?.name === note.name}
+						aria-label={note.label}
+						{disabled}
+						data-testid={`note-${testIdPrefix}-${note.name}`}
+						onclick={() => selectNote(note.name)}
+					>
+						{note.label}
+					</AnswerButton>
+				{/each}
+			</ButtonGroup.Root>
+		{/if}
+		{#if showAccidental}
 			<ButtonGroup.Root class="flex flex-wrap" aria-label={m.note_selector_accidental()}>
 				{#each accidentals as item (item.id)}
 					<AnswerButton

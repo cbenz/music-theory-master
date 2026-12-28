@@ -17,6 +17,7 @@ import {
 	type TimeSignature
 } from './rhythm';
 import { validateQuestionAnswerControl, type AnswerControlId } from './answer-controls';
+import { validateSelectorAnswerShape } from './selector-answers';
 import { getAllowedAnswerControls } from './object-properties';
 import type { GeneratedQuestionMetadata, GeneratorKind } from './object-generators';
 import {
@@ -776,6 +777,7 @@ function validateQuestion(
 
 	validateRepresentationList(question.representations, `Question ${question.id}`, path, issues);
 	issues.push(...validateQuestionAnswerControl(question, `${path}.answerControl`));
+	issues.push(...validateSelectorAnswerShape(question, path));
 	if (question.answerControl && question.generated?.object?.kind) {
 		const allowed = getAllowedAnswerControls(question.generated.object.kind);
 		if (!allowed.includes(question.answerControl)) {
