@@ -121,7 +121,7 @@ describe('PianoRollViewer', () => {
 });
 
 describe('PianoRoll editing', () => {
-	it('extends the scrollable timeline to fit events beyond the requested duration', () => {
+	it('keeps the requested duration while extending scrollable content to fit late events', () => {
 		renderRoll({
 			notes: octave,
 			events: [{ id: 'late', note: note('C4'), start: 2, duration: 1 }],
@@ -129,7 +129,10 @@ describe('PianoRoll editing', () => {
 		});
 		const timeline = screen.getByTestId('piano-roll-timeline');
 		expect(timeline.style.minWidth).toBe('384px');
-		expect(screen.getByTestId('piano-roll').getAttribute('data-duration')).toBe('3');
+		expect(screen.getByTestId('piano-roll').getAttribute('data-duration')).toBe('1');
+		expect(
+			screen.getAllByTestId('piano-roll-ruler-label').map((label) => label.textContent)
+		).toEqual(['1']);
 		const bar = screen.getByTestId('piano-roll-cell-late');
 		expect(parseFloat(bar.style.left)).toBeCloseTo(66.6667, 3);
 		expect(parseFloat(bar.style.width)).toBeCloseTo(33.3333, 3);

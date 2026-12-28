@@ -23,6 +23,7 @@
 		mode = 'pitched',
 		displayedNoteIds = undefined,
 		timelineTotal = 1,
+		contentTotal = undefined,
 		selectedIds = [],
 		highlightedIds = [],
 		disabled = false,
@@ -58,6 +59,8 @@
 		displayedNoteIds?: readonly string[];
 		/** Displayed timeline length, in the active `timeScale` unit. */
 		timelineTotal?: number;
+		/** Scrollable timeline length including events beyond `timelineTotal`. */
+		contentTotal?: number;
 		/** No-timeline pitch-picker selection only. */
 		selectedIds?: readonly string[];
 		/** No-timeline pitch-picker highlight only. */
@@ -115,10 +118,11 @@
 	const eventTimelineExtent = $derived(
 		Math.max(0, ...renderedEvents.map((event) => event.start + event.duration))
 	);
-	const safeTimelineTotal = $derived(
-		Math.max(timelineTotal > 0 ? timelineTotal : 1, eventTimelineExtent, 1)
+	const safeTimelineTotal = $derived(timelineTotal > 0 ? timelineTotal : 1);
+	const contentTimelineTotal = $derived(
+		Math.max(safeTimelineTotal, contentTotal ?? eventTimelineExtent, 1)
 	);
-	const timelineWidth = $derived(Math.max(0, safeTimelineTotal * PIXELS_PER_UNIT));
+	const timelineWidth = $derived(Math.max(0, contentTimelineTotal * PIXELS_PER_UNIT));
 	const selectedEventIdSet = $derived(new Set(selectedEventIds));
 	const highlightedEventIdSet = $derived(new Set(highlightedEventIds));
 	const selectedIdSet = $derived(new Set(selectedIds));
@@ -307,14 +311,20 @@
 			>
 				<div class="flex items-center gap-2 px-2" aria-hidden="true">
 					<span class="w-10 shrink-0"></span>
-					<TimelineRuler
-						class="flex-1"
-						scale={timeScale}
-						start={0}
-						end={safeTimelineTotal}
-						{beatsPerBar}
-						testId={`${containerTestId}-ruler`}
-					/>
+					<div class="flex min-w-0 flex-1 items-center">
+						<div
+							class="min-w-0"
+							style={`width: ${(safeTimelineTotal / contentTimelineTotal) * 100}%`}
+						>
+							<TimelineRuler
+								scale={timeScale}
+								start={0}
+								end={safeTimelineTotal}
+								{beatsPerBar}
+								testId={`${containerTestId}-ruler`}
+							/>
+						</div>
+					</div>
 				</div>
 				<div
 					class="flex max-h-96 flex-col gap-1 overflow-y-auto"
@@ -376,7 +386,7 @@
 														? 'cursor-pointer'
 														: 'cursor-default'
 										]}
-										style={`left: ${(event.start / safeTimelineTotal) * 100}%; width: ${(event.duration / safeTimelineTotal) * 100}%`}
+										style={`left: ${(event.start / contentTimelineTotal) * 100}%; width: ${(event.duration / contentTimelineTotal) * 100}%`}
 										aria-pressed={isEventSelected(event)}
 										aria-label={formatNoteName(event.note.id, noteNaming)}
 										data-testid={`${testIdPrefix}-${event.id}`}

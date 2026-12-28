@@ -38,6 +38,7 @@ function clamp(value: number, min: number, max: number): number {
 export type PianoRollEditorLayout = {
 	pitchRows: readonly PianoRollPitchRow[];
 	timelineTotal: number;
+	displayTotal: number;
 	timeScale: TimeScale;
 	beatsPerBar: number;
 	snapStep: number;
@@ -171,7 +172,7 @@ export class PianoRollEditor {
 
 	private timeAt(clientX: number, lane: HTMLElement): number {
 		const rect = lane.getBoundingClientRect();
-		const total = this.config.getLayout().timelineTotal;
+		const total = this.config.getLayout().displayTotal;
 		if (rect.width <= 0) return 0;
 		const ratio = (clientX - rect.left) / rect.width;
 		return clamp(ratio * total, 0, total);

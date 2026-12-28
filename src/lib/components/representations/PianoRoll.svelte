@@ -130,12 +130,9 @@
 	const defaultTimelineDuration = $derived(
 		Math.max(1, ...renderedEvents.map((event) => event.start + event.duration))
 	);
-	const timelineTotal = $derived(
-		explicitDuration === undefined
-			? defaultTimelineDuration
-			: Math.max(defaultTimelineDuration, explicitDuration)
-	);
+	const timelineTotal = $derived(explicitDuration ?? defaultTimelineDuration);
 	const safeTimelineTotal = $derived(timelineTotal > 0 ? timelineTotal : 1);
+	const contentTimelineTotal = $derived(Math.max(safeTimelineTotal, defaultTimelineDuration));
 	const resolvedSnapStep = $derived(snapStep ?? defaultSnapStep(timeScale, beatsPerBar));
 	const defaultNote = $derived(displayedNotes[0] ?? notes[0] ?? null);
 
@@ -143,6 +140,7 @@
 		getLayout: () => ({
 			pitchRows,
 			timelineTotal: safeTimelineTotal,
+			displayTotal: contentTimelineTotal,
 			timeScale,
 			beatsPerBar,
 			snapStep: resolvedSnapStep,
@@ -194,6 +192,7 @@
 	{mode}
 	{displayedNoteIds}
 	timelineTotal={safeTimelineTotal}
+	contentTotal={contentTimelineTotal}
 	{selectedIds}
 	{highlightedIds}
 	{disabled}
