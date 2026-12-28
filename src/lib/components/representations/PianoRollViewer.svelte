@@ -732,6 +732,7 @@
 										tabindex="-1"
 										data-focused={focusedEventId === event.id ? 'true' : undefined}
 										class={[
+											'roll-bar-focused',
 											'group absolute top-0 bottom-0 min-w-2 touch-none rounded-sm border px-1 text-xs leading-none transition-colors focus:outline-none',
 											isEventOverlapping(event)
 												? 'border-destructive bg-destructive/15 text-destructive'
@@ -814,6 +815,7 @@
 					tabindex="-1"
 					data-focused={focusedEventId === event.id ? 'true' : undefined}
 					class={[
+						'roll-bar-focused',
 						'flex h-10 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus:outline-none sm:h-7',
 						isEventOverlapping(event)
 							? 'border border-destructive bg-destructive/15 text-destructive'
@@ -917,9 +919,8 @@
 		box-shadow: inset 0 0 0 2px var(--color-amber-500);
 	}
 
-	:global([data-focused='true']) {
-		outline: 2px solid var(--ring);
-		outline-offset: 2px;
+	.roll-bar-focused {
+		box-shadow: inset 0 0 0 2px var(--ring);
 	}
 
 	.roll-bar-selected.roll-bar-highlighted {
