@@ -392,3 +392,58 @@ describe('Note pitch Tutorial Step 2', () => {
 		);
 	});
 });
+
+describe('Note pitch Tutorial Step 3', () => {
+	it('unlocks Next only after playing five distinct notes across at least two octaves', async () => {
+		const notePitchTopic = getTopic(contentCatalog, 'note-pitch')!;
+		render(Tutorial, { topic: notePitchTopic });
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-pitch-class-slider'
+			)
+		);
+		const firstSlider = screen.getByTestId('pitch-class-slider');
+		for (let index = 0; index < 12; index += 1) {
+			await fireEvent.input(firstSlider, { target: { value: String(index) } });
+		}
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-octave-match'
+			)
+		);
+		await fireEvent.click(screen.getByTestId('octave-match-reference-play'));
+		await fireEvent.input(screen.getByTestId('octave-match-target-slider'), {
+			target: { value: '12' }
+		});
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+		await fireEvent.click(screen.getByTestId('tutorial-next'));
+		await waitFor(() =>
+			expect(screen.getByTestId('tutorial-current-step').getAttribute('data-step-id')).toBe(
+				'note-pitch-keyboard-playground'
+			)
+		);
+
+		const next = screen.getByTestId<HTMLButtonElement>('tutorial-next');
+		expect(next.disabled).toBe(true);
+		expect(screen.getByTestId('keyboard-playground').getAttribute('data-octaves')).toBe('2');
+		expect(screen.getByTestId('keyboard-playground').getAttribute('data-show-note-names')).toBe(
+			'false'
+		);
+		for (const noteId of ['C4', 'D4', 'E4', 'F4', 'G4']) {
+			await fireEvent.click(screen.getByTestId(`keyboard-playground-key-${noteId}`));
+		}
+		expect(screen.getByTestId('keyboard-playground-key-C4').textContent).not.toContain('C');
+		expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(true);
+
+		await fireEvent.click(screen.getByTestId('keyboard-playground-key-C5'));
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('tutorial-next').disabled).toBe(false)
+		);
+	});
+});

@@ -2126,5 +2126,11 @@
 	"pilot_instruction_pitch_classes": "Visit all 12 pitch classes to unlock the rest.",
 	"pilot_instruction_octave_match": "Match the same pitch class an octave above to unlock the rest.",
 	"pilot_instruction_more_octaves": "Play notes across at least two octaves to unlock the rest.",
-	"pilot_instruction_more_distance": "Move the note at least a fifth up or down to unlock the rest."
+	"pilot_instruction_more_distance": "Move the note at least a fifth up or down to unlock the rest.",
+	"notes_note_pitch_step_keyboard_title": "Play across two octaves",
+	"notes_note_pitch_step_keyboard_body": "Play five different notes on the keyboard, using at least two octaves. The keys have no names: listen to the pitches and notice how the keyboard repeats one octave higher.",
+	"notes_note_pitch_step_keyboard_instruction": "Play five different notes across at least two octaves to unlock Next.",
+	"notes_keyboard_playground_label": "Keyboard",
+	"notes_keyboard_playground_hint": "Click or drag across the keys to play each note.",
+	"pilot_instruction_more_distinct_notes": "Play {count} different notes to unlock the rest."
 }

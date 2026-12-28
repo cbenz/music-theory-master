@@ -19,6 +19,7 @@
 	import FrequencyNoteSlider from '#lib/components/notes/FrequencyNoteSlider.svelte';
 	import PitchClassSlider from '#lib/components/notes/PitchClassSlider.svelte';
 	import OctaveMatchSliders from '#lib/components/notes/OctaveMatchSliders.svelte';
+	import KeyboardPlayground from '#lib/components/notes/KeyboardPlayground.svelte';
 	import NoteFrequencyButtons from '#lib/components/notes/NoteFrequencyButtons.svelte';
 	import NoteLengthSlider from '#lib/components/notes/NoteLengthSlider.svelte';
 	import VolumeNuances from '#lib/components/notes/VolumeNuances.svelte';
@@ -226,6 +227,10 @@
 				});
 			}
 			if (requirement.kind === 'more-interactions') return m.pilot_instruction_interact();
+			if (requirement.kind === 'more-distinct-notes') {
+				const count = currentStep.checkpoint?.action?.minDistinctNotes ?? 2;
+				return m.pilot_instruction_more_distinct_notes({ count });
+			}
 			if (requirement.kind === 'more-pitch-classes') return m.pilot_instruction_pitch_classes();
 			if (requirement.kind === 'octave-match') return m.pilot_instruction_octave_match();
 			if (requirement.kind === 'more-octaves') return m.pilot_instruction_more_octaves();
@@ -388,6 +393,11 @@
 		if (!playedNotes.includes(noteId)) {
 			playedNotes = [...playedNotes, noteId];
 		}
+	}
+
+	function handleKeyboardNotePlayed(noteId: string) {
+		selectedNoteId = noteId;
+		handleNotePlayed(noteId);
 	}
 
 	function handleOctaveMatchSelect(note: SpelledNote, reference: SpelledNote) {
@@ -672,6 +682,14 @@
 							allowKeyboardNoteNamesToggle
 							selectedId={selectedNoteId}
 							onselect={handleNoteSelect}
+						/>
+					{:else if block.kind === 'keyboard-playground'}
+						<KeyboardPlayground
+							startOctave={block.startOctave ?? 4}
+							octaves={block.octaves ?? 2}
+							showNoteNames={block.showNoteNames === true}
+							selectedId={selectedNoteId}
+							onplay={handleKeyboardNotePlayed}
 						/>
 					{:else if block.kind === 'pitch-class-slider'}
 						<PitchClassSlider

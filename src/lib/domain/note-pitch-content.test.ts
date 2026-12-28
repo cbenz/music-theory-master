@@ -17,9 +17,10 @@ import {
 
 const topic = getTopic(contentCatalog, 'note-pitch');
 if (!topic) throw new Error('expected Note pitch topic');
-const [step, stepTwo] = topic.activity.tutorial.steps;
+const [step, stepTwo, stepThree] = topic.activity.tutorial.steps;
 if (!step) throw new Error('expected Note pitch Step 1');
 if (!stepTwo) throw new Error('expected Note pitch Step 2');
+if (!stepThree) throw new Error('expected Note pitch Step 3');
 
 const chromaticC4ToB4 = [
 	'C4',
@@ -106,6 +107,62 @@ describe('Note pitch Step 2 octave-match checkpoint', () => {
 		});
 		expect(
 			isTutorialStepComplete(getTutorialProgress(completed, topic.id)?.steps[stepTwo.id])
+		).toBe(true);
+	});
+});
+
+describe('Note pitch Step 3 keyboard playground', () => {
+	it('authors a multi-octave keyboard playground checkpoint for five distinct notes over two octaves', () => {
+		expect(stepThree.id).toBe('note-pitch-keyboard-playground');
+		expect(stepThree.blocks).toContainEqual(
+			expect.objectContaining({
+				kind: 'keyboard-playground',
+				octaves: 2,
+				showNoteNames: false
+			})
+		);
+		expect(stepThree.checkpoint?.action).toEqual({
+			minDistinctNotes: 5,
+			minOctaves: 2
+		});
+	});
+
+	it('unlocks only with five distinct notes spanning at least two octaves', () => {
+		expect(isManipulationGateMet(stepThree, [])).toBe(false);
+		expect(isManipulationGateMet(stepThree, ['C4', 'D4', 'E4', 'F4'])).toBe(false);
+		expect(isManipulationGateMet(stepThree, ['C4', 'D4', 'E4', 'F4', 'G4'])).toBe(false);
+		expect(isManipulationGateMet(stepThree, ['C4', 'C4', 'D4', 'E4', 'F4'])).toBe(false);
+		expect(isManipulationGateMet(stepThree, ['C4', 'D4', 'E4', 'F4', 'C5'])).toBe(true);
+		expect(isManipulationGateMet(stepThree, ['C4', 'C#4', 'D4', 'E4', 'G5'])).toBe(true);
+	});
+
+	it('completes Step 3 only after Steps 1 and 2 and the keyboard gate', () => {
+		const initial = visitTutorialStep(
+			contentCatalog,
+			createDefaultUserData('en'),
+			topic.id,
+			step.id
+		);
+		const stepOneDone = completeTutorialStep(contentCatalog, initial, topic.id, step.id, {
+			playedNotes: chromaticC4ToB4
+		});
+		const stepTwoVisited = visitTutorialStep(contentCatalog, stepOneDone, topic.id, stepTwo.id);
+		const stepTwoDone = completeTutorialStep(contentCatalog, stepTwoVisited, topic.id, stepTwo.id, {
+			playedNotes: ['C4', 'C5']
+		});
+		const visited = visitTutorialStep(contentCatalog, stepTwoDone, topic.id, stepThree.id);
+
+		expect(() =>
+			completeTutorialStep(contentCatalog, visited, topic.id, stepThree.id, {
+				playedNotes: ['C4', 'D4', 'E4', 'F4', 'G4']
+			})
+		).toThrow(/manipulation/i);
+
+		const completed = completeTutorialStep(contentCatalog, visited, topic.id, stepThree.id, {
+			playedNotes: ['C4', 'D4', 'E4', 'F4', 'C5']
+		});
+		expect(
+			isTutorialStepComplete(getTutorialProgress(completed, topic.id)?.steps[stepThree.id])
 		).toBe(true);
 	});
 });
