@@ -338,6 +338,32 @@ describe('StaffNotation adapter', () => {
 		expect(onNoteSelect).toHaveBeenLastCalledWith('C4#1');
 	});
 
+	it('moves the selection up and down by a semitone with Ctrl+arrows', async () => {
+		const onNoteUpdate = vi.fn();
+		render(StaffNotation, {
+			notes: [
+				{ id: 'C4', name: 'C', octave: 4 },
+				{ id: 'D4', name: 'D', octave: 4 },
+				{ id: 'E4', name: 'E', octave: 4 }
+			],
+			editable: true,
+			selectable: true,
+			selectedIds: ['D4'],
+			onNoteUpdate
+		});
+		const wrapper = screen.getByTestId('staff-notation');
+		wrapper.focus();
+		await fireEvent.keyDown(wrapper, { key: 'ArrowUp', ctrlKey: true });
+		expect(onNoteUpdate).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'D#4', accidental: 1, octave: 4 })
+		);
+		onNoteUpdate.mockClear();
+		await fireEvent.keyDown(wrapper, { key: 'ArrowDown', ctrlKey: true });
+		expect(onNoteUpdate).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'C#4', accidental: 1, octave: 4 })
+		);
+	});
+
 	it('clears the selection when clicking the staff background', () => {
 		const onSelectionChange = vi.fn();
 		render(StaffNotation, { notes, selectable: true, onSelectionChange });

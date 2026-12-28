@@ -153,28 +153,19 @@
 		wrapperElement?.focus({ preventScroll: true });
 	}
 
+	const LETTER_SEMITONES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
 	function staffNoteMidi(note: StaffAdapterNote): number {
-		const letterIndex = 'CDEFGAB'.indexOf(note.name[0] ?? 'C');
-		return note.octave * 12 + Math.max(0, letterIndex) + (note.accidental ?? 0);
+		const letter = (note.name[0] ?? 'C').toUpperCase();
+		const semitone = LETTER_SEMITONES[letter] ?? 0;
+		const accidental =
+			note.accidental ?? (note.name.includes('#') ? 1 : note.name.includes('b') ? -1 : 0);
+		return (note.octave + 1) * 12 + semitone + accidental;
 	}
 
 	function noteFromUpdate(note: StaffAdapterNote, id: string): StaffAdapterNote {
 		const match = /^([A-G])(#+|b+)?(\d+)$/u.exec(id);
-		if (!match) {
-			const rewritten = /^([A-G])(#+|b+)?(\d+)$/u.exec(note.name);
-			if (!rewritten) return note;
-			const accidental = rewritten[2]
-				? rewritten[2].startsWith('#')
-					? rewritten[2].length
-					: -rewritten[2].length
-				: 0;
-			return {
-				...note,
-				name: rewritten[1] ?? note.name,
-				accidental,
-				octave: Number(rewritten[3] ?? note.octave)
-			};
-		}
+		if (!match) return note;
 		const accidental = match[2]
 			? match[2].startsWith('#')
 				? match[2].length
@@ -182,6 +173,7 @@
 			: 0;
 		return {
 			...note,
+			id,
 			name: match[1] ?? note.name,
 			accidental,
 			octave: Number(match[3] ?? note.octave)

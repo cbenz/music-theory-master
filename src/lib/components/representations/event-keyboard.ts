@@ -82,7 +82,7 @@ export function nextFocusItem(
 const CHROMATIC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 
 export function chromaticNote(id: string, midi: number): KeyboardEventItem['note'] {
-	return { id: `${id}#${midi}`, midi };
+	return { id, midi };
 }
 
 export function pitchStepNote(
@@ -91,29 +91,21 @@ export function pitchStepNote(
 	direction: 1 | -1
 ): KeyboardEventItem['note'] | null {
 	const ordered = [...availableNotes].sort((left, right) => left.midi - right.midi);
-	if (ordered.length === 0) return null;
 	const targetMidi = current.midi + direction;
+	if (ordered.length === 0) {
+		const name = CHROMATIC_NAMES[((targetMidi % 12) + 12) % 12] ?? 'C';
+		const octave = Math.floor(targetMidi / 12) - 1;
+		return chromaticNote(`${name}${octave}`, targetMidi);
+	}
 	const exact = ordered.find((candidate) => candidate.midi === targetMidi);
 	if (exact) return { id: exact.id, midi: exact.midi };
-	const chromaticMidis = ordered
-		.filter((candidate) => candidate.midi % 12 !== 0)
-		.map((candidate) => candidate.midi);
-	if (chromaticMidis.length > 0) {
-		const next =
-			direction === 1
-				? [...ordered]
-						.sort((a, b) => a.midi - b.midi)
-						.find((candidate) => candidate.midi > current.midi)
-				: [...ordered]
-						.sort((a, b) => b.midi - a.midi)
-						.find((candidate) => candidate.midi < current.midi);
-		if (next) return { id: next.id, midi: next.midi };
-	}
-	const name = CHROMATIC_NAMES[((targetMidi % 12) + 12) % 12] ?? 'C';
-	const octave = Math.floor(targetMidi / 12) - 1;
-	return chromaticNote(`${name}${octave}`, targetMidi);
+	const next =
+		direction === 1
+			? ordered.find((candidate) => candidate.midi > current.midi)
+			: [...ordered].reverse().find((candidate) => candidate.midi < current.midi);
+	if (next) return { id: next.id, midi: next.midi };
+	return null;
 }
-
 function clampShift(
 	items: readonly KeyboardEventItem[],
 	delta: number,
