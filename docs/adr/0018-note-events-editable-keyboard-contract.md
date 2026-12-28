@@ -6,7 +6,7 @@ _Status: accepted. Amends ADR 0013 (Representation and Answer control architectu
 
 **The container owns the focus.** The representation container takes keyboard focus (`tabindex="0"`) and receives the shortcuts; individual Note events lose their own `tabindex`. Clicking the background focuses the container, so `Ctrl+A`/`Ctrl+Shift+A` select or clear the Selection without hijacking the browser when the focus is elsewhere. `Enter` does nothing; `Space` is the only selection key. `Backspace` does nothing; `Delete` removes every selected Note event (readonly events excepted).
 
-**Editing acts on the Selection.** `Ctrl+↑/↓` changes pitch by one step through the available notes, `Ctrl+←/→` moves by one `snapStep`, `Ctrl+Shift+←/→` extends or shortens the end by one `snapStep` (minimum one step). A multi-event edit moves the whole group as one: it is clamped by its leftmost event and by `[0, duration]`, and readonly events are skipped rather than blocking the group. `snapStep = 0` disables time steps and resize. `Ctrl+click` on the piano-roll background creates an event of `defaultDuration` and replaces the Selection, in rhythm mode as in pitched mode.
+**Editing acts on the Selection.** `Ctrl+↑/↓` changes pitch by one step: the piano roll steps to the next or previous visible lane, while Sheet music steps one true semitone even when its note list is diatonically scaled (`semitonePitchStep`). `Ctrl+←/→` moves by one `snapStep`, `Ctrl+Shift+←/→` extends or shortens the end by one `snapStep` (minimum one step). A multi-event edit moves the whole group as one: it is clamped by its leftmost event and by `[0, duration]`, and readonly events are skipped rather than blocking the group. `snapStep = 0` disables time steps and resize. `Ctrl+click` on the piano-roll background creates an event of `defaultDuration` and replaces the Selection, in rhythm mode as in pitched mode.
 
 **The staff joins progressively.** Sheet music receives pitch, focus and select-all shortcuts now, along with `snapStep` on its pitch step; time movement, resize and creation wait until it has a time model of its own.
 
@@ -20,7 +20,7 @@ _Status: accepted. Amends ADR 0013 (Representation and Answer control architectu
 
 ## Consequences
 
-- The piano roll's and staff's Note event buttons use `tabindex="-1"`; the container is the only tab stop and owns `onkeydown`.
+- The piano roll's and staff's Note event buttons use `tabindex="-1"`; the container is the only tab stop and owns `onkeydown`. Clicking an event must hand focus back to the container: a browser focuses the clicked button, and a lane or note re-render would otherwise drop keyboard focus to the document.
 - Existing keyboard behaviour changes: arrows no longer act on the focused event, `Shift` is replaced by `Ctrl` for time moves and resize, and `Enter` stops selecting.
 - The keyboard order is a property of the representation, not of its DOM; any renderer must expose it.
 - The piano roll's `Space`/`Delete` shortcuts live in the shared keyboard module, not in `PianoRollEditor`.

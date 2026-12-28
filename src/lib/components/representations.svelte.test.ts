@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('$app/paths', () => ({
 	resolve: (path: string, params: Record<string, string> = {}) =>
@@ -1749,27 +1750,24 @@ describe('VisualBench', () => {
 	});
 
 	it('steps the selected live roll event up then back down with Ctrl+arrows while keeping focus', async () => {
+		const user = userEvent.setup();
 		render(VisualBench);
-		await fireEvent.click(screen.getByTestId('bench-roll-editable-switch'));
+		await user.click(screen.getByTestId('bench-roll-editable-switch'));
 		const root = screen.getByTestId('bench-roll-live');
 		const cell = () => screen.getByTestId('bench-roll-cell-E4');
-		await fireEvent.click(screen.getByTestId('bench-roll-cell-C4'));
-		await fireEvent.click(cell());
+		await user.click(screen.getByTestId('bench-roll-cell-C4'));
+		await user.click(cell());
 		expect(cell().getAttribute('data-selected')).toBe('true');
-		// A real browser focuses the clicked button; the representation must
-		// keep focus on its container so it survives the lane re-render.
-		cell().focus();
+		// A real click focuses the button; the container must take that focus
+		// back so it survives the lane re-render after the pitch shortcut.
 		expect(document.activeElement).toBe(root);
 
-		await fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowUp', ctrlKey: true });
+		await user.keyboard('{Control>}{ArrowUp}{/Control}');
 		await waitFor(() => expect(cell().getAttribute('data-note-id')).toBe('F4'));
 		expect(document.activeElement).toBe(root);
 		expect(cell().getAttribute('data-selected')).toBe('true');
 
-		await fireEvent.keyDown(document.activeElement as Element, {
-			key: 'ArrowDown',
-			ctrlKey: true
-		});
+		await user.keyboard('{Control>}{ArrowDown}{/Control}');
 		await waitFor(() => expect(cell().getAttribute('data-note-id')).toBe('E4'));
 		expect(document.activeElement).toBe(root);
 		expect(cell().getAttribute('data-selected')).toBe('true');

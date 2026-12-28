@@ -27,6 +27,23 @@ on every pull request.
   and E2E wall time inflates and timeouts become flaky (the component projects
   keep a 10 s timeout for load spikes).
 
+## Browser-fidelity verification
+
+jsdom has no layout, hit testing, pointer capture or browser focus-on-click
+sequence: `fireEvent.click` does not focus a button, pointer events do not hit
+an element by geometry, and `getBoundingClientRect` returns zeros unless a test
+stubs it. A component test can therefore stay green while the same gesture
+fails in a real browser.
+
+Reproduce a bug reported in the browser in a browser first. The Orca browser tab
+is already open on the bench; use it to read `document.activeElement`, inspect
+`data-*` attributes or send real key presses before changing code or tests.
+When a component test clicks a control and then exercises a keyboard shortcut,
+use `@testing-library/user-event` and assert `document.activeElement` instead of
+forcing focus on the container by hand. For focus and re-render lifecycles that
+jsdom cannot model, keep one minimal Playwright test in `e2e/` rather than more
+stubbed component assertions.
+
 ## Multiticket implementation runs
 
 - Run `pnpm check && pnpm lint && pnpm test` at each ticket merge into the
