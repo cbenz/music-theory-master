@@ -14,7 +14,13 @@ if [ -n "$code_files" ]; then
 fi
 
 node scripts/check-vocabulary.mjs
-pnpm run check
+
+# Paraglide and SvelteKit generation only need to run when their inputs change.
+if [ -n "$staged" ] && printf '%s\n' "$staged" | grep -qE '(^|/)(messages/.*\.json|project\.inlang/.*|svelte\.config\.[a-z]+|vite\.config\.ts)$'; then
+	pnpm run i18n:compile
+	pnpm exec svelte-kit sync
+fi
+pnpm exec svelte-check --tsconfig ./tsconfig.json --fail-on-warnings
 
 if [ -n "$staged" ]; then
 	if printf '%s\n' "$staged" | grep -qE '(^|/)(package\.json|pnpm-lock\.yaml|vite\.config\.ts|tsconfig\.json|eslint\.config\.js|svelte\.config\.[a-z]+)$'; then

@@ -26,7 +26,7 @@ A component or content piece is never finished without its localization keys. Ev
 
 ## Verification
 
-`pnpm verify` is the full gate (check, lint, unit and component tests, build, e2e). Pre-commit auto-formats staged files, lints them, runs `check` and the related unit/component tests; the full suite runs when package/config files are staged, and CI runs `verify` on `main` and on every pull request. Multiticket runs: worker concurrency, merger serialisation, merge gate, code-review ordering and worktree cleanup are in `docs/verification.md`; timings and tooling trade-offs are there too.
+`pnpm verify` is the full gate (check, lint, unit and component tests, build, e2e). Pre-commit auto-formats staged files, lints them, runs `svelte-check` and the related unit/component tests; the full suite runs when package/config files are staged, and CI runs `verify` on `main` and on every pull request. Multiticket runs: worker concurrency, merger serialisation, merge gate, code-review ordering and worktree cleanup are in `docs/verification.md`; timings and tooling trade-offs are there too.
 
 ## Definition of done
 
