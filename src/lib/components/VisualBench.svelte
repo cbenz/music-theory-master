@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import { RefreshCw } from '@lucide/svelte';
 	import AnswerButton from './AnswerButton.svelte';
-	import BenchCommonRepresentation from './BenchCommonRepresentation.svelte';
 	import BenchNoteIdPicker from './BenchNoteIdPicker.svelte';
 	import BenchPianoRollExample from './BenchPianoRollExample.svelte';
 	import {
@@ -89,7 +88,6 @@
 		'bench-keyboard',
 		'bench-piano-roll',
 		'bench-staff',
-		'bench-common-representation',
 		'bench-note-selector',
 		'bench-interval-selector',
 		'bench-chord-selector',
@@ -120,7 +118,6 @@
 		'bench-keyboard': true,
 		'bench-piano-roll': true,
 		'bench-staff': true,
-		'bench-common-representation': true,
 		'bench-note-selector': true,
 		'bench-interval-selector': true,
 		'bench-chord-selector': true,
@@ -2097,14 +2094,6 @@
 							</figure>
 						</div>
 					</div>
-				</BenchSection>
-				<BenchSection
-					id="bench-common-representation"
-					title={m.bench_common_representation_title()}
-					expanded={expanded['bench-common-representation']}
-					onToggle={() => toggleSection('bench-common-representation')}
-				>
-					<BenchCommonRepresentation initialNotes={chromaticNotes} initialSelectedIds={['C4']} />
 				</BenchSection>
 			{/if}
 		</Tabs.Content>

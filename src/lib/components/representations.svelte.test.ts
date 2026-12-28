@@ -1018,13 +1018,7 @@ describe('VisualBench', () => {
 		]) {
 			expect(screen.getByTestId(testId)).toBeTruthy();
 		}
-		for (const testId of [
-			'bench-note-name',
-			'bench-keyboard',
-			'bench-piano-roll',
-			'bench-staff',
-			'bench-common-representation'
-		]) {
+		for (const testId of ['bench-note-name', 'bench-keyboard', 'bench-piano-roll', 'bench-staff']) {
 			expect(screen.getByTestId(testId)).toBeTruthy();
 		}
 		expect(screen.queryByTestId('bench-note-selector')).toBeNull();
@@ -1195,108 +1189,6 @@ describe('VisualBench', () => {
 			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'n0'")
 		);
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("'n2'");
-	});
-
-	it('switches the common representation interface while keeping notes, selection and shared props', async () => {
-		render(VisualBench);
-		const section = screen.getByTestId('bench-common-representation');
-		expect(section.textContent).toContain('Common representation interface');
-		const live = screen.getByTestId('bench-common-live-props');
-		expect(live.textContent).toContain(
-			"notes={['C4', 'C#4', 'D4', 'D#4', 'E4', 'F4', 'F#4', 'G4', 'G#4', 'A4', 'A#4', 'B4']}"
-		);
-		expect(live.textContent).toContain("selectedIds={['C4']}");
-		for (const specific of ['clef', 'chord', 'timeScale', 'showNoteNames', 'noteNaming']) {
-			expect(live.textContent).not.toContain(specific);
-		}
-
-		expect(screen.getByTestId('bench-common-key-C4').getAttribute('data-selected')).toBe('true');
-		await fireEvent.click(screen.getByTestId('bench-common-key-E4'));
-		expect(screen.getByTestId('bench-common-key-E4').getAttribute('data-selected')).toBe('true');
-		expect(screen.getByTestId('bench-common-key-C4').getAttribute('data-selected')).toBeNull();
-		expect(live.textContent).toContain("selectedIds={['E4']}");
-
-		await fireEvent.click(screen.getByTestId('bench-common-selectable-switch'));
-		await fireEvent.click(screen.getByTestId('bench-common-editable-switch'));
-		await fireEvent.click(screen.getByTestId('bench-common-disabled-switch'));
-		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-selectable')).toBe(
-			'false'
-		);
-		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-editable')).toBe('true');
-		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-disabled')).toBe('true');
-		expect(live.textContent).toContain('disabled selectable={false} editable');
-
-		await fireEvent.click(screen.getByTestId('bench-common-representation-piano-roll'));
-		const roll = screen.getByTestId('bench-common-piano-roll');
-		expect(roll.getAttribute('data-selectable')).toBe('false');
-		expect(roll.getAttribute('data-editable')).toBe('true');
-		expect(roll.getAttribute('data-disabled')).toBe('true');
-		expect(screen.getByTestId('bench-common-roll-cell-E4').getAttribute('data-selected')).toBe(
-			'true'
-		);
-		expect(live.textContent).toContain("selectedIds={['E4']}");
-
-		await fireEvent.click(screen.getByTestId('bench-common-disabled-switch'));
-		await fireEvent.click(screen.getByTestId('bench-common-selectable-switch'));
-		await fireEvent.click(screen.getByTestId('bench-common-representation-staff'));
-		const staffCall = vi
-			.mocked(renderStaff)
-			.mock.calls.filter(([container]) => container.closest('[data-testid="bench-common-staff"]'))
-			.at(-1);
-		expect(staffCall?.[1].notes).toHaveLength(12);
-		expect(staffCall?.[1].selectedIds).toEqual(['E4']);
-		expect(staffCall?.[1].editable).toBe(true);
-		expect(staffCall?.[1].interactive).toBe(true);
-		expect(staffCall?.[1].onNoteMove).toBeTypeOf('function');
-
-		staffCall?.[1].onNoteMove?.({
-			fromIndex: 4,
-			toIndex: 4,
-			note: { id: 'B3', name: 'B', octave: 3 }
-		});
-		await waitFor(() => expect(live.textContent).toContain("selectedIds={['B3']}"));
-		expect(live.textContent).toContain("'B3'");
-
-		await fireEvent.click(screen.getByTestId('bench-common-representation-keyboard'));
-		expect(screen.getByTestId('bench-common-key-B3').getAttribute('data-selected')).toBe('true');
-		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-editable')).toBe('true');
-		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-selectable')).toBe(
-			'true'
-		);
-		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-disabled')).toBe('false');
-
-		await fireEvent.click(screen.getByTestId('bench-common-reset'));
-		expect(live.textContent).toContain("selectedIds={['C4']}");
-		expect(live.textContent).not.toContain('B3');
-		expect(screen.getByTestId('bench-common-keyboard').getAttribute('data-editable')).toBe('false');
-	});
-
-	it('auditions the common keyboard when playable is toggled on', async () => {
-		render(VisualBench);
-		const keyboard = screen.getByTestId('bench-common-keyboard');
-		expect(keyboard.getAttribute('data-playable')).toBe('false');
-		await fireEvent.click(screen.getByTestId('bench-common-playable-switch'));
-		expect(keyboard.getAttribute('data-playable')).toBe('true');
-		expect(screen.getByTestId('bench-common-live-props').textContent).toContain('playable');
-
-		const key = screen.getByTestId('bench-common-key-C4');
-		await fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
-		expect(audio.calls).toContainEqual({
-			method: 'pressNote',
-			args: [expect.objectContaining({ id: 'C4' })]
-		});
-		await waitFor(() =>
-			expect(screen.getByTestId('bench-common-key-C4').getAttribute('data-pressed')).toBe('true')
-		);
-		await fireEvent.pointerUp(key, { pointerId: 1 });
-		clock.advance(120);
-		expect(audio.calls).toContainEqual({
-			method: 'releaseNote',
-			args: [expect.objectContaining({ id: 'C4' })]
-		});
-		await waitFor(() =>
-			expect(screen.getByTestId('bench-common-key-C4').getAttribute('data-pressed')).toBeNull()
-		);
 	});
 
 	it('uses bass-register notes in the bass clef staff example and a realistic C7 chord example', () => {

@@ -111,35 +111,3 @@ export function commitSelectionIntent({
 		else onSelect(id, { additive: true });
 	});
 }
-
-export function selectionKeysAfterMove({
-	before,
-	after,
-	fromIndex,
-	toIndex,
-	selectedKeys
-}: {
-	before: readonly { id: string }[];
-	after: readonly { id: string }[];
-	fromIndex: number;
-	toIndex: number;
-	selectedKeys: readonly string[];
-}): string[] {
-	const beforeKeys = uniqueSelectionKeys(before);
-	const afterKeys = uniqueSelectionKeys(after);
-	const selected = new Set(selectedKeys);
-	const next = new Set<string>();
-	before.forEach((_, oldIndex) => {
-		if (!selected.has(beforeKeys[oldIndex] ?? '')) return;
-		let newIndex: number;
-		if (oldIndex === fromIndex) {
-			newIndex = toIndex;
-		} else {
-			newIndex = oldIndex > fromIndex ? oldIndex - 1 : oldIndex;
-			if (newIndex >= toIndex) newIndex += 1;
-		}
-		const key = afterKeys[newIndex];
-		if (key) next.add(key);
-	});
-	return [...next];
-}
