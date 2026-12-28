@@ -111,10 +111,14 @@
 	const displayedNotes = $derived(
 		pitchRows.map((row) => row.note).filter((note): note is RepresentationNote => note !== null)
 	);
-	const safeTimelineTotal = $derived(timelineTotal > 0 ? timelineTotal : 1);
-	const timelineWidth = $derived(Math.max(0, safeTimelineTotal * PIXELS_PER_UNIT));
-
 	const renderedEvents = $derived(events ?? []);
+	const eventTimelineExtent = $derived(
+		Math.max(0, ...renderedEvents.map((event) => event.start + event.duration))
+	);
+	const safeTimelineTotal = $derived(
+		Math.max(timelineTotal > 0 ? timelineTotal : 1, eventTimelineExtent, 1)
+	);
+	const timelineWidth = $derived(Math.max(0, safeTimelineTotal * PIXELS_PER_UNIT));
 	const selectedEventIdSet = $derived(new Set(selectedEventIds));
 	const highlightedEventIdSet = $derived(new Set(highlightedEventIds));
 	const selectedIdSet = $derived(new Set(selectedIds));

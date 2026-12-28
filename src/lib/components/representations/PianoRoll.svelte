@@ -130,7 +130,11 @@
 	const defaultTimelineDuration = $derived(
 		Math.max(1, ...renderedEvents.map((event) => event.start + event.duration))
 	);
-	const timelineTotal = $derived(explicitDuration ?? defaultTimelineDuration);
+	const timelineTotal = $derived(
+		explicitDuration === undefined
+			? defaultTimelineDuration
+			: Math.max(defaultTimelineDuration, explicitDuration)
+	);
 	const safeTimelineTotal = $derived(timelineTotal > 0 ? timelineTotal : 1);
 	const resolvedSnapStep = $derived(snapStep ?? defaultSnapStep(timeScale, beatsPerBar));
 	const defaultNote = $derived(displayedNotes[0] ?? notes[0] ?? null);
