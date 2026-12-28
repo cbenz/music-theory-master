@@ -784,6 +784,62 @@ describe('PianoRoll editing', () => {
 		);
 	});
 
+	it('steps Ctrl+arrows to the next rendered lane, including back down the ladder', async () => {
+		render(BenchPianoRollExample, {
+			props: {
+				id: 'lanes',
+				label: 'Lanes',
+				propsCode: '',
+				notes: [note('E4'), note('D4'), note('C4')],
+				initialEvents: [{ id: 'e1', note: note('D4'), start: 0, duration: 1 }],
+				initialSelectedEventIds: ['e1'],
+				editable: true,
+				selectable: true,
+				duration: 4,
+				snapStep: 0.25
+			}
+		});
+		const root = screen.getByTestId('bench-roll-example-lanes-roll');
+		root.focus();
+		await fireEvent.keyDown(root, { key: 'ArrowUp', ctrlKey: true });
+		await waitFor(() => {
+			const moved = screen.getByTestId('bench-roll-example-lanes-cell-e1');
+			expect(moved.getAttribute('data-note-id')).toBe('E4');
+		});
+		await fireEvent.keyDown(root, { key: 'ArrowDown', ctrlKey: true });
+		await waitFor(() => {
+			const moved = screen.getByTestId('bench-roll-example-lanes-cell-e1');
+			expect(moved.getAttribute('data-note-id')).toBe('D4');
+		});
+		await fireEvent.keyDown(root, { key: 'ArrowDown', ctrlKey: true });
+		await waitFor(() => {
+			const moved = screen.getByTestId('bench-roll-example-lanes-cell-e1');
+			expect(moved.getAttribute('data-note-id')).toBe('C4');
+		});
+	});
+
+	it('stops at the highest and lowest rendered lanes instead of inventing a note', async () => {
+		const onEventUpdate = vi.fn();
+		const events = [{ id: 'e1', note: note('E4'), start: 0, duration: 1 }];
+		renderRoll({
+			notes: [note('E4'), note('D4'), note('C4')],
+			events,
+			editable: true,
+			selectable: true,
+			selectedEventIds: ['e1'],
+			snapStep: 0.25,
+			duration: 4,
+			onEventUpdate
+		});
+		const root = screen.getByTestId('piano-roll');
+		root.focus();
+		await fireEvent.keyDown(root, { key: 'ArrowUp', ctrlKey: true });
+		expect(onEventUpdate).not.toHaveBeenCalled();
+
+		await fireEvent.keyDown(root, { key: 'ArrowDown', ctrlKey: true });
+		expect(onEventUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ note: note('D4') }));
+	});
+
 	it('gates keyboard moves and resize with allowMove, allowResize and readonly', async () => {
 		const onEventUpdate = vi.fn();
 		const events = [{ id: 'e1', note: note('C4'), start: 1, duration: 1 }];

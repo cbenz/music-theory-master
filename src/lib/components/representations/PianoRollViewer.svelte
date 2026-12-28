@@ -494,10 +494,8 @@
 				for (const change of intent.changes) {
 					const event = eventFromKeyboardItem(change.item.id);
 					if (!event) continue;
-					const nextNote = notes.find(
-						(candidate) =>
-							candidate.id === change.next.note.id || candidate.midi === change.next.note.midi
-					);
+					const nextNote =
+						notes.find((candidate) => candidate.midi === change.next.note.midi) ?? event.note;
 					onEventUpdate?.({
 						...event,
 						start: change.next.start,
