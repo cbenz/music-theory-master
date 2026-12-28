@@ -79,17 +79,15 @@ async function completeNotePitchTutorial(page: Page) {
 }
 
 test.describe('Note pitch tutorial responsive smoke', () => {
-	test('completes the five-step tutorial with the staff note stepper on mobile and desktop without horizontal overflow', async ({
-		page
-	}) => {
-		for (const viewport of [
-			{ width: 375, height: 812 },
-			{ width: 1280, height: 800 }
-		]) {
+	for (const viewport of [
+		{ width: 375, height: 812 },
+		{ width: 1280, height: 800 }
+	]) {
+		test(`completes the five-step tutorial with the staff note stepper at ${viewport.width}x${viewport.height} without horizontal overflow`, async ({
+			page
+		}) => {
 			await page.setViewportSize(viewport);
-			await page.goto('/');
-			await page.evaluate(() => localStorage.clear());
 			await completeNotePitchTutorial(page);
-		}
-	});
+		});
+	}
 });
