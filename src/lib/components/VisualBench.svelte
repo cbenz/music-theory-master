@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { RefreshCw } from '@lucide/svelte';
 	import AnswerButton from './AnswerButton.svelte';
+	import BenchPianoRollExample from './BenchPianoRollExample.svelte';
 	import BenchSection from './BenchSection.svelte';
 	import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
 	import ChordSelector from './ChordSelector.svelte';
@@ -16,11 +17,13 @@
 	import StaffNotation from './representations/StaffNotation.svelte';
 	import type {
 		PianoRollEvent,
+		PianoRollMode,
 		RepresentationNote,
 		TimeScale
 	} from './representations/piano-layout.ts';
 	import type { StaffClef, StaffMode } from '#lib/representation/staff-adapter.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
 	import {
@@ -143,7 +146,14 @@
 		noteNaming: 'noteNaming',
 		highlightedIds: 'highlightedIds',
 		highlightedEventIds: 'highlightedEventIds',
+		selectedEventIds: 'selectedEventIds',
 		disabledIds: 'disabledIds',
+		allowResize: 'allowResize',
+		allowMove: 'allowMove',
+		duration: 'duration',
+		snapStep: 'snapStep',
+		defaultDuration: 'defaultDuration',
+		displayedNoteIds: 'displayedNoteIds',
 		timeScale: 'timeScale',
 		clef: 'clef',
 		mode: 'mode',
@@ -341,22 +351,304 @@
 		keyboardNaming = 'letters';
 	}
 
+	const dMajorDisplayedNoteIds = ['D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C#4'];
+	const dMajorRollEvents: PianoRollEvent[] = [
+		{ id: 'd-major-hidden-c4', note: noteFrom(chromaticNotes, 'C4'), start: 0, duration: 1 },
+		{ id: 'd-major-hidden-gsharp4', note: noteFrom(chromaticNotes, 'G#4'), start: 1, duration: 1 },
+		{ id: 'd-major-d4', note: noteFrom(chromaticNotes, 'D4'), start: 0, duration: 1 },
+		{ id: 'd-major-e4', note: noteFrom(chromaticNotes, 'E4'), start: 1, duration: 1 },
+		{ id: 'd-major-fsharp4', note: noteFrom(chromaticNotes, 'F#4'), start: 2, duration: 1 },
+		{ id: 'd-major-g4', note: noteFrom(chromaticNotes, 'G4'), start: 3, duration: 1 },
+		{ id: 'd-major-a4', note: noteFrom(chromaticNotes, 'A4'), start: 4, duration: 1 },
+		{ id: 'd-major-b4', note: noteFrom(chromaticNotes, 'B4'), start: 5, duration: 1 },
+		{ id: 'd-major-csharp4', note: noteFrom(chromaticNotes, 'C#4'), start: 6, duration: 1 }
+	];
+	const dictationEvents: PianoRollEvent[] = [
+		{
+			id: 'dictation-given-c4',
+			note: noteFrom(notes, 'C4'),
+			start: 0,
+			duration: 1,
+			readonly: true
+		},
+		{
+			id: 'dictation-given-d4',
+			note: noteFrom(notes, 'D4'),
+			start: 1,
+			duration: 1,
+			readonly: true
+		},
+		{
+			id: 'dictation-given-f4',
+			note: noteFrom(notes, 'F4'),
+			start: 3,
+			duration: 1,
+			readonly: true
+		}
+	];
+	const selectionEvents: PianoRollEvent[] = [
+		{ id: 'selection-c4-a', note: noteFrom(notes, 'C4'), start: 0, duration: 1 },
+		{ id: 'selection-c4-b', note: noteFrom(notes, 'C4'), start: 1, duration: 1 },
+		{ id: 'selection-e4', note: noteFrom(notes, 'E4'), start: 2, duration: 1 }
+	];
+	const readonlySelectableEvents: PianoRollEvent[] = initialRollEvents.map((event) => ({
+		...event,
+		id: `readonly-${event.id}`,
+		readonly: true
+	}));
+	const chromaticNoteIds = chromaticNotes.map((note) => note.id);
+
 	let rollSelected = $state<string[]>(['E4']);
 	let rollSelectable = $state(true);
 	let rollEditable = $state(false);
 	let rollDisabled = $state(false);
+	let rollAllowResize = $state(true);
+	let rollAllowMove = $state(true);
+	let rollDuration = $state<number | null>(null);
+	let rollSnapStep = $state<number | null>(null);
+	let rollDefaultDuration = $state<number | null>(1);
 	let rollShowNoteNames = $state(true);
 	let rollHighlight = $state(false);
 	let rollNaming = $state<NoteNaming>('letters');
 	let rollTimeScale = $state<TimeScale>('beats');
+	let rollMode = $state<PianoRollMode>('pitched');
+	let rollDisplayedNoteIds = $state<string[] | null>(null);
 
 	let rollEvents = $state<PianoRollEvent[]>([...initialRollEvents]);
 	let chromaticRollEvents = $state<PianoRollEvent[]>([...initialChromaticRollEvents]);
 
 	const rollHighlightedIds = $derived(rollHighlight ? ['C4', 'G4'] : []);
 
+	type RollPropsSummary = {
+		disabled?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
+		allowResize?: boolean;
+		allowMove?: boolean;
+		duration?: number | null;
+		snapStep?: number | null;
+		defaultDuration?: number | null;
+		showNoteNames?: boolean;
+		noteNaming?: NoteNaming;
+		timeScale?: TimeScale;
+		mode?: PianoRollMode;
+		selectedEventIds?: readonly string[];
+		highlightedEventIds?: readonly string[];
+		displayedNoteIds?: readonly string[] | null;
+	};
+
+	function rollPropsTitle(props: RollPropsSummary): string {
+		const parts: string[] = [];
+		if (props.disabled) parts.push('disabled');
+		if (props.selectable === false) parts.push('selectable={false}');
+		if (props.editable) parts.push('editable');
+		if (props.allowResize === false) parts.push('allowResize={false}');
+		if (props.allowMove === false) parts.push('allowMove={false}');
+		if (props.duration !== undefined && props.duration !== null) {
+			parts.push(`duration={${props.duration}}`);
+		}
+		if (props.snapStep !== undefined && props.snapStep !== null) {
+			parts.push(`snapStep={${props.snapStep}}`);
+		}
+		if (
+			props.defaultDuration !== undefined &&
+			props.defaultDuration !== null &&
+			props.defaultDuration !== 1
+		) {
+			parts.push(`defaultDuration={${props.defaultDuration}}`);
+		}
+		if (props.showNoteNames) parts.push('showNoteNames');
+		if (props.noteNaming && props.noteNaming !== 'letters') {
+			parts.push(`noteNaming="${props.noteNaming}"`);
+		}
+		if (props.timeScale && props.timeScale !== 'beats') {
+			parts.push(`timeScale="${props.timeScale}"`);
+		}
+		if (props.mode && props.mode !== 'pitched') parts.push(`mode="${props.mode}"`);
+		if (props.selectedEventIds?.length) {
+			parts.push(`selectedEventIds={${formatPropIds(props.selectedEventIds)}}`);
+		}
+		if (props.highlightedEventIds?.length) {
+			parts.push(`highlightedEventIds={${formatPropIds(props.highlightedEventIds)}}`);
+		}
+		if (props.displayedNoteIds) {
+			parts.push(`displayedNoteIds={${formatPropIds(props.displayedNoteIds)}}`);
+		}
+		return parts.join(' ') || 'default';
+	}
+
+	const rollLiveTitle = $derived(
+		rollPropsTitle({
+			disabled: rollDisabled,
+			selectable: rollSelectable,
+			editable: rollEditable,
+			allowResize: rollAllowResize,
+			allowMove: rollAllowMove,
+			duration: rollDuration,
+			snapStep: rollSnapStep,
+			defaultDuration: rollDefaultDuration,
+			showNoteNames: rollShowNoteNames,
+			noteNaming: rollNaming,
+			timeScale: rollTimeScale,
+			mode: rollMode,
+			selectedEventIds: rollSelected,
+			highlightedEventIds: rollHighlightedIds,
+			displayedNoteIds: rollDisplayedNoteIds
+		})
+	);
+
+	type RollExampleDefinition = {
+		id: string;
+		notes: readonly RepresentationNote[];
+		initialEvents: readonly PianoRollEvent[];
+		initialSelectedEventIds?: readonly string[];
+		initialHighlightedEventIds?: readonly string[];
+		editable?: boolean;
+		selectable?: boolean;
+		disabled?: boolean;
+		allowResize?: boolean;
+		allowMove?: boolean;
+		duration?: number;
+		snapStep?: number;
+		defaultDuration?: number;
+		showNoteNames?: boolean;
+		noteNaming?: NoteNaming;
+		timeScale?: TimeScale;
+		mode?: PianoRollMode;
+		displayedNoteIds?: readonly string[];
+	};
+
+	const rollExamples: RollExampleDefinition[] = [
+		{
+			id: 'viewer',
+			notes,
+			initialEvents: initialRollEvents,
+			editable: false,
+			selectable: false,
+			showNoteNames: true,
+			duration: 4
+		},
+		{
+			id: 'editor',
+			notes,
+			initialEvents: initialRollEvents,
+			editable: true,
+			selectable: true,
+			showNoteNames: true,
+			duration: 4,
+			snapStep: 0.25
+		},
+		{
+			id: 'dictation',
+			notes,
+			initialEvents: dictationEvents,
+			editable: true,
+			selectable: true,
+			allowResize: false,
+			showNoteNames: true,
+			duration: 4,
+			snapStep: 0.25,
+			defaultDuration: 1
+		},
+		{
+			id: 'selection',
+			notes,
+			initialEvents: selectionEvents,
+			initialSelectedEventIds: ['selection-c4-b'],
+			selectable: true,
+			showNoteNames: true,
+			duration: 3
+		},
+		{
+			id: 'highlight',
+			notes,
+			initialEvents: initialRollEvents,
+			initialHighlightedEventIds: ['C4', 'G4'],
+			selectable: true,
+			showNoteNames: true,
+			duration: 3
+		},
+		{
+			id: 'readonly-selectable',
+			notes,
+			initialEvents: readonlySelectableEvents,
+			initialSelectedEventIds: ['readonly-E4'],
+			editable: true,
+			selectable: true,
+			showNoteNames: true,
+			duration: 3
+		},
+		{
+			id: 'disabled',
+			notes,
+			initialEvents: initialRollEvents,
+			editable: true,
+			selectable: true,
+			disabled: true,
+			showNoteNames: true,
+			duration: 3
+		},
+		{
+			id: 'rhythm',
+			notes,
+			initialEvents: [
+				{ id: 'rhythm-c4', note: noteFrom(notes, 'C4'), start: 0, duration: 1 },
+				{ id: 'rhythm-g4', note: noteFrom(notes, 'G4'), start: 1.5, duration: 0.5 }
+			],
+			editable: true,
+			selectable: true,
+			mode: 'rhythm',
+			duration: 4,
+			snapStep: 0.25
+		},
+		{
+			id: 'd-major',
+			notes: chromaticNotes,
+			initialEvents: dMajorRollEvents,
+			editable: true,
+			selectable: true,
+			showNoteNames: true,
+			displayedNoteIds: dMajorDisplayedNoteIds,
+			duration: 7
+		}
+	];
+
+	function rollExamplePropsCode(example: RollExampleDefinition): string {
+		return rollPropsTitle({
+			disabled: example.disabled,
+			selectable: example.selectable,
+			editable: example.editable,
+			allowResize: example.allowResize,
+			allowMove: example.allowMove,
+			duration: example.duration,
+			snapStep: example.snapStep,
+			defaultDuration: example.defaultDuration,
+			showNoteNames: example.showNoteNames,
+			noteNaming: example.noteNaming,
+			timeScale: example.timeScale,
+			mode: example.mode,
+			selectedEventIds: example.initialSelectedEventIds,
+			highlightedEventIds: example.initialHighlightedEventIds,
+			displayedNoteIds: example.displayedNoteIds
+		});
+	}
+
 	function toggleRollSelected(id: string) {
 		rollSelected = toggledId(rollSelected, id);
+	}
+
+	function toggleRollDisplayedNote(id: string) {
+		const current = rollDisplayedNoteIds ?? chromaticNoteIds;
+		rollDisplayedNoteIds = current.includes(id)
+			? current.filter((candidate) => candidate !== id)
+			: [...current, id];
+	}
+
+	function numberInputValue(event: Event): number | null {
+		const value = (event.currentTarget as HTMLInputElement).value;
+		if (value.trim() === '') return null;
+		const parsed = Number(value);
+		return Number.isFinite(parsed) ? parsed : null;
 	}
 
 	function createRollEvent(list: PianoRollEvent[], event: PianoRollEvent) {
@@ -381,10 +673,17 @@
 		rollSelectable = true;
 		rollEditable = false;
 		rollDisabled = false;
+		rollAllowResize = true;
+		rollAllowMove = true;
+		rollDuration = null;
+		rollSnapStep = null;
+		rollDefaultDuration = 1;
 		rollShowNoteNames = true;
 		rollHighlight = false;
 		rollNaming = 'letters';
 		rollTimeScale = 'beats';
+		rollMode = 'pitched';
+		rollDisplayedNoteIds = null;
 	}
 
 	let staffSelected = $state<string[]>(['C4']);
@@ -1155,9 +1454,16 @@
 								disabled={rollDisabled}
 								selectable={rollSelectable}
 								editable={rollEditable}
+								allowResize={rollAllowResize}
+								allowMove={rollAllowMove}
+								duration={rollDuration ?? undefined}
+								snapStep={rollSnapStep ?? undefined}
+								defaultDuration={rollDefaultDuration ?? undefined}
 								showNoteNames={rollShowNoteNames}
 								noteNaming={rollNaming}
 								timeScale={rollTimeScale}
+								mode={rollMode}
+								displayedNoteIds={rollDisplayedNoteIds ?? undefined}
 								testIdPrefix="bench-roll-cell"
 								containerTestId="bench-roll-diatonic"
 								onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
@@ -1184,9 +1490,16 @@
 								disabled={rollDisabled}
 								selectable={rollSelectable}
 								editable={rollEditable}
+								allowResize={rollAllowResize}
+								allowMove={rollAllowMove}
+								duration={rollDuration ?? undefined}
+								snapStep={rollSnapStep ?? undefined}
+								defaultDuration={rollDefaultDuration ?? undefined}
 								showNoteNames={rollShowNoteNames}
 								noteNaming={rollNaming}
 								timeScale={rollTimeScale}
+								mode={rollMode}
+								displayedNoteIds={rollDisplayedNoteIds ?? undefined}
 								testIdPrefix="bench-roll-chromatic-cell"
 								containerTestId="bench-roll-chromatic"
 								onEventSelect={(event: PianoRollEvent) => toggleRollSelected(event.id)}
@@ -1212,15 +1525,23 @@
 								<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
 									{m.bench_state_toolbar()}
 								</span>
-								<Button
-									variant="outline"
-									size="sm"
-									class="h-7 px-2 text-xs"
-									onclick={resetRoll}
-									data-testid="bench-roll-reset"
-								>
-									{BENCH_ACTIONS.reset}
-								</Button>
+								<div class="flex flex-wrap items-center gap-2">
+									<code
+										class="font-mono text-xs break-all text-muted-foreground"
+										data-testid="bench-roll-live-props"
+									>
+										{rollLiveTitle}
+									</code>
+									<Button
+										variant="outline"
+										size="sm"
+										class="h-7 px-2 text-xs"
+										onclick={resetRoll}
+										data-testid="bench-roll-reset"
+									>
+										{BENCH_ACTIONS.reset}
+									</Button>
+								</div>
 							</div>
 							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 								<label class="flex items-center gap-2 text-sm">
@@ -1251,10 +1572,72 @@
 									</code>
 								</label>
 								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={rollAllowResize}
+										data-testid="bench-roll-allow-resize-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.allowResize}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch bind:checked={rollAllowMove} data-testid="bench-roll-allow-move-switch" />
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.allowMove}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
 									<Switch bind:checked={rollHighlight} data-testid="bench-roll-highlight-switch" />
 									<code class="font-mono text-xs text-muted-foreground">
 										{BENCH_PROPS.highlightedEventIds}
 									</code>
+								</label>
+							</div>
+							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+								<label class="flex items-center gap-2 text-sm">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.duration}
+									</code>
+									<Input
+										type="number"
+										min="0"
+										step="0.25"
+										class="h-8 w-20"
+										value={rollDuration ?? ''}
+										aria-label={BENCH_PROPS.duration}
+										oninput={(event: Event) => (rollDuration = numberInputValue(event))}
+										data-testid="bench-roll-duration-input"
+									/>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.snapStep}
+									</code>
+									<Input
+										type="number"
+										min="0"
+										step="0.05"
+										class="h-8 w-20"
+										value={rollSnapStep ?? ''}
+										aria-label={BENCH_PROPS.snapStep}
+										oninput={(event: Event) => (rollSnapStep = numberInputValue(event))}
+										data-testid="bench-roll-snap-step-input"
+									/>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.defaultDuration}
+									</code>
+									<Input
+										type="number"
+										min="0"
+										step="0.25"
+										class="h-8 w-20"
+										value={rollDefaultDuration ?? ''}
+										aria-label={BENCH_PROPS.defaultDuration}
+										oninput={(event: Event) => (rollDefaultDuration = numberInputValue(event))}
+										data-testid="bench-roll-default-duration-input"
+									/>
 								</label>
 							</div>
 							<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -1303,12 +1686,100 @@
 										</Tabs.List>
 									</Tabs.Root>
 								</div>
+								<div class="flex flex-wrap items-center gap-2">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.mode}
+									</code>
+									<Tabs.Root
+										value={rollMode}
+										onValueChange={(value: string) => {
+											if (value === 'pitched' || value === 'rhythm') rollMode = value;
+										}}
+									>
+										<Tabs.List aria-label={BENCH_PROPS.mode}>
+											<Tabs.Trigger value="pitched" data-testid="bench-roll-mode-pitched">
+												{m.bench_mode_pitched()}
+											</Tabs.Trigger>
+											<Tabs.Trigger value="rhythm" data-testid="bench-roll-mode-rhythm">
+												{m.bench_mode_rhythm()}
+											</Tabs.Trigger>
+										</Tabs.List>
+									</Tabs.Root>
+								</div>
+							</div>
+							<div class="flex flex-col gap-2" data-testid="bench-roll-displayed-picker">
+								<div class="flex flex-wrap items-center gap-2">
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.displayedNoteIds}
+									</code>
+									{#if rollDisplayedNoteIds !== null}
+										<Button
+											variant="ghost"
+											size="sm"
+											class="h-7 px-2 text-xs"
+											onclick={() => (rollDisplayedNoteIds = null)}
+											data-testid="bench-roll-displayed-clear"
+										>
+											{m.bench_clear()}
+										</Button>
+									{/if}
+								</div>
+								<div
+									class="flex flex-wrap items-center gap-1.5"
+									role="group"
+									aria-label={BENCH_PROPS.displayedNoteIds}
+								>
+									{#each chromaticNotes as note (note.id)}
+										<Button
+											variant="outline"
+											size="sm"
+											class={[
+												'h-11 min-w-11 px-2 text-xs sm:h-8 sm:min-w-10',
+												rollDisplayedNoteIds === null || rollDisplayedNoteIds.includes(note.id)
+													? 'border-foreground/40 bg-muted'
+													: ''
+											]}
+											aria-pressed={rollDisplayedNoteIds === null ||
+												rollDisplayedNoteIds.includes(note.id)}
+											onclick={() => toggleRollDisplayedNote(note.id)}
+											data-testid={`bench-roll-displayed-${note.id}`}
+										>
+											<NoteName note={note.name} naming={rollNaming} />
+										</Button>
+									{/each}
+								</div>
 							</div>
 						</div>
 					</div>
-					<div class="flex flex-col gap-2" data-testid="bench-piano-roll-examples">
+					<div class="flex flex-col gap-3" data-testid="bench-piano-roll-examples">
 						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
-						<p class="text-sm text-muted-foreground">{m.bench_examples_pending()}</p>
+						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+							{#each rollExamples as example (example.id)}
+								<BenchPianoRollExample
+									id={example.id}
+									label={messageTextWith(`bench_roll_example_${example.id.replaceAll('-', '_')}`) ??
+										example.id}
+									propsCode={rollExamplePropsCode(example)}
+									notes={example.notes}
+									initialEvents={example.initialEvents}
+									initialSelectedEventIds={example.initialSelectedEventIds}
+									initialHighlightedEventIds={example.initialHighlightedEventIds}
+									editable={example.editable}
+									selectable={example.selectable}
+									disabled={example.disabled}
+									allowResize={example.allowResize}
+									allowMove={example.allowMove}
+									duration={example.duration}
+									snapStep={example.snapStep}
+									defaultDuration={example.defaultDuration}
+									showNoteNames={example.showNoteNames}
+									noteNaming={example.noteNaming}
+									timeScale={example.timeScale}
+									mode={example.mode}
+									displayedNoteIds={example.displayedNoteIds}
+								/>
+							{/each}
+						</div>
 					</div>
 				</BenchSection>
 

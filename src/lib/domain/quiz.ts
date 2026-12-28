@@ -1,6 +1,11 @@
 import { isBuilderAnswerControl } from './answer-controls';
+import { spelledNoteFromId } from './intervals';
 import { evaluateBuilderQuestionAnswer } from './builders';
-import { isAuditoryComparisonAnswer } from './note-pitch';
+import {
+	getNoteRelationTarget,
+	isAuditoryComparisonAnswer,
+	noteRelationSatisfied
+} from './note-pitch';
 import {
 	getRequestedSelectorComponents,
 	parseChordSelection,
@@ -270,6 +275,23 @@ function evaluateAuditoryComparison(question: Question, answer: unknown): Answer
 	return finishEvaluation([{ id: 'comparison', correct }]);
 }
 
+function evaluateNoteRelation(question: Question, answer: unknown): AnswerEvaluation {
+	if (answer === undefined || answer === null || answer === '') return unansweredEvaluation();
+	let noteId: string | undefined;
+	if (typeof answer === 'string') {
+		noteId = answer;
+	} else if (Array.isArray(answer) && answer.length === 1 && typeof answer[0] === 'string') {
+		noteId = answer[0];
+	}
+	if (!noteId) return unansweredEvaluation();
+	const candidate = spelledNoteFromId(noteId);
+	if (!candidate) return unansweredEvaluation();
+	const target = getNoteRelationTarget(question);
+	if (!target) return unansweredEvaluation();
+	const correct = noteRelationSatisfied(target.reference, candidate, target.relation);
+	return finishEvaluation([{ id: 'note-relation', correct }]);
+}
+
 function evaluateNumber(question: Question, answer: unknown): AnswerEvaluation {
 	if (answer === undefined || answer === null || answer === '') return unansweredEvaluation();
 	if (typeof answer !== 'number' || !Number.isFinite(answer)) return unansweredEvaluation();
@@ -320,6 +342,8 @@ export function evaluateAnswer(question: Question, answer: unknown): AnswerEvalu
 			return evaluateChoice(question, answer, 'interval');
 		case 'auditory-comparison':
 			return evaluateAuditoryComparison(question, answer);
+		case 'note-relation':
+			return evaluateNoteRelation(question, answer);
 		case 'choice':
 			if (
 				answer !== null &&
