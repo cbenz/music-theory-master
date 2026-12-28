@@ -1022,6 +1022,42 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-clef')).toBe('treble');
 	});
 
+	it('reorders and repitches the live staff notes on a move intent', async () => {
+		render(VisualBench);
+		const liveStaffCall = () =>
+			vi
+				.mocked(renderStaff)
+				.mock.calls.filter(([container]) => container.closest('[data-testid="bench-staff-live"]'))
+				.at(-1);
+		expect(liveStaffCall()?.[1].notes.map((note) => note.id)).toEqual([
+			'C4',
+			'D4',
+			'E4',
+			'F4',
+			'G4',
+			'A4',
+			'B4'
+		]);
+
+		liveStaffCall()?.[1].onNoteMove?.({
+			fromIndex: 0,
+			toIndex: 1,
+			note: { id: 'C4', name: 'D', octave: 4 }
+		});
+		await waitFor(() => {
+			const notes = liveStaffCall()?.[1].notes;
+			expect(notes?.map((note) => note.id).slice(0, 3)).toEqual(['D4', 'C4', 'E4']);
+			expect(notes?.[1]?.name).toBe('D');
+		});
+
+		await fireEvent.click(screen.getByTestId('bench-staff-reset'));
+		await waitFor(() => {
+			const notes = liveStaffCall()?.[1].notes;
+			expect(notes?.map((note) => note.id).slice(0, 3)).toEqual(['C4', 'D4', 'E4']);
+			expect(notes?.[0]?.name).toBe('C');
+		});
+	});
+
 	it('fills Selector cards with Props, Examples, compatibility hints and a compatible representation picker', async () => {
 		render(VisualBench);
 		await fireEvent.click(screen.getByTestId('bench-tab-selectors'));

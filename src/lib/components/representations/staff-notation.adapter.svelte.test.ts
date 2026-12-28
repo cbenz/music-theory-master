@@ -1,11 +1,23 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
+import type { StaffNoteMove } from '#lib/representation/staff-adapter.ts';
 import StaffNotation from './StaffNotation.svelte';
 
 const notes = [
 	{ id: 'C4', name: 'C', octave: 4 },
 	{ id: 'E4', name: 'E', octave: 4 }
 ];
+
+function pointerEvent(type: string, init: { clientX: number; clientY: number }): MouseEvent {
+	return new MouseEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		clientX: init.clientX,
+		clientY: init.clientY,
+		button: 0,
+		buttons: 1
+	});
+}
 
 function svg(container: HTMLElement): SVGSVGElement {
 	const element = container.querySelector('svg');
@@ -96,6 +108,63 @@ describe('StaffNotation adapter', () => {
 		expect(staff.querySelectorAll('.vf-clef')).toHaveLength(0);
 		expect(staff.querySelectorAll('[data-staff-note="C4"]')).toHaveLength(1);
 		expect(staff.querySelectorAll('.vf-stem')).toHaveLength(0);
+	});
+
+	it('drags editable notes to a new pitch and swaps them with neighbours', () => {
+		const onNoteMove = vi.fn();
+		const draggable = [
+			{ id: 'n0', name: 'C', octave: 4 },
+			{ id: 'n1', name: 'D', octave: 4 },
+			{ id: 'n2', name: 'E', octave: 4 }
+		];
+		render(StaffNotation, {
+			notes: draggable,
+			editable: true,
+			selectable: false,
+			onNoteMove
+		});
+		const staff = svg(screen.getByTestId('staff-notation'));
+		const rects: Record<string, { left: number; top: number; width: number; height: number }> = {
+			n0: { left: 80, top: 20, width: 20, height: 20 },
+			n1: { left: 160, top: 20, width: 20, height: 20 },
+			n2: { left: 240, top: 20, width: 20, height: 20 }
+		};
+		for (const [id, rect] of Object.entries(rects)) {
+			const element = staff.querySelector<SVGElement>(`[data-staff-note="${id}"]`)!;
+			expect(element.classList.contains('staff-note-draggable')).toBe(true);
+			element.getBoundingClientRect = () => ({
+				...rect,
+				right: rect.left + rect.width,
+				bottom: rect.top + rect.height,
+				x: rect.left,
+				y: rect.top,
+				toJSON: () => ({})
+			});
+		}
+		const note = staff.querySelector<SVGElement>('[data-staff-note="n0"]')!;
+		note.dispatchEvent(pointerEvent('pointerdown', { clientX: 90, clientY: 100 }));
+		window.dispatchEvent(pointerEvent('pointermove', { clientX: 180, clientY: 95 }));
+		expect(note.getAttribute('transform')).toBe('translate(90 -5)');
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 180, clientY: 95 }));
+
+		expect(onNoteMove).toHaveBeenCalledTimes(1);
+		const move = onNoteMove.mock.calls[0]?.[0] as StaffNoteMove | undefined;
+		expect(move?.fromIndex).toBe(0);
+		expect(move?.toIndex).toBe(1);
+		expect(move?.note).toMatchObject({ id: 'n0', name: 'D', octave: 4 });
+		expect(note.hasAttribute('transform')).toBe(false);
+	});
+
+	it('only drags notes when editable is enabled', () => {
+		const onNoteMove = vi.fn();
+		render(StaffNotation, { notes, editable: false, onNoteMove });
+		const staff = svg(screen.getByTestId('staff-notation'));
+		const note = staff.querySelector<SVGElement>('[data-staff-note="C4"]')!;
+		expect(note.classList.contains('staff-note-draggable')).toBe(false);
+		note.dispatchEvent(pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointermove', { clientX: 50, clientY: 0 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 50, clientY: 0 }));
+		expect(onNoteMove).not.toHaveBeenCalled();
 	});
 
 	it('prevents native text selection and keeps keyboard activation on notes', async () => {

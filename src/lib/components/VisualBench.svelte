@@ -31,7 +31,12 @@
 		RepresentationNote,
 		TimeScale
 	} from './representations/piano-layout.ts';
-	import type { StaffClef, StaffMode } from '#lib/representation/staff-adapter.ts';
+	import type {
+		StaffAdapterNote,
+		StaffClef,
+		StaffMode,
+		StaffNoteMove
+	} from '#lib/representation/staff-adapter.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
@@ -769,6 +774,7 @@
 		rollDisplayedNoteIds = null;
 	}
 
+	let staffLiveNotes = $state<StaffAdapterNote[]>(staffNotes.map((note) => ({ ...note })));
 	let staffSelected = $state<string[]>(['C4']);
 	let staffSelectable = $state(true);
 	let staffEditable = $state(false);
@@ -793,7 +799,16 @@
 		staffSelected = selectedAfterSelect(staffSelected, id, additive);
 	}
 
+	function moveStaffNote(move: StaffNoteMove) {
+		const next = staffLiveNotes.map((note) => ({ ...note }));
+		const [moved] = next.splice(move.fromIndex, 1);
+		if (!moved) return;
+		next.splice(move.toIndex, 0, { ...moved, ...move.note });
+		staffLiveNotes = next;
+	}
+
 	function resetStaff() {
+		staffLiveNotes = staffNotes.map((note) => ({ ...note }));
 		staffSelected = [];
 		staffSelectable = true;
 		staffEditable = false;
@@ -1772,7 +1787,7 @@
 							{m.bench_variant_interactive()}
 						</h3>
 						<StaffNotation
-							notes={staffNotes}
+							notes={staffLiveNotes}
 							selectedIds={staffSelected}
 							disabled={staffDisabled}
 							selectable={staffSelectable}
@@ -1783,6 +1798,7 @@
 							containerTestId="bench-staff-live"
 							onNoteSelect={(noteId: string, options?: SelectionOptions) =>
 								selectStaffSelected(noteId, options?.additive ?? false)}
+							onNoteMove={moveStaffNote}
 						/>
 					</div>
 

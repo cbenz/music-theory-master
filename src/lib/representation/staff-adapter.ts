@@ -23,6 +23,12 @@ function durationCode(note: StaffAdapterNote): string {
 export type StaffClef = 'treble' | 'bass' | 'alto' | 'none';
 export type StaffMode = 'pitched' | 'rhythm';
 
+export type StaffNoteMove = {
+	fromIndex: number;
+	toIndex: number;
+	note: StaffAdapterNote;
+};
+
 export type StaffRenderOptions = {
 	notes: StaffAdapterNote[];
 	clef?: StaffClef;
@@ -32,7 +38,9 @@ export type StaffRenderOptions = {
 	/** Vertical pixel offset applied to rendered noteheads (movable staff note). */
 	noteOffsetPx?: number;
 	interactive?: boolean;
+	editable?: boolean;
 	onNoteClick?: (noteId: string, options?: { additive?: boolean }) => void;
+	onNoteMove?: (move: StaffNoteMove) => void;
 	width?: number;
 	height?: number;
 	chord?: boolean;
@@ -44,9 +52,49 @@ export type StaffRenderHandle = {
 
 // The first line of a one-line VexFlow stave sits at the top-line position, F5.
 const RHYTHM_LINE_KEY = 'f/5';
+const DRAG_THRESHOLD = 3;
+const DIATONIC_LETTERS = 'CDEFGAB';
+const LETTER_INDEX: Record<string, number> = {
+	C: 0,
+	D: 1,
+	E: 2,
+	F: 3,
+	G: 4,
+	A: 5,
+	B: 6
+};
 
 function toVexFlowKey(note: StaffAdapterNote): string {
 	return `${note.name.toLowerCase()}/${note.octave}`;
+}
+
+function noteAccidental(note: StaffAdapterNote): number {
+	if (note.accidental !== undefined) return note.accidental;
+	const match = /([#b]+)$/.exec(note.name);
+	if (!match?.[1]) return 0;
+	return match[1].startsWith('#') ? match[1].length : -match[1].length;
+}
+
+function accidentalSuffix(accidental: number): string {
+	if (accidental === 0) return '';
+	return accidental > 0 ? '#'.repeat(accidental) : 'b'.repeat(-accidental);
+}
+
+function movedNote(note: StaffAdapterNote, steps: number): StaffAdapterNote {
+	if (steps === 0) return note;
+	const letter = note.name[0] ?? 'C';
+	const letterIndex = LETTER_INDEX[letter] ?? 0;
+	const accidental = noteAccidental(note);
+	const diatonic = Math.max(0, Math.min(9 * 7 + 6, note.octave * 7 + letterIndex + steps));
+	const octave = Math.floor(diatonic / 7);
+	const nextLetter = DIATONIC_LETTERS[diatonic % 7] ?? 'C';
+	const next: StaffAdapterNote = {
+		...note,
+		name: `${nextLetter}${accidentalSuffix(accidental)}`,
+		octave
+	};
+	if (note.accidental !== undefined) next.accidental = accidental;
+	return next;
 }
 
 /**
@@ -94,6 +142,18 @@ export function renderStaff(
 
 	const selectedIds = options.selectedIds ?? (options.selectedId ? [options.selectedId] : []);
 	const renderAsChord = options.chord && mode !== 'rhythm';
+	const editable = Boolean(options.editable && options.onNoteMove && !renderAsChord);
+	let suppressClick = false;
+	let suppressClickTimer: ReturnType<typeof setTimeout> | null = null;
+	let cleanupActiveDrag: (() => void) | null = null;
+	const noteElements = new Map<number, SVGElement>();
+	const scheduleSuppressClickReset = () => {
+		if (suppressClickTimer !== null) clearTimeout(suppressClickTimer);
+		suppressClickTimer = setTimeout(() => {
+			suppressClick = false;
+			suppressClickTimer = null;
+		}, 0);
+	};
 	const staveNotes = renderAsChord
 		? [
 				(() => {
@@ -148,6 +208,7 @@ export function renderStaff(
 			const note = options.notes[index];
 			const element = staveNote.getSVGElement();
 			if (!note || !element) return;
+			noteElements.set(index, element);
 			element.setAttribute('data-note-id', note.id);
 			element.setAttribute('data-staff-note', note.id);
 			if (options.noteOffsetPx !== undefined) {
@@ -161,6 +222,10 @@ export function renderStaff(
 				element.setAttribute('aria-label', note.id);
 				element.classList.add('cursor-default');
 				element.addEventListener('click', (event) => {
+					if (suppressClick) {
+						suppressClick = false;
+						return;
+					}
 					if (event.shiftKey) options.onNoteClick?.(note.id, { additive: true });
 					else options.onNoteClick?.(note.id);
 				});
@@ -172,11 +237,90 @@ export function renderStaff(
 					}
 				});
 			}
+			if (editable) {
+				element.classList.add('staff-note-draggable');
+				element.style.cursor = 'grab';
+				element.style.touchAction = 'none';
+				element.addEventListener('pointerdown', (pointer) => {
+					if (pointer.pointerType === 'mouse' && pointer.button !== 0) return;
+					if (!note || !options.onNoteMove) return;
+					pointer.preventDefault();
+					cleanupActiveDrag?.();
+					const startIndex = index;
+					const startX = pointer.clientX;
+					const startY = pointer.clientY;
+					const baseTransform = element.getAttribute('transform');
+					const diatonicStepPx = stave.getSpacingBetweenLines() / 2;
+					const centers = options.notes.map((_, noteIndex) => {
+						const candidate = noteElements.get(noteIndex);
+						if (!candidate) return noteIndex * 76;
+						const rect = candidate.getBoundingClientRect();
+						return rect.left + rect.width / 2;
+					});
+					let moved = false;
+					let lastX = startX;
+					let lastY = startY;
+
+					const restoreElement = () => {
+						if (baseTransform === null) element.removeAttribute('transform');
+						else element.setAttribute('transform', baseTransform);
+						element.style.cursor = 'grab';
+					};
+					const handleMove = (moveEvent: PointerEvent) => {
+						lastX = moveEvent.clientX;
+						lastY = moveEvent.clientY;
+						const dx = lastX - startX;
+						const dy = lastY - startY;
+						if (!moved && Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
+						moved = true;
+						element.style.cursor = 'grabbing';
+						const transform = `translate(${dx} ${dy})${baseTransform === null ? '' : ` ${baseTransform}`}`;
+						element.setAttribute('transform', transform);
+					};
+					const finishDrag = (commit: boolean) => {
+						cleanupActiveDrag?.();
+						restoreElement();
+						if (!commit || !moved) return;
+						suppressClick = true;
+						scheduleSuppressClickReset();
+						const steps = mode === 'rhythm' ? 0 : Math.round(-(lastY - startY) / diatonicStepPx);
+						let toIndex = 0;
+						for (let candidate = 0; candidate < centers.length; candidate += 1) {
+							if (candidate === startIndex) continue;
+							if ((centers[candidate] ?? 0) < lastX) toIndex += 1;
+						}
+						toIndex = Math.max(0, Math.min(options.notes.length - 1, toIndex));
+						if (toIndex === startIndex && steps === 0) return;
+						options.onNoteMove?.({
+							fromIndex: startIndex,
+							toIndex,
+							note: movedNote(note, steps)
+						});
+					};
+					const handleUp = () => finishDrag(true);
+					const handleCancel = () => finishDrag(false);
+					const cleanup = () => {
+						window.removeEventListener('pointermove', handleMove);
+						window.removeEventListener('pointerup', handleUp);
+						window.removeEventListener('pointercancel', handleCancel);
+						if (cleanupActiveDrag === cleanup) cleanupActiveDrag = null;
+					};
+					cleanupActiveDrag = cleanup;
+					window.addEventListener('pointermove', handleMove);
+					window.addEventListener('pointerup', handleUp);
+					window.addEventListener('pointercancel', handleCancel);
+				});
+			}
 		});
 	}
 
 	return {
 		destroy: () => {
+			cleanupActiveDrag?.();
+			if (suppressClickTimer !== null) {
+				clearTimeout(suppressClickTimer);
+				suppressClickTimer = null;
+			}
 			container.innerHTML = '';
 		}
 	};

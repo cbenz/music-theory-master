@@ -3,7 +3,8 @@
 		renderStaff,
 		type StaffAdapterNote,
 		type StaffClef,
-		type StaffMode
+		type StaffMode,
+		type StaffNoteMove
 	} from '#lib/representation/staff-adapter.ts';
 	import type { SelectionOptions } from './selection.ts';
 
@@ -21,6 +22,7 @@
 		height = undefined,
 		containerTestId = 'staff-notation',
 		onNoteSelect,
+		onNoteMove,
 		class: className = ''
 	}: {
 		notes: readonly StaffAdapterNote[];
@@ -36,6 +38,7 @@
 		height?: number;
 		containerTestId?: string;
 		onNoteSelect?: (noteId: string, options?: SelectionOptions) => void;
+		onNoteMove?: (move: StaffNoteMove) => void;
 		class?: string;
 	} = $props();
 
@@ -49,6 +52,8 @@
 			notes: notes.map((note) => ({ ...note })),
 			selectedIds: [...selectedIds],
 			interactive: canSelect,
+			editable: editable && !disabled,
+			onNoteMove,
 			chord,
 			clef: resolvedClef,
 			mode,
