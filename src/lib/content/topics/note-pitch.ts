@@ -100,36 +100,171 @@ export default {
 		kind: 'draft',
 		questions: [
 			{
-				id: 'note-pitch-higher-C4-A4',
+				id: 'note-pitch-visual-higher-buttons-C4-A4',
 				topicId: 'note-pitch',
 				layer: 'cultural',
 				tradition: 'western-common-practice',
 				perception: 'read',
-				production: 'name',
-				format: 'identify',
+				production: 'designate',
+				format: 'discriminate',
 				statement: {
-					messageKey: 'notes_note_pitch_quiz_higher_prompt'
+					messageKey: 'notes_note_pitch_quiz_visual_higher_prompt'
 				},
 				expectedAnswer: {
-					type: 'choice',
-					value: 'A4'
+					type: 'note-relation',
+					value: 'higher'
 				},
 				representations: ['keyboard'],
 				hint: {
-					messageKey: 'notes_note_pitch_quiz_higher_hint'
+					messageKey: 'notes_note_pitch_quiz_visual_higher_hint'
 				},
 				parameters: {
-					kind: 'choice',
+					kind: 'visual-comparison',
+					referenceNoteId: 'C4',
+					surface: 'buttons',
+					showNoteNames: true,
 					options: [
-						{
-							id: 'C4',
-							messageKey: 'content_opt_c4_aaa025b3'
-						},
-						{
-							id: 'A4',
-							messageKey: 'content_opt_a4_de69a629'
-						}
+						{ id: 'C4', messageKey: 'content_opt_c4_aaa025b3' },
+						{ id: 'A4', messageKey: 'content_opt_a4_de69a629' }
 					]
+				}
+			},
+			{
+				id: 'note-pitch-visual-lower-buttons-E4-D4',
+				topicId: 'note-pitch',
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				perception: 'read',
+				production: 'designate',
+				format: 'discriminate',
+				statement: {
+					messageKey: 'notes_note_pitch_quiz_visual_lower_prompt'
+				},
+				expectedAnswer: {
+					type: 'note-relation',
+					value: 'lower'
+				},
+				representations: ['keyboard'],
+				hint: {
+					messageKey: 'notes_note_pitch_quiz_visual_lower_hint'
+				},
+				parameters: {
+					kind: 'visual-comparison',
+					referenceNoteId: 'E4',
+					surface: 'buttons',
+					showNoteNames: true,
+					options: [
+						{ id: 'G4', messageKey: 'content_opt_g4_57c24c56' },
+						{ id: 'D4', messageKey: 'content_opt_d4_0a7d078d' }
+					]
+				}
+			},
+			{
+				id: 'note-pitch-visual-higher-keyboard-G4',
+				topicId: 'note-pitch',
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				perception: 'read',
+				production: 'designate',
+				format: 'discriminate',
+				statement: {
+					messageKey: 'notes_note_pitch_quiz_visual_higher_prompt'
+				},
+				expectedAnswer: {
+					type: 'note-relation',
+					value: 'higher'
+				},
+				representations: ['keyboard'],
+				hint: {
+					messageKey: 'notes_note_pitch_quiz_visual_higher_hint'
+				},
+				parameters: {
+					kind: 'visual-comparison',
+					referenceNoteId: 'G4',
+					surface: 'keyboard',
+					showNoteNames: true,
+					octaves: [4, 5]
+				}
+			},
+			{
+				id: 'note-pitch-construct-higher-C4',
+				topicId: 'note-pitch',
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				perception: 'read',
+				production: 'play',
+				format: 'construct',
+				statement: {
+					messageKey: 'notes_note_pitch_quiz_construction_higher_prompt'
+				},
+				expectedAnswer: {
+					type: 'note-relation',
+					value: 'higher'
+				},
+				representations: ['piano-roll'],
+				answerControl: 'note-builder',
+				hint: {
+					messageKey: 'notes_note_pitch_quiz_construction_higher_hint'
+				},
+				parameters: {
+					kind: 'note-construction',
+					referenceNoteId: 'C4',
+					promptNotes: ['C4'],
+					octaves: [3, 4]
+				}
+			},
+			{
+				id: 'note-pitch-construct-lower-E4',
+				topicId: 'note-pitch',
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				perception: 'read',
+				production: 'play',
+				format: 'construct',
+				statement: {
+					messageKey: 'notes_note_pitch_quiz_construction_lower_prompt'
+				},
+				expectedAnswer: {
+					type: 'note-relation',
+					value: 'lower'
+				},
+				representations: ['piano-roll'],
+				answerControl: 'note-builder',
+				hint: {
+					messageKey: 'notes_note_pitch_quiz_construction_lower_hint'
+				},
+				parameters: {
+					kind: 'note-construction',
+					referenceNoteId: 'E4',
+					promptNotes: ['E4'],
+					octaves: [3, 4]
+				}
+			},
+			{
+				id: 'note-pitch-construct-higher-D4',
+				topicId: 'note-pitch',
+				layer: 'cultural',
+				tradition: 'western-common-practice',
+				perception: 'read',
+				production: 'play',
+				format: 'construct',
+				statement: {
+					messageKey: 'notes_note_pitch_quiz_construction_higher_prompt'
+				},
+				expectedAnswer: {
+					type: 'note-relation',
+					value: 'higher'
+				},
+				representations: ['piano-roll'],
+				answerControl: 'note-builder',
+				hint: {
+					messageKey: 'notes_note_pitch_quiz_construction_higher_hint'
+				},
+				parameters: {
+					kind: 'note-construction',
+					referenceNoteId: 'D4',
+					promptNotes: ['D4'],
+					octaves: [3, 4]
 				}
 			},
 			{
