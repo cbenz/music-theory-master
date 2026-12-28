@@ -2042,5 +2042,6 @@
 	"custom_quiz_constraint_list_placeholder": "Comma-separated values",
 	"custom_quiz_constraint_duration_modifiers": "Modifiers",
 	"bench_regenerate": "Regenerate",
-	"piano_roll_rhythm_row": "Rhythm"
+	"piano_roll_rhythm_row": "Rhythm",
+	"piano_roll_delete_selected": "Delete selected events"
 }

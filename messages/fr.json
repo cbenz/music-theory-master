@@ -2042,5 +2042,6 @@
 	"custom_quiz_constraint_list_placeholder": "Valeurs séparées par des virgules",
 	"custom_quiz_constraint_duration_modifiers": "Modificateurs",
 	"bench_regenerate": "Régénérer",
-	"piano_roll_rhythm_row": "Rythme"
+	"piano_roll_rhythm_row": "Rythme",
+	"piano_roll_delete_selected": "Supprimer les événements sélectionnés"
 }
