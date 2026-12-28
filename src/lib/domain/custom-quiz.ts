@@ -20,6 +20,7 @@ import {
 } from './catalog';
 import { contentCatalog } from './content';
 import { clone } from './shared';
+import { filterQuestionsByTypes, listQuestionTypes } from './questions';
 import { normalizeRepresentationList } from './representations';
 import { validateGenerator, type GeneratorSpec } from './object-generators';
 import {
@@ -58,6 +59,8 @@ export type CustomQuizConfig = {
 	difficulty: QuizDifficultyOption;
 	/** Set when a Topic Quiz start screen switches to a Custom quiz with edited settings. */
 	sourceTopicId?: string;
+	/** Question type keys kept from a Topic pool; omitted means every type. */
+	questionTypes?: string[];
 };
 
 export type CustomQuizStats = {
@@ -140,6 +143,13 @@ function uniqueSorted<T extends string>(values: readonly T[] | undefined): T[] |
 export function normalizeCustomQuizConfig(config: CustomQuizConfig): CustomQuizConfig {
 	const title = typeof config.title === 'string' ? config.title.trim() : '';
 	const sourceTopicId = typeof config.sourceTopicId === 'string' ? config.sourceTopicId.trim() : '';
+	const questionTypes = Array.isArray(config.questionTypes)
+		? (uniqueSorted(
+				config.questionTypes.filter(
+					(entry): entry is string => typeof entry === 'string' && entry.length > 0
+				)
+			) ?? [])
+		: [];
 	const classification: CustomQuizClassification = {};
 	if (config.classification) {
 		const perception = uniqueSorted(config.classification.perception);
@@ -160,7 +170,8 @@ export function normalizeCustomQuizConfig(config: CustomQuizConfig): CustomQuizC
 			: [],
 		length: config.length,
 		difficulty: config.difficulty,
-		...(sourceTopicId.length > 0 ? { sourceTopicId } : {})
+		...(sourceTopicId.length > 0 ? { sourceTopicId } : {}),
+		...(questionTypes.length > 0 ? { questionTypes } : {})
 	};
 	return normalized;
 }
@@ -352,7 +363,24 @@ function validateTopicSourcedConfig(
 		);
 		return;
 	}
-	const available = countAvailableQuestions(topic.activity.pool.questions, normalized.difficulty);
+	if (normalized.questionTypes) {
+		const availableKeys = new Set(
+			listQuestionTypes(topic.activity.pool.questions).map((type) => type.key)
+		);
+		for (const key of normalized.questionTypes) {
+			if (!availableKeys.has(key)) {
+				issues.push(
+					issue(
+						'invalid-custom-question-type',
+						`Unknown Question type ${key} for Topic ${topic.id}`,
+						'questionTypes'
+					)
+				);
+			}
+		}
+	}
+	const pool = filterQuestionsByTypes(topic.activity.pool.questions, normalized.questionTypes);
+	const available = countAvailableQuestions(pool, normalized.difficulty);
 	if (available < normalized.length) {
 		issues.push(
 			issue(
@@ -406,6 +434,15 @@ function buildTemplatesForValidation(
 	}
 	validateBasicQuizConfig(config, issues);
 	validateClassification(config.classification, issues);
+	if (Array.isArray(config.questionTypes) && config.questionTypes.length > 0) {
+		issues.push(
+			issue(
+				'invalid-custom-question-type',
+				'Question type filters only apply to Topic-derived Custom quizzes',
+				'questionTypes'
+			)
+		);
+	}
 	const hasGeneratorErrors = issues.some((entry) => entry.path?.startsWith('generators') ?? false);
 	if (hasGeneratorErrors) return [];
 
@@ -468,10 +505,10 @@ function prepareCustomQuiz(
 		validateTopicSourcedConfig(normalized, catalog, issues);
 		if (issues.length > 0) return { issues, pool: [] };
 		const topic = getTopic(catalog, normalized.sourceTopicId);
-		return {
-			issues,
-			pool: topic ? topic.activity.pool.questions.map((cloneQuestion) => clone(cloneQuestion)) : []
-		};
+		const pool = topic
+			? filterQuestionsByTypes(topic.activity.pool.questions, normalized.questionTypes)
+			: [];
+		return { issues, pool: pool.map((question) => clone(question)) };
 	}
 	const templates = buildTemplatesForValidation(normalized, issues);
 	if (issues.length > 0 || templates.length === 0) return { issues, pool: [] };
@@ -527,18 +564,36 @@ export function createCustomQuizSession(
  */
 export function topicCustomQuizConfig(
 	topic: Topic,
-	settings: { length?: number; difficulty?: QuizDifficultyOption } = {}
+	settings: {
+		length?: number;
+		difficulty?: QuizDifficultyOption;
+		questionTypes?: readonly string[];
+	} = {}
 ): CustomQuizConfig {
 	const authored = getActivityQuizSettings(topic.activity);
 	const representations = normalizeRepresentationList(
 		topic.activity.pool.questions.flatMap((question) => question.representations)
 	);
+	const availableTypes = listQuestionTypes(topic.activity.pool.questions).map((type) => type.key);
+	const requestedTypes = Array.isArray(settings.questionTypes)
+		? uniqueSorted(
+				settings.questionTypes.filter((key) => typeof key === 'string' && key.length > 0)
+			)
+		: undefined;
+	const allTypesSelected =
+		requestedTypes !== undefined &&
+		requestedTypes.length > 0 &&
+		requestedTypes.length === availableTypes.length &&
+		availableTypes.every((key) => requestedTypes.includes(key));
+	const questionTypes =
+		requestedTypes && requestedTypes.length > 0 && !allTypesSelected ? requestedTypes : undefined;
 	return normalizeCustomQuizConfig({
 		generators: [],
 		representations: representations.length > 0 ? representations : ['keyboard'],
 		length: settings.length ?? authored.length,
 		difficulty: settings.difficulty ?? authored.difficulty,
-		sourceTopicId: topic.id
+		sourceTopicId: topic.id,
+		...(questionTypes ? { questionTypes } : {})
 	});
 }
 
@@ -550,16 +605,19 @@ export function createTopicCustomQuizSession(
 		seed?: number;
 		length?: number;
 		difficulty?: QuizDifficultyOption;
+		questionTypes?: readonly string[];
 		now?: string;
 	} = {}
 ): QuizSession {
 	const config = topicCustomQuizConfig(topic, {
 		...(options.length !== undefined ? { length: options.length } : {}),
-		...(options.difficulty !== undefined ? { difficulty: options.difficulty } : {})
+		...(options.difficulty !== undefined ? { difficulty: options.difficulty } : {}),
+		...(options.questionTypes !== undefined ? { questionTypes: options.questionTypes } : {})
 	});
 	const now = options.now ?? new Date().toISOString();
 	const seed = options.seed ?? 0;
-	const ordered = orderQuestionsBySrs(topic.activity.pool.questions, data, now);
+	const pool = filterQuestionsByTypes(topic.activity.pool.questions, config.questionTypes);
+	const ordered = orderQuestionsBySrs(pool, data, now);
 	const questions = drawQuizQuestions(ordered, {
 		seed,
 		count: config.length,

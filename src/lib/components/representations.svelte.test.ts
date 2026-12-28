@@ -528,9 +528,15 @@ describe('StaffNotation', () => {
 		expect(screen.getByTestId('staff-notation').getAttribute('data-editable')).toBe('false');
 		expect(screen.getByTestId('staff-notation').getAttribute('data-disabled')).toBe('false');
 		expect(screen.getByTestId('staff-notation').hasAttribute('data-readonly')).toBe(false);
+		expect(screen.getByTestId('staff-notation').className).toContain('select-none');
 		expect(renderStaff).toHaveBeenLastCalledWith(
 			expect.any(HTMLElement),
-			expect.objectContaining({ interactive: true, selectedIds: ['C4'] })
+			expect.objectContaining({
+				interactive: true,
+				selectedIds: ['C4'],
+				clef: 'treble',
+				mode: 'pitched'
+			})
 		);
 
 		await rerender({
@@ -558,6 +564,33 @@ describe('StaffNotation', () => {
 			expect.any(HTMLElement),
 			expect.objectContaining({ interactive: false })
 		);
+	});
+
+	it('forwards every clef value and the pitched or rhythm mode to the adapter', async () => {
+		const notes = [{ id: 'C4', name: 'C', octave: 4 }];
+		const { rerender } = render(StaffNotation, { notes });
+		expect(renderStaff).toHaveBeenLastCalledWith(
+			expect.any(HTMLElement),
+			expect.objectContaining({ clef: 'treble', mode: 'pitched' })
+		);
+		expect(screen.getByTestId('staff-notation').getAttribute('data-mode')).toBe('pitched');
+
+		for (const clef of ['bass', 'alto', 'none'] as const) {
+			await rerender({ notes, clef });
+			expect(renderStaff).toHaveBeenLastCalledWith(
+				expect.any(HTMLElement),
+				expect.objectContaining({ clef, mode: 'pitched' })
+			);
+			expect(screen.getByTestId('staff-notation').getAttribute('data-clef')).toBe(clef);
+		}
+
+		await rerender({ notes, clef: 'none', mode: 'rhythm' });
+		expect(renderStaff).toHaveBeenLastCalledWith(
+			expect.any(HTMLElement),
+			expect.objectContaining({ clef: 'none', mode: 'rhythm' })
+		);
+		expect(screen.getByTestId('staff-notation').getAttribute('data-mode')).toBe('rhythm');
+		expect(screen.getByTestId('staff-notation').getAttribute('data-clef')).toBe('none');
 	});
 });
 
@@ -914,10 +947,19 @@ describe('VisualBench', () => {
 		await fireEvent.click(screen.getByTestId('bench-staff-clef-bass'));
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('clef="bass"');
 
+		await fireEvent.click(screen.getByTestId('bench-staff-clef-none'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('clef="none"');
+
+		await fireEvent.click(screen.getByTestId('bench-staff-mode-rhythm'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('mode="rhythm"');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-mode')).toBe('rhythm');
+
 		await fireEvent.click(screen.getByTestId('bench-staff-reset'));
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toBe('default');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-selectable')).toBe('true');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-editable')).toBe('false');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-disabled')).toBe('false');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-mode')).toBe('pitched');
+		expect(screen.getByTestId('bench-staff-live').getAttribute('data-clef')).toBe('treble');
 	});
 });
