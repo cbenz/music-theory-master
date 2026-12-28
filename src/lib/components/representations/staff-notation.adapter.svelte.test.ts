@@ -215,7 +215,7 @@ describe('StaffNotation adapter', () => {
 		const move = onNoteMove.mock.calls[0]?.[0] as StaffNoteMove | undefined;
 		expect(move?.fromIndex).toBe(0);
 		expect(move?.toIndex).toBe(1);
-		expect(move?.note).toMatchObject({ id: 'n0', name: 'D', octave: 4 });
+		expect(move?.note).toMatchObject({ id: 'D4', name: 'D', octave: 4 });
 		expect(note.hasAttribute('transform')).toBe(false);
 	});
 

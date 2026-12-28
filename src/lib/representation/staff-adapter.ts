@@ -91,9 +91,11 @@ function movedNote(note: StaffAdapterNote, steps: number): StaffAdapterNote {
 	const diatonic = Math.max(0, Math.min(9 * 7 + 6, note.octave * 7 + letterIndex + steps));
 	const octave = Math.floor(diatonic / 7);
 	const nextLetter = DIATONIC_LETTERS[diatonic % 7] ?? 'C';
+	const nextName = `${nextLetter}${accidentalSuffix(accidental)}`;
 	const next: StaffAdapterNote = {
 		...note,
-		name: `${nextLetter}${accidentalSuffix(accidental)}`,
+		id: `${nextName}${octave}`,
+		name: nextName,
 		octave
 	};
 	if (note.accidental !== undefined) next.accidental = accidental;

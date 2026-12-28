@@ -1157,12 +1157,13 @@ describe('VisualBench', () => {
 		liveStaffCall()?.[1].onNoteMove?.({
 			fromIndex: 0,
 			toIndex: 1,
-			note: { id: 'C4', name: 'D', octave: 4 }
+			note: { id: 'D4', name: 'D', octave: 4 }
 		});
 		await waitFor(() => {
 			const notes = liveStaffCall()?.[1].notes;
-			expect(notes?.map((note) => note.id).slice(0, 3)).toEqual(['D4', 'C4', 'E4']);
+			expect(notes?.map((note) => note.id).slice(0, 3)).toEqual(['D4', 'D4', 'E4']);
 			expect(notes?.[1]?.name).toBe('D');
+			expect(screen.getByTestId('bench-staff-live-props').textContent).toContain("['D4#1']");
 		});
 
 		await fireEvent.click(screen.getByTestId('bench-staff-reset'));

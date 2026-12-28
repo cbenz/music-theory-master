@@ -28,6 +28,7 @@
 	import {
 		selectedAfterSelect,
 		selectionAfterBox,
+		selectionKeysAfterMove,
 		type SelectionOptions
 	} from './representations/selection.ts';
 	import type {
@@ -851,11 +852,19 @@
 	}
 
 	function moveStaffNote(move: StaffNoteMove) {
+		const before = staffLiveNotes;
 		const next = staffLiveNotes.map((note) => ({ ...note }));
 		const [moved] = next.splice(move.fromIndex, 1);
 		if (!moved) return;
 		next.splice(move.toIndex, 0, { ...moved, ...move.note });
 		staffLiveNotes = next;
+		staffSelected = selectionKeysAfterMove({
+			before,
+			after: next,
+			fromIndex: move.fromIndex,
+			toIndex: move.toIndex,
+			selectedKeys: staffSelected
+		});
 	}
 
 	function resetStaff() {

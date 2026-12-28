@@ -4,7 +4,11 @@
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
 	import type { RepresentationNote } from './representations/piano-layout.ts';
-	import { selectedAfterSelect, type SelectionOptions } from './representations/selection.ts';
+	import {
+		selectedAfterSelect,
+		selectionKeysAfterMove,
+		type SelectionOptions
+	} from './representations/selection.ts';
 	import { createSpelledNote, spelledNoteFromId, type NoteName } from '#lib/domain/index.ts';
 	import type { StaffAdapterNote, StaffNoteMove } from '#lib/representation/staff-adapter.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -83,15 +87,20 @@
 	}
 
 	function moveSharedNote(move: StaffNoteMove) {
+		const before = staffNotes;
 		const next = sharedNotes.map((note) => ({ ...note }));
 		const [moved] = next.splice(move.fromIndex, 1);
 		if (!moved) return;
 		const updated = fromStaffNote(move.note);
 		next.splice(move.toIndex, 0, updated);
 		sharedNotes = next;
-		if (updated.id !== moved.id) {
-			selectedIds = selectedIds.map((id) => (id === moved.id ? updated.id : id));
-		}
+		selectedIds = selectionKeysAfterMove({
+			before,
+			after: next.map(toStaffNote),
+			fromIndex: move.fromIndex,
+			toIndex: move.toIndex,
+			selectedKeys: selectedIds
+		});
 	}
 
 	function reset() {
