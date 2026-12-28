@@ -13,7 +13,9 @@
 		representations,
 		notes,
 		highlightId = null,
-		interactive = false,
+		disabled = false,
+		selectable = false,
+		editable = false,
 		showNoteNames = false,
 		noteNaming = 'letters',
 		globalKeyboardNoteNames = true,
@@ -21,15 +23,15 @@
 		allowKeyboardNoteNamesToggle = false,
 		playable = true,
 		showPlayButton = true,
-		readonly = false,
-		disabled = false,
 		onNoteSelect,
 		class: className = ''
 	}: {
 		representations: readonly Representation[];
 		notes: NoteInfo[];
 		highlightId?: string | null;
-		interactive?: boolean;
+		disabled?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
 		globalKeyboardNoteNames?: boolean;
@@ -37,8 +39,6 @@
 		allowKeyboardNoteNamesToggle?: boolean;
 		playable?: boolean;
 		showPlayButton?: boolean;
-		readonly?: boolean;
-		disabled?: boolean;
 		onNoteSelect?: (note: NoteInfo) => void;
 		class?: string;
 	} = $props();
@@ -60,6 +60,9 @@
 	class={['flex flex-col gap-3', className]}
 	data-testid="synchronized-representations"
 	data-selected-id={activeId ?? ''}
+	data-selectable={selectable ? 'true' : 'false'}
+	data-editable={editable ? 'true' : 'false'}
+	data-disabled={disabled ? 'true' : 'false'}
 >
 	{#each shown as representation (representation)}
 		<section
@@ -82,8 +85,8 @@
 					{representation}
 					{notes}
 					highlightId={activeId}
-					interactive={interactive || onNoteSelect !== undefined}
-					{readonly}
+					{selectable}
+					{editable}
 					{disabled}
 					{showNoteNames}
 					{noteNaming}

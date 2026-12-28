@@ -25,7 +25,6 @@
 		correctNoteName = null,
 		correctAccidental = null,
 		disabled = false,
-		readonly = false,
 		representation = null,
 		testIdPrefix = 'note',
 		onSelect
@@ -41,7 +40,6 @@
 		correctNoteName?: NoteName | null;
 		correctAccidental?: number | null;
 		disabled?: boolean;
-		readonly?: boolean;
 		representation?: Representation | null;
 		testIdPrefix?: string;
 		onSelect: (answer: NoteSelectorAnswer) => void;
@@ -87,7 +85,7 @@
 	);
 
 	function selectNote(name: NoteName) {
-		if (disabled || readonly) return;
+		if (disabled) return;
 		if (!allowAccidentals) {
 			onSelect({ name, accidental: 0 });
 			return;
@@ -97,7 +95,7 @@
 	}
 
 	function selectAccidental(value: number) {
-		if (disabled || readonly || !allowAccidentals) return;
+		if (disabled || !allowAccidentals) return;
 		chosenAccidental = value;
 		if (selected?.name) {
 			onSelect({ name: selected.name, accidental: value });
@@ -108,7 +106,6 @@
 <div
 	class="flex flex-wrap items-center gap-2"
 	data-testid={`note-selector-${testIdPrefix}`}
-	data-readonly={readonly ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 >
 	{#if !compatible}

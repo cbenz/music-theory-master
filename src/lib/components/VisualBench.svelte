@@ -83,7 +83,8 @@
 	const noop = () => {};
 	const BENCH_PROPS = {
 		disabled: 'disabled',
-		readonly: 'readonly',
+		selectable: 'selectable',
+		editable: 'editable',
 		showNoteNames: 'showNoteNames',
 		showSelectionOrder: 'showSelectionOrder',
 		noteNaming: 'noteNaming',
@@ -149,7 +150,8 @@
 
 	let keyboardSelected = $state<string[]>(['C4']);
 	let keyboardDisabled = $state(false);
-	let keyboardReadonly = $state(false);
+	let keyboardSelectable = $state(true);
+	let keyboardEditable = $state(false);
 	let keyboardShowNoteNames = $state(false);
 	let keyboardSelectionOrder = $state(false);
 	let keyboardNaming = $state<NoteNaming>('letters');
@@ -159,14 +161,15 @@
 	const keyboardHighlightedIds = $derived(keyboardHighlighted);
 	const keyboardDisabledIds = $derived(keyboardDisabledKeys);
 
-	type KeyboardExampleId = 'selectedIds' | 'highlightedIds' | 'disabledIds' | 'readonly';
+	type KeyboardExampleId = 'selectedIds' | 'highlightedIds' | 'disabledIds' | 'passive';
 
 	type KeyboardExampleProps = {
 		selectedIds?: string[];
 		highlightedIds?: string[];
 		disabledIds?: string[];
-		readonly?: boolean;
 		disabled?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
 	};
 
 	type KeyboardExample = {
@@ -196,9 +199,9 @@
 			props: { disabledIds: exampleDisabledIds }
 		},
 		{
-			id: 'readonly',
+			id: 'passive',
 			generated: false,
-			props: { readonly: true }
+			props: { selectable: false }
 		}
 	]);
 
@@ -209,7 +212,8 @@
 	function keyboardPropsTitle(props: KeyboardExampleProps): string {
 		const parts: string[] = [];
 		if (props.disabled) parts.push('disabled');
-		if (props.readonly) parts.push('readonly');
+		if (props.selectable === false) parts.push('selectable={false}');
+		if (props.editable) parts.push('editable');
 		if (props.selectedIds?.length) parts.push(`selectedIds={${formatPropIds(props.selectedIds)}}`);
 		if (props.highlightedIds?.length) {
 			parts.push(`highlightedIds={${formatPropIds(props.highlightedIds)}}`);
@@ -221,7 +225,8 @@
 	const keyboardLiveTitle = $derived.by(() => {
 		const base = keyboardPropsTitle({
 			disabled: keyboardDisabled,
-			readonly: keyboardReadonly,
+			selectable: keyboardSelectable,
+			editable: keyboardEditable,
 			selectedIds: keyboardSelected,
 			highlightedIds: keyboardHighlighted,
 			disabledIds: keyboardDisabledKeys
@@ -264,7 +269,8 @@
 		keyboardSelected = [...(example.props.selectedIds ?? [])];
 		keyboardHighlighted = [...(example.props.highlightedIds ?? [])];
 		keyboardDisabledKeys = [...(example.props.disabledIds ?? [])];
-		keyboardReadonly = example.props.readonly ?? false;
+		keyboardSelectable = example.props.selectable ?? true;
+		keyboardEditable = example.props.editable ?? false;
 		keyboardDisabled = example.props.disabled ?? false;
 	}
 
@@ -272,7 +278,8 @@
 		keyboardSelected = [];
 		keyboardHighlighted = [];
 		keyboardDisabledKeys = [];
-		keyboardReadonly = false;
+		keyboardSelectable = true;
+		keyboardEditable = false;
 		keyboardDisabled = false;
 		keyboardShowNoteNames = false;
 		keyboardSelectionOrder = false;
@@ -280,7 +287,8 @@
 	}
 
 	let rollSelected = $state<string[]>(['E4']);
-	let rollReadonly = $state(false);
+	let rollSelectable = $state(true);
+	let rollEditable = $state(false);
 	let rollDisabled = $state(false);
 	let rollShowNoteNames = $state(true);
 	let rollHighlight = $state(false);
@@ -295,7 +303,8 @@
 
 	function resetRoll() {
 		rollSelected = [];
-		rollReadonly = false;
+		rollSelectable = true;
+		rollEditable = false;
 		rollDisabled = false;
 		rollShowNoteNames = true;
 		rollHighlight = false;
@@ -304,7 +313,8 @@
 	}
 
 	let staffSelected = $state<string[]>(['C4']);
-	let staffReadonly = $state(false);
+	let staffSelectable = $state(true);
+	let staffEditable = $state(false);
 	let staffDisabled = $state(false);
 	let staffChord = $state(false);
 	let staffClef = $state<'treble' | 'bass' | 'alto'>('treble');
@@ -312,7 +322,8 @@
 	const staffLiveTitle = $derived.by(() => {
 		const parts: string[] = [];
 		if (staffDisabled) parts.push('disabled');
-		if (staffReadonly) parts.push('readonly');
+		if (!staffSelectable) parts.push('selectable={false}');
+		if (staffEditable) parts.push('editable');
 		if (staffChord) parts.push('chord');
 		if (staffSelected.length) parts.push(`selectedIds={${formatPropIds(staffSelected)}}`);
 		if (staffClef !== 'treble') parts.push(`clef="${staffClef}"`);
@@ -325,7 +336,8 @@
 
 	function resetStaff() {
 		staffSelected = [];
-		staffReadonly = false;
+		staffSelectable = true;
+		staffEditable = false;
 		staffDisabled = false;
 		staffChord = false;
 		staffClef = 'treble';
@@ -399,8 +411,9 @@
 				selectedIds={keyboardSelected}
 				highlightedIds={keyboardHighlightedIds}
 				disabledIds={keyboardDisabledIds}
-				readonly={keyboardReadonly}
 				disabled={keyboardDisabled}
+				selectable={keyboardSelectable}
+				editable={keyboardEditable}
 				showNoteNames={keyboardShowNoteNames}
 				noteNaming={keyboardNaming}
 				showSelectionOrder={keyboardSelectionOrder}
@@ -442,8 +455,12 @@
 					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.disabled}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={keyboardReadonly} data-testid="bench-key-readonly-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.readonly}</code>
+					<Switch bind:checked={keyboardSelectable} data-testid="bench-key-selectable-switch" />
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.selectable}</code>
+				</label>
+				<label class="flex items-center gap-2 text-sm">
+					<Switch bind:checked={keyboardEditable} data-testid="bench-key-editable-switch" />
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.editable}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={keyboardShowNoteNames} data-testid="bench-key-names-switch" />
@@ -596,9 +613,7 @@
 								testIdPrefix={`bench-key-${example.id}`}
 								containerTestId={`bench-keyboard-example-${example.id}-piano`}
 								{...example.props}
-								onNoteSelect={example.id === 'readonly'
-									? undefined
-									: (note: RepresentationNote) => toggleExampleId(example.id, note.id)}
+								onNoteSelect={(note: RepresentationNote) => toggleExampleId(example.id, note.id)}
 							/>
 						</div>
 					</figure>
@@ -637,8 +652,12 @@
 					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.showNoteNames}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={rollReadonly} data-testid="bench-roll-readonly-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.readonly}</code>
+					<Switch bind:checked={rollSelectable} data-testid="bench-roll-selectable-switch" />
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.selectable}</code>
+				</label>
+				<label class="flex items-center gap-2 text-sm">
+					<Switch bind:checked={rollEditable} data-testid="bench-roll-editable-switch" />
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.editable}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={rollDisabled} data-testid="bench-roll-disabled-switch" />
@@ -701,8 +720,9 @@
 				bars={rollEvents}
 				selectedIds={rollSelected}
 				highlightedIds={rollHighlightedIds}
-				readonly={rollReadonly}
 				disabled={rollDisabled}
+				selectable={rollSelectable}
+				editable={rollEditable}
 				showNoteNames={rollShowNoteNames}
 				noteNaming={rollNaming}
 				timeScale={rollTimeScale}
@@ -718,8 +738,9 @@
 				bars={chromaticRollEvents}
 				selectedIds={rollSelected}
 				highlightedIds={rollHighlightedIds}
-				readonly={rollReadonly}
 				disabled={rollDisabled}
+				selectable={rollSelectable}
+				editable={rollEditable}
 				showNoteNames={rollShowNoteNames}
 				noteNaming={rollNaming}
 				timeScale={rollTimeScale}
@@ -741,8 +762,9 @@
 			<StaffNotation
 				notes={staffNotes}
 				selectedIds={staffSelected}
-				readonly={staffReadonly}
 				disabled={staffDisabled}
+				selectable={staffSelectable}
+				editable={staffEditable}
 				chord={staffChord}
 				clef={staffClef}
 				containerTestId="bench-staff-live"
@@ -778,8 +800,12 @@
 			</div>
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<label class="flex items-center gap-2 text-sm">
-					<Switch bind:checked={staffReadonly} data-testid="bench-staff-readonly-switch" />
-					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.readonly}</code>
+					<Switch bind:checked={staffSelectable} data-testid="bench-staff-selectable-switch" />
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.selectable}</code>
+				</label>
+				<label class="flex items-center gap-2 text-sm">
+					<Switch bind:checked={staffEditable} data-testid="bench-staff-editable-switch" />
+					<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.editable}</code>
 				</label>
 				<label class="flex items-center gap-2 text-sm">
 					<Switch bind:checked={staffDisabled} data-testid="bench-staff-disabled-switch" />
@@ -829,16 +855,6 @@
 			<NoteSelector allowAccidentals selected={{ name: 'C', accidental: 1 }} onSelect={noop} />
 		</div>
 		<div class="flex flex-col gap-2">
-			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_readonly()}</h3>
-			<NoteSelector
-				allowAccidentals
-				readonly
-				selected={{ name: 'D', accidental: 0 }}
-				onSelect={noop}
-				testIdPrefix="readonly"
-			/>
-		</div>
-		<div class="flex flex-col gap-2">
 			<h3 class="text-sm font-medium text-muted-foreground">{m.bench_disabled()}</h3>
 			<NoteSelector allowAccidentals disabled onSelect={noop} testIdPrefix="disabled" />
 		</div>
@@ -867,7 +883,7 @@
 				{notes}
 				representation="staff"
 				selectedIds={['C4']}
-				readonly
+				disabled
 				testIdPrefix="bench-chord-staff"
 			/>
 		</div>

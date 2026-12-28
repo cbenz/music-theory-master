@@ -79,7 +79,7 @@
 					{representation}
 					notes={notesInOctave(selectedNote.octave)}
 					highlightId={selectedNote.id}
-					interactive
+					selectable
 					showNoteNames={representation !== 'staff'}
 					{noteNaming}
 					{globalKeyboardNoteNames}

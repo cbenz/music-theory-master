@@ -724,7 +724,7 @@
 							representations={stepRepresentations}
 							notes={noteFromId(block.noteId) ? [noteFromId(block.noteId)!] : []}
 							highlightId={selectedNoteId ?? block.noteId}
-							interactive
+							selectable
 							showNoteNames={!stepRepresentations.includes('staff')}
 							noteNaming={naming}
 							{globalKeyboardNoteNames}

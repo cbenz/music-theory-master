@@ -23,8 +23,9 @@
 		globalKeyboardNoteNames = true,
 		keyboardNoteNamesOverride = null,
 		allowKeyboardNoteNamesToggle = true,
-		readonly = false,
 		disabled = false,
+		selectable = true,
+		editable = false,
 		selectedId = null,
 		onselect
 	}: {
@@ -35,8 +36,9 @@
 		globalKeyboardNoteNames?: boolean;
 		keyboardNoteNamesOverride?: boolean | null;
 		allowKeyboardNoteNamesToggle?: boolean;
-		readonly?: boolean;
 		disabled?: boolean;
+		selectable?: boolean;
+		editable?: boolean;
 		selectedId?: string | null;
 		onselect: (note: NoteInfo) => void;
 	} = $props();
@@ -62,7 +64,7 @@
 	);
 
 	function select(note: NoteInfo) {
-		if (disabled || note.id === selectedId) return;
+		if (disabled || !selectable || note.id === selectedId) return;
 		audio.playNote(note);
 		onselect(note);
 	}
@@ -72,7 +74,8 @@
 	class={['flex flex-col gap-4 select-none', disabled ? 'opacity-60' : '']}
 	data-testid="note-playground"
 	data-selected-id={selectedId ?? ''}
-	data-readonly={readonly ? 'true' : 'false'}
+	data-selectable={selectable ? 'true' : 'false'}
+	data-editable={editable ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 >
 	{#if allowKeyboardNoteNamesToggle}
@@ -102,8 +105,9 @@
 				<PianoKeyboard
 					{notes}
 					{selectedIds}
-					{readonly}
 					{disabled}
+					{selectable}
+					{editable}
 					showNoteNames={keyboardNoteNamesVisible}
 					noteNaming={naming}
 					allowAllKeys
@@ -126,8 +130,9 @@
 				<PianoRoll
 					{notes}
 					{selectedIds}
-					{readonly}
 					{disabled}
+					{selectable}
+					{editable}
 					showNoteNames={keyboardNoteNamesVisible}
 					noteNaming={naming}
 					testIdPrefix="note-cell"
@@ -148,13 +153,13 @@
 					{representation}
 					{notes}
 					highlightId={selectedId}
-					interactive={!readonly && !disabled}
+					{selectable}
+					{editable}
 					showNoteNames={representation !== 'staff'}
 					noteNaming={naming}
 					{globalKeyboardNoteNames}
 					{keyboardNoteNamesOverride}
 					{allowKeyboardNoteNamesToggle}
-					{readonly}
 					{disabled}
 					playable={false}
 					showPlayButton={false}
