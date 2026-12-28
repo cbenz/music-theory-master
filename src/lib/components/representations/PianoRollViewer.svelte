@@ -4,6 +4,7 @@
 	import NoteName from '#lib/components/NoteName.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { formatNoteName, spelledNoteFromId, type NoteNaming } from '#lib/domain/index.ts';
+	import { pointerCursorClass } from '#lib/representation/pointer-cursor.ts';
 	import type {
 		PianoRollEvent,
 		PianoRollMode,
@@ -646,13 +647,11 @@
 											isEventSelected(event) ? 'roll-bar-selected' : '',
 											isEventHighlighted(event) ? 'roll-bar-highlighted' : '',
 											canSelectEvent && !isEventSelected(event) ? 'hover:bg-accent/60' : '',
-											disabled
-												? 'cursor-not-allowed'
-												: editable && !event.readonly && allowMove
-													? 'cursor-grab'
-													: canSelectEvent
-														? 'cursor-pointer'
-														: 'cursor-default'
+											pointerCursorClass({
+												disabled,
+												draggable: editable && !event.readonly && allowMove,
+												selectable: canSelectEvent
+											})
 										]}
 										style={`left: ${(event.start / contentTimelineTotal) * 100}%; width: ${(event.duration / contentTimelineTotal) * 100}%`}
 										aria-pressed={isEventSelected(event)}
@@ -728,7 +727,7 @@
 						isEventSelected(event) ? 'roll-bar-selected' : '',
 						isEventHighlighted(event) ? 'roll-bar-highlighted' : '',
 						canSelectEvent && !isEventSelected(event) ? 'hover:bg-accent/60' : '',
-						disabled ? 'cursor-not-allowed' : canSelectEvent ? 'cursor-pointer' : 'cursor-default'
+						pointerCursorClass({ disabled, selectable: canSelectEvent })
 					]}
 					aria-pressed={isEventSelected(event)}
 					aria-label={formatNoteName(event.note.id, noteNaming)}
@@ -773,7 +772,7 @@
 						isSelected(note) ? 'roll-cell-selected' : 'bg-secondary/50 text-foreground',
 						isHighlighted(note) ? 'roll-cell-highlighted' : '',
 						canSelectNote && !isSelected(note) ? 'hover:bg-accent/60' : '',
-						disabled ? 'cursor-not-allowed' : canSelectNote ? 'cursor-pointer' : 'cursor-default'
+						pointerCursorClass({ disabled, selectable: canSelectNote })
 					]}
 					aria-pressed={isSelected(note)}
 					aria-label={showNoteNames

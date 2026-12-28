@@ -1,4 +1,5 @@
 import { Accidental, Formatter, Metrics, Renderer, Stave, StaveNote, Voice } from 'vexflow';
+import { applyPointerCursor } from './pointer-cursor.ts';
 
 export type StaffNoteDuration = 'whole' | 'half' | 'quarter';
 
@@ -39,6 +40,7 @@ export type StaffRenderOptions = {
 	noteOffsetPx?: number;
 	interactive?: boolean;
 	editable?: boolean;
+	disabled?: boolean;
 	onNoteClick?: (noteId: string, options?: { additive?: boolean }) => void;
 	onNoteMove?: (move: StaffNoteMove) => void;
 	width?: number;
@@ -151,7 +153,6 @@ export function renderStaff(
 		element.setAttribute('role', 'button');
 		element.setAttribute('tabindex', '0');
 		element.setAttribute('aria-label', note.id);
-		element.classList.add('cursor-default');
 		element.addEventListener('click', (event) => {
 			if (suppressClick) {
 				suppressClick = false;
@@ -278,6 +279,10 @@ export function renderStaff(
 				hit.setAttribute('class', 'staff-note-hit');
 				hit.setAttribute('data-note-id', note.id);
 				hit.setAttribute('data-staff-note', note.id);
+				applyPointerCursor(hit, {
+					disabled: options.disabled,
+					selectable: options.interactive
+				});
 				makeNoteInteractive(hit, note);
 				element.appendChild(hit);
 			});
@@ -295,10 +300,14 @@ export function renderStaff(
 			}
 			element.classList.add('staff-note');
 			element.querySelector('.vf-notehead')?.classList.add('staff-notehead');
+			applyPointerCursor(element, {
+				disabled: options.disabled,
+				draggable: editable,
+				selectable: options.interactive
+			});
 			makeNoteInteractive(element, note);
 			if (editable) {
 				element.classList.add('staff-note-draggable');
-				element.style.cursor = 'grab';
 				element.style.touchAction = 'none';
 				element.addEventListener('pointerdown', (pointer) => {
 					if (pointer.pointerType === 'mouse' && pointer.button !== 0) return;
@@ -323,7 +332,11 @@ export function renderStaff(
 					const restoreElement = () => {
 						if (baseTransform === null) element.removeAttribute('transform');
 						else element.setAttribute('transform', baseTransform);
-						element.style.cursor = 'grab';
+						applyPointerCursor(element, {
+							disabled: options.disabled,
+							draggable: editable,
+							selectable: options.interactive
+						});
 					};
 					const handleMove = (moveEvent: PointerEvent) => {
 						lastX = moveEvent.clientX;
@@ -332,7 +345,12 @@ export function renderStaff(
 						const dy = lastY - startY;
 						if (!moved && Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
 						moved = true;
-						element.style.cursor = 'grabbing';
+						applyPointerCursor(element, {
+							disabled: options.disabled,
+							draggable: editable,
+							grabbing: true,
+							selectable: options.interactive
+						});
 						const transform = `translate(${dx} ${dy})${baseTransform === null ? '' : ` ${baseTransform}`}`;
 						element.setAttribute('transform', transform);
 					};

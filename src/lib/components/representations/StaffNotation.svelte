@@ -212,6 +212,7 @@
 				selectedIds: [...selectedIds],
 				interactive: canSelect,
 				editable: editable && !disabled,
+				disabled,
 				onNoteMove,
 				chord,
 				clef: resolvedClef,

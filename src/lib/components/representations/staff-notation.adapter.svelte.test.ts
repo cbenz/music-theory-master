@@ -195,6 +195,7 @@ describe('StaffNotation adapter', () => {
 		for (const [id, rect] of Object.entries(rects)) {
 			const element = staff.querySelector<SVGElement>(`[data-staff-note="${id}"]`)!;
 			expect(element.classList.contains('staff-note-draggable')).toBe(true);
+			expect(element.classList.contains('cursor-grab')).toBe(true);
 			element.getBoundingClientRect = () => ({
 				...rect,
 				right: rect.left + rect.width,
@@ -276,6 +277,7 @@ describe('StaffNotation adapter', () => {
 		const e4 = staff.querySelector<SVGElement>('[data-staff-note="E4"]')!;
 		expect(c4.tagName.toLowerCase()).toBe('rect');
 		expect(c4.getAttribute('pointer-events')).toBe('auto');
+		expect(c4.classList.contains('cursor-pointer')).toBe(true);
 		expect(c4.getAttribute('role')).toBe('button');
 		expect(c4.getAttribute('tabindex')).toBe('0');
 
@@ -358,6 +360,7 @@ describe('StaffNotation adapter', () => {
 		const note = staff.querySelector<SVGElement>('[data-staff-note="C4"]')!;
 		expect(note.getAttribute('role')).toBe('button');
 		expect(note.getAttribute('tabindex')).toBe('0');
+		expect(note.classList.contains('cursor-pointer')).toBe(true);
 		expect(note.classList.contains('staff-note')).toBe(true);
 		expect(note.querySelector('.vf-notehead')?.classList.contains('staff-notehead')).toBe(true);
 
