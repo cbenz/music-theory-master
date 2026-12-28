@@ -7,7 +7,9 @@ import {
 	clearActiveQuizSession,
 	contentCatalog,
 	createDefaultUserData,
+	createTopicCustomQuizSession,
 	createTopicQuizSession,
+	questionTypeKey,
 	recordCustomQuizSession as recordCustomQuizSessionInData,
 	recordMixedQuizSession as recordMixedQuizSessionInData,
 	recordQuizSession as recordQuizSessionInData,
@@ -115,6 +117,57 @@ function topicWith(
 		...(quizConfig ? { quizConfig } : {})
 	};
 	return { id: 'note-names', title: 'Note names', activity };
+}
+
+function typedChoiceQuestion(
+	id: string,
+	classification: {
+		perception: 'read' | 'hear';
+		production: 'name' | 'designate' | 'play';
+		format: 'identify' | 'discriminate' | 'construct';
+	},
+	prompt = `Prompt ${id}`
+): Question {
+	return choiceQuestion(id, {
+		perception: classification.perception,
+		production: classification.production,
+		format: classification.format,
+		typeLabel: {
+			object: 'note',
+			perception: classification.perception,
+			production: classification.production,
+			format: classification.format
+		},
+		statement: { text: prompt }
+	});
+}
+
+function mixedTypeTopic(): Topic {
+	return topicWith(
+		[
+			typedChoiceQuestion('q-read-1', {
+				perception: 'read',
+				production: 'name',
+				format: 'identify'
+			}),
+			typedChoiceQuestion('q-hear-1', {
+				perception: 'hear',
+				production: 'designate',
+				format: 'discriminate'
+			}),
+			typedChoiceQuestion('q-read-2', {
+				perception: 'read',
+				production: 'name',
+				format: 'identify'
+			}),
+			typedChoiceQuestion('q-hear-2', {
+				perception: 'hear',
+				production: 'designate',
+				format: 'discriminate'
+			})
+		],
+		{ length: 2 }
+	);
 }
 
 function renderFlow(topic: Topic, data: UserData) {
@@ -525,4 +578,131 @@ describe('QuizFlow Mixed quiz mode', () => {
 		expect(store.data?.reviewItems).toHaveLength(1);
 		expect(store.data?.questionSrs[firstQuestionId]).toBeDefined();
 	}, 20_000);
+});
+
+describe('QuizFlow Topic Quiz question type filter', () => {
+	it('starts a filtered Custom quiz without touching Topic progress or Awards', async () => {
+		const topic = mixedTypeTopic();
+		const questions = topic.activity.pool.questions;
+		const readKey = questionTypeKey(questions[0]);
+		const hearKey = questionTypeKey(questions[1]);
+		const base = createDefaultUserData('en');
+		const topicProgress = {
+			'note-names': {
+				topicId: 'note-names',
+				tutorial: { status: 'done' as const, steps: {}, completedAtLeastOnce: true },
+				quiz: {
+					status: 'done' as const,
+					attempts: 4,
+					successes: 3,
+					bestScore: 75,
+					completedAtLeastOnce: true,
+					recentSessions: []
+				}
+			}
+		};
+		const topicAwards = { 'note-names': { streak: 4, tier: 'bronze' as const } };
+		store.data = { ...base, topicProgress, topicAwards };
+		render(QuizFlow, { topic });
+
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		expect(screen.queryByTestId('quiz-custom-mode-notice')).toBeNull();
+		const readButton = screen.getByTestId<HTMLButtonElement>(`quiz-question-type-${readKey}`);
+		const hearButton = screen.getByTestId<HTMLButtonElement>(`quiz-question-type-${hearKey}`);
+		expect(readButton.getAttribute('aria-pressed')).toBe('true');
+		expect(hearButton.getAttribute('aria-pressed')).toBe('true');
+
+		await fireEvent.click(hearButton);
+		await waitFor(() => expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy());
+		expect(readButton.getAttribute('aria-pressed')).toBe('true');
+		expect(hearButton.getAttribute('aria-pressed')).toBe('false');
+		expect(screen.getByTestId('quiz-custom-mode-notice').textContent).toMatch(/question types/i);
+
+		await fireEvent.click(screen.getByTestId('quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy();
+		const active = store.data?.activeQuizSession;
+		expect(active?.scope).toBe('custom');
+		expect(active?.customConfig?.questionTypes).toEqual([readKey]);
+		expect(active?.questions).toHaveLength(2);
+		expect(active?.questions.every((question) => questionTypeKey(question) === readKey)).toBe(true);
+
+		await completeQuiz();
+		await waitFor(() => expect(screen.getByTestId('quiz-result-score')).toBeTruthy());
+		expect(store.recordCustomQuizSession).toHaveBeenCalled();
+		expect(store.recordQuizSession).not.toHaveBeenCalled();
+		expect(store.data?.topicProgress).toEqual(topicProgress);
+		expect(store.data?.topicAwards).toEqual(topicAwards);
+		expect(Object.keys(store.data?.questionSrs ?? {})).toHaveLength(2);
+	}, 20_000);
+
+	it('returns to the fixed Topic Quiz when every type is selected again', async () => {
+		const topic = mixedTypeTopic();
+		const questions = topic.activity.pool.questions;
+		const hearKey = questionTypeKey(questions[1]);
+		renderFlow(topic, createDefaultUserData('en'));
+
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		const hearButton = screen.getByTestId<HTMLButtonElement>(`quiz-question-type-${hearKey}`);
+		await fireEvent.click(hearButton);
+		await waitFor(() => expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy());
+		await fireEvent.click(hearButton);
+		await waitFor(() => expect(screen.queryByTestId('quiz-custom-mode-notice')).toBeNull());
+		expect(hearButton.getAttribute('aria-pressed')).toBe('true');
+		expect(screen.queryByTestId('quiz-custom-star')).toBeNull();
+
+		await fireEvent.click(screen.getByTestId('quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		expect(store.data?.activeQuizSession?.scope).toBe('topic');
+		expect(store.data?.activeQuizSession?.customConfig).toBeUndefined();
+		expect(new Set(store.data?.activeQuizSession?.questions.map(questionTypeKey)).size).toBe(2);
+
+		await completeQuiz();
+		await waitFor(() => expect(screen.getByTestId('quiz-result-score')).toBeTruthy());
+		expect(store.recordQuizSession).toHaveBeenCalled();
+		expect(store.recordCustomQuizSession).not.toHaveBeenCalled();
+	}, 20_000);
+
+	it('restores a filtered Custom session with its selected question types after reload', async () => {
+		const topic = mixedTypeTopic();
+		const questions = topic.activity.pool.questions;
+		const readKey = questionTypeKey(questions[0]);
+		const hearKey = questionTypeKey(questions[1]);
+		const base = createDefaultUserData('en');
+		const session = createTopicCustomQuizSession(topic, base, {
+			seed: 7,
+			length: 2,
+			difficulty: 'all',
+			questionTypes: [readKey]
+		});
+		renderFlow(topic, setActiveQuizSession(base, session));
+
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy();
+		expect(store.data?.activeQuizSession?.customConfig?.questionTypes).toEqual([readKey]);
+
+		await fireEvent.click(screen.getByTestId('quiz-restart'));
+		await waitFor(() => expect(screen.getByTestId('quiz-settings')).toBeTruthy());
+		expect(
+			screen
+				.getByTestId<HTMLButtonElement>(`quiz-question-type-${readKey}`)
+				.getAttribute('aria-pressed')
+		).toBe('true');
+		expect(
+			screen
+				.getByTestId<HTMLButtonElement>(`quiz-question-type-${hearKey}`)
+				.getAttribute('aria-pressed')
+		).toBe('false');
+		expect(screen.getByTestId('quiz-custom-mode-notice')).toBeTruthy();
+
+		await fireEvent.click(screen.getByTestId('quiz-start'));
+		await waitFor(() => expect(screen.getByTestId('question-card')).toBeTruthy());
+		expect(store.data?.activeQuizSession?.scope).toBe('custom');
+		expect(store.data?.activeQuizSession?.customConfig?.questionTypes).toEqual([readKey]);
+		expect(
+			store.data?.activeQuizSession?.questions.every(
+				(question) => questionTypeKey(question) === readKey
+			)
+		).toBe(true);
+	});
 });
