@@ -115,6 +115,15 @@ test.describe('mobile layout geometry', () => {
 				`bench tab ${tab} should not overflow the page`
 			).toBeLessThanOrEqual(0);
 		}
+
+		await page.getByTestId('bench-tab-selectors').click();
+		await page.getByTestId('bench-chord-selector-representation-staff').click();
+		await page.getByTestId('bench-chord-example-quality-minor').click();
+		expect(await pageOverflow()).toBeLessThanOrEqual(0);
+
+		await page.getByTestId('bench-tab-builders').click();
+		await page.getByTestId('bench-note-builder-key-E4').click();
+		expect(await pageOverflow()).toBeLessThanOrEqual(0);
 	});
 
 	test('keeps Section page Topic rows readable without horizontal overflow', async ({ page }) => {
