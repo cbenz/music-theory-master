@@ -595,7 +595,7 @@ describe('PianoRoll editing', () => {
 		});
 	});
 
-	it('replaces selection without Shift, adds with Shift and keeps selection while dragging', async () => {
+	it('replaces selection without Shift, adds with Shift, toggles selected off and keeps selection while dragging', async () => {
 		const events = [
 			{ id: 'a', note: note('C4'), start: 0, duration: 1 },
 			{ id: 'b', note: note('D4'), start: 1, duration: 1 }
@@ -626,13 +626,50 @@ describe('PianoRoll editing', () => {
 		expect(a().getAttribute('data-selected')).toBe('true');
 		expect(b().getAttribute('data-selected')).toBe('true');
 
+		await fireEvent.click(a());
+		expect(a().getAttribute('data-selected')).toBeNull();
+		expect(b().getAttribute('data-selected')).toBe('true');
+		await fireEvent.click(b());
+		expect(b().getAttribute('data-selected')).toBeNull();
+
+		await fireEvent.click(a(), { shiftKey: true });
+		await fireEvent.click(b(), { shiftKey: true });
+		expect(a().getAttribute('data-selected')).toBe('true');
+		expect(b().getAttribute('data-selected')).toBe('true');
+		await fireEvent.click(a(), { shiftKey: true });
+		expect(a().getAttribute('data-selected')).toBeNull();
+		expect(b().getAttribute('data-selected')).toBe('true');
+
 		const lane = b().closest('[data-piano-roll-lane]')!;
 		mockRect(lane, { width: 400 });
 		firePointer(b(), 'pointerdown', { clientX: 40, clientY: 10 });
 		firePointer(window, 'pointermove', { clientX: 100, clientY: 10 });
 		firePointer(window, 'pointerup', { clientX: 100, clientY: 10 });
 		expect(b().getAttribute('data-selected')).toBe('true');
-		expect(a().getAttribute('data-selected')).toBe('true');
+		expect(a().getAttribute('data-selected')).toBeNull();
+	});
+
+	it('does not move focus to the event on pointer down', async () => {
+		render(BenchPianoRollExample, {
+			props: {
+				id: 'focus-deselect',
+				label: 'Focus deselect',
+				propsCode: '',
+				notes: [note('C4'), note('D4')],
+				initialEvents: [{ id: 'a', note: note('C4'), start: 0, duration: 1 }],
+				initialSelectedEventIds: ['a'],
+				editable: true,
+				selectable: true,
+				duration: 4,
+				snapStep: 0.25
+			}
+		});
+		const bar = screen.getByTestId('bench-roll-example-focus-deselect-cell-a');
+		firePointer(bar, 'pointerdown', { clientX: 20, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 20, clientY: 10 });
+		await fireEvent.click(bar, { shiftKey: true });
+		expect(bar.getAttribute('data-selected')).toBeNull();
+		expect(document.activeElement).not.toBe(bar);
 	});
 
 	it('removes selected events through the Lucide delete button and keyboard', async () => {

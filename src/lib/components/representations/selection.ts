@@ -13,7 +13,6 @@ export function selectedAfterSelect(
 	id: string,
 	additive = false
 ): string[] {
-	if (additive)
-		return ids.includes(id) ? ids.filter((candidate) => candidate !== id) : [...ids, id];
-	return ids.length === 1 && ids[0] === id ? [...ids] : [id];
+	if (ids.includes(id)) return ids.filter((candidate) => candidate !== id);
+	return additive ? [...ids, id] : [id];
 }

@@ -228,17 +228,11 @@
 		}
 	}
 
-	function focusCurrentEventButton(target: EventTarget | null) {
-		const button = (target as Element | null)?.closest<HTMLElement>('button[data-event-id]');
-		button?.focus({ preventScroll: true });
-	}
-
 	function handleEventPointerDown(event: PianoRollEvent, rowKey: string, pointer: PointerEvent) {
 		pointer.stopPropagation();
 		if (disabled) return;
 		const lane = laneFor(pointer.currentTarget);
 		if (!lane) return;
-		focusCurrentEventButton(pointer.currentTarget);
 		capturePointer(pointer);
 		onEventPointerDown?.(event, pointer, rowKey, lane);
 	}
@@ -252,7 +246,6 @@
 		if (disabled) return;
 		const lane = laneFor(pointer.currentTarget);
 		if (!lane) return;
-		focusCurrentEventButton(pointer.currentTarget);
 		capturePointer(pointer);
 		onResizePointerDown?.(event, side, pointer, lane);
 	}

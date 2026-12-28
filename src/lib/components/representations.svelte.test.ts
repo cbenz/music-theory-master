@@ -940,6 +940,11 @@ describe('VisualBench', () => {
 		await fireEvent.click(screen.getByTestId('bench-key-C4'), { shiftKey: true });
 		expect(screen.getByTestId('bench-key-E4').getAttribute('data-selected')).toBe('true');
 		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBe('true');
+		await fireEvent.click(screen.getByTestId('bench-key-C4'));
+		expect(screen.getByTestId('bench-key-E4').getAttribute('data-selected')).toBe('true');
+		expect(screen.getByTestId('bench-key-C4').getAttribute('data-selected')).toBeNull();
+		await fireEvent.click(screen.getByTestId('bench-key-E4'), { shiftKey: true });
+		expect(screen.getByTestId('bench-key-E4').getAttribute('data-selected')).toBeNull();
 
 		const example = screen.getByTestId('bench-keyboard-example-selectedIds-piano');
 		const keys = () => [
