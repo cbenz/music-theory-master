@@ -101,6 +101,15 @@ Staff notation as a **Representation**, with reading and writing.
 A note rendered as one selectable item in a **Representation**: with a start and a duration on the **Piano roll**, or a written position on **Sheet music**. It is distinct from a pitch row: several **Note events** can share a pitch and are selected individually.
 _Avoid_: Bar, cell, note (when referring to an event).
 
+**Note events editable**:
+A **Representation** whose **Note events** expose a common editing contract: a `snapStep`, a keyboard focus moving from one Note event to the next, and shared shortcuts for selection, pitch and time changes. The piano roll and Sheet music are Note events editables; the piano keyboard and pitch-row pickers are not.
+
+**Keyboard focus**:
+The single **Note event** that currently holds keyboard navigation focus in a **Note events editable**. It is distinct from the **Selection**: shortcuts act on the Selection, while the Keyboard focus only moves with `Tab` and feeds selection shortcuts.
+
+**Selection**:
+The set of **Note events** on which the editing shortcuts and pointer gestures act. It is owned by the caller of the **Representation**; the Keyboard focus is a separate state, and an action never targets the focused Note event unless it is also selected.
+
 **Piano roll**:
 A pitch-by-time grid where pitch is a row and duration a horizontal length, used to read and manipulate **Note events** and rhythmic values. Without a timeline it can act as a pitch-row picker, where each displayed row is a full-width virtual event for a **Builder** and selecting a single pitch class uses a **Selector**, or show a full-width list of **Note events** whose selection targets the events themselves.
 _Former name_: Note grid.
