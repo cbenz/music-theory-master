@@ -14,6 +14,7 @@
 		noteNaming = 'letters',
 		showSelectionOrder = false,
 		showValidate = true,
+		containerTestId = undefined,
 		testIdPrefix = 'chord-builder',
 		onSelect,
 		onValidate,
@@ -30,6 +31,7 @@
 		noteNaming?: NoteNaming;
 		showSelectionOrder?: boolean;
 		showValidate?: boolean;
+		containerTestId?: string;
 		testIdPrefix?: string;
 		onSelect?: (selectedIds: string[]) => void;
 		onValidate?: (selectedIds: string[], correct: boolean) => void;
@@ -50,6 +52,7 @@
 	{showSelectionOrder}
 	{showValidate}
 	{testIdPrefix}
+	{containerTestId}
 	{onSelect}
 	{onValidate}
 	class={className}

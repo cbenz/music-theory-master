@@ -938,6 +938,184 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-clef')).toBe('treble');
 	});
 
+	it('fills Selector cards with Props, Examples, compatibility hints and a compatible representation picker', async () => {
+		render(VisualBench);
+		await fireEvent.click(screen.getByTestId('bench-tab-selectors'));
+
+		for (const prefix of [
+			'bench-note-selector',
+			'bench-interval-selector',
+			'bench-chord-selector'
+		]) {
+			expect(screen.getByTestId(`${prefix}-props`).textContent).toContain('Props');
+			expect(screen.getByTestId(`${prefix}-examples`).textContent).toContain('Examples');
+		}
+		expect(screen.getByTestId('bench-note-selector-example-accidentals')).toBeTruthy();
+		expect(screen.getByTestId('bench-note-selector-example-disabled')).toBeTruthy();
+
+		const noteCompatible =
+			screen.getByTestId('bench-note-selector-compatibility').textContent ?? '';
+		expect(noteCompatible).toContain('Compatible');
+		expect(noteCompatible).toContain('Keyboard');
+		const noteIncompatible =
+			screen.getByTestId('bench-note-selector-incompatibility').textContent ?? '';
+		expect(noteIncompatible).toContain('Incompatible');
+		expect(noteIncompatible).toContain('Piano roll');
+		expect(screen.queryByTestId('bench-note-selector-representation-keyboard')).toBeNull();
+
+		const chordRepresentations = ANSWER_CONTROL_REGISTRY['chord-selector'].representations;
+		for (const representation of chordRepresentations) {
+			expect(
+				screen.getByTestId(`bench-chord-selector-representation-${representation}`)
+			).toBeTruthy();
+		}
+		expect(screen.queryByTestId('bench-chord-selector-representation-piano-roll')).toBeNull();
+		expect(screen.queryByTestId('accidental-bench-chord-example-root-sharp')).toBeNull();
+
+		const chordExample = screen.getByTestId('bench-chord-selector-example');
+		expect(chordExample.getAttribute('data-representation')).toBe(chordRepresentations[0]);
+		const nextChordRepresentation = chordRepresentations[1];
+		if (!nextChordRepresentation)
+			throw new Error('expected a second compatible chord representation');
+		await fireEvent.click(
+			screen.getByTestId(`bench-chord-selector-representation-${nextChordRepresentation}`)
+		);
+		expect(chordExample.getAttribute('data-representation')).toBe(nextChordRepresentation);
+
+		const intervalRepresentations = ANSWER_CONTROL_REGISTRY['interval-selector'].representations;
+		expect(
+			screen.getByTestId('bench-interval-selector-example').getAttribute('data-representation')
+		).toBe(intervalRepresentations[0]);
+		const nextIntervalRepresentation = intervalRepresentations[1];
+		if (!nextIntervalRepresentation) {
+			throw new Error('expected a second compatible interval representation');
+		}
+		await fireEvent.click(
+			screen.getByTestId(`bench-interval-selector-representation-${nextIntervalRepresentation}`)
+		);
+		expect(
+			screen.getByTestId('bench-interval-selector-example').getAttribute('data-representation')
+		).toBe(nextIntervalRepresentation);
+	});
+
+	it('records the last Selector callback payload and call count per card without synchronizing them', async () => {
+		render(VisualBench);
+		await fireEvent.click(screen.getByTestId('bench-tab-selectors'));
+
+		expect(screen.getByTestId('bench-note-selector-call-count').textContent?.trim()).toBe('0');
+		expect(screen.getByTestId('bench-chord-selector-call-count').textContent?.trim()).toBe('0');
+		expect(screen.getByTestId('bench-interval-selector-call-count').textContent?.trim()).toBe('0');
+
+		await fireEvent.click(screen.getByTestId('note-bench-note-example-C'));
+		expect(screen.getByTestId('bench-note-selector-call-count').textContent?.trim()).toBe('1');
+		expect(screen.getByTestId('bench-note-selector-last-call').textContent).toContain('"name":"C"');
+
+		await fireEvent.click(screen.getByTestId('note-bench-note-example-D'));
+		expect(screen.getByTestId('bench-note-selector-call-count').textContent?.trim()).toBe('2');
+		expect(screen.getByTestId('bench-note-selector-last-call').textContent).toContain('"name":"D"');
+
+		await fireEvent.click(screen.getByTestId('bench-chord-example-quality-minor'));
+		expect(screen.getByTestId('bench-chord-selector-call-count').textContent?.trim()).toBe('1');
+		expect(screen.getByTestId('bench-chord-selector-last-call').textContent).toContain(
+			'"quality":"minor"'
+		);
+
+		await fireEvent.click(screen.getByTestId('bench-interval-example-number-5'));
+		expect(screen.getByTestId('bench-interval-selector-call-count').textContent?.trim()).toBe('1');
+		expect(screen.getByTestId('bench-interval-selector-last-call').textContent).toContain(
+			'"number":5'
+		);
+		expect(screen.getByTestId('bench-note-selector-call-count').textContent?.trim()).toBe('2');
+	});
+
+	it('fills Builder cards with Props and Examples on the keyboard and no-timeline piano roll', async () => {
+		render(VisualBench);
+		await fireEvent.click(screen.getByTestId('bench-tab-builders'));
+
+		for (const kind of ['note', 'interval', 'chord']) {
+			const prefix = `bench-${kind}-builder`;
+			expect(screen.getByTestId(`${prefix}-props`).textContent).toContain('Props');
+			expect(screen.getByTestId(`${prefix}-examples`).textContent).toContain('Examples');
+			expect(screen.getByTestId(`${prefix}-keyboard`)).toBeTruthy();
+			expect(screen.getByTestId(`${prefix}-piano-roll`)).toBeTruthy();
+			expect(screen.queryByTestId(`${prefix}-piano-roll-ruler`)).toBeNull();
+			expect(
+				screen.getByTestId(`${prefix}-props-disabled-control`).getAttribute('data-disabled')
+			).toBe('true');
+		}
+
+		expect(screen.getByTestId('bench-note-builder-keyboard-call-count').textContent?.trim()).toBe(
+			'0'
+		);
+		await fireEvent.click(screen.getByTestId('bench-note-builder-key-E4'));
+		expect(screen.getByTestId('bench-note-builder-keyboard-call-count').textContent?.trim()).toBe(
+			'1'
+		);
+		expect(screen.getByTestId('bench-note-builder-keyboard-last-call').textContent).toContain('E4');
+		await fireEvent.click(screen.getByTestId('bench-note-builder-validate'));
+		expect(screen.getByTestId('bench-note-builder-keyboard-call-count').textContent?.trim()).toBe(
+			'2'
+		);
+		expect(screen.getByTestId('bench-note-builder-keyboard-last-call').textContent).toContain(
+			'onValidate'
+		);
+		expect(screen.getByTestId('bench-note-builder-keyboard-last-call').textContent).toContain(
+			'true'
+		);
+		expect(screen.getByTestId('bench-note-builder-feedback').getAttribute('data-correct')).toBe(
+			'true'
+		);
+
+		await fireEvent.click(screen.getByTestId('bench-note-builder-roll-cell-E4'));
+		expect(screen.getByTestId('bench-note-builder-piano-roll-last-call').textContent).toContain(
+			'E4'
+		);
+		expect(screen.getByTestId('bench-note-builder-piano-roll-call-count').textContent?.trim()).toBe(
+			'1'
+		);
+		expect(screen.getByTestId('bench-note-builder-keyboard-call-count').textContent?.trim()).toBe(
+			'2'
+		);
+
+		await fireEvent.click(screen.getByTestId('bench-interval-builder-roll-cell-C4'));
+		await fireEvent.click(screen.getByTestId('bench-interval-builder-roll-cell-E4'));
+		expect(screen.getByTestId('bench-interval-builder-piano-roll-last-call').textContent).toContain(
+			'C4'
+		);
+		await fireEvent.click(screen.getByTestId('bench-interval-builder-roll-validate'));
+		expect(
+			screen.getByTestId('bench-interval-builder-roll-feedback').getAttribute('data-correct')
+		).toBe('true');
+
+		await fireEvent.click(screen.getByTestId('bench-chord-builder-key-C4'));
+		await fireEvent.click(screen.getByTestId('bench-chord-builder-key-E4'));
+		await fireEvent.click(screen.getByTestId('bench-chord-builder-key-G4'));
+		expect(screen.getByTestId('bench-chord-builder-keyboard-last-call').textContent).toContain(
+			'G4'
+		);
+		await fireEvent.click(screen.getByTestId('bench-chord-builder-validate'));
+		expect(screen.getByTestId('bench-chord-builder-feedback').getAttribute('data-correct')).toBe(
+			'true'
+		);
+	});
+
+	it('derives ChordSelector representation choices from the answer-control registry', async () => {
+		const chordSelector = ANSWER_CONTROL_REGISTRY['chord-selector'] as {
+			representations: readonly string[];
+		};
+		const original = chordSelector.representations;
+		try {
+			chordSelector.representations = ['keyboard'];
+			render(VisualBench);
+			await fireEvent.click(screen.getByTestId('bench-tab-selectors'));
+			expect(screen.getByTestId('bench-chord-selector-representation-keyboard')).toBeTruthy();
+			expect(screen.queryByTestId('bench-chord-selector-representation-staff')).toBeNull();
+			expect(screen.queryByTestId('bench-chord-selector-representation-piano-roll')).toBeNull();
+		} finally {
+			chordSelector.representations = original;
+		}
+	});
+
 	it('derives the Answer control x Representation matrix from the domain registry', async () => {
 		const noteSelector = ANSWER_CONTROL_REGISTRY['note-selector'] as {
 			representations: readonly string[];

@@ -35,14 +35,19 @@
 		getAllowedDiscriminatePredicates,
 		getAllowedQuestionFormats,
 		getAnswerControlDefinition,
+		getCompatibleRepresentations,
 		isAnswerControlCompatible,
 		NOTE_NAMES,
 		notesInOctave,
 		randomSeed,
 		topicContentModules,
 		type AnswerControlId,
+		type CanonicalRepresentation,
 		type GeneratorKind,
-		type NoteNaming
+		type NoteNaming,
+		type ParsedChordSelection,
+		type ParsedIntervalSelection,
+		type ParsedNoteSelection
 	} from '#lib/domain/index.ts';
 	import {
 		discriminatePredicateLabel,
@@ -459,7 +464,283 @@
 		const properties = OBJECT_PROPERTIES[kind];
 		return properties.selectable || properties.buildable ? m.bench_matrix_todo() : '';
 	}
+
+	type CallbackTrace = { callback: string; payload: unknown; count: number };
+
+	function nextTrace(
+		current: CallbackTrace | undefined,
+		callback: string,
+		payload: unknown
+	): CallbackTrace {
+		return { callback, payload, count: (current?.count ?? 0) + 1 };
+	}
+
+	function representationListLabels(representations: readonly CanonicalRepresentation[]): string {
+		return representations.map((representation) => representationLabel(representation)).join(', ');
+	}
+
+	const noteSelectorRepresentations = $derived(getCompatibleRepresentations('note-selector'));
+	const noteSelectorIncompatibleRepresentations = $derived(
+		CANONICAL_REPRESENTATIONS.filter(
+			(representation) => !noteSelectorRepresentations.includes(representation)
+		)
+	);
+
+	let noteSelectorSelection = $state<ParsedNoteSelection | null>(null);
+	let noteSelectorTrace = $state<CallbackTrace | undefined>(undefined);
+
+	function handleNoteSelectorSelect(answer: ParsedNoteSelection) {
+		noteSelectorSelection = answer;
+		noteSelectorTrace = nextTrace(noteSelectorTrace, 'onSelect', answer);
+	}
+
+	const intervalSelectorRepresentations = $derived(
+		getCompatibleRepresentations('interval-selector')
+	);
+	let intervalSelectorRepresentation = $state<CanonicalRepresentation | null>(null);
+	const activeIntervalRepresentation = $derived(
+		intervalSelectorRepresentation !== null &&
+			intervalSelectorRepresentations.includes(intervalSelectorRepresentation)
+			? intervalSelectorRepresentation
+			: (intervalSelectorRepresentations[0] ?? null)
+	);
+	let intervalSelectorSelection = $state<ParsedIntervalSelection | null>(null);
+	let intervalSelectorTrace = $state<CallbackTrace | undefined>(undefined);
+
+	function handleIntervalSelectorSelect(answer: ParsedIntervalSelection) {
+		intervalSelectorSelection = answer;
+		intervalSelectorTrace = nextTrace(intervalSelectorTrace, 'onSelect', answer);
+	}
+
+	const chordSelectorRepresentations = $derived(getCompatibleRepresentations('chord-selector'));
+	let chordSelectorRepresentation = $state<CanonicalRepresentation | null>(null);
+	const activeChordRepresentation = $derived(
+		chordSelectorRepresentation !== null &&
+			chordSelectorRepresentations.includes(chordSelectorRepresentation)
+			? chordSelectorRepresentation
+			: (chordSelectorRepresentations[0] ?? null)
+	);
+	let chordSelectorSelection = $state<ParsedChordSelection | null>(null);
+	let chordSelectorTrace = $state<CallbackTrace | undefined>(undefined);
+
+	function handleChordSelectorSelect(answer: ParsedChordSelection) {
+		chordSelectorSelection = answer;
+		chordSelectorTrace = nextTrace(chordSelectorTrace, 'onSelect', answer);
+	}
+
+	type BuilderKind = 'note' | 'interval' | 'chord';
+
+	const BUILDER_KINDS: readonly BuilderKind[] = ['note', 'interval', 'chord'];
+	const BUILDER_CARD_REPRESENTATIONS = ['keyboard', 'piano-roll'] as const;
+	const BUILDER_EXPECTED_IDS: Record<BuilderKind, readonly string[]> = {
+		note: ['E4'],
+		interval: ['C4', 'E4'],
+		chord: ['C4', 'E4', 'G4']
+	};
+
+	type BuilderCardRepresentation = (typeof BUILDER_CARD_REPRESENTATIONS)[number];
+
+	function builderExampleKey(kind: BuilderKind, representation: BuilderCardRepresentation): string {
+		return `${kind}-${representation}`;
+	}
+
+	function builderExampleTestIdPrefix(
+		kind: BuilderKind,
+		representation: BuilderCardRepresentation
+	): string {
+		return representation === 'keyboard' ? `bench-${kind}-builder` : `bench-${kind}-builder-roll`;
+	}
+
+	function builderExampleContainerTestId(
+		kind: BuilderKind,
+		representation: BuilderCardRepresentation
+	): string {
+		return `bench-${kind}-builder-${representation}`;
+	}
+
+	let builderSelected = $state<Record<string, string[]>>({});
+	let builderTraces = $state<Record<string, CallbackTrace | undefined>>({});
+
+	function handleBuilderSelect(key: string, ids: string[]) {
+		builderSelected = { ...builderSelected, [key]: ids };
+		builderTraces = {
+			...builderTraces,
+			[key]: nextTrace(builderTraces[key], 'onSelect', ids)
+		};
+	}
+
+	function handleBuilderValidate(key: string, ids: string[], correct: boolean) {
+		builderTraces = {
+			...builderTraces,
+			[key]: nextTrace(builderTraces[key], 'onValidate', { selectedIds: ids, correct })
+		};
+	}
 </script>
+
+{#snippet callbackTrace(prefix: string, trace: CallbackTrace | undefined)}
+	<div
+		class="flex min-w-0 flex-col gap-1 rounded-md border border-dashed bg-muted/30 p-2"
+		data-testid={`${prefix}-trace`}
+	>
+		<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+			<span>{m.bench_trace_last_call()}</span>
+			<span class="inline-flex items-center gap-1">
+				{m.bench_trace_calls()}
+				<span class="font-mono font-medium text-foreground" data-testid={`${prefix}-call-count`}>
+					{trace?.count ?? 0}
+				</span>
+			</span>
+		</div>
+		<code
+			class="block max-w-full overflow-x-auto font-mono text-xs break-all whitespace-pre-wrap"
+			data-testid={`${prefix}-last-call`}
+		>
+			{trace ? `${trace.callback}(${JSON.stringify(trace.payload)})` : m.bench_trace_no_call()}
+		</code>
+	</div>
+{/snippet}
+
+{#snippet builderCard(kind: BuilderKind)}
+	<div class="flex min-w-0 flex-col gap-3" data-testid={`bench-${kind}-builder-props`}>
+		<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+			<figure
+				class="flex min-w-0 flex-col gap-2"
+				data-testid={`bench-${kind}-builder-prop-example-disabled`}
+			>
+				<figcaption class="font-mono text-xs text-muted-foreground">
+					<code>{BENCH_PROPS.disabled}</code>
+				</figcaption>
+				{#if kind === 'note'}
+					<NoteBuilder
+						{notes}
+						representation="keyboard"
+						disabled
+						showValidate={false}
+						testIdPrefix={`bench-${kind}-builder-props-disabled`}
+						onSelect={noop}
+					/>
+				{:else if kind === 'interval'}
+					<IntervalBuilder
+						{notes}
+						representation="keyboard"
+						disabled
+						showValidate={false}
+						testIdPrefix={`bench-${kind}-builder-props-disabled`}
+						onSelect={noop}
+					/>
+				{:else}
+					<ChordBuilder
+						{notes}
+						representation="keyboard"
+						disabled
+						showValidate={false}
+						testIdPrefix={`bench-${kind}-builder-props-disabled`}
+						onSelect={noop}
+					/>
+				{/if}
+			</figure>
+			<figure
+				class="flex min-w-0 flex-col gap-2"
+				data-testid={`bench-${kind}-builder-prop-example-order`}
+			>
+				<figcaption class="font-mono text-xs text-muted-foreground">
+					<code>{`${BENCH_PROPS.showSelectionOrder} ${BENCH_PROPS.noteNaming}="solfege"`}</code>
+				</figcaption>
+				{#if kind === 'note'}
+					<NoteBuilder
+						{notes}
+						representation="keyboard"
+						showSelectionOrder
+						noteNaming="solfege"
+						showValidate={false}
+						testIdPrefix={`bench-${kind}-builder-props-order`}
+						onSelect={noop}
+					/>
+				{:else if kind === 'interval'}
+					<IntervalBuilder
+						{notes}
+						representation="keyboard"
+						showSelectionOrder
+						noteNaming="solfege"
+						showValidate={false}
+						testIdPrefix={`bench-${kind}-builder-props-order`}
+						onSelect={noop}
+					/>
+				{:else}
+					<ChordBuilder
+						{notes}
+						representation="keyboard"
+						showSelectionOrder
+						noteNaming="solfege"
+						showValidate={false}
+						testIdPrefix={`bench-${kind}-builder-props-order`}
+						onSelect={noop}
+					/>
+				{/if}
+			</figure>
+		</div>
+	</div>
+	<div class="flex min-w-0 flex-col gap-3" data-testid={`bench-${kind}-builder-examples`}>
+		<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+			{#each BUILDER_CARD_REPRESENTATIONS as representation (representation)}
+				<figure
+					class="flex min-w-0 flex-col gap-2"
+					data-testid={`bench-${kind}-builder-example-${representation}`}
+				>
+					<figcaption class="font-mono text-xs text-muted-foreground">
+						{`representation="${representation}"`}
+					</figcaption>
+					{#if kind === 'note'}
+						<NoteBuilder
+							{notes}
+							{representation}
+							containerTestId={builderExampleContainerTestId(kind, representation)}
+							expectedIds={BUILDER_EXPECTED_IDS[kind]}
+							selectedIds={builderSelected[builderExampleKey(kind, representation)] ?? []}
+							testIdPrefix={builderExampleTestIdPrefix(kind, representation)}
+							onSelect={(ids: string[]) =>
+								handleBuilderSelect(builderExampleKey(kind, representation), ids)}
+							onValidate={(ids: string[], correct: boolean) =>
+								handleBuilderValidate(builderExampleKey(kind, representation), ids, correct)}
+						/>
+					{:else if kind === 'interval'}
+						<IntervalBuilder
+							{notes}
+							{representation}
+							containerTestId={builderExampleContainerTestId(kind, representation)}
+							expectedIds={BUILDER_EXPECTED_IDS[kind]}
+							selectedIds={builderSelected[builderExampleKey(kind, representation)] ?? []}
+							testIdPrefix={builderExampleTestIdPrefix(kind, representation)}
+							onSelect={(ids: string[]) =>
+								handleBuilderSelect(builderExampleKey(kind, representation), ids)}
+							onValidate={(ids: string[], correct: boolean) =>
+								handleBuilderValidate(builderExampleKey(kind, representation), ids, correct)}
+						/>
+					{:else}
+						<ChordBuilder
+							{notes}
+							{representation}
+							containerTestId={builderExampleContainerTestId(kind, representation)}
+							expectedIds={BUILDER_EXPECTED_IDS[kind]}
+							selectedIds={builderSelected[builderExampleKey(kind, representation)] ?? []}
+							testIdPrefix={builderExampleTestIdPrefix(kind, representation)}
+							onSelect={(ids: string[]) =>
+								handleBuilderSelect(builderExampleKey(kind, representation), ids)}
+							onValidate={(ids: string[], correct: boolean) =>
+								handleBuilderValidate(builderExampleKey(kind, representation), ids, correct)}
+						/>
+					{/if}
+					{@render callbackTrace(
+						builderExampleContainerTestId(kind, representation),
+						builderTraces[builderExampleKey(kind, representation)]
+					)}
+				</figure>
+			{/each}
+		</div>
+	</div>
+{/snippet}
 
 <div class="flex flex-col gap-6" data-testid="visual-bench">
 	<header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -1204,19 +1485,55 @@
 					expanded={expanded['bench-note-selector']}
 					onToggle={() => toggleSection('bench-note-selector')}
 				>
-					<div class="flex flex-col gap-2">
-						<h3 class="text-sm font-medium text-muted-foreground">
-							{m.bench_note_selector_accidentals()}
-						</h3>
-						<NoteSelector
-							allowAccidentals
-							selected={{ name: 'C', accidental: 1 }}
-							onSelect={noop}
-						/>
+					<div class="flex min-w-0 flex-col gap-3" data-testid="bench-note-selector-props">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+							<figure
+								class="flex min-w-0 flex-col gap-2"
+								data-testid="bench-note-selector-example-accidentals"
+							>
+								<figcaption class="text-xs text-muted-foreground">
+									{m.bench_note_selector_accidentals()}
+								</figcaption>
+								<NoteSelector
+									allowAccidentals
+									selected={{ name: 'C', accidental: 1 }}
+									onSelect={noop}
+								/>
+							</figure>
+							<figure
+								class="flex min-w-0 flex-col gap-2"
+								data-testid="bench-note-selector-example-disabled"
+							>
+								<figcaption class="text-xs text-muted-foreground">
+									{m.bench_disabled()}
+								</figcaption>
+								<NoteSelector allowAccidentals disabled onSelect={noop} testIdPrefix="disabled" />
+							</figure>
+						</div>
 					</div>
-					<div class="flex flex-col gap-2">
-						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_disabled()}</h3>
-						<NoteSelector allowAccidentals disabled onSelect={noop} testIdPrefix="disabled" />
+					<div class="flex min-w-0 flex-col gap-3" data-testid="bench-note-selector-examples">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
+						<div class="flex flex-col gap-1 text-xs text-muted-foreground">
+							<p data-testid="bench-note-selector-compatibility">
+								{m.bench_selector_compatible_hint({
+									representations: representationListLabels(noteSelectorRepresentations)
+								})}
+							</p>
+							<p data-testid="bench-note-selector-incompatibility">
+								{m.bench_selector_incompatible_hint({
+									representations: representationListLabels(noteSelectorIncompatibleRepresentations)
+								})}
+							</p>
+						</div>
+						<div class="flex min-w-0 flex-col gap-2" data-testid="bench-note-selector-example">
+							<NoteSelector
+								selected={noteSelectorSelection}
+								testIdPrefix="bench-note-example"
+								onSelect={handleNoteSelectorSelect}
+							/>
+							{@render callbackTrace('bench-note-selector', noteSelectorTrace)}
+						</div>
 					</div>
 				</BenchSection>
 
@@ -1226,13 +1543,72 @@
 					expanded={expanded['bench-interval-selector']}
 					onToggle={() => toggleSection('bench-interval-selector')}
 				>
-					<div class="flex flex-col gap-2">
-						<h3 class="text-sm font-medium text-muted-foreground">{m.representation_keyboard()}</h3>
-						<IntervalSelector selected={{ number: 5, quality: 'perfect' }} onSelect={noop} />
+					<div class="flex min-w-0 flex-col gap-3" data-testid="bench-interval-selector-props">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+							<figure
+								class="flex min-w-0 flex-col gap-2"
+								data-testid="bench-interval-selector-example-whole"
+							>
+								<figcaption class="text-xs text-muted-foreground">
+									{m.bench_selector_whole_answer()}
+								</figcaption>
+								<IntervalSelector selected={{ number: 5, quality: 'perfect' }} onSelect={noop} />
+							</figure>
+							<figure
+								class="flex min-w-0 flex-col gap-2"
+								data-testid="bench-interval-selector-example-disabled"
+							>
+								<figcaption class="text-xs text-muted-foreground">
+									{m.bench_disabled()}
+								</figcaption>
+								<IntervalSelector disabled onSelect={noop} testIdPrefix="bench-interval-disabled" />
+							</figure>
+						</div>
 					</div>
-					<div class="flex flex-col gap-2">
-						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_disabled()}</h3>
-						<IntervalSelector disabled onSelect={noop} testIdPrefix="disabled" />
+					<div class="flex min-w-0 flex-col gap-3" data-testid="bench-interval-selector-examples">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
+						<div class="flex flex-col gap-1">
+							<span class="text-xs text-muted-foreground">
+								{m.bench_selector_representation()}
+							</span>
+							<Tabs.Root
+								value={activeIntervalRepresentation ?? ''}
+								onValueChange={(value: string) => {
+									if ((intervalSelectorRepresentations as readonly string[]).includes(value)) {
+										intervalSelectorRepresentation = value as CanonicalRepresentation;
+									}
+								}}
+							>
+								<Tabs.List
+									aria-label={m.bench_selector_representation()}
+									class="flex h-auto w-full flex-wrap justify-start gap-1"
+								>
+									{#each intervalSelectorRepresentations as representation (representation)}
+										<Tabs.Trigger
+											value={representation}
+											class="flex-none"
+											data-testid={`bench-interval-selector-representation-${representation}`}
+										>
+											{representationLabel(representation)}
+										</Tabs.Trigger>
+									{/each}
+								</Tabs.List>
+							</Tabs.Root>
+						</div>
+						<div
+							class="flex min-w-0 flex-col gap-2"
+							data-testid="bench-interval-selector-example"
+							data-representation={activeIntervalRepresentation ?? ''}
+						>
+							<IntervalSelector
+								representation={activeIntervalRepresentation}
+								selected={intervalSelectorSelection}
+								testIdPrefix="bench-interval-example"
+								onSelect={handleIntervalSelectorSelect}
+							/>
+							{@render callbackTrace('bench-interval-selector', intervalSelectorTrace)}
+						</div>
 					</div>
 				</BenchSection>
 
@@ -1242,25 +1618,84 @@
 					expanded={expanded['bench-chord-selector']}
 					onToggle={() => toggleSection('bench-chord-selector')}
 				>
-					<div class="flex flex-col gap-2">
-						<h3 class="text-sm font-medium text-muted-foreground">{m.representation_keyboard()}</h3>
-						<ChordSelector
-							representation="keyboard"
-							selected={{ root: { name: 'C', accidental: 0 }, quality: 'major' }}
-							allowAccidentals
-							testIdPrefix="bench-chord"
-							onSelect={noop}
-						/>
+					<div class="flex min-w-0 flex-col gap-3" data-testid="bench-chord-selector-props">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+							<figure
+								class="flex min-w-0 flex-col gap-2"
+								data-testid="bench-chord-selector-example-accidentals"
+							>
+								<figcaption class="text-xs text-muted-foreground">
+									{m.bench_note_selector_accidentals()}
+								</figcaption>
+								<ChordSelector
+									representation="keyboard"
+									selected={{ root: { name: 'C', accidental: 0 }, quality: 'major' }}
+									allowAccidentals
+									testIdPrefix="bench-chord"
+									onSelect={noop}
+								/>
+							</figure>
+							<figure
+								class="flex min-w-0 flex-col gap-2"
+								data-testid="bench-chord-selector-example-disabled"
+							>
+								<figcaption class="text-xs text-muted-foreground">
+									{m.bench_disabled()}
+								</figcaption>
+								<ChordSelector
+									representation="staff"
+									selected={{ quality: 'major' }}
+									disabled
+									testIdPrefix="bench-chord-staff"
+									onSelect={noop}
+								/>
+							</figure>
+						</div>
 					</div>
-					<div class="flex flex-col gap-2">
-						<h3 class="text-sm font-medium text-muted-foreground">{m.representation_staff()}</h3>
-						<ChordSelector
-							representation="staff"
-							selected={{ quality: 'major' }}
-							disabled
-							testIdPrefix="bench-chord-staff"
-							onSelect={noop}
-						/>
+					<div class="flex min-w-0 flex-col gap-3" data-testid="bench-chord-selector-examples">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
+						<div class="flex flex-col gap-1">
+							<span class="text-xs text-muted-foreground">
+								{m.bench_selector_representation()}
+							</span>
+							<Tabs.Root
+								value={activeChordRepresentation ?? ''}
+								onValueChange={(value: string) => {
+									if ((chordSelectorRepresentations as readonly string[]).includes(value)) {
+										chordSelectorRepresentation = value as CanonicalRepresentation;
+									}
+								}}
+							>
+								<Tabs.List
+									aria-label={m.bench_selector_representation()}
+									class="flex h-auto w-full flex-wrap justify-start gap-1"
+								>
+									{#each chordSelectorRepresentations as representation (representation)}
+										<Tabs.Trigger
+											value={representation}
+											class="flex-none"
+											data-testid={`bench-chord-selector-representation-${representation}`}
+										>
+											{representationLabel(representation)}
+										</Tabs.Trigger>
+									{/each}
+								</Tabs.List>
+							</Tabs.Root>
+						</div>
+						<div
+							class="flex min-w-0 flex-col gap-2"
+							data-testid="bench-chord-selector-example"
+							data-representation={activeChordRepresentation ?? ''}
+						>
+							<ChordSelector
+								representation={activeChordRepresentation}
+								selected={chordSelectorSelection}
+								testIdPrefix="bench-chord-example"
+								onSelect={handleChordSelectorSelect}
+							/>
+							{@render callbackTrace('bench-chord-selector', chordSelectorTrace)}
+						</div>
 					</div>
 				</BenchSection>
 			{/if}
@@ -1272,45 +1707,20 @@
 			data-testid="bench-panel-builders"
 		>
 			{#if activeTab === 'builders'}
-				<BenchSection
-					id="bench-note-builder"
-					title={m.answer_control_note_builder()}
-					expanded={expanded['bench-note-builder']}
-					onToggle={() => toggleSection('bench-note-builder')}
-				>
-					<div class="flex flex-col gap-3" data-testid="bench-note-builder-example">
-						<NoteBuilder {notes} representation="keyboard" testIdPrefix="bench-note-builder" />
-						<p class="text-sm text-muted-foreground">{m.bench_examples_pending()}</p>
-					</div>
-				</BenchSection>
-
-				<BenchSection
-					id="bench-interval-builder"
-					title={m.answer_control_interval_builder()}
-					expanded={expanded['bench-interval-builder']}
-					onToggle={() => toggleSection('bench-interval-builder')}
-				>
-					<div class="flex flex-col gap-3" data-testid="bench-interval-builder-example">
-						<IntervalBuilder
-							{notes}
-							representation="keyboard"
-							testIdPrefix="bench-interval-builder"
-						/>
-						<p class="text-sm text-muted-foreground">{m.bench_examples_pending()}</p>
-					</div>
-				</BenchSection>
-
-				<BenchSection
-					id="bench-chord-builder"
-					title={m.answer_control_chord_builder()}
-					expanded={expanded['bench-chord-builder']}
-					onToggle={() => toggleSection('bench-chord-builder')}
-				>
-					<div class="flex flex-col gap-3" data-testid="bench-chord-builder-example">
-						<ChordBuilder {notes} representation="keyboard" testIdPrefix="bench-chord-builder" />
-						<p class="text-sm text-muted-foreground">{m.bench_examples_pending()}</p>
-					</div>
-				</BenchSection>
+				{#each BUILDER_KINDS as kind (kind)}
+					<BenchSection
+						id={`bench-${kind}-builder`}
+						title={kind === 'note'
+							? m.answer_control_note_builder()
+							: kind === 'interval'
+								? m.answer_control_interval_builder()
+								: m.answer_control_chord_builder()}
+						expanded={expanded[`bench-${kind}-builder`]}
+						onToggle={() => toggleSection(`bench-${kind}-builder`)}
+					>
+						{@render builderCard(kind)}
+					</BenchSection>
+				{/each}
 			{/if}
 		</Tabs.Content>
 

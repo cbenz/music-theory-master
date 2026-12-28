@@ -29,6 +29,7 @@
 		showSelectionOrder = false,
 		showValidate = true,
 		testIdPrefix,
+		containerTestId = undefined,
 		onSelect,
 		onValidate,
 		class: className = ''
@@ -46,6 +47,8 @@
 		showSelectionOrder?: boolean;
 		showValidate?: boolean;
 		testIdPrefix: string;
+		/** Override the outer representation container test id. */
+		containerTestId?: string;
 		onSelect?: (selectedIds: string[]) => void;
 		onValidate?: (selectedIds: string[], correct: boolean) => void;
 		class?: string;
@@ -112,7 +115,7 @@
 			{noteNaming}
 			{showSelectionOrder}
 			testIdPrefix={`${testIdPrefix}-key`}
-			containerTestId={`${testIdPrefix}-keyboard`}
+			containerTestId={containerTestId ?? `${testIdPrefix}-keyboard`}
 			onNoteSelect={(note: RepresentationNote) => toggle(note.id)}
 		/>
 	{:else if canonical === 'piano-roll'}
@@ -125,7 +128,7 @@
 			{showNoteNames}
 			{noteNaming}
 			testIdPrefix={`${testIdPrefix}-cell`}
-			containerTestId={`${testIdPrefix}-piano-roll`}
+			containerTestId={containerTestId ?? `${testIdPrefix}-piano-roll`}
 			onNoteSelect={(note: RepresentationNote) => toggle(note.id)}
 		/>
 	{/if}
