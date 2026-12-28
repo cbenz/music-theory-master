@@ -1,7 +1,13 @@
 import { isBuilderAnswerControl } from './answer-controls';
 import { evaluateBuilderQuestionAnswer } from './builders';
-import { isChordType, type ChordType } from './chords';
-import { isNoteName, type NoteName } from './notes';
+import { isAuditoryComparisonAnswer } from './note-pitch';
+import {
+	getRequestedSelectorComponents,
+	parseChordSelection,
+	parseExpectedChordSelection,
+	parseIntervalSelection,
+	parseNoteSelection
+} from './selector-answers';
 import { createSeededRandom } from './random';
 import { recordTopicAwardResults } from './awards';
 import { deriveTopicCompletion } from './completion';
@@ -24,9 +30,6 @@ import {
 
 /** Maximum points a single Question can earn before any Hint penalty. */
 export const QUESTION_POINTS = 100;
-
-type NormalizedNote = { name: NoteName; accidental: number };
-type PartialNote = { name: NoteName; accidental?: number };
 
 export type AnswerPart = {
 	id: string;
@@ -141,76 +144,12 @@ function finishEvaluation(parts: AnswerPart[]): AnswerEvaluation {
 	return { status: correct ? 'correct' : 'incorrect', correct, parts };
 }
 
-function normalizeAccidental(value: unknown): number | null {
-	if (typeof value === 'number') {
-		return Number.isInteger(value) ? value : null;
-	}
-	if (value === undefined || value === null || value === '') return 0;
-	if (typeof value !== 'string') return null;
-	const trimmed = value.trim();
-	if (trimmed === 'natural' || trimmed === '♮') return 0;
-	if (trimmed === 'flat' || trimmed === 'b' || trimmed === '♭') return -1;
-	if (trimmed === 'sharp' || trimmed === '#' || trimmed === '♯') return 1;
-	const match = /^(#+|b+)$/.exec(trimmed);
-	if (!match) return null;
-	return trimmed.startsWith('#') ? trimmed.length : -trimmed.length;
-}
-
-function parseNoteValue(value: unknown): NormalizedNote | undefined {
-	if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-		const record = value as Record<string, unknown>;
-		const name = record.name;
-		if (typeof name !== 'string' || !isNoteName(name)) return undefined;
-		if (record.accidental === undefined || record.accidental === null) return undefined;
-		const accidental = normalizeAccidental(record.accidental);
-		if (accidental === null) return undefined;
-		return { name, accidental };
-	}
-	if (typeof value !== 'string') return undefined;
-	const trimmed = value.trim();
-	const match = /^([A-G])(#*|b*|♯*|♭*)?$/.exec(trimmed);
-	if (!match) return undefined;
-	const name = match[1];
-	if (!isNoteName(name)) return undefined;
-	const suffix = match[2] ?? '';
-	const accidental = normalizeAccidental(suffix === '' ? 0 : suffix);
-	if (accidental === null) return undefined;
-	return { name, accidental };
-}
-
-function parseAnswerNote(value: unknown): PartialNote | undefined {
-	if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-		const record = value as Record<string, unknown>;
-		const name = record.name;
-		if (typeof name !== 'string' || !isNoteName(name)) return undefined;
-		if (record.accidental === undefined || record.accidental === null) {
-			return { name };
-		}
-		const accidental = normalizeAccidental(record.accidental);
-		if (accidental === null) return undefined;
-		return { name, accidental };
-	}
-	return parseNoteValue(value);
-}
-
-function parseExpectedChord(value: unknown): { root: NormalizedNote; quality: ChordType } {
-	if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-		const record = value as Record<string, unknown>;
-		const root = parseNoteValue(record.root);
-		const quality = record.quality;
-		if (root && typeof quality === 'string' && isChordType(quality)) {
-			return { root, quality };
-		}
-	}
-	throw new Error(`Unsupported chord expected answer: ${JSON.stringify(value)}`);
-}
-
-function parseExpectedNote(value: unknown): NormalizedNote {
-	const note = typeof value === 'string' ? parseNoteValue(value) : parseNoteValue(value);
-	if (!note) {
-		throw new Error(`Unsupported note expected answer: ${JSON.stringify(value)}`);
-	}
-	return note;
+function requestedComponents(
+	question: Question,
+	control: 'note-selector' | 'interval-selector' | 'chord-selector',
+	available: string[]
+): string[] {
+	return getRequestedSelectorComponents(control, question.parameters) ?? available;
 }
 
 function evaluateChoice(question: Question, answer: unknown, partId: string): AnswerEvaluation {
@@ -224,31 +163,111 @@ function evaluateChoice(question: Question, answer: unknown, partId: string): An
 
 function evaluateNote(question: Question, answer: unknown): AnswerEvaluation {
 	if (answer === undefined || answer === null || answer === '') return unansweredEvaluation();
-	const expected = parseExpectedNote(question.expectedAnswer.value);
-	const parsed = parseAnswerNote(answer);
-	if (!parsed || parsed.accidental === undefined) return unansweredEvaluation();
-	return finishEvaluation([
-		{ id: 'note-name', correct: parsed.name === expected.name },
-		{ id: 'accidental', correct: parsed.accidental === expected.accidental }
-	]);
+	const expected = parseNoteSelection(question.expectedAnswer.value);
+	if (!expected) {
+		throw new Error(
+			`Unsupported note expected answer: ${JSON.stringify(question.expectedAnswer.value)}`
+		);
+	}
+	const parsed = parseNoteSelection(answer);
+	if (!parsed) return unansweredEvaluation();
+	const available = [
+		...(expected.name !== undefined ? ['letter'] : []),
+		...(expected.accidental !== undefined ? ['accidental'] : [])
+	];
+	const requested = requestedComponents(question, 'note-selector', available);
+	if (
+		(requested.includes('letter') && parsed.name === undefined) ||
+		(requested.includes('accidental') && parsed.accidental === undefined)
+	) {
+		return unansweredEvaluation();
+	}
+	const parts: AnswerPart[] = [];
+	if (requested.includes('letter')) {
+		parts.push({ id: 'note-name', correct: parsed.name === expected.name });
+	}
+	if (requested.includes('accidental')) {
+		parts.push({ id: 'accidental', correct: parsed.accidental === expected.accidental });
+	}
+	if (parts.length === 0) return unansweredEvaluation();
+	return finishEvaluation(parts);
 }
 
 function evaluateChord(question: Question, answer: unknown): AnswerEvaluation {
 	if (answer === undefined || answer === null || answer === '') return unansweredEvaluation();
-	const expected = parseExpectedChord(question.expectedAnswer.value);
-	if (typeof answer !== 'object' || answer === null || Array.isArray(answer)) {
+	const expected = parseExpectedChordSelection(question.expectedAnswer.value);
+	if (!expected) {
+		throw new Error(
+			`Unsupported chord expected answer: ${JSON.stringify(question.expectedAnswer.value)}`
+		);
+	}
+	const parsed = parseChordSelection(answer);
+	if (!parsed) return unansweredEvaluation();
+	const available = [
+		...(expected.root !== undefined ? ['root'] : []),
+		...(expected.quality !== undefined ? ['quality'] : [])
+	];
+	const requested = requestedComponents(question, 'chord-selector', available);
+	if (
+		(requested.includes('root') &&
+			(parsed.root?.name === undefined || parsed.root.accidental === undefined)) ||
+		(requested.includes('quality') && parsed.quality === undefined)
+	) {
 		return unansweredEvaluation();
 	}
-	const record = answer as Record<string, unknown>;
-	const root = parseAnswerNote(record.root);
-	const quality = record.quality;
-	if (!root || root.accidental === undefined) return unansweredEvaluation();
-	if (typeof quality !== 'string' || quality.length === 0) return unansweredEvaluation();
-	return finishEvaluation([
-		{ id: 'root-note', correct: root.name === expected.root.name },
-		{ id: 'root-accidental', correct: root.accidental === expected.root.accidental },
-		{ id: 'quality', correct: quality === expected.quality }
-	]);
+	const parts: AnswerPart[] = [];
+	if (requested.includes('root')) {
+		parts.push({ id: 'root-note', correct: parsed.root?.name === expected.root?.name });
+		parts.push({
+			id: 'root-accidental',
+			correct: parsed.root?.accidental === expected.root?.accidental
+		});
+	}
+	if (requested.includes('quality')) {
+		parts.push({ id: 'quality', correct: parsed.quality === expected.quality });
+	}
+	if (parts.length === 0) return unansweredEvaluation();
+	return finishEvaluation(parts);
+}
+
+function evaluateIntervalSelector(question: Question, answer: unknown): AnswerEvaluation {
+	if (answer === undefined || answer === null || answer === '') return unansweredEvaluation();
+	const expected = parseIntervalSelection(question.expectedAnswer.value);
+	if (!expected) {
+		throw new Error(
+			`Unsupported interval expected answer: ${JSON.stringify(question.expectedAnswer.value)}`
+		);
+	}
+	const parsed = parseIntervalSelection(answer);
+	if (!parsed) return unansweredEvaluation();
+	const available = [
+		...(expected.number !== undefined ? ['number'] : []),
+		...(expected.quality !== undefined ? ['quality'] : [])
+	];
+	const requested = requestedComponents(question, 'interval-selector', available);
+	if (
+		(requested.includes('number') && parsed.number === undefined) ||
+		(requested.includes('quality') && parsed.quality === undefined)
+	) {
+		return unansweredEvaluation();
+	}
+	const parts: AnswerPart[] = [];
+	if (requested.includes('number')) {
+		parts.push({ id: 'interval-number', correct: parsed.number === expected.number });
+	}
+	if (requested.includes('quality')) {
+		parts.push({ id: 'interval-quality', correct: parsed.quality === expected.quality });
+	}
+	if (parts.length === 0) return unansweredEvaluation();
+	return finishEvaluation(parts);
+}
+
+function evaluateAuditoryComparison(question: Question, answer: unknown): AnswerEvaluation {
+	if (answer === undefined || answer === null || answer === '') return unansweredEvaluation();
+	if (typeof answer !== 'string') return unansweredEvaluation();
+	const correct =
+		isAuditoryComparisonAnswer(answer) && answer === String(question.expectedAnswer.value);
+	return finishEvaluation([{ id: 'comparison', correct }]);
 }
 
 function evaluateNumber(question: Question, answer: unknown): AnswerEvaluation {
@@ -282,6 +301,9 @@ export function evaluateAnswer(question: Question, answer: unknown): AnswerEvalu
 		const builderEvaluation = evaluateBuilderQuestionAnswer(question, answer);
 		if (builderEvaluation) return builderEvaluation;
 	}
+	if (question.answerControl === 'interval-selector') {
+		return evaluateIntervalSelector(question, answer);
+	}
 	switch (question.expectedAnswer.type) {
 		case 'note':
 			return evaluateNote(question, answer);
@@ -292,8 +314,22 @@ export function evaluateAnswer(question: Question, answer: unknown): AnswerEvalu
 		case 'note-set':
 			return evaluateNoteSet(question, answer);
 		case 'interval':
+			if (answer !== null && typeof answer === 'object' && !Array.isArray(answer)) {
+				return evaluateIntervalSelector(question, answer);
+			}
 			return evaluateChoice(question, answer, 'interval');
+		case 'auditory-comparison':
+			return evaluateAuditoryComparison(question, answer);
 		case 'choice':
+			if (
+				answer !== null &&
+				typeof answer === 'object' &&
+				!Array.isArray(answer) &&
+				typeof question.expectedAnswer.value === 'string'
+			) {
+				return evaluateIntervalSelector(question, answer);
+			}
+			return evaluateChoice(question, answer, 'choice');
 		case 'pitch-comparison':
 		default:
 			return evaluateChoice(question, answer, 'choice');

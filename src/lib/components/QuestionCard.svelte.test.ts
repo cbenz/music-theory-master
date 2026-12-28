@@ -145,7 +145,7 @@ describe('QuestionCard', () => {
 
 		expect(screen.getByTestId('accidental-chord-root-flat').textContent).toBe('♭');
 		expect(screen.getByTestId('accidental-chord-root-sharp').textContent).toBe('♯');
-		await fireEvent.click(screen.getByTestId('quality-major'));
+		await fireEvent.click(screen.getByTestId('chord-quality-major'));
 		expect(onAnswer).toHaveBeenLastCalledWith({
 			root: { name: 'B', accidental: 0 },
 			quality: 'major'
@@ -224,6 +224,50 @@ describe('QuestionCard', () => {
 		);
 		await fireEvent.click(screen.getByTestId('note-note-C'));
 		expect(onAnswer).toHaveBeenCalledWith({ name: 'C', accidental: 0 });
+	});
+
+	it('uses the dedicated auditory comparison prompt and hides names until answered', async () => {
+		const question: Question = {
+			id: 'q-auditory-card',
+			topicId: 'note-pitch',
+			layer: 'cultural',
+			perception: 'hear',
+			production: 'designate',
+			format: 'discriminate',
+			statement: { messageKey: 'notes_note_pitch_quiz_auditory_prompt' },
+			expectedAnswer: { type: 'auditory-comparison', value: 'first' },
+			representations: ['audio'],
+			parameters: {
+				kind: 'auditory-comparison',
+				firstNoteId: 'A4',
+				secondNoteId: 'C4',
+				options: [
+					{ id: 'first', messageKey: 'quiz_answer_first' },
+					{ id: 'second', messageKey: 'quiz_answer_second' },
+					{ id: 'equal', messageKey: 'quiz_answer_equal' }
+				]
+			}
+		};
+		const onAnswer = vi.fn();
+		const { rerender } = render(QuestionCard, {
+			question,
+			questionState: stateFor(question, undefined),
+			noteNaming: 'letters',
+			onAnswer
+		});
+
+		expect(screen.getByTestId('auditory-comparison-prompt')).toBeTruthy();
+		expect(screen.getByTestId('auditory-note-1').textContent).not.toContain('A4');
+		expect(screen.queryByTestId('synchronized-representations')).toBeNull();
+
+		await rerender({
+			question,
+			questionState: stateFor(question, 'first'),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('auditory-note-1').textContent).toContain('A4');
+		expect(screen.getByTestId('auditory-note-2').textContent).toContain('C4');
 	});
 
 	it('keeps non-frank number validation inside the response card', async () => {

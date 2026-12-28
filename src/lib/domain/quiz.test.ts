@@ -195,6 +195,163 @@ describe('answer evaluation', () => {
 		});
 	});
 
+	it('evaluates every auditory comparison answer and keeps missing answers neutral', () => {
+		const question = (expected: 'first' | 'second' | 'equal'): Question => ({
+			id: `q-compare-${expected}`,
+			topicId: 'note-pitch',
+			layer: 'cultural',
+			perception: 'hear',
+			production: 'designate',
+			format: 'discriminate',
+			statement: { text: 'Compare the two notes.' },
+			expectedAnswer: { type: 'auditory-comparison', value: expected },
+			representations: ['audio'],
+			parameters: {
+				kind: 'auditory-comparison',
+				firstNoteId: 'C4',
+				secondNoteId: expected === 'first' ? 'C4' : expected === 'second' ? 'E4' : 'C4'
+			}
+		});
+
+		for (const expected of ['first', 'second', 'equal'] as const) {
+			expect(evaluateAnswer(question(expected), expected)).toEqual({
+				status: 'correct',
+				correct: true,
+				parts: [{ id: 'comparison', correct: true }]
+			});
+			const wrong = expected === 'first' ? 'second' : 'first';
+			expect(evaluateAnswer(question(expected), wrong)).toEqual({
+				status: 'incorrect',
+				correct: false,
+				parts: [{ id: 'comparison', correct: false }]
+			});
+			expect(evaluateAnswer(question(expected), undefined).status).toBe('unanswered');
+			expect(evaluateAnswer(question(expected), null).status).toBe('unanswered');
+		}
+	});
+
+	it('evaluates selector component subsets for notes, intervals and chords', () => {
+		const letterOnly: Question = {
+			...noteQuestion(),
+			id: 'q-note-letter',
+			answerControl: 'note-selector',
+			parameters: { kind: 'note', components: ['letter'] },
+			expectedAnswer: { type: 'note', value: { name: 'F', accidental: 1 } }
+		};
+		expect(evaluateAnswer(letterOnly, { name: 'F' })).toEqual({
+			status: 'correct',
+			correct: true,
+			parts: [{ id: 'note-name', correct: true }]
+		});
+		expect(evaluateAnswer(letterOnly, { name: 'G' })).toEqual({
+			status: 'incorrect',
+			correct: false,
+			parts: [{ id: 'note-name', correct: false }]
+		});
+
+		const accidentalOnly: Question = {
+			...noteQuestion(),
+			id: 'q-note-accidental',
+			answerControl: 'note-selector',
+			parameters: { kind: 'note', components: ['accidental'] },
+			expectedAnswer: { type: 'note', value: { name: 'F', accidental: 1 } }
+		};
+		expect(evaluateAnswer(accidentalOnly, { accidental: 1 })).toEqual({
+			status: 'correct',
+			correct: true,
+			parts: [{ id: 'accidental', correct: true }]
+		});
+		expect(evaluateAnswer(accidentalOnly, { name: 'F' })).toEqual({
+			status: 'unanswered',
+			correct: null,
+			parts: []
+		});
+
+		const intervalSelector: Question = {
+			id: 'q-interval-selector',
+			topicId: 'intervals',
+			layer: 'cultural',
+			perception: 'read',
+			production: 'name',
+			format: 'identify',
+			statement: { text: 'Name the interval.' },
+			answerControl: 'interval-selector',
+			expectedAnswer: { type: 'interval', value: { number: 5, quality: 'perfect' } },
+			representations: ['keyboard'],
+			parameters: { kind: 'interval' }
+		};
+		expect(evaluateAnswer(intervalSelector, { number: 5, quality: 'perfect' })).toEqual({
+			status: 'correct',
+			correct: true,
+			parts: [
+				{ id: 'interval-number', correct: true },
+				{ id: 'interval-quality', correct: true }
+			]
+		});
+		expect(evaluateAnswer(intervalSelector, { number: 5 })).toEqual({
+			status: 'unanswered',
+			correct: null,
+			parts: []
+		});
+		expect(evaluateAnswer(intervalSelector, { number: 4, quality: 'perfect' })).toEqual({
+			status: 'incorrect',
+			correct: false,
+			parts: [
+				{ id: 'interval-number', correct: false },
+				{ id: 'interval-quality', correct: true }
+			]
+		});
+
+		const intervalNumberOnly: Question = {
+			...intervalSelector,
+			id: 'q-interval-number',
+			parameters: { kind: 'interval', components: ['number'] }
+		};
+		expect(evaluateAnswer(intervalNumberOnly, { number: 5 })).toEqual({
+			status: 'correct',
+			correct: true,
+			parts: [{ id: 'interval-number', correct: true }]
+		});
+
+		const intervalQualityOnly: Question = {
+			...intervalSelector,
+			id: 'q-interval-quality',
+			parameters: { kind: 'interval', components: ['quality'] }
+		};
+		expect(evaluateAnswer(intervalQualityOnly, { quality: 'perfect' })).toEqual({
+			status: 'correct',
+			correct: true,
+			parts: [{ id: 'interval-quality', correct: true }]
+		});
+
+		const chordRootOnly: Question = {
+			...chordQuestion(),
+			id: 'q-chord-root',
+			answerControl: 'chord-selector',
+			parameters: { kind: 'chord', components: ['root'] }
+		};
+		expect(evaluateAnswer(chordRootOnly, { root: { name: 'B', accidental: -1 } })).toEqual({
+			status: 'correct',
+			correct: true,
+			parts: [
+				{ id: 'root-note', correct: true },
+				{ id: 'root-accidental', correct: true }
+			]
+		});
+
+		const chordQualityOnly: Question = {
+			...chordQuestion(),
+			id: 'q-chord-quality',
+			answerControl: 'chord-selector',
+			parameters: { kind: 'chord', components: ['quality'] }
+		};
+		expect(evaluateAnswer(chordQualityOnly, { quality: 'major' })).toEqual({
+			status: 'correct',
+			correct: true,
+			parts: [{ id: 'quality', correct: true }]
+		});
+	});
+
 	it('evaluates interval choices and non-frank number inputs', () => {
 		expect(evaluateAnswer(intervalQuestion(), 'perfect-fifth')).toEqual({
 			status: 'correct',

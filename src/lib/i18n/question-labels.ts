@@ -54,6 +54,7 @@ export type QuestionParameters = {
 	max?: number;
 	step?: number | string;
 	unit?: string;
+	components?: string[];
 };
 
 export function questionParameters(question: Question): QuestionParameters {
@@ -63,6 +64,19 @@ export function questionParameters(question: Question): QuestionParameters {
 
 export function questionKind(question: Question): string {
 	const params = questionParameters(question);
+	if (typeof params.kind === 'string' && params.kind !== 'choice') return params.kind;
+	if (question.answerControl === 'note-selector' && question.expectedAnswer.type === 'note') {
+		return 'note';
+	}
+	if (question.answerControl === 'chord-selector' && question.expectedAnswer.type === 'chord') {
+		return 'chord';
+	}
+	if (
+		question.answerControl === 'interval-selector' &&
+		question.expectedAnswer.type === 'interval'
+	) {
+		return 'interval';
+	}
 	if (typeof params.kind === 'string') return params.kind;
 	switch (question.expectedAnswer.type) {
 		case 'note':

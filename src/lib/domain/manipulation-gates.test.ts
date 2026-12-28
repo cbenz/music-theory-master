@@ -127,6 +127,11 @@ describe('manipulation gate catalog validation', () => {
 			{ minDistinctNotes: 5, minOctaves: 2 }
 		);
 		expect(validateCatalog(catalogForStep(playground))).toEqual([]);
+		const octaveMatch = stepWithGate(
+			{ kind: 'octave-match-sliders' },
+			{ octaveMatch: { referenceNoteId: 'C4', semitones: 12 } }
+		);
+		expect(validateCatalog(catalogForStep(octaveMatch))).toEqual([]);
 	});
 
 	it('rejects predicates that do not apply to the Step block kinds', () => {
@@ -142,6 +147,14 @@ describe('manipulation gate catalog validation', () => {
 		expect(validateCatalog(catalogForStep(invalidSlider)).map((issue) => issue.code)).toContain(
 			'invalid-manipulation-gate'
 		);
+
+		const invalidOctaveMatch = stepWithGate(
+			{ kind: 'octave-match-sliders' },
+			{ pitchClassCount: 12 }
+		);
+		expect(
+			validateCatalog(catalogForStep(invalidOctaveMatch)).map((issue) => issue.code)
+		).toContain('invalid-manipulation-gate');
 	});
 
 	it('rejects malformed new predicate values', () => {

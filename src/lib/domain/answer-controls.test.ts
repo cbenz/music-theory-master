@@ -149,3 +149,102 @@ describe('Question Answer control validation', () => {
 		expect(codes).toContain('incompatible-answer-control-representation');
 	});
 });
+
+describe('Selector answer shape validation', () => {
+	async function catalogWithQuestion(question: Question) {
+		const { contentCatalog } = await import('./index');
+		return {
+			...contentCatalog,
+			topics: contentCatalog.topics.map((topic) =>
+				topic.id === 'note-names'
+					? {
+							...topic,
+							activity: {
+								...topic.activity,
+								pool: {
+									...topic.activity.pool,
+									questions: [question, ...topic.activity.pool.questions]
+								}
+							}
+						}
+					: topic
+			)
+		};
+	}
+
+	function selectorQuestion(overrides: Partial<Question> = {}): Question {
+		return {
+			id: 'q-selector-shape',
+			topicId: 'note-names',
+			layer: 'cultural',
+			perception: 'read',
+			production: 'name',
+			format: 'identify',
+			statement: { text: 'Answer this.' },
+			expectedAnswer: { type: 'note', value: { name: 'C', accidental: 0 } },
+			representations: ['keyboard'],
+			...overrides
+		};
+	}
+
+	it('accepts selector-shaped expected answers for the three Selector controls', async () => {
+		const { validateCatalog } = await import('./index');
+		const variants: Question[] = [
+			selectorQuestion({
+				answerControl: 'note-selector',
+				expectedAnswer: { type: 'note', value: { name: 'F', accidental: 1 } }
+			}),
+			selectorQuestion({
+				answerControl: 'interval-selector',
+				expectedAnswer: { type: 'interval', value: { number: 5, quality: 'perfect' } }
+			}),
+			selectorQuestion({
+				answerControl: 'chord-selector',
+				expectedAnswer: { type: 'chord', value: { root: 'Bb', quality: 'major' } }
+			})
+		];
+		for (const variant of variants) {
+			expect(validateCatalog(await catalogWithQuestion(variant))).toEqual([]);
+		}
+	});
+
+	it('rejects an invalid interval number-quality combination', async () => {
+		const { validateCatalog } = await import('./index');
+		const catalog = await catalogWithQuestion(
+			selectorQuestion({
+				answerControl: 'interval-selector',
+				expectedAnswer: { type: 'interval', value: { number: 3, quality: 'perfect' } }
+			})
+		);
+		expect(validateCatalog(catalog).map((issue) => issue.code)).toContain(
+			'invalid-selector-answer'
+		);
+	});
+
+	it('rejects an expected answer shape that does not match its selector', async () => {
+		const { validateCatalog } = await import('./index');
+		const catalog = await catalogWithQuestion(
+			selectorQuestion({
+				answerControl: 'chord-selector',
+				expectedAnswer: { type: 'note', value: { name: 'C', accidental: 0 } }
+			})
+		);
+		expect(validateCatalog(catalog).map((issue) => issue.code)).toContain(
+			'invalid-selector-answer'
+		);
+	});
+
+	it('rejects invalid selector component lists', async () => {
+		const { validateCatalog } = await import('./index');
+		const catalog = await catalogWithQuestion(
+			selectorQuestion({
+				answerControl: 'note-selector',
+				expectedAnswer: { type: 'note', value: { name: 'C', accidental: 0 } },
+				parameters: { kind: 'note', components: ['letter', 'unknown'] }
+			})
+		);
+		expect(validateCatalog(catalog).map((issue) => issue.code)).toContain(
+			'invalid-selector-components'
+		);
+	});
+});

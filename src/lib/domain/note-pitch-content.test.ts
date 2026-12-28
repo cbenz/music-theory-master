@@ -1,19 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
+	auditoryComparisonRelation,
 	completeTutorialStep,
 	contentCatalog,
 	createDefaultUserData,
+	evaluateAnswer,
+	getAuditoryComparison,
 	getTopic,
 	isManipulationGateMet,
 	isTutorialStepComplete,
 	getTutorialProgress,
+	listQuestionTypes,
+	spelledNoteFromId,
 	visitTutorialStep
 } from './index';
 
 const topic = getTopic(contentCatalog, 'note-pitch');
 if (!topic) throw new Error('expected Note pitch topic');
-const [step] = topic.activity.tutorial.steps;
+const [step, stepTwo] = topic.activity.tutorial.steps;
 if (!step) throw new Error('expected Note pitch Step 1');
+if (!stepTwo) throw new Error('expected Note pitch Step 2');
 
 const chromaticC4ToB4 = [
 	'C4',
@@ -58,5 +64,92 @@ describe('Note pitch Step 1 checkpoint', () => {
 		expect(isTutorialStepComplete(getTutorialProgress(completed, topic.id)?.steps[step.id])).toBe(
 			true
 		);
+	});
+});
+describe('Note pitch Step 2 octave-match checkpoint', () => {
+	it('offers a readonly playable slider and a selectable second slider', () => {
+		expect(stepTwo.id).toBe('note-pitch-octave-match');
+		expect(stepTwo.blocks).toContainEqual(
+			expect.objectContaining({ kind: 'octave-match-sliders' })
+		);
+	});
+
+	it('unlocks only when the selected note is the same pitch class an octave above the reference', () => {
+		expect(isManipulationGateMet(stepTwo, ['C4'])).toBe(false);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'C4'])).toBe(false);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'D5'])).toBe(false);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'C3'])).toBe(false);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'C5'])).toBe(true);
+		expect(isManipulationGateMet(stepTwo, ['C4', 'C#5'])).toBe(false);
+	});
+
+	it('completes Step 2 only with the octave match after Step 1 is complete', () => {
+		const initial = visitTutorialStep(
+			contentCatalog,
+			createDefaultUserData('en'),
+			topic.id,
+			step.id
+		);
+		const stepOneDone = completeTutorialStep(contentCatalog, initial, topic.id, step.id, {
+			playedNotes: chromaticC4ToB4
+		});
+		const visited = visitTutorialStep(contentCatalog, stepOneDone, topic.id, stepTwo.id);
+
+		expect(() =>
+			completeTutorialStep(contentCatalog, visited, topic.id, stepTwo.id, {
+				playedNotes: ['C4', 'D5']
+			})
+		).toThrow(/manipulation/i);
+
+		const completed = completeTutorialStep(contentCatalog, visited, topic.id, stepTwo.id, {
+			playedNotes: ['C4', 'C5']
+		});
+		expect(
+			isTutorialStepComplete(getTutorialProgress(completed, topic.id)?.steps[stepTwo.id])
+		).toBe(true);
+	});
+});
+
+describe('Note pitch auditory comparison questions', () => {
+	const questions = topic.activity.pool.questions;
+	const auditory = questions.filter(
+		(question) => question.parameters?.kind === 'auditory-comparison'
+	);
+
+	it('authors auditory comparison questions in the mixed pool with matching expected relations', () => {
+		expect(auditory.length).toBeGreaterThanOrEqual(3);
+		expect(questions.length).toBeGreaterThan(auditory.length);
+		const expectedRelations = new Set(auditory.map((question) => question.expectedAnswer.value));
+		expect(expectedRelations).toEqual(new Set(['first', 'second', 'equal']));
+		const types = listQuestionTypes(questions);
+		expect(types.length).toBeGreaterThanOrEqual(2);
+
+		for (const question of auditory) {
+			expect(question.representations).toEqual(['audio']);
+			expect(question.perception).toBe('hear');
+			expect(question.production).toBe('designate');
+			expect(question.format).toBe('discriminate');
+			const comparison = getAuditoryComparison(question);
+			expect(comparison).toBeDefined();
+			const first = spelledNoteFromId(String(question.parameters?.firstNoteId));
+			const second = spelledNoteFromId(String(question.parameters?.secondNoteId));
+			expect(first).toBeDefined();
+			expect(second).toBeDefined();
+			expect(comparison?.first.id).toBe(first?.id);
+			expect(comparison?.second.id).toBe(second?.id);
+			expect(comparison?.relation).toBe(question.expectedAnswer.value);
+			expect(auditoryComparisonRelation(first!, second!)).toBe(question.expectedAnswer.value);
+		}
+	});
+
+	it('evaluates each of the three answers against the authored questions', () => {
+		for (const question of auditory) {
+			const expected = String(question.expectedAnswer.value);
+			for (const answer of ['first', 'second', 'equal']) {
+				expect(evaluateAnswer(question, answer).status).toBe(
+					answer === expected ? 'correct' : 'incorrect'
+				);
+			}
+		}
 	});
 });

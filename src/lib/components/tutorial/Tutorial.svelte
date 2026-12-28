@@ -18,6 +18,7 @@
 	import NotePlayground from '#lib/components/tutorial/NotePlayground.svelte';
 	import FrequencyNoteSlider from '#lib/components/notes/FrequencyNoteSlider.svelte';
 	import PitchClassSlider from '#lib/components/notes/PitchClassSlider.svelte';
+	import OctaveMatchSliders from '#lib/components/notes/OctaveMatchSliders.svelte';
 	import NoteFrequencyButtons from '#lib/components/notes/NoteFrequencyButtons.svelte';
 	import NoteLengthSlider from '#lib/components/notes/NoteLengthSlider.svelte';
 	import VolumeNuances from '#lib/components/notes/VolumeNuances.svelte';
@@ -58,6 +59,7 @@
 		type NoteInfo,
 		type NoteNaming,
 		type RepresentationSpec,
+		type SpelledNote,
 		type CompleteStepOptions,
 		type RepresentationCollection,
 		type Topic
@@ -90,6 +92,7 @@
 	let finished = $state(false);
 	let playedNotes = $state<string[]>([]);
 	let interactions = $state<string[]>([]);
+	let octaveMatch = $state<boolean | undefined>(undefined);
 	let selectedNoteId = $state<string | null>(null);
 	let skipDialogOpen = $state(false);
 	let nextHelpOpen = $state(false);
@@ -143,7 +146,13 @@
 		currentStep ? getStepCheckpointQuestion(currentStep) : undefined
 	);
 	const gateRequirement = $derived(
-		currentStep ? getManipulationGateRequirement(currentStep, playedNotes, interactions) : null
+		currentStep
+			? getManipulationGateRequirement(currentStep, {
+					playedNotes,
+					interactions,
+					octaveMatch
+				})
+			: null
 	);
 	const gateMet = $derived(gateRequirement?.met === true);
 	const answers = $derived.by((): Record<string, unknown> =>
@@ -322,6 +331,7 @@
 		currentStepId = null;
 		playedNotes = [];
 		interactions = [];
+		octaveMatch = undefined;
 		selectedNoteId = null;
 		nextHelpOpen = false;
 		helpOpen = false;
@@ -355,6 +365,7 @@
 		currentStepId = stepId;
 		playedNotes = [];
 		interactions = [];
+		octaveMatch = undefined;
 		selectedNoteId = null;
 		nextHelpOpen = false;
 		helpOpen = false;
@@ -377,6 +388,12 @@
 		if (!playedNotes.includes(noteId)) {
 			playedNotes = [...playedNotes, noteId];
 		}
+	}
+
+	function handleOctaveMatchSelect(note: SpelledNote, reference: SpelledNote) {
+		selectedNoteId = note.id;
+		playedNotes = [reference.id, note.id];
+		octaveMatch = note.pitchClass === reference.pitchClass && note.midi - reference.midi === 12;
 	}
 
 	function handleAnswer(questionId: string, answer: unknown) {
@@ -432,6 +449,7 @@
 		await completeStep(currentStep.id, {
 			playedNotes,
 			interactions,
+			octaveMatch,
 			answer: checkpointAnswer
 		});
 		if (isLastStep) {
@@ -661,6 +679,14 @@
 							initialNoteId={block.initialNoteId}
 							{naming}
 							onplay={handleNotePlayed}
+						/>
+					{:else if block.kind === 'octave-match-sliders' || block.kind === 'octave-match-slider'}
+						<OctaveMatchSliders
+							notes={block.notes}
+							selectableNotes={block.selectableNotes}
+							referenceNoteId={block.referenceNoteId}
+							initialNoteId={block.initialNoteId}
+							onselect={handleOctaveMatchSelect}
 						/>
 					{:else if block.kind === 'rhythm-duration'}
 						<RhythmDuration

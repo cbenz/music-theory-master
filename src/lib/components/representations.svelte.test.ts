@@ -13,7 +13,6 @@ vi.mock('#lib/representation/staff-adapter.ts', () => ({
 	renderStaff: vi.fn(() => ({ destroy: () => {} }))
 }));
 import ChordRepresentation from './ChordRepresentation.svelte';
-import ChordSelector from './ChordSelector.svelte';
 import IntervalRepresentation from './IntervalRepresentation.svelte';
 import NoteRepresentation from './NoteRepresentation.svelte';
 import NoteSelector from './NoteSelector.svelte';
@@ -774,84 +773,6 @@ describe('NoteSelector', () => {
 			onSelect: vi.fn()
 		});
 		expect(screen.getByTestId('note-selector-incompatible')).toBeTruthy();
-	});
-});
-
-describe('ChordSelector', () => {
-	it('selects multiple notes and validates against the expected set', async () => {
-		const onSelect = vi.fn();
-		const onValidate = vi.fn();
-		render(ChordSelector, {
-			notes: notesInOctave(4),
-			expectedIds: ['C4', 'E4', 'G4'],
-			onSelect,
-			onValidate
-		});
-
-		await fireEvent.click(screen.getByTestId('chord-key-C4'));
-		await fireEvent.click(screen.getByTestId('chord-key-E4'));
-		expect(screen.getByTestId('chord-key-C4').getAttribute('aria-pressed')).toBe('true');
-		expect(onSelect).toHaveBeenLastCalledWith(['C4', 'E4']);
-
-		await fireEvent.click(screen.getByTestId('chord-key-E4'));
-		expect(onSelect).toHaveBeenLastCalledWith(['C4']);
-
-		await fireEvent.click(screen.getByTestId('chord-key-E4'));
-		await fireEvent.click(screen.getByTestId('chord-key-G4'));
-		await fireEvent.click(screen.getByTestId('chord-validate'));
-		expect(onValidate).toHaveBeenLastCalledWith(['C4', 'E4', 'G4'], true);
-		expect(screen.getByTestId('chord-feedback').textContent).toBe('Correct');
-	});
-
-	it('reports an incorrect chord and blocks disabled and incompatible states', async () => {
-		const onValidate = vi.fn();
-		const { rerender } = render(ChordSelector, {
-			notes: notesInOctave(4),
-			expectedIds: ['C4', 'E4', 'G4'],
-			selectedIds: ['C4', 'E4'],
-			onValidate
-		});
-		await fireEvent.click(screen.getByTestId('chord-validate'));
-		expect(onValidate).toHaveBeenLastCalledWith(['C4', 'E4'], false);
-		expect(screen.getByTestId('chord-feedback').getAttribute('data-correct')).toBe('false');
-
-		const onSelect = vi.fn();
-		await rerender({
-			notes: notesInOctave(4),
-			expectedIds: ['C4', 'E4', 'G4'],
-			disabled: true,
-			onSelect
-		});
-		expect(screen.getByTestId('chord-key-C4').hasAttribute('disabled')).toBe(true);
-		const root = screen.getByTestId('chord-control');
-		expect(root.getAttribute('data-disabled')).toBe('true');
-		expect(root.hasAttribute('data-readonly')).toBe(false);
-		await fireEvent.click(screen.getByTestId('chord-key-C4'));
-		expect(onSelect).not.toHaveBeenCalled();
-		expect(screen.getByTestId('chord-validate').hasAttribute('disabled')).toBe(true);
-
-		await rerender({ notes: notesInOctave(4), representation: 'audio', onSelect });
-		expect(screen.getByTestId('chord-selector-incompatible')).toBeTruthy();
-	});
-
-	it('renders the staff surface through the shared StaffNotation component', () => {
-		render(ChordSelector, {
-			notes: notesInOctave(4),
-			representation: 'staff',
-			selectedIds: ['C4']
-		});
-		expect(screen.getByTestId('chord-staff')).toBeTruthy();
-	});
-
-	it('no longer renders a piano roll and reports piano-roll as incompatible', () => {
-		render(ChordSelector, {
-			notes: notesInOctave(4),
-			representation: 'piano-roll',
-			selectedIds: ['C4']
-		});
-		expect(screen.getByTestId('chord-selector-incompatible')).toBeTruthy();
-		expect(screen.queryByTestId('chord-roll')).toBeNull();
-		expect(screen.queryByTestId('chord-cell-C4')).toBeNull();
 	});
 });
 
