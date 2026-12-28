@@ -36,7 +36,7 @@ function mockRect(
 
 function pointerEvent(
 	type: string,
-	init: { clientX: number; clientY: number; pointerId?: number }
+	init: { clientX: number; clientY: number; pointerId?: number; shiftKey?: boolean }
 ) {
 	return new MouseEvent(type, {
 		bubbles: true,
@@ -44,14 +44,15 @@ function pointerEvent(
 		clientX: init.clientX,
 		clientY: init.clientY,
 		button: 0,
-		buttons: 1
+		buttons: 1,
+		shiftKey: init.shiftKey ?? false
 	});
 }
 
 function firePointer(
 	target: EventTarget,
 	type: string,
-	init: { clientX: number; clientY: number }
+	init: { clientX: number; clientY: number; shiftKey?: boolean }
 ) {
 	const event = pointerEvent(type, { ...init, pointerId: 7 });
 	Object.defineProperty(event, 'pointerId', { value: 7 });
@@ -786,6 +787,106 @@ describe('PianoRoll editing', () => {
 		});
 		await fireEvent.keyDown(screen.getByTestId('piano-roll-cell-e1'), { key: 'ArrowRight' });
 		expect(onEventUpdate).not.toHaveBeenCalled();
+	});
+
+	it('selects timeline events with a marquee when allowBoxSelect is enabled', async () => {
+		const onEventSelectionChange = vi.fn();
+		const events = [
+			{ id: 'a', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'b', note: note('E4'), start: 1, duration: 1 },
+			{ id: 'c', note: note('G4'), start: 2, duration: 1 }
+		];
+		renderRoll({
+			notes: octave,
+			events,
+			editable: true,
+			selectable: true,
+			allowBoxSelect: true,
+			duration: 4,
+			onEventSelectionChange
+		});
+		const root = screen.getByTestId('piano-roll');
+		mockRect(root, { width: 500, height: 200 });
+		mockRect(screen.getByTestId('piano-roll-cell-a'), { left: 20, top: 20, width: 40, height: 20 });
+		mockRect(screen.getByTestId('piano-roll-cell-b'), { left: 80, top: 50, width: 40, height: 20 });
+		mockRect(screen.getByTestId('piano-roll-cell-c'), {
+			left: 300,
+			top: 20,
+			width: 40,
+			height: 20
+		});
+		const lane = screen.getByTestId('piano-roll-lane-D4');
+		firePointer(lane, 'pointerdown', { clientX: 10, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 100, clientY: 80 });
+		await Promise.resolve();
+		expect(screen.getByTestId('piano-roll-marquee')).toBeTruthy();
+		firePointer(window, 'pointerup', { clientX: 100, clientY: 80 });
+		expect(onEventSelectionChange).toHaveBeenCalledWith(
+			expect.arrayContaining(['a', 'b']),
+			undefined
+		);
+		expect(onEventSelectionChange.mock.calls[0]?.[0]).toHaveLength(2);
+		await waitFor(() => expect(screen.queryByTestId('piano-roll-marquee')).toBeNull());
+
+		firePointer(lane, 'pointerdown', { clientX: 10, clientY: 10, shiftKey: true });
+		firePointer(window, 'pointermove', { clientX: 100, clientY: 80 });
+		firePointer(window, 'pointerup', { clientX: 100, clientY: 80 });
+		expect(onEventSelectionChange).toHaveBeenLastCalledWith(expect.arrayContaining(['a', 'b']), {
+			additive: true
+		});
+	});
+
+	it('renders events as full-width selectable rows when the timeline is disabled', async () => {
+		const onEventSelect = vi.fn();
+		const events = [
+			{ id: 'a', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'b', note: note('E4'), start: 1, duration: 2 }
+		];
+		renderRoll({
+			notes: octave,
+			events,
+			showTimeline: false,
+			selectedEventIds: ['b'],
+			onEventSelect
+		});
+		expect(screen.getByTestId('piano-roll').getAttribute('data-timeline')).toBe('false');
+		expect(screen.getByTestId('piano-roll').getAttribute('data-event-list')).toBe('true');
+		expect(screen.queryByTestId('piano-roll-ruler')).toBeNull();
+		expect(screen.queryByTestId('piano-roll-lane-C4')).toBeNull();
+		const row = screen.getByTestId('piano-roll-cell-a');
+		expect(row.className).toContain('w-full');
+		expect(screen.getByTestId('piano-roll-cell-b').getAttribute('data-selected')).toBe('true');
+		await fireEvent.click(row);
+		expect(onEventSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+	});
+
+	it('selects full-width event rows with a marquee when the timeline is disabled', () => {
+		const onEventSelectionChange = vi.fn();
+		const events = [
+			{ id: 'a', note: note('C4'), start: 0, duration: 1 },
+			{ id: 'b', note: note('E4'), start: 1, duration: 2 }
+		];
+		renderRoll({
+			notes: octave,
+			events,
+			showTimeline: false,
+			selectable: true,
+			allowBoxSelect: true,
+			onEventSelectionChange
+		});
+		const root = screen.getByTestId('piano-roll');
+		mockRect(root, { width: 500, height: 200 });
+		mockRect(screen.getByTestId('piano-roll-cell-a'), {
+			left: 20,
+			top: 20,
+			width: 400,
+			height: 20
+		});
+		const rows = screen.getByTestId('piano-roll-rows');
+		firePointer(rows, 'pointerdown', { clientX: 10, clientY: 10 });
+		firePointer(window, 'pointermove', { clientX: 100, clientY: 60 });
+		firePointer(window, 'pointerup', { clientX: 100, clientY: 60 });
+		expect(onEventSelectionChange).toHaveBeenCalledWith(['a'], undefined);
 	});
 
 	it('keeps vertical page scroll on empty lanes, blocks touch on bars and captures the pointer', () => {

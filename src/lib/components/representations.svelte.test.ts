@@ -1125,6 +1125,8 @@ describe('VisualBench', () => {
 		await fireEvent.click(screen.getByTestId('bench-staff-mode-rhythm'));
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('mode="rhythm"');
 		expect(screen.getByTestId('bench-staff-live').getAttribute('data-mode')).toBe('rhythm');
+		await fireEvent.click(screen.getByTestId('bench-staff-box-select-switch'));
+		expect(screen.getByTestId('bench-staff-live-props').textContent).toContain('allowBoxSelect');
 
 		await fireEvent.click(screen.getByTestId('bench-staff-reset'));
 		expect(screen.getByTestId('bench-staff-live-props').textContent).toBe('default');
@@ -1423,6 +1425,8 @@ describe('VisualBench', () => {
 			'bench-roll-disabled-switch',
 			'bench-roll-allow-resize-switch',
 			'bench-roll-allow-move-switch',
+			'bench-roll-box-select-switch',
+			'bench-roll-timeline-switch',
 			'bench-roll-highlight-switch',
 			'bench-roll-duration-input',
 			'bench-roll-snap-step-input',
@@ -1481,6 +1485,19 @@ describe('VisualBench', () => {
 		expect(live.textContent).toContain('editable');
 		await fireEvent.click(screen.getByTestId('bench-roll-disabled-switch'));
 		expect(live.textContent).toContain('disabled');
+		await fireEvent.click(screen.getByTestId('bench-roll-selectable-switch'));
+		await fireEvent.click(screen.getByTestId('bench-roll-disabled-switch'));
+
+		await fireEvent.click(screen.getByTestId('bench-roll-box-select-switch'));
+		expect(live.textContent).toContain('allowBoxSelect');
+		await fireEvent.click(screen.getByTestId('bench-roll-timeline-switch'));
+		expect(live.textContent).toContain('showTimeline={false}');
+		expect(roll.getAttribute('data-timeline')).toBe('false');
+		expect(roll.getAttribute('data-event-list')).toBe('true');
+		expect(screen.queryByTestId('bench-roll-live-lane-C4')).toBeNull();
+		expect(screen.getByTestId('bench-roll-cell-C4').className).toContain('w-full');
+		await fireEvent.click(screen.getByTestId('bench-roll-cell-C4'));
+		expect(screen.getByTestId('bench-roll-cell-C4').getAttribute('data-selected')).toBe('true');
 
 		await fireEvent.click(screen.getByTestId('bench-roll-reset'));
 		expect(live.textContent).toBe('showNoteNames');

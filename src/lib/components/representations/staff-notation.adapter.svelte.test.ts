@@ -25,6 +25,26 @@ function svg(container: HTMLElement): SVGSVGElement {
 	return element;
 }
 
+function mockRect(
+	element: Element,
+	rect: { left?: number; top?: number; width: number; height?: number }
+) {
+	const left = rect.left ?? 0;
+	const top = rect.top ?? 0;
+	const height = rect.height ?? 20;
+	element.getBoundingClientRect = () => ({
+		left,
+		top,
+		width: rect.width,
+		height,
+		right: left + rect.width,
+		bottom: top + height,
+		x: left,
+		y: top,
+		toJSON: () => ({})
+	});
+}
+
 describe('StaffNotation adapter', () => {
 	it('renders treble, bass and alto clefs and hides the clef for clef none', async () => {
 		const { rerender } = render(StaffNotation, { notes, clef: 'treble' });
@@ -196,6 +216,46 @@ describe('StaffNotation adapter', () => {
 		expect(move?.toIndex).toBe(1);
 		expect(move?.note).toMatchObject({ id: 'n0', name: 'D', octave: 4 });
 		expect(note.hasAttribute('transform')).toBe(false);
+	});
+
+	it('selects notes with a marquee when allowBoxSelect is enabled', async () => {
+		const onSelectionChange = vi.fn();
+		const draggable = [
+			{ id: 'n0', name: 'C', octave: 4 },
+			{ id: 'n1', name: 'D', octave: 4 },
+			{ id: 'n2', name: 'E', octave: 4 }
+		];
+		render(StaffNotation, {
+			notes: draggable,
+			allowBoxSelect: true,
+			selectable: true,
+			onSelectionChange
+		});
+		const wrapper = screen.getByTestId('staff-notation');
+		mockRect(wrapper, { width: 400, height: 200 });
+		const staff = svg(wrapper);
+		mockRect(staff.querySelector<SVGElement>('[data-staff-note="n0"]')!, {
+			left: 80,
+			top: 20,
+			width: 20
+		});
+		mockRect(staff.querySelector<SVGElement>('[data-staff-note="n1"]')!, {
+			left: 160,
+			top: 20,
+			width: 20
+		});
+		mockRect(staff.querySelector<SVGElement>('[data-staff-note="n2"]')!, {
+			left: 240,
+			top: 20,
+			width: 20
+		});
+		wrapper.dispatchEvent(pointerEvent('pointerdown', { clientX: 150, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointermove', { clientX: 270, clientY: 80 }));
+		await Promise.resolve();
+		expect(screen.getByTestId('staff-notation-marquee')).toBeTruthy();
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 270, clientY: 80 }));
+		expect(onSelectionChange).toHaveBeenCalledWith(['n1', 'n2'], undefined);
+		await waitFor(() => expect(screen.queryByTestId('staff-notation-marquee')).toBeNull());
 	});
 
 	it('only drags notes when editable is enabled', () => {

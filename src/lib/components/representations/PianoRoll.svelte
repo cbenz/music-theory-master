@@ -25,6 +25,7 @@
 	let {
 		notes,
 		events = undefined,
+		showTimeline = true,
 		selectedEventIds = [],
 		highlightedEventIds = [],
 		mode = 'pitched',
@@ -37,6 +38,7 @@
 		editable = false,
 		allowResize = true,
 		allowMove = true,
+		allowBoxSelect = false,
 		snapStep = undefined,
 		defaultDuration = 1,
 		showNoteNames = false,
@@ -49,12 +51,16 @@
 		onEventUpdate,
 		onEventDelete,
 		onEventSelect,
+		onEventSelectionChange,
 		onNoteSelect,
+		onSelectionChange,
 		class: className = ''
 	}: {
 		notes: readonly RepresentationNote[];
-		/** Pitch-by-time events. When provided, renders the timeline mode; otherwise the no-timeline pitch picker. */
+		/** Pitch-by-time events. When provided, renders the timeline or no-timeline event list; otherwise the no-timeline pitch picker. */
 		events?: readonly PianoRollEvent[];
+		/** Show the time ruler and time-positioned events; when false, events render as full-width rows. */
+		showTimeline?: boolean;
 		selectedEventIds?: readonly string[];
 		highlightedEventIds?: readonly string[];
 		mode?: PianoRollMode;
@@ -73,6 +79,8 @@
 		allowResize?: boolean;
 		/** Allow moving events by dragging or with arrow keys. */
 		allowMove?: boolean;
+		/** Allow selecting multiple items by dragging a rectangle over the background. */
+		allowBoxSelect?: boolean;
 		/** Snap step in the active time unit. Defaults to a quarter beat converted to the scale; 0 disables snapping. */
 		snapStep?: number;
 		/** Duration created by a click or a fixed-duration draw, in the active time unit (literal, not converted from beats). */
@@ -87,14 +95,18 @@
 		onEventUpdate?: (event: PianoRollEvent) => void;
 		onEventDelete?: (event: PianoRollEvent) => void;
 		onEventSelect?: (event: PianoRollEvent, options?: SelectionOptions) => void;
+		onEventSelectionChange?: (eventIds: readonly string[], options?: SelectionOptions) => void;
 		onNoteSelect?: (note: RepresentationNote, options?: SelectionOptions) => void;
+		onSelectionChange?: (ids: readonly string[], options?: SelectionOptions) => void;
 		class?: string;
 	} = $props();
 
 	let viewportElement = $state<HTMLElement | null>(null);
 	let rowsElement = $state<HTMLElement | null>(null);
 
-	const isTimeline = $derived(events !== undefined);
+	const hasEvents = $derived(events !== undefined);
+	const isTimeline = $derived(hasEvents && showTimeline);
+	const isEventList = $derived(hasEvents && !showTimeline);
 	const isRhythm = $derived(mode === 'rhythm');
 	const pitchRows = $derived(
 		buildPianoRollPitchRows(notes, {
@@ -104,7 +116,7 @@
 		})
 	);
 	const displayedNotes = $derived(
-		isTimeline && isRhythm
+		(isTimeline || isEventList) && isRhythm
 			? buildPianoRollPitchRows(notes, {
 					displayedNoteIds,
 					mode: 'pitched',
@@ -116,7 +128,7 @@
 	);
 	const renderedEvents = $derived.by(() => {
 		const all = events ?? [];
-		if (!isTimeline) return [];
+		if (!hasEvents) return [];
 		if (isRhythm) return all;
 		const displayedIds = new Set(displayedNotes.map((note) => note.id));
 		const displayedMidis = new Set(displayedNotes.map((note) => note.midi));
@@ -183,7 +195,8 @@
 
 <PianoRollViewer
 	{notes}
-	events={isTimeline ? displayEvents : undefined}
+	events={hasEvents ? displayEvents : undefined}
+	{showTimeline}
 	{selectedEventIds}
 	{highlightedEventIds}
 	{mode}
@@ -197,6 +210,7 @@
 	{editable}
 	{allowResize}
 	{allowMove}
+	{allowBoxSelect}
 	{showNoteNames}
 	{noteNaming}
 	{timeScale}
@@ -225,7 +239,9 @@
 	onEventKeyDown={(event: PianoRollEvent, keyEvent: KeyboardEvent) =>
 		editor.handleEventKeyDown(event, keyEvent)}
 	onDeleteSelected={() => editor.deleteSelected(selectedEventIds)}
+	{onEventSelectionChange}
 	onNoteSelect={(note: RepresentationNote, options?: SelectionOptions) =>
 		options?.additive ? onNoteSelect?.(note, options) : onNoteSelect?.(note)}
+	{onSelectionChange}
 	class={className}
 />

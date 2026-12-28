@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Trash2 } from '@lucide/svelte';
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import NoteName from '#lib/components/NoteName.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { formatNoteName, spelledNoteFromId, type NoteNaming } from '#lib/domain/index.ts';
@@ -15,13 +15,19 @@
 		findOverlappingEventIds,
 		isAccidentalRepresentationNote
 	} from './piano-layout.ts';
-	import type { SelectionOptions } from './selection.ts';
+	import {
+		selectionRectFromPoints,
+		selectionRectsIntersect,
+		type SelectionOptions,
+		type SelectionRect
+	} from './selection.ts';
 	import TimelineRuler from './TimelineRuler.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		notes,
 		events = undefined,
+		showTimeline = true,
 		selectedEventIds = [],
 		highlightedEventIds = [],
 		mode = 'pitched',
@@ -35,6 +41,7 @@
 		editable = false,
 		allowResize = true,
 		allowMove = true,
+		allowBoxSelect = false,
 		showNoteNames = false,
 		noteNaming = 'letters',
 		timeScale = 'beats',
@@ -50,12 +57,16 @@
 		onResizePointerDown,
 		onEventKeyDown,
 		onDeleteSelected,
+		onEventSelectionChange,
 		onNoteSelect,
+		onSelectionChange,
 		class: className = ''
 	}: {
 		notes: readonly RepresentationNote[];
-		/** Pitch-by-time events. When provided, renders the timeline mode; otherwise the no-timeline pitch picker. */
+		/** Pitch-by-time events. When provided, renders the timeline or no-timeline event list; otherwise the no-timeline pitch picker. */
 		events?: readonly PianoRollEvent[];
+		/** Show the time ruler and time-positioned events; when false, events render as full-width rows. */
+		showTimeline?: boolean;
 		selectedEventIds?: readonly string[];
 		highlightedEventIds?: readonly string[];
 		mode?: PianoRollMode;
@@ -74,6 +85,8 @@
 		editable?: boolean;
 		allowResize?: boolean;
 		allowMove?: boolean;
+		/** Allow selecting multiple items by dragging a rectangle over the background. */
+		allowBoxSelect?: boolean;
 		showNoteNames?: boolean;
 		noteNaming?: NoteNaming;
 		timeScale?: TimeScale;
@@ -99,7 +112,9 @@
 		) => void;
 		onEventKeyDown?: (event: PianoRollEvent, keyEvent: KeyboardEvent) => void;
 		onDeleteSelected?: () => void;
+		onEventSelectionChange?: (eventIds: readonly string[], options?: SelectionOptions) => void;
 		onNoteSelect?: (note: RepresentationNote, options?: SelectionOptions) => void;
+		onSelectionChange?: (ids: readonly string[], options?: SelectionOptions) => void;
 		class?: string;
 	} = $props();
 
@@ -107,7 +122,9 @@
 
 	let containerElement = $state<HTMLElement | null>(null);
 
-	const isTimeline = $derived(events !== undefined);
+	const hasEvents = $derived(events !== undefined);
+	const isTimeline = $derived(hasEvents && showTimeline);
+	const isEventList = $derived(hasEvents && !showTimeline);
 	const isRhythm = $derived(isTimeline && mode === 'rhythm');
 	const pitchRows = $derived(
 		buildPianoRollPitchRows(notes, {
@@ -151,6 +168,40 @@
 	);
 	const canSelectEvent = $derived(selectable && !disabled && onEventClick !== undefined);
 	const canSelectNote = $derived(selectable && !disabled && onNoteSelect !== undefined);
+	const canBoxSelect = $derived(allowBoxSelect && selectable && !disabled);
+
+	type MarqueeBox = { left: number; top: number; width: number; height: number };
+	type BoxGesture = {
+		startX: number;
+		startY: number;
+		kind: 'events' | 'notes';
+		additive: boolean;
+		moved: boolean;
+		lastX: number;
+		lastY: number;
+	};
+
+	let marquee = $state<MarqueeBox | null>(null);
+	let boxGesture: BoxGesture | null = null;
+	let suppressBoxClick = false;
+	let suppressBoxClickTimer: ReturnType<typeof setTimeout> | null = null;
+
+	function clearSuppressBoxClick() {
+		suppressBoxClick = false;
+		if (suppressBoxClickTimer !== null) {
+			clearTimeout(suppressBoxClickTimer);
+			suppressBoxClickTimer = null;
+		}
+	}
+
+	function scheduleSuppressBoxClickReset() {
+		clearSuppressBoxClick();
+		suppressBoxClick = true;
+		suppressBoxClickTimer = setTimeout(() => {
+			suppressBoxClick = false;
+			suppressBoxClickTimer = null;
+		}, 0);
+	}
 
 	function eventsForRow(row: { key: string; note: RepresentationNote | null }) {
 		if (!row.note) return renderedEvents;
@@ -184,6 +235,169 @@
 		return editable && allowResize && !disabled && !event.readonly;
 	}
 
+	function updateMarquee(clientX: number, clientY: number) {
+		const gesture = boxGesture;
+		const containerRect = containerElement?.getBoundingClientRect();
+		if (!gesture || !containerRect) return;
+		const raw = selectionRectFromPoints(gesture.startX, gesture.startY, clientX, clientY);
+		marquee = {
+			left: raw.left - containerRect.left,
+			top: raw.top - containerRect.top,
+			width: raw.right - raw.left,
+			height: raw.bottom - raw.top
+		};
+	}
+
+	function handleBoxPointerMove(event: PointerEvent) {
+		const gesture = boxGesture;
+		if (!gesture) return;
+		const dx = event.clientX - gesture.startX;
+		const dy = event.clientY - gesture.startY;
+		if (!gesture.moved && Math.hypot(dx, dy) <= 3) return;
+		gesture.moved = true;
+		gesture.lastX = event.clientX;
+		gesture.lastY = event.clientY;
+		event.preventDefault();
+		updateMarquee(event.clientX, event.clientY);
+	}
+
+	function collectBoxSelection(rect: SelectionRect, kind: 'events' | 'notes'): string[] {
+		if (!containerElement) return [];
+		if (kind === 'events') {
+			const ids: string[] = [];
+			for (const element of containerElement.querySelectorAll<HTMLElement>('[data-event-id]')) {
+				const eventId = element.dataset.eventId;
+				if (!eventId || eventId === '__draft__') continue;
+				if (selectionRectsIntersect(rect, element.getBoundingClientRect())) ids.push(eventId);
+			}
+			return ids;
+		}
+		const ids: string[] = [];
+		for (const element of containerElement.querySelectorAll<HTMLElement>(
+			'button[data-row-id][data-note-id]'
+		)) {
+			const noteId = element.dataset.noteId;
+			if (!noteId) continue;
+			if (selectionRectsIntersect(rect, element.getBoundingClientRect())) ids.push(noteId);
+		}
+		return ids;
+	}
+
+	function commitBoxSelection(ids: readonly string[], additive: boolean, kind: 'events' | 'notes') {
+		if (kind === 'events') {
+			if (onEventSelectionChange) {
+				onEventSelectionChange(ids, additive ? { additive: true } : undefined);
+				return;
+			}
+			if (onSelectionChange) {
+				onSelectionChange(ids, additive ? { additive: true } : undefined);
+				return;
+			}
+			const selected = new Set(selectedEventIds);
+			const hits = ids
+				.map((id) => renderedEvents.find((event) => event.id === id))
+				.filter((event): event is PianoRollEvent => event !== undefined);
+			if (additive) {
+				for (const event of hits) {
+					if (!selected.has(event.id)) onEventClick?.(event, { additive: true });
+				}
+				return;
+			}
+			if (hits.length === 0) return;
+			if (
+				hits.length === selectedEventIds.length &&
+				hits.every((event) => selected.has(event.id))
+			) {
+				return;
+			}
+			hits.forEach((event, index) => {
+				if (index === 0) onEventClick?.(event);
+				else onEventClick?.(event, { additive: true });
+			});
+			return;
+		}
+		if (onSelectionChange) {
+			onSelectionChange(ids, additive ? { additive: true } : undefined);
+			return;
+		}
+		const selected = new Set(selectedIds);
+		const hits = ids
+			.map((id) => notes.find((note) => note.id === id))
+			.filter((note): note is RepresentationNote => note !== undefined);
+		if (additive) {
+			for (const note of hits) {
+				if (!selected.has(note.id)) onNoteSelect?.(note, { additive: true });
+			}
+			return;
+		}
+		if (hits.length === 0) return;
+		if (hits.length === selectedIds.length && hits.every((note) => selected.has(note.id))) return;
+		hits.forEach((note, index) => {
+			if (index === 0) onNoteSelect?.(note);
+			else onNoteSelect?.(note, { additive: true });
+		});
+	}
+
+	function cleanupBoxGesture() {
+		window.removeEventListener('pointermove', handleBoxPointerMove);
+		window.removeEventListener('pointerup', handleBoxPointerUp);
+		window.removeEventListener('pointercancel', handleBoxPointerCancel);
+		boxGesture = null;
+		marquee = null;
+	}
+
+	function startBoxGesture(event: PointerEvent, kind: 'events' | 'notes') {
+		if (!canBoxSelect) return;
+		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		cleanupBoxGesture();
+		boxGesture = {
+			startX: event.clientX,
+			startY: event.clientY,
+			kind,
+			additive: event.shiftKey,
+			moved: false,
+			lastX: event.clientX,
+			lastY: event.clientY
+		};
+		window.addEventListener('pointermove', handleBoxPointerMove);
+		window.addEventListener('pointerup', handleBoxPointerUp);
+		window.addEventListener('pointercancel', handleBoxPointerCancel);
+	}
+
+	function handleBoxPointerUp(event: PointerEvent) {
+		const gesture = boxGesture;
+		if (!gesture) return;
+		const moved =
+			gesture.moved ||
+			Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) > 3;
+		const rect = selectionRectFromPoints(
+			gesture.startX,
+			gesture.startY,
+			event.clientX,
+			event.clientY
+		);
+		const kind = gesture.kind;
+		const additive = gesture.additive;
+		cleanupBoxGesture();
+		if (!moved) return;
+		scheduleSuppressBoxClickReset();
+		commitBoxSelection(collectBoxSelection(rect, kind), additive, kind);
+	}
+
+	function handleBoxPointerCancel() {
+		cleanupBoxGesture();
+	}
+
+	function handleRowsPointerDown(event: PointerEvent) {
+		if (!isEventList && hasEvents) return;
+		startBoxGesture(event, isEventList ? 'events' : 'notes');
+	}
+
+	onDestroy(() => {
+		cleanupBoxGesture();
+		clearSuppressBoxClick();
+	});
+
 	function laneFor(target: EventTarget | null): HTMLElement | null {
 		const element = target as Element | null;
 		return (element?.closest('[data-piano-roll-lane]') as HTMLElement | null) ?? null;
@@ -212,6 +426,10 @@
 
 	function handleLanePointerDown(rowKey: string, event: PointerEvent) {
 		if (disabled) return;
+		if (canBoxSelect) {
+			startBoxGesture(event, 'events');
+			return;
+		}
 		const lane = laneFor(event.currentTarget);
 		if (!lane) return;
 		capturePointer(event);
@@ -251,6 +469,10 @@
 	}
 
 	function handleEventClick(event: PianoRollEvent, clickEvent: MouseEvent) {
+		if (suppressBoxClick) {
+			suppressBoxClick = false;
+			return;
+		}
 		if (!canSelectEvent) return;
 		if (clickEvent.shiftKey) onEventClick?.(event, { additive: true });
 		else onEventClick?.(event);
@@ -264,6 +486,10 @@
 	}
 
 	function selectNote(note: RepresentationNote, clickEvent: MouseEvent) {
+		if (suppressBoxClick) {
+			suppressBoxClick = false;
+			return;
+		}
 		if (!canSelectNote) return;
 		if (clickEvent.shiftKey) onNoteSelect?.(note, { additive: true });
 		else onNoteSelect?.(note);
@@ -272,8 +498,9 @@
 
 <div
 	class={[
-		'flex flex-col gap-1 rounded-lg border bg-card p-3',
+		'relative flex flex-col gap-1 rounded-lg border bg-card p-3',
 		disabled ? 'opacity-60' : '',
+		marquee ? 'select-none' : '',
 		className
 	]}
 	data-testid={containerTestId}
@@ -283,6 +510,7 @@
 	data-editable={editable ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 	data-timeline={isTimeline ? 'true' : 'false'}
+	data-event-list={isEventList ? 'true' : 'false'}
 	aria-disabled={disabled ? 'true' : undefined}
 	role="group"
 	bind:this={containerElement}
@@ -450,11 +678,61 @@
 				</div>
 			</div>
 		</div>
+	{:else if isEventList}
+		<div
+			class="flex max-h-96 flex-col gap-1 overflow-y-auto"
+			bind:this={rowsElement}
+			role="group"
+			data-testid={`${containerTestId}-rows`}
+			onpointerdown={handleRowsPointerDown}
+		>
+			{#each renderedEvents as event (event.id)}
+				<button
+					type="button"
+					class={[
+						'flex h-10 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:h-7',
+						isEventOverlapping(event)
+							? 'border border-destructive bg-destructive/15 text-destructive'
+							: 'bg-secondary/50 text-foreground',
+						isEventSelected(event) ? 'roll-bar-selected' : '',
+						isEventHighlighted(event) ? 'roll-bar-highlighted' : '',
+						canSelectEvent && !isEventSelected(event) ? 'hover:bg-accent/60' : '',
+						disabled ? 'cursor-not-allowed' : canSelectEvent ? 'cursor-pointer' : 'cursor-default'
+					]}
+					aria-pressed={isEventSelected(event)}
+					aria-label={formatNoteName(event.note.id, noteNaming)}
+					data-testid={`${testIdPrefix}-${event.id}`}
+					data-event-id={event.id}
+					data-note-id={event.note.id}
+					data-start={event.start}
+					data-duration={event.duration}
+					data-selected={isEventSelected(event) ? 'true' : undefined}
+					data-highlighted={isEventHighlighted(event) ? 'true' : undefined}
+					data-overlap={isEventOverlapping(event) ? 'true' : undefined}
+					{disabled}
+					onclick={(clickEvent) => handleEventClick(event, clickEvent)}
+				>
+					<span
+						class={[
+							'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-xs font-semibold',
+							isAccidentalRepresentationNote(event.note)
+								? 'border-foreground bg-foreground text-background'
+								: 'border-border bg-background text-muted-foreground'
+						]}
+					>
+						<NoteName note={showNoteNames ? event.note.name : event.note.id} naming={noteNaming} />
+					</span>
+					<span class="h-5 flex-1 rounded-sm border border-border bg-card"></span>
+				</button>
+			{/each}
+		</div>
 	{:else}
 		<div
 			class="flex max-h-96 flex-col gap-1 overflow-y-auto"
 			bind:this={rowsElement}
+			role="group"
 			data-testid={`${containerTestId}-rows`}
+			onpointerdown={handleRowsPointerDown}
 		>
 			{#each displayedNotes as note, index (note.id)}
 				<button
@@ -472,6 +750,7 @@
 						: m.piano_roll_pitch_row({ index: index + 1 })}
 					data-testid={`${testIdPrefix}-${note.id}`}
 					data-row-id={note.id}
+					data-note-id={note.id}
 					data-selected={isSelected(note) ? 'true' : undefined}
 					data-highlighted={isHighlighted(note) ? 'true' : undefined}
 					{disabled}
@@ -496,6 +775,14 @@
 				</button>
 			{/each}
 		</div>
+	{/if}
+	{#if marquee}
+		<div
+			class="pointer-events-none absolute z-50 rounded-sm border border-primary bg-primary/15"
+			style={`left: ${marquee.left}px; top: ${marquee.top}px; width: ${marquee.width}px; height: ${marquee.height}px;`}
+			data-testid={`${containerTestId}-marquee`}
+			aria-hidden="true"
+		></div>
 	{/if}
 </div>
 

@@ -21,3 +21,42 @@ export function selectedAfterSelect(
 	if (isSelected) return [];
 	return [id];
 }
+
+export type SelectionRect = {
+	left: number;
+	top: number;
+	right: number;
+	bottom: number;
+};
+
+export function selectionRectFromPoints(
+	startX: number,
+	startY: number,
+	endX: number,
+	endY: number
+): SelectionRect {
+	return {
+		left: Math.min(startX, endX),
+		top: Math.min(startY, endY),
+		right: Math.max(startX, endX),
+		bottom: Math.max(startY, endY)
+	};
+}
+
+export function selectionRectsIntersect(left: SelectionRect, right: SelectionRect): boolean {
+	return (
+		left.left < right.right &&
+		left.right > right.left &&
+		left.top < right.bottom &&
+		left.bottom > right.top
+	);
+}
+
+export function selectionAfterBox(
+	initialIds: readonly string[],
+	hitIds: readonly string[],
+	additive = false
+): string[] {
+	if (!additive) return [...new Set(hitIds)];
+	return [...new Set([...initialIds, ...hitIds])];
+}

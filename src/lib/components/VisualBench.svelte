@@ -25,7 +25,11 @@
 	import PianoKeyboard from './representations/PianoKeyboard.svelte';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
-	import { selectedAfterSelect, type SelectionOptions } from './representations/selection.ts';
+	import {
+		selectedAfterSelect,
+		selectionAfterBox,
+		type SelectionOptions
+	} from './representations/selection.ts';
 	import type {
 		PianoRollEvent,
 		PianoRollMode,
@@ -193,6 +197,8 @@
 		clef: 'clef',
 		mode: 'mode',
 		chord: 'chord',
+		showTimeline: 'showTimeline',
+		allowBoxSelect: 'allowBoxSelect',
 		showLetter: 'showLetter',
 		showAccidental: 'showAccidental',
 		allowNatural: 'allowNatural',
@@ -454,6 +460,8 @@
 	let rollDisabled = $state(false);
 	let rollAllowResize = $state(true);
 	let rollAllowMove = $state(true);
+	let rollAllowBoxSelect = $state(false);
+	let rollShowTimeline = $state(true);
 	let rollDuration = $state<number | null>(null);
 	let rollSnapStep = $state<number | null>(null);
 	let rollDefaultDuration = $state<number | null>(1);
@@ -493,6 +501,8 @@
 		editable?: boolean;
 		allowResize?: boolean;
 		allowMove?: boolean;
+		allowBoxSelect?: boolean;
+		showTimeline?: boolean;
 		duration?: number | null;
 		snapStep?: number | null;
 		defaultDuration?: number | null;
@@ -513,6 +523,8 @@
 		if (props.editable) parts.push('editable');
 		if (props.allowResize === false) parts.push('allowResize={false}');
 		if (props.allowMove === false) parts.push('allowMove={false}');
+		if (props.allowBoxSelect) parts.push('allowBoxSelect');
+		if (props.showTimeline === false) parts.push('showTimeline={false}');
 		if (props.duration !== undefined && props.duration !== null) {
 			parts.push(`duration={${props.duration}}`);
 		}
@@ -556,6 +568,8 @@
 			editable: rollEditable,
 			allowResize: rollAllowResize,
 			allowMove: rollAllowMove,
+			allowBoxSelect: rollAllowBoxSelect,
+			showTimeline: rollShowTimeline,
 			duration: rollDisplayedDuration,
 			snapStep: rollSnapStep,
 			defaultDuration: rollDefaultDuration,
@@ -722,6 +736,10 @@
 		rollSelected = selectedAfterSelect(rollSelected, id, options?.additive ?? false);
 	}
 
+	function selectRollEvents(ids: readonly string[], options?: SelectionOptions) {
+		rollSelected = selectionAfterBox(rollSelected, ids, options?.additive ?? false);
+	}
+
 	function toggleRollDisplayedNote(id: string) {
 		const current = rollDisplayedNoteIds ?? chromaticNoteIds;
 		rollDisplayedNoteIds = current.includes(id)
@@ -788,6 +806,8 @@
 		rollDisabled = false;
 		rollAllowResize = true;
 		rollAllowMove = true;
+		rollAllowBoxSelect = false;
+		rollShowTimeline = true;
 		rollDuration = null;
 		rollSnapStep = null;
 		rollDefaultDuration = 1;
@@ -803,6 +823,7 @@
 	let staffSelected = $state<string[]>(['C4']);
 	let staffSelectable = $state(true);
 	let staffEditable = $state(false);
+	let staffAllowBoxSelect = $state(false);
 	let staffDisabled = $state(false);
 	let staffChord = $state(false);
 	let staffClef = $state<StaffClef>('treble');
@@ -813,6 +834,7 @@
 		if (staffDisabled) parts.push('disabled');
 		if (!staffSelectable) parts.push('selectable={false}');
 		if (staffEditable) parts.push('editable');
+		if (staffAllowBoxSelect) parts.push('allowBoxSelect');
 		if (staffChord) parts.push('chord');
 		if (staffSelected.length) parts.push(`selectedIds={${formatPropIds(staffSelected)}}`);
 		if (staffClef !== 'treble') parts.push(`clef="${staffClef}"`);
@@ -822,6 +844,10 @@
 
 	function selectStaffSelected(id: string, additive = false) {
 		staffSelected = selectedAfterSelect(staffSelected, id, additive);
+	}
+
+	function selectStaffIds(ids: readonly string[], options?: SelectionOptions) {
+		staffSelected = selectionAfterBox(staffSelected, ids, options?.additive ?? false);
 	}
 
 	function moveStaffNote(move: StaffNoteMove) {
@@ -837,6 +863,7 @@
 		staffSelected = [];
 		staffSelectable = true;
 		staffEditable = false;
+		staffAllowBoxSelect = false;
 		staffDisabled = false;
 		staffChord = false;
 		staffClef = 'treble';
@@ -1552,6 +1579,8 @@
 								editable={rollEditable}
 								allowResize={rollAllowResize}
 								allowMove={rollAllowMove}
+								allowBoxSelect={rollAllowBoxSelect}
+								showTimeline={rollShowTimeline}
 								duration={rollDisplayedDuration}
 								snapStep={rollSnapStep ?? undefined}
 								defaultDuration={rollDefaultDuration ?? undefined}
@@ -1568,6 +1597,8 @@
 								onEventCreate={(event: PianoRollEvent) => storeRollEvent(event)}
 								onEventUpdate={(event: PianoRollEvent) => modifyRollEvent(event)}
 								onEventDelete={(event: PianoRollEvent) => removeRollEvent(event)}
+								onEventSelectionChange={(ids: readonly string[], options?: SelectionOptions) =>
+									selectRollEvents(ids, options)}
 							/>
 						</div>
 					</div>
@@ -1640,6 +1671,24 @@
 									<Switch bind:checked={rollAllowMove} data-testid="bench-roll-allow-move-switch" />
 									<code class="font-mono text-xs text-muted-foreground">
 										{BENCH_PROPS.allowMove}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={rollAllowBoxSelect}
+										data-testid="bench-roll-box-select-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.allowBoxSelect}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={rollShowTimeline}
+										data-testid="bench-roll-timeline-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.showTimeline}
 									</code>
 								</label>
 								<label class="flex items-center gap-2 text-sm">
@@ -1846,6 +1895,7 @@
 							disabled={staffDisabled}
 							selectable={staffSelectable}
 							editable={staffEditable}
+							allowBoxSelect={staffAllowBoxSelect}
 							chord={staffChord}
 							clef={staffClef}
 							mode={staffMode}
@@ -1853,6 +1903,7 @@
 							onNoteSelect={(noteId: string, options?: SelectionOptions) =>
 								selectStaffSelected(noteId, options?.additive ?? false)}
 							onNoteMove={moveStaffNote}
+							onSelectionChange={selectStaffIds}
 						/>
 					</div>
 
@@ -1898,6 +1949,15 @@
 									<Switch bind:checked={staffEditable} data-testid="bench-staff-editable-switch" />
 									<code class="font-mono text-xs text-muted-foreground">
 										{BENCH_PROPS.editable}
+									</code>
+								</label>
+								<label class="flex items-center gap-2 text-sm">
+									<Switch
+										bind:checked={staffAllowBoxSelect}
+										data-testid="bench-staff-box-select-switch"
+									/>
+									<code class="font-mono text-xs text-muted-foreground">
+										{BENCH_PROPS.allowBoxSelect}
 									</code>
 								</label>
 								<label class="flex items-center gap-2 text-sm">
