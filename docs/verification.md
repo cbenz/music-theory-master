@@ -56,7 +56,11 @@ stubbed component assertions.
   review for judgement calls: cross-file consistency, duplication, spec
   behaviour.
 - Code-review findings are merged back to the integration branch before any
-  ticket is closed.
+  ticket is closed, and the review-fix merge runs the full `pnpm verify`
+  before tickets are closed.
+- Never bypass pre-commit with `--no-verify`. If the related-test hook times
+  out under parallel load, run the affected tests explicitly and still pass
+  `pnpm verify` before handoff.
 - After the review and fix workers report, remove their worktrees with
   `orca worktree rm --worktree path:<path> --force --delete-branch`; the
   integration worktree stays until the merge into `main`.
