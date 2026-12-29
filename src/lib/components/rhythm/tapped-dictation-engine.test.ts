@@ -42,6 +42,27 @@ describe('TappedDictationEngine with injected ports', () => {
 		expect(engine.taps).toHaveLength(1);
 	});
 
+	it('keeps the countdown and tapping window while skipping prompt audio on a silent visual prompt', () => {
+		const audio = createFakeAudioPort();
+		const clock = createFakeClock(0);
+		const engine = new TappedDictationEngine({
+			audio,
+			clock,
+			values: [{ value: 'quarter' }, { value: 'quarter' }, { value: 'half' }],
+			beats: 4,
+			playPromptAudio: false
+		});
+
+		engine.start();
+		clock.advance(3010);
+		expect(engine.phase).toBeGreaterThanOrEqual(0);
+		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(0);
+		engine.tap();
+		expect(engine.taps).toHaveLength(1);
+		clock.advance(4000);
+		expect(engine.finished).toBe(true);
+	});
+
 	it('ignores taps before the tolerance margin during the countdown and stops deterministically', () => {
 		const audio = createFakeAudioPort();
 		const clock = createFakeClock(0);

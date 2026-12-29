@@ -154,7 +154,26 @@
 			promptRepresentation: 'audio',
 			answerMode: 'tapped',
 			timing: 'live'
-		}))
+		})),
+		...(['easy', 'medium', 'hard'] as const).flatMap((difficulty) =>
+			(['staff', 'piano-roll'] as const).flatMap((promptRepresentation) =>
+				[false, true].map((promptAudio): QuestionTemplate => ({
+					id: `preview-tapped-rhythm-dictation-${difficulty}-${promptRepresentation}-${promptAudio ? 'audio' : 'silent'}`,
+					topicId: 'custom',
+					generator: { kind: 'tapped-rhythm-dictation' },
+					format: 'construct',
+					perception: 'hear',
+					production: 'play',
+					difficulty,
+					representations: [promptRepresentation],
+					answerControls: ['tapped-rhythm-dictation'],
+					promptRepresentation,
+					promptAudio,
+					answerMode: 'tapped',
+					timing: 'live'
+				}))
+			)
+		)
 	];
 
 	let seed = $state(1);
@@ -237,6 +256,11 @@
 						class="flex flex-col gap-2 py-3 text-sm first:pt-0 last:pb-0"
 						data-testid="generated-question-card"
 						data-question-id={question.id}
+						data-prompt-representation={question.promptRepresentation ?? ''}
+						data-prompt-audio={question.promptAudio === undefined
+							? ''
+							: String(question.promptAudio)}
+						data-timing={question.timing ?? ''}
 					>
 						<div class="flex flex-wrap items-center justify-between gap-2">
 							<span

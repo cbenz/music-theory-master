@@ -328,3 +328,221 @@ describe('Tapped rhythm dictation audio live', () => {
 		expect(onAnswer.mock.calls[0]?.[0]).toHaveLength(wrong.length);
 	});
 });
+
+function visualTappedRhythmQuestion(
+	promptRepresentation: 'staff' | 'piano-roll',
+	promptAudio: boolean
+): Question {
+	const [question] = generateQuestions(
+		{
+			id: `tpl-test-tapped-rhythm-${promptRepresentation}-${promptAudio ? 'audio' : 'silent'}`,
+			topicId: 'custom',
+			generator: { kind: 'tapped-rhythm-dictation' },
+			format: 'construct',
+			perception: 'hear',
+			production: 'play',
+			difficulty: 'easy',
+			representations: [promptRepresentation],
+			answerControls: ['tapped-rhythm-dictation'],
+			promptRepresentation,
+			promptAudio,
+			answerMode: 'tapped',
+			timing: 'live'
+		},
+		{ seed: 5, count: 1 }
+	);
+	if (!question) throw new Error('expected tapped rhythm dictation question');
+	return question;
+}
+
+describe('Tapped rhythm dictation visual prompts live', () => {
+	it('renders a read-only rhythm staff prompt silently and aligns taps under the written notes', async () => {
+		const question = visualTappedRhythmQuestion('staff', false);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+
+		const promptStaff = screen.getByTestId('tapped-rhythm-dictation-staff-prompt');
+		expect(promptStaff.getAttribute('data-mode')).toBe('rhythm');
+		expect(promptStaff.getAttribute('data-editable')).toBe('false');
+		expect(promptStaff.getAttribute('data-selectable')).toBe('false');
+		expect(
+			screen
+				.getByTestId('tapped-rhythm-dictation-prompt')
+				.getAttribute('data-prompt-representation')
+		).toBe('staff');
+		expect(
+			screen.getByTestId('tapped-rhythm-dictation-prompt').getAttribute('data-prompt-audio')
+		).toBe('false');
+		expect(screen.queryByTestId('tapped-rhythm-dictation-play')).toBeNull();
+		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
+		expect(
+			screen.getByTestId<HTMLButtonElement>('quiz-tapped-rhythm-dictation-start').disabled
+		).toBe(false);
+		expect(screen.getByTestId('quiz-tapped-rhythm-dictation-target-0')).toBeTruthy();
+
+		const feedback = screen.getByTestId('quiz-tapped-rhythm-dictation-staff-feedback');
+		expect(feedback.getAttribute('data-prompt-representation')).toBe('staff');
+		const noteElement = feedback.querySelector<SVGElement>('[data-staff-note][data-note-x]');
+		await waitFor(() => expect(noteElement?.getAttribute('data-note-x')).toBeTruthy());
+		const noteX = Number(noteElement?.getAttribute('data-note-x'));
+		await waitFor(() => {
+			const target = screen.getByTestId('quiz-tapped-rhythm-dictation-target-0');
+			expect(Number(target.getAttribute('x1'))).toBeCloseTo(noteX, 1);
+		});
+
+		await fireEvent.click(screen.getByTestId('quiz-tapped-rhythm-dictation-start'));
+		expect(
+			screen.getByTestId('quiz-tapped-rhythm-dictation-control').getAttribute('data-countdown')
+		).toBe('4');
+		clock.advance(3010);
+		await waitFor(() =>
+			expect(
+				parseFloat(
+					screen.getByTestId('quiz-tapped-rhythm-dictation-control').getAttribute('data-phase') ??
+						'-99'
+				)
+			).toBeGreaterThanOrEqual(0)
+		);
+		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(0);
+		await fireEvent.click(screen.getByTestId('quiz-tapped-rhythm-dictation-pad'));
+		await waitFor(() =>
+			expect(screen.getAllByTestId(/^quiz-tapped-rhythm-dictation-tap-/)).toHaveLength(1)
+		);
+		const tap = screen.getByTestId('quiz-tapped-rhythm-dictation-tap-0');
+		expect(Math.abs(Number(tap.getAttribute('cx')) - noteX)).toBeLessThan(10);
+	});
+
+	it('plays optional audio on a staff prompt without gating the answer controls', async () => {
+		const question = visualTappedRhythmQuestion('staff', true);
+		const values = tappedRhythmDictationValues(question);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+
+		expect(
+			screen.getByTestId('tapped-rhythm-dictation-prompt').getAttribute('data-prompt-audio')
+		).toBe('true');
+		expect(screen.getByTestId('tapped-rhythm-dictation-staff-prompt')).toBeTruthy();
+		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
+		const start = screen.getByTestId<HTMLButtonElement>('quiz-tapped-rhythm-dictation-start');
+		expect(start.disabled).toBe(false);
+		await fireEvent.click(screen.getByTestId('tapped-rhythm-dictation-play'));
+		const calls = audio.calls.filter((call) => call.method === 'playRhythmPattern');
+		expect(calls).toHaveLength(1);
+		expect(calls[0]?.args[0]).toEqual(values);
+		expect(calls[0]?.args[1]).toBe(80);
+
+		await fireEvent.click(start);
+		clock.advance(3010);
+		await waitFor(() =>
+			expect(
+				parseFloat(
+					screen.getByTestId('quiz-tapped-rhythm-dictation-control').getAttribute('data-phase') ??
+						'-99'
+				)
+			).toBeGreaterThanOrEqual(0)
+		);
+		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(2);
+	});
+
+	it('renders a read-only rhythm piano-roll prompt on one row without pitch and uses the time rule', async () => {
+		const question = visualTappedRhythmQuestion('piano-roll', false);
+		const values = tappedRhythmDictationValues(question);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+
+		const roll = screen.getByTestId('tapped-rhythm-dictation-piano-roll-prompt');
+		expect(roll.getAttribute('data-mode')).toBe('rhythm');
+		expect(screen.getByTestId('tapped-rhythm-dictation-piano-roll-prompt-row-rhythm')).toBeTruthy();
+		expect(screen.queryByTestId('tapped-rhythm-dictation-piano-roll-prompt-row-C4')).toBeNull();
+		expect(screen.getAllByTestId(/^tapped-rhythm-dictation-piano-roll-prompt-cell-/)).toHaveLength(
+			values.length
+		);
+		expect(screen.queryByTestId('tapped-rhythm-dictation-play')).toBeNull();
+		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
+		expect(screen.getByTestId('quiz-tapped-rhythm-dictation-rule')).toBeTruthy();
+		expect(screen.getByTestId('quiz-tapped-rhythm-dictation-target-0')).toBeTruthy();
+		expect(screen.queryByTestId('quiz-tapped-rhythm-dictation-staff-feedback')).toBeNull();
+
+		await fireEvent.click(screen.getByTestId('quiz-tapped-rhythm-dictation-start'));
+		clock.advance(3010);
+		await waitFor(() =>
+			expect(
+				parseFloat(
+					screen.getByTestId('quiz-tapped-rhythm-dictation-control').getAttribute('data-phase') ??
+						'-99'
+				)
+			).toBeGreaterThanOrEqual(0)
+		);
+		await fireEvent.click(screen.getByTestId('quiz-tapped-rhythm-dictation-pad'));
+		await waitFor(() =>
+			expect(screen.getAllByTestId(/^quiz-tapped-rhythm-dictation-tap-/)).toHaveLength(1)
+		);
+		expect(screen.getByTestId('quiz-tapped-rhythm-dictation-rule')).toBeTruthy();
+	});
+
+	it('plays optional audio on a piano-roll prompt and can be shown silently', async () => {
+		const silent = visualTappedRhythmQuestion('piano-roll', false);
+		const { unmount } = render(QuestionCard, {
+			question: silent,
+			questionState: unansweredState(silent),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		expect(screen.queryByTestId('tapped-rhythm-dictation-play')).toBeNull();
+		unmount();
+
+		const audible = visualTappedRhythmQuestion('piano-roll', true);
+		render(QuestionCard, {
+			question: audible,
+			questionState: unansweredState(audible),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		expect(screen.getByTestId('tapped-rhythm-dictation-play')).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('tapped-rhythm-dictation-play'));
+		expect(audio.calls.some((call) => call.method === 'playRhythmPattern')).toBe(true);
+		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
+	});
+
+	it('keeps correction and retry available on visual prompts after a wrong first attempt', async () => {
+		const question = visualTappedRhythmQuestion('staff', true);
+		const onsets = tappedRhythmDictationExpectedOnsets(question);
+		const wrong = onsets.map((onset) => onset + 0.05);
+		wrong[0] = onsets[0] + 0.6;
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: wrongFirstAttemptState(question, wrong),
+			noteNaming: 'letters',
+			onAnswer
+		});
+
+		expect(screen.getByTestId('quiz-tapped-rhythm-dictation-staff-feedback')).toBeTruthy();
+		expect(screen.getByTestId('quiz-tapped-rhythm-dictation-target-0')).toBeTruthy();
+		expect(screen.getByTestId('quiz-tapped-rhythm-dictation-correction').textContent).toContain(
+			'Expected onsets'
+		);
+		const start = screen.getByTestId<HTMLButtonElement>('quiz-tapped-rhythm-dictation-start');
+		expect(start.disabled).toBe(false);
+		expect(start.textContent).toContain('Tap again');
+		expect(screen.getByTestId<HTMLButtonElement>('tapped-rhythm-dictation-play').disabled).toBe(
+			false
+		);
+		expect(screen.getAllByTestId(/^quiz-tapped-rhythm-dictation-tap-/)).toHaveLength(wrong.length);
+		await fireEvent.click(screen.getByTestId('quiz-tapped-rhythm-dictation-validate'));
+		expect(onAnswer).toHaveBeenCalledTimes(1);
+		expect(onAnswer.mock.calls[0]?.[0]).toHaveLength(wrong.length);
+	});
+});

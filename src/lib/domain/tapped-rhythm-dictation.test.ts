@@ -140,23 +140,28 @@ describe('tapped rhythm dictation generator and template axes', () => {
 		expect(codesFor({ promptRepresentation: undefined })).toContain(
 			'missing-prompt-representation'
 		);
-		expect(codesFor({ promptRepresentation: 'staff' })).toContain(
+		expect(codesFor({ promptRepresentation: 'keyboard' })).toContain(
 			'incompatible-prompt-representation'
 		);
-		expect(codesFor({ timing: 'memory' })).toEqual(
-			expect.arrayContaining(['unsupported-dictation-timing'])
+		expect(codesFor({ promptRepresentation: 'not-a-representation' as never })).toContain(
+			'invalid-prompt-representation'
 		);
-		expect(codesFor({ promptRepresentation: 'piano-roll', timing: 'memory' })).toEqual(
-			expect.arrayContaining(['memory-requires-audio'])
-		);
+		expect(codesFor({ timing: 'memory' })).toEqual([]);
+		expect(
+			codesFor({
+				promptRepresentation: 'piano-roll',
+				representations: ['piano-roll'],
+				timing: 'memory'
+			})
+		).toEqual(expect.arrayContaining(['memory-requires-audio']));
 		expect(codesFor({ answerMode: 'written' })).toContain('incoherent-classification');
 		expect(codesFor({ answerMode: 'unknown' as never })).toContain('invalid-dictation-answer-mode');
 		expect(codesFor({ timing: 'sometime' as never })).toContain('invalid-dictation-timing');
 		expect(codesFor({ representations: ['piano-roll'] })).toEqual(
-			expect.arrayContaining(['incompatible-answer-control-representation'])
+			expect.arrayContaining(['incompatible-representation-combination'])
 		);
 		expect(codesFor({ representations: ['audio', 'staff'] })).toContain(
-			'invalid-representation-combination'
+			'incompatible-representation-combination'
 		);
 		expect(codesFor({ answerControls: ['written-rhythm-dictation'] })).toEqual(
 			expect.arrayContaining(['incompatible-answer-control'])
@@ -166,6 +171,8 @@ describe('tapped rhythm dictation generator and template axes', () => {
 		);
 		expect(codesFor({ perception: 'read' })).toContain('incoherent-classification');
 		expect(codesFor({ production: 'name' })).toContain('incoherent-classification');
+		expect(codesFor({ promptAudio: false })).toContain('incompatible-prompt-audio');
+		expect(codesFor({ promptAudio: 'yes' as never })).toContain('invalid-dictation-prompt-audio');
 		expect(
 			codesFor({ generator: { kind: 'tapped-rhythm-dictation', constraints: { beats: 8 } } })
 		).toContain('incoherent-dictation-difficulty');
@@ -177,6 +184,71 @@ describe('tapped rhythm dictation generator and template axes', () => {
 				}
 			})
 		).toContain('invalid-dictation-values');
+	});
+
+	it('accepts every live visual prompt representation with or without audio', () => {
+		const variants = [
+			{ promptRepresentation: 'staff' as const, promptAudio: false },
+			{ promptRepresentation: 'staff' as const, promptAudio: true },
+			{ promptRepresentation: 'piano-roll' as const, promptAudio: false },
+			{ promptRepresentation: 'piano-roll' as const, promptAudio: true }
+		];
+		for (const variant of variants) {
+			const template = tappedRhythmTemplate('easy', {
+				id: `tpl-live-${variant.promptRepresentation}-${variant.promptAudio ? 'audio' : 'silent'}`,
+				representations: [variant.promptRepresentation],
+				promptRepresentation: variant.promptRepresentation,
+				promptAudio: variant.promptAudio
+			});
+			expect(validateQuestionTemplate(template)).toEqual([]);
+			const question = instantiateQuestion(template, { seed: 2 });
+			expect(question.promptRepresentation).toBe(variant.promptRepresentation);
+			expect(question.promptAudio).toBe(variant.promptAudio);
+			expect(question.representations).toEqual([variant.promptRepresentation]);
+			expect(question.timing).toBe('live');
+			expect(question.statement.messageKey).toBe(
+				variant.promptAudio
+					? 'generated_prompt_tapped_rhythm_dictation_visual_audio'
+					: 'generated_prompt_tapped_rhythm_dictation_visual'
+			);
+		}
+	});
+
+	it('accepts memory timing with audio and rejects memory on a silent visual prompt', () => {
+		const audioMemory = tappedRhythmTemplate('easy', {
+			id: 'tpl-memory-audio',
+			timing: 'memory'
+		});
+		expect(validateQuestionTemplate(audioMemory)).toEqual([]);
+		const staffAudioMemory = tappedRhythmTemplate('easy', {
+			id: 'tpl-memory-staff-audio',
+			representations: ['staff'],
+			promptRepresentation: 'staff',
+			promptAudio: true,
+			timing: 'memory'
+		});
+		expect(validateQuestionTemplate(staffAudioMemory)).toEqual([]);
+		const silentStaffMemory = tappedRhythmTemplate('easy', {
+			id: 'tpl-memory-staff-silent',
+			representations: ['staff'],
+			promptRepresentation: 'staff',
+			promptAudio: false,
+			timing: 'memory'
+		});
+		expect(validateQuestionTemplate(silentStaffMemory).map((issue) => issue.code)).toContain(
+			'memory-requires-audio'
+		);
+	});
+
+	it('rejects a visual prompt whose representation does not match its prompt axis', () => {
+		expect(
+			validateQuestionTemplate(
+				tappedRhythmTemplate('easy', {
+					representations: ['audio'],
+					promptRepresentation: 'staff'
+				})
+			).map((issue) => issue.code)
+		).toContain('incompatible-representation-combination');
 	});
 
 	it('keeps written rhythm dictation restricted to the audio prompt and written answer mode', () => {

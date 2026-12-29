@@ -2,9 +2,15 @@
 	import { onDestroy } from 'svelte';
 	import { Play } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import PianoRoll from './representations/PianoRoll.svelte';
+	import StaffNotation from './representations/StaffNotation.svelte';
+	import { rhythmPianoRollEvents, rhythmStaffNotes } from './rhythm/dictation-rhythm.ts';
 	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import {
 		TAPPED_RHYTHM_DICTATION_TEMPO,
+		createSpelledNote,
+		normalizeRepresentation,
+		questionPromptHasAudio,
 		tappedRhythmDictationExpectedBeats,
 		tappedRhythmDictationValues,
 		type Question
@@ -23,8 +29,18 @@
 
 	const audio = getAudioPort();
 	const clock = getClockPort();
+	const rhythmNote = createSpelledNote('C', 0, 4);
 	let metronome = $state(true);
 	let timers: number[] = [];
+
+	const promptRepresentation = $derived(
+		question.promptRepresentation ? normalizeRepresentation(question.promptRepresentation) : 'audio'
+	);
+	const promptHasAudio = $derived(questionPromptHasAudio(question));
+	const values = $derived(tappedRhythmDictationValues(question));
+	const staffNotes = $derived(rhythmStaffNotes(values));
+	const rollEvents = $derived(rhythmPianoRollEvents(values, rhythmNote));
+	const rollDuration = $derived(tappedRhythmDictationExpectedBeats(question));
 
 	function clearTimers(): void {
 		for (const timer of timers) clock.clearTimeout(timer);
@@ -41,11 +57,12 @@
 	}
 
 	function playRhythm() {
-		const values = tappedRhythmDictationValues(question);
-		if (values.length === 0) return;
+		if (!promptHasAudio) return;
+		const rhythmValues = tappedRhythmDictationValues(question);
+		if (rhythmValues.length === 0) return;
 		clearTimers();
 		if (metronome) audio.playMetronomeClick(true);
-		const playback = audio.playRhythmPattern(values, TAPPED_RHYTHM_DICTATION_TEMPO);
+		const playback = audio.playRhythmPattern(rhythmValues, TAPPED_RHYTHM_DICTATION_TEMPO);
 		scheduleMetronomeTimeouts();
 		if (!playback.played) {
 			clearTimers();
@@ -67,26 +84,69 @@
 <div
 	class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/40 p-4"
 	data-testid="tapped-rhythm-dictation-prompt"
+	data-prompt-representation={promptRepresentation}
+	data-prompt-audio={promptHasAudio ? 'true' : 'false'}
 >
-	<div class="flex flex-wrap items-center justify-center gap-2">
-		<Button
-			variant="secondary"
-			size="sm"
-			{disabled}
-			onclick={playRhythm}
-			data-testid="tapped-rhythm-dictation-play"
-		>
-			<Play class="h-4 w-4" aria-hidden="true" />
-			{m.dictation_play_rhythm()}
-		</Button>
-		<Button
-			variant={metronome ? 'default' : 'outline'}
-			size="sm"
-			aria-pressed={metronome}
-			onclick={toggleMetronome}
-			data-testid="tapped-rhythm-dictation-metronome"
-		>
-			{m.dictation_metronome()}
-		</Button>
-	</div>
+	{#if promptRepresentation === 'staff'}
+		<div class="flex flex-col gap-1">
+			<p class="text-xs font-medium text-muted-foreground">
+				{m.dictation_staff_prompt_label()}
+			</p>
+			<StaffNotation
+				notes={staffNotes}
+				mode="rhythm"
+				clef="none"
+				selectable={false}
+				editable={false}
+				containerTestId="tapped-rhythm-dictation-staff-prompt"
+			/>
+		</div>
+	{:else if promptRepresentation === 'piano-roll'}
+		<div class="flex flex-col gap-1">
+			<p class="text-xs font-medium text-muted-foreground">
+				{m.dictation_piano_roll_prompt_label()}
+			</p>
+			<PianoRoll
+				notes={[rhythmNote]}
+				events={rollEvents}
+				mode="rhythm"
+				timeScale="beats"
+				beatsPerBar={4}
+				duration={rollDuration}
+				disabled
+				selectable={false}
+				editable={false}
+				allowResize={false}
+				allowMove={false}
+				defaultDuration={1}
+				snapStep={1}
+				testIdPrefix="tapped-rhythm-dictation-piano-roll-prompt-cell"
+				containerTestId="tapped-rhythm-dictation-piano-roll-prompt"
+			/>
+		</div>
+	{/if}
+
+	{#if promptHasAudio}
+		<div class="flex flex-wrap items-center justify-center gap-2">
+			<Button
+				variant="secondary"
+				size="sm"
+				{disabled}
+				onclick={playRhythm}
+				data-testid="tapped-rhythm-dictation-play"
+			>
+				<Play class="h-4 w-4" aria-hidden="true" />
+				{m.dictation_play_rhythm()}
+			</Button>
+			<Button
+				variant={metronome ? 'default' : 'outline'}
+				size="sm"
+				aria-pressed={metronome}
+				onclick={toggleMetronome}
+				data-testid="tapped-rhythm-dictation-metronome"
+			>
+				{m.dictation_metronome()}
+			</Button>
+		</div>
+	{/if}
 </div>

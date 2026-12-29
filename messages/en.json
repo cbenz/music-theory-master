@@ -2211,5 +2211,12 @@
 	"dictation_feedback_expected_onsets": "Expected onsets",
 	"dictation_feedback_summary_correct": "Every onset tapped within tolerance, with no extra tap.",
 	"dictation_feedback_summary_incorrect": "Some onsets were missed, outside tolerance, or followed by an extra tap.",
-	"dictation_feedback_target": "Onset {index}"
+	"dictation_feedback_target": "Onset {index}",
+	"generated_prompt_tapped_rhythm_dictation_visual": "Read the rhythm, then tap its onsets in time.",
+	"generated_prompt_tapped_rhythm_dictation_visual_audio": "Listen to or read the rhythm, then tap its onsets in time.",
+	"dictation_staff_prompt_label": "Rhythm on staff",
+	"dictation_piano_roll_prompt_label": "Rhythm piano roll",
+	"dictation_tapping_ready_visual": "Read the rhythm, then start tapping its onsets.",
+	"dictation_tapping_ready_visual_audio": "Read the rhythm or replay it, then start tapping its onsets.",
+	"dictation_tapping_staff_feedback_label": "Taps under the written rhythm"
 }

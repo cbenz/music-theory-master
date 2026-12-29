@@ -105,6 +105,7 @@ function normalizeQuestionSnapshot(value: unknown): Question {
 		...(isRepresentation(value.promptRepresentation)
 			? { promptRepresentation: normalizeRepresentation(value.promptRepresentation) }
 			: {}),
+		...(typeof value.promptAudio === 'boolean' ? { promptAudio: value.promptAudio } : {}),
 		...(isDictationAnswerMode(value.answerMode) ? { answerMode: value.answerMode } : {}),
 		...(isDictationTiming(value.timing) ? { timing: value.timing } : {}),
 		...(isAnswerControlId(value.answerControl) ? { answerControl: value.answerControl } : {}),
@@ -479,6 +480,9 @@ function validateQuestionSnapshot(value: unknown, path: string): void {
 	}
 	if (value.promptRepresentation !== undefined && !isRepresentation(value.promptRepresentation)) {
 		invalid(`${path}.promptRepresentation`, 'must be a valid representation');
+	}
+	if (value.promptAudio !== undefined && typeof value.promptAudio !== 'boolean') {
+		invalid(`${path}.promptAudio`, 'must be a boolean');
 	}
 	if (value.answerMode !== undefined && !isDictationAnswerMode(value.answerMode)) {
 		invalid(`${path}.answerMode`, 'must be written or tapped');

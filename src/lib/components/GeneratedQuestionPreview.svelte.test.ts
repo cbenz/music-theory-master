@@ -29,8 +29,19 @@ describe('GeneratedQuestionPreview', () => {
 		const tappedDictationCards = cards.filter((card) =>
 			(card.getAttribute('data-question-id') ?? '').includes('preview-tapped-rhythm-dictation')
 		);
-		expect(tappedDictationCards).toHaveLength(3);
+		expect(tappedDictationCards).toHaveLength(15);
 		expect(labels.some((label) => label.includes('Tapped rhythm dictation'))).toBe(true);
+		for (const promptRepresentation of ['staff', 'piano-roll']) {
+			for (const promptAudio of ['true', 'false']) {
+				const variants = tappedDictationCards.filter(
+					(card) =>
+						card.getAttribute('data-prompt-representation') === promptRepresentation &&
+						card.getAttribute('data-prompt-audio') === promptAudio &&
+						card.getAttribute('data-timing') === 'live'
+				);
+				expect(variants.length).toBeGreaterThan(0);
+			}
+		}
 	});
 
 	it('advances the seed deterministically when regenerating', async () => {

@@ -14,6 +14,8 @@ export type TappedDictationEngineOptions = {
 	tempoBpm?: number;
 	toleranceBeats?: number;
 	countInBeats?: number;
+	/** Whether the prompt rhythm plays when the tapping window starts. */
+	playPromptAudio?: boolean;
 };
 
 /**
@@ -28,6 +30,7 @@ export class TappedDictationEngine {
 	readonly tempoBpm: number;
 	readonly toleranceBeats: number;
 	readonly countInBeats: number;
+	readonly playPromptAudio: boolean;
 	readonly beats: number;
 	readonly values: readonly RhythmValueSpec[];
 
@@ -47,6 +50,7 @@ export class TappedDictationEngine {
 		this.tempoBpm = options.tempoBpm ?? TAPPED_RHYTHM_DICTATION_TEMPO;
 		this.toleranceBeats = options.toleranceBeats ?? TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS;
 		this.countInBeats = options.countInBeats ?? TAPPED_RHYTHM_DICTATION_COUNT_IN_BEATS;
+		this.playPromptAudio = options.playPromptAudio ?? true;
 	}
 
 	get windowEndBeats(): number {
@@ -112,7 +116,7 @@ export class TappedDictationEngine {
 		}
 
 		if (previousPhase < 0 && nextPhase >= 0) {
-			if (this.values.length > 0) {
+			if (this.playPromptAudio && this.values.length > 0) {
 				this.audio.playRhythmPattern(this.values, this.tempoBpm);
 			}
 		}

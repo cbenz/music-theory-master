@@ -253,6 +253,9 @@ export function renderStaff(
 			const noteIds = noteKeys.join(' ');
 			chordElement.setAttribute('data-note-id', noteIds);
 			chordElement.setAttribute('data-staff-chord', noteIds);
+			const chordCenterX =
+				(chordStaveNote.getNoteHeadBeginX() + chordStaveNote.getNoteHeadEndX()) / 2;
+			chordElement.setAttribute('data-note-x', chordCenterX.toFixed(2));
 			// VexFlow's chord-level hit rect covers every note and would swallow
 			// clicks meant for an individual notehead.
 			for (const rect of chordElement.querySelectorAll<SVGElement>(':scope > rect')) {
@@ -299,6 +302,8 @@ export function renderStaff(
 			const key = noteKeys[index] ?? note.id;
 			element.setAttribute('data-note-id', note.id);
 			element.setAttribute('data-staff-note', key);
+			const centerX = (staveNote.getNoteHeadBeginX() + staveNote.getNoteHeadEndX()) / 2;
+			element.setAttribute('data-note-x', centerX.toFixed(2));
 			if (options.noteOffsetPx !== undefined) {
 				element.setAttribute('transform', `translate(0 ${options.noteOffsetPx})`);
 			}

@@ -6,6 +6,8 @@
 		TAPPED_RHYTHM_DICTATION_TEMPO,
 		TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS,
 		evaluateTappedRhythmDictation,
+		normalizeRepresentation,
+		questionPromptHasAudio,
 		tappedRhythmDictationExpectedBeats,
 		tappedRhythmDictationExpectedOnsets,
 		tappedRhythmDictationTapsFromAnswer,
@@ -16,6 +18,7 @@
 	} from '#lib/domain/index.ts';
 	import type { AnswerEvaluation } from '#lib/domain/quiz.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import TappedRhythmDictationStaffFeedback from './rhythm/TappedRhythmDictationStaffFeedback.svelte';
 	import { TappedDictationEngine } from './rhythm/tapped-dictation-engine.svelte.ts';
 
 	let {
@@ -44,11 +47,17 @@
 
 	const audio = getAudioPort();
 	const clock = getClockPort();
+	const promptRepresentation = $derived(
+		question.promptRepresentation ? normalizeRepresentation(question.promptRepresentation) : 'audio'
+	);
+	const promptHasAudio = $derived(questionPromptHasAudio(question));
+	const values = $derived(tappedRhythmDictationValues(question));
 	const engine = new TappedDictationEngine({
 		audio,
 		clock,
 		values: untrack(() => tappedRhythmDictationValues(question)),
-		beats: untrack(() => tappedRhythmDictationExpectedBeats(question))
+		beats: untrack(() => tappedRhythmDictationExpectedBeats(question)),
+		playPromptAudio: untrack(() => questionPromptHasAudio(question))
 	});
 	untrack(() => {
 		engine.setTaps(tappedRhythmDictationTapsFromAnswer(questionAnswer) ?? []);
@@ -90,10 +99,16 @@
 			? evaluation.status !== 'unanswered'
 			: tappedRhythmDictationTapsFromAnswer(questionAnswer) !== undefined
 	);
-	const targetsVisible = $derived(validated || showCorrection);
+	const targetsVisible = $derived(validated || showCorrection || promptRepresentation !== 'audio');
 	const countdown = $derived(
 		engine.playing && engine.phase < 0 ? Math.max(1, Math.ceil(-engine.phase)) : 0
 	);
+	const readyText = $derived.by(() => {
+		if (promptRepresentation === 'audio') return m.dictation_tapping_ready();
+		return promptHasAudio
+			? m.dictation_tapping_ready_visual_audio()
+			: m.dictation_tapping_ready_visual();
+	});
 	const statusText = $derived(
 		countdown > 0
 			? m.dictation_tapping_countdown({ count: countdown })
@@ -101,7 +116,7 @@
 				? m.dictation_tapping_playing()
 				: engine.finished
 					? m.dictation_tapping_finished()
-					: m.dictation_tapping_ready()
+					: readyText
 	);
 	const startLabel = $derived(
 		engine.playing
@@ -202,6 +217,8 @@
 	data-validated={validated ? 'true' : 'false'}
 	data-tempo={tempoBpm}
 	data-tolerance={toleranceBeats}
+	data-prompt-representation={promptRepresentation}
+	data-prompt-audio={promptHasAudio ? 'true' : 'false'}
 >
 	<div class="flex flex-wrap items-center gap-3">
 		<Button
@@ -239,92 +256,106 @@
 		{statusText}
 	</p>
 
-	<svg
-		viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-		class="mx-auto h-auto w-full"
-		role="img"
-		aria-label={m.dictation_tapping_rule_label()}
-		data-testid={`${testIdPrefix}-tapped-rhythm-dictation-rule`}
-	>
-		{#each beatTicks as beat (beat)}
-			<line
-				x1={xFor(beat)}
-				y1={TOP}
-				x2={xFor(beat)}
-				y2={HEIGHT - 18}
-				stroke="var(--border)"
-				stroke-width="1"
-				stroke-dasharray="3 4"
-			/>
-			<text x={xFor(beat)} y={12} text-anchor="middle" class="fill-muted-foreground text-[9px]">
-				{beat + 1}
-			</text>
-		{/each}
-
-		<line
-			x1={LEFT}
-			y1={HEIGHT / 2}
-			x2={RIGHT}
-			y2={HEIGHT / 2}
-			stroke="var(--border)"
-			stroke-width="1.5"
+	{#if promptRepresentation === 'staff'}
+		<TappedRhythmDictationStaffFeedback
+			{values}
+			{onsets}
+			{detail}
+			phase={engine.phase}
+			playing={engine.playing}
+			{minBeat}
+			{maxBeat}
+			{toleranceBeats}
+			{testIdPrefix}
 		/>
-
-		{#if targetsVisible}
-			{#each onsets as onset, index (index)}
+	{:else}
+		<svg
+			viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+			class="mx-auto h-auto w-full"
+			role="img"
+			aria-label={m.dictation_tapping_rule_label()}
+			data-testid={`${testIdPrefix}-tapped-rhythm-dictation-rule`}
+		>
+			{#each beatTicks as beat (beat)}
 				<line
-					x1={xFor(onset)}
+					x1={xFor(beat)}
 					y1={TOP}
-					x2={xFor(onset)}
+					x2={xFor(beat)}
 					y2={HEIGHT - 18}
-					stroke="var(--primary)"
-					stroke-width="2"
-					opacity="0.55"
-					data-testid={`${testIdPrefix}-tapped-rhythm-dictation-target-${index}`}
-					data-onset={onset}
+					stroke="var(--border)"
+					stroke-width="1"
+					stroke-dasharray="3 4"
 				/>
+				<text x={xFor(beat)} y={12} text-anchor="middle" class="fill-muted-foreground text-[9px]">
+					{beat + 1}
+				</text>
+			{/each}
+
+			<line
+				x1={LEFT}
+				y1={HEIGHT / 2}
+				x2={RIGHT}
+				y2={HEIGHT / 2}
+				stroke="var(--border)"
+				stroke-width="1.5"
+			/>
+
+			{#if targetsVisible}
+				{#each onsets as onset, index (index)}
+					<line
+						x1={xFor(onset)}
+						y1={TOP}
+						x2={xFor(onset)}
+						y2={HEIGHT - 18}
+						stroke="var(--primary)"
+						stroke-width="2"
+						opacity="0.55"
+						data-testid={`${testIdPrefix}-tapped-rhythm-dictation-target-${index}`}
+						data-onset={onset}
+					/>
+					<circle
+						cx={xFor(onset)}
+						cy={HEIGHT / 2}
+						r="5"
+						class="fill-primary"
+						data-testid={`${testIdPrefix}-tapped-rhythm-dictation-target-dot-${index}`}
+					/>
+				{/each}
+			{/if}
+
+			{#each detail.tapDetails as tap, index (index)}
 				<circle
-					cx={xFor(onset)}
+					cx={xFor(tap.beat)}
 					cy={HEIGHT / 2}
-					r="5"
-					class="fill-primary"
-					data-testid={`${testIdPrefix}-tapped-rhythm-dictation-target-dot-${index}`}
+					r="6"
+					fill={tapColor(tap)}
+					stroke="var(--card)"
+					stroke-width="1.5"
+					style={`color: ${tapColor(tap)}`}
+					data-testid={`${testIdPrefix}-tapped-rhythm-dictation-tap-${index}`}
+					data-beat={tap.beat}
+					data-status={tap.status}
+					data-extra={tap.extra ? 'true' : 'false'}
+					data-precision={tapRatio(tap).toFixed(3)}
+					data-error-ms={tap.errorMs ?? ''}
 				/>
 			{/each}
-		{/if}
 
-		{#each detail.tapDetails as tap, index (index)}
-			<circle
-				cx={xFor(tap.beat)}
-				cy={HEIGHT / 2}
-				r="6"
-				fill={tapColor(tap)}
-				stroke="var(--card)"
-				stroke-width="1.5"
-				style={`color: ${tapColor(tap)}`}
-				data-testid={`${testIdPrefix}-tapped-rhythm-dictation-tap-${index}`}
-				data-beat={tap.beat}
-				data-status={tap.status}
-				data-extra={tap.extra ? 'true' : 'false'}
-				data-precision={tapRatio(tap).toFixed(3)}
-				data-error-ms={tap.errorMs ?? ''}
-			/>
-		{/each}
-
-		{#if engine.playing && engine.phase >= minBeat && engine.phase <= maxBeat}
-			<line
-				x1={xFor(engine.phase)}
-				y1={TOP - 4}
-				x2={xFor(engine.phase)}
-				y2={HEIGHT - 12}
-				stroke="var(--destructive)"
-				stroke-width="2"
-				data-testid={`${testIdPrefix}-tapped-rhythm-dictation-playhead`}
-				data-phase={engine.phase.toFixed(3)}
-				aria-label={m.dictation_tapping_playhead()}
-			/>
-		{/if}
-	</svg>
+			{#if engine.playing && engine.phase >= minBeat && engine.phase <= maxBeat}
+				<line
+					x1={xFor(engine.phase)}
+					y1={TOP - 4}
+					x2={xFor(engine.phase)}
+					y2={HEIGHT - 12}
+					stroke="var(--destructive)"
+					stroke-width="2"
+					data-testid={`${testIdPrefix}-tapped-rhythm-dictation-playhead`}
+					data-phase={engine.phase.toFixed(3)}
+					aria-label={m.dictation_tapping_playhead()}
+				/>
+			{/if}
+		</svg>
+	{/if}
 
 	{#if validated}
 		<div

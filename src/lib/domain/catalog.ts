@@ -125,6 +125,7 @@ export type Question = {
 	expectedAnswer: Answer;
 	representations: Representation[];
 	promptRepresentation?: Representation;
+	promptAudio?: boolean;
 	answerMode?: DictationAnswerMode;
 	timing?: DictationTiming;
 	answerControl?: AnswerControlId;
@@ -197,6 +198,18 @@ export function questionUsesAudioPrompt(
 		return normalizeRepresentation(question.promptRepresentation) === 'audio';
 	}
 	return isAudioOnlyQuestion(question);
+}
+
+/** True when a Question prompt includes audio, either audio-only or a visual prompt with optional audio. */
+export function questionPromptHasAudio(
+	question: Pick<Question, 'representations' | 'promptRepresentation' | 'promptAudio'>
+): boolean {
+	if (question.promptRepresentation !== undefined) {
+		const prompt = normalizeRepresentation(question.promptRepresentation);
+		if (prompt === 'audio') return true;
+		return question.promptAudio === true;
+	}
+	return isAudioOnlyQuestion(question) || question.promptAudio === true;
 }
 
 /** True when a Topic belongs to the virtual Representations branch. */

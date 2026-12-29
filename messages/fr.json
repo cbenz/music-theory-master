@@ -2211,5 +2211,12 @@
 	"dictation_feedback_expected_onsets": "Débuts attendus",
 	"dictation_feedback_summary_correct": "Chaque début a été tapé dans la tolérance, sans frappe en trop.",
 	"dictation_feedback_summary_incorrect": "Certains débuts sont manqués, hors tolérance, ou suivis d’une frappe en trop.",
-	"dictation_feedback_target": "Début {index}"
+	"dictation_feedback_target": "Début {index}",
+	"generated_prompt_tapped_rhythm_dictation_visual": "Lisez le rythme, puis tapez ses débuts en rythme.",
+	"generated_prompt_tapped_rhythm_dictation_visual_audio": "Écoutez ou lisez le rythme, puis tapez ses débuts en rythme.",
+	"dictation_staff_prompt_label": "Rythme sur portée",
+	"dictation_piano_roll_prompt_label": "Piano roll rythmique",
+	"dictation_tapping_ready_visual": "Lisez le rythme, puis commencez à taper ses débuts.",
+	"dictation_tapping_ready_visual_audio": "Lisez le rythme ou réécoutez-le, puis commencez à taper ses débuts.",
+	"dictation_tapping_staff_feedback_label": "Frappes sous le rythme écrit"
 }

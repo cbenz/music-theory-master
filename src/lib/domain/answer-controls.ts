@@ -159,7 +159,7 @@ export const ANSWER_CONTROL_REGISTRY: Record<AnswerControlId, AnswerControlDefin
 		family: 'dictation',
 		generatorKind: 'tapped-rhythm-dictation',
 		selection: 'multi',
-		representations: ['audio'],
+		representations: ['audio', 'staff', 'piano-roll'],
 		messageKey: 'answer_control_tapped_rhythm_dictation'
 	}
 };
