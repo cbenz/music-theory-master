@@ -1217,6 +1217,30 @@ describe('VisualBench', () => {
 		expect(chordCall?.[1].chord).toBe(true);
 		expect(chordCall?.[1].notes.map((note) => note.id)).toEqual(['C4', 'E4', 'G4', 'Bb4']);
 		expect(chordCall?.[1].notes.at(-1)).toMatchObject({ name: 'B', octave: 4, accidental: -1 });
+
+		const multiMeasureCall = vi
+			.mocked(renderStaff)
+			.mock.calls.find(([container]) =>
+				container.closest('[data-testid="bench-staff-example-multi-measure-rhythm"]')
+			);
+		expect(multiMeasureCall?.[1]).toMatchObject({
+			mode: 'rhythm',
+			measureCapacityBeats: 4,
+			segmentBoundaries: [8]
+		});
+		expect(multiMeasureCall?.[1].notes.map((note) => note.duration)).toEqual([
+			'quarter',
+			'quarter',
+			'quarter',
+			'half',
+			'quarter',
+			'quarter',
+			'quarter'
+		]);
+		expect(multiMeasureCall?.[1].notes[3]).toMatchObject({ startBeat: 3, durationBeats: 2 });
+		expect(
+			screen.getByText('Multi-measure rhythm with a tie across an internal barline')
+		).toBeTruthy();
 	});
 
 	it('composes staff states from its toolbar', async () => {

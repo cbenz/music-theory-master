@@ -1,7 +1,16 @@
-import { Accidental, Formatter, Metrics, Renderer, Stave, StaveNote, Voice } from 'vexflow';
+import {
+	Accidental,
+	Formatter,
+	Metrics,
+	Renderer,
+	Stave,
+	StaveNote,
+	StaveTie,
+	Voice
+} from 'vexflow';
 import { applyPointerCursor } from './pointer-cursor.ts';
 
-export type StaffNoteDuration = 'whole' | 'half' | 'quarter';
+export type StaffNoteDuration = 'whole' | 'half' | 'quarter' | 'eighth' | 'sixteenth';
 
 export type StaffAdapterNote = {
 	/** Stable Note event identity, preserved across pitch changes and reorders. */
@@ -10,16 +19,41 @@ export type StaffAdapterNote = {
 	octave: number;
 	accidental?: number;
 	duration?: StaffNoteDuration;
+	/** Start position in beats on a rhythm staff, used by multi-measure rhythm layout. */
+	startBeat?: number;
+	/** Duration in beats on a rhythm staff; defaults to the nominal duration value. */
+	durationBeats?: number;
 };
 
 const VEXFLOW_DURATIONS: Record<StaffNoteDuration, string> = {
 	whole: 'w',
 	half: 'h',
-	quarter: 'q'
+	quarter: 'q',
+	eighth: '8',
+	sixteenth: '16'
 };
+
+const DURATION_BEATS: Record<StaffNoteDuration, number> = {
+	whole: 4,
+	half: 2,
+	quarter: 1,
+	eighth: 0.5,
+	sixteenth: 0.25
+};
+
+const BEATS_EPSILON = 1e-6;
 
 function durationCode(note: StaffAdapterNote): string {
 	return VEXFLOW_DURATIONS[note.duration ?? 'quarter'];
+}
+
+function durationForBeats(beats: number): StaffNoteDuration | undefined {
+	if (Math.abs(beats - 4) <= BEATS_EPSILON) return 'whole';
+	if (Math.abs(beats - 2) <= BEATS_EPSILON) return 'half';
+	if (Math.abs(beats - 1) <= BEATS_EPSILON) return 'quarter';
+	if (Math.abs(beats - 0.5) <= BEATS_EPSILON) return 'eighth';
+	if (Math.abs(beats - 0.25) <= BEATS_EPSILON) return 'sixteenth';
+	return undefined;
 }
 
 export type StaffClef = 'treble' | 'bass' | 'alto' | 'none';
@@ -51,6 +85,12 @@ export type StaffRenderOptions = {
 	width?: number;
 	height?: number;
 	chord?: boolean;
+	/** Whole-beat capacity of one measure, enabling multi-measure rhythm layout. */
+	measureCapacityBeats?: number;
+	/** Explicit number of measures to render in multi-measure rhythm layout. */
+	measureCount?: number;
+	/** Beat positions of segment boundaries; no tie is drawn across them. */
+	segmentBoundaries?: readonly number[];
 };
 
 export type StaffRenderHandle = {
@@ -125,6 +165,14 @@ export function renderStaff(
 	const clef = mode === 'rhythm' ? 'none' : (options.clef ?? 'treble');
 	const noteClef = clef === 'none' ? 'treble' : clef;
 	const height = options.height ?? 180;
+
+	if (
+		mode === 'rhythm' &&
+		options.measureCapacityBeats !== undefined &&
+		options.measureCapacityBeats > 0
+	) {
+		return renderMultiMeasureRhythmStaff(container, options, options.measureCapacityBeats);
+	}
 
 	function accidentalSymbol(note: StaffAdapterNote): string | undefined {
 		if (note.accidental !== undefined) {
@@ -407,6 +455,237 @@ export function renderStaff(
 				clearTimeout(suppressClickTimer);
 				suppressClickTimer = null;
 			}
+			container.innerHTML = '';
+		}
+	};
+}
+
+type MultiMeasureFragment = {
+	note: StaffAdapterNote;
+	key: string;
+	measureIndex: number;
+	beats: number;
+	part: 'only' | 'start' | 'middle' | 'end';
+	tieFromPrevious: boolean;
+	staveNote?: StaveNote;
+};
+
+function renderMultiMeasureRhythmStaff(
+	container: HTMLDivElement,
+	options: StaffRenderOptions,
+	measureCapacityBeats: number
+): StaffRenderHandle {
+	const selectedIds = options.selectedIds ?? (options.selectedId ? [options.selectedId] : []);
+	const noteKeys = options.notes.map((note, index) => options.noteKeys?.[index] ?? note.id);
+	const segmentBoundaries = options.segmentBoundaries ?? [];
+	const isSegmentBoundary = (beat: number) =>
+		segmentBoundaries.some((boundary) => Math.abs(boundary - beat) <= BEATS_EPSILON);
+	const noteClef = 'treble';
+	const height = options.height ?? 180;
+
+	const fragments: MultiMeasureFragment[] = [];
+	const sourceFragments: MultiMeasureFragment[][] = [];
+	let cursor = 0;
+	for (const [index, note] of options.notes.entries()) {
+		const durationBeats = note.durationBeats ?? DURATION_BEATS[note.duration ?? 'quarter'];
+		if (!(durationBeats > 0)) continue;
+		const startBeat = note.startBeat ?? cursor;
+		const endBeat = startBeat + durationBeats;
+		cursor = Math.max(cursor, endBeat);
+		const cuts = new Set<number>([startBeat, endBeat]);
+		const firstMeasureBoundary =
+			(Math.floor((startBeat + BEATS_EPSILON) / measureCapacityBeats) + 1) * measureCapacityBeats;
+		for (
+			let boundary = firstMeasureBoundary;
+			boundary < endBeat - BEATS_EPSILON;
+			boundary += measureCapacityBeats
+		) {
+			cuts.add(boundary);
+		}
+		for (const boundary of segmentBoundaries) {
+			if (boundary > startBeat + BEATS_EPSILON && boundary < endBeat - BEATS_EPSILON) {
+				cuts.add(boundary);
+			}
+		}
+		const orderedCuts = [...cuts].sort((left, right) => left - right);
+		const key = noteKeys[index] ?? note.id;
+		const fragmentsForNote: MultiMeasureFragment[] = [];
+		for (let cutIndex = 0; cutIndex < orderedCuts.length - 1; cutIndex += 1) {
+			const fragmentStart = orderedCuts[cutIndex] ?? startBeat;
+			const fragmentEnd = orderedCuts[cutIndex + 1] ?? endBeat;
+			const part: MultiMeasureFragment['part'] =
+				orderedCuts.length === 2
+					? 'only'
+					: cutIndex === 0
+						? 'start'
+						: cutIndex === orderedCuts.length - 2
+							? 'end'
+							: 'middle';
+			const fragment: MultiMeasureFragment = {
+				note,
+				key,
+				measureIndex: Math.max(
+					0,
+					Math.floor((fragmentStart + BEATS_EPSILON) / measureCapacityBeats)
+				),
+				beats: fragmentEnd - fragmentStart,
+				part,
+				tieFromPrevious: cutIndex > 0 && !isSegmentBoundary(fragmentStart)
+			};
+			fragments.push(fragment);
+			fragmentsForNote.push(fragment);
+		}
+		sourceFragments.push(fragmentsForNote);
+	}
+
+	const computedMeasureCount = fragments.reduce(
+		(max, fragment) => Math.max(max, fragment.measureIndex + 1),
+		1
+	);
+	const measureCount = Math.max(options.measureCount ?? 0, computedMeasureCount);
+	const byMeasure: MultiMeasureFragment[][] = Array.from({ length: measureCount }, () => []);
+	for (const fragment of fragments) {
+		byMeasure[fragment.measureIndex]?.push(fragment);
+	}
+
+	const left = 10;
+	const neededWidths = byMeasure.map((measureFragments) =>
+		Math.max(96, 44 + measureFragments.length * 52)
+	);
+	let measureWidths = neededWidths;
+	if (options.width !== undefined) {
+		const available = Math.max(measureCount * 70, options.width - left * 2);
+		const naturalTotal = neededWidths.reduce((sum, width) => sum + width, 0);
+		const scale = naturalTotal > 0 ? available / naturalTotal : 1;
+		measureWidths = neededWidths.map((width) => Math.max(70, width * scale));
+	}
+	const totalWidth =
+		options.width ?? Math.ceil(left * 2 + measureWidths.reduce((sum, width) => sum + width, 0));
+
+	const renderer = new Renderer(container, Renderer.Backends.SVG);
+	renderer.resize(totalWidth, height);
+	const context = renderer.getContext();
+	const staveY = 32;
+	let x = left;
+	const staves: Stave[] = [];
+
+	for (let measureIndex = 0; measureIndex < measureCount; measureIndex += 1) {
+		const measureWidth = measureWidths[measureIndex] ?? 96;
+		const stave = new Stave(x, staveY, measureWidth, { numLines: 1 });
+		stave.setContext(context).draw();
+		const measureEl = container.querySelector(`[id="vf-${stave.getAttribute('id')}"]`);
+		measureEl?.setAttribute('data-staff-measure', String(measureIndex));
+		measureEl?.classList.add('staff-measure');
+		const barlines = stave.getModifiers(undefined, 'Barline');
+		barlines.forEach((barline, barlineIndex) => {
+			const el = container.querySelector(`[id="vf-${barline.getAttribute('id')}"]`);
+			const kind =
+				barlineIndex === 0
+					? measureIndex === 0
+						? 'start'
+						: 'internal'
+					: measureIndex === measureCount - 1
+						? 'end'
+						: 'internal';
+			el?.setAttribute('data-staff-barline', kind);
+		});
+		staves.push(stave);
+
+		const measureFragments = byMeasure[measureIndex] ?? [];
+		const staveNotes: StaveNote[] = [];
+		for (const fragment of measureFragments) {
+			const duration = durationForBeats(fragment.beats);
+			if (!duration) continue;
+			const staveNote = new StaveNote({
+				keys: [RHYTHM_LINE_KEY],
+				duration: VEXFLOW_DURATIONS[duration],
+				clef: noteClef
+			});
+			if (selectedIds.includes(fragment.key)) {
+				staveNote.setStyle({ fillStyle: '#2563eb', strokeStyle: '#2563eb' });
+			}
+			fragment.staveNote = staveNote;
+			staveNotes.push(staveNote);
+		}
+		if (staveNotes.length > 0) {
+			const voice = new Voice({
+				numBeats: Math.max(measureCapacityBeats, measureFragments.length),
+				beatValue: 4
+			});
+			voice.setMode(Voice.Mode.SOFT);
+			voice.addTickables(staveNotes);
+			const formatter = new Formatter();
+			formatter.joinVoices([voice]);
+			const noteStartX = stave.getNoteStartX();
+			const formatWidth = Math.max(24, measureWidth - (noteStartX - x) - 16);
+			formatter.format([voice], formatWidth);
+			voice.draw(context, stave);
+			for (const fragment of measureFragments) {
+				const staveNote = fragment.staveNote;
+				const element = staveNote?.getSVGElement();
+				if (!staveNote || !element) continue;
+				element.setAttribute('data-note-id', fragment.note.id);
+				const duration = durationForBeats(fragment.beats);
+				if (duration) element.setAttribute('data-staff-duration', duration);
+				const centerX = (staveNote.getNoteHeadBeginX() + staveNote.getNoteHeadEndX()) / 2;
+				element.setAttribute('data-note-x', centerX.toFixed(2));
+				if (fragment.part === 'only' || fragment.part === 'start') {
+					element.setAttribute('data-staff-note', fragment.key);
+				} else {
+					element.setAttribute('data-staff-tie-source', fragment.key);
+				}
+				if (fragment.part !== 'only') {
+					element.setAttribute('data-staff-tie-part', fragment.part);
+				}
+				if (options.noteOffsetPx !== undefined) {
+					element.setAttribute('transform', `translate(0 ${options.noteOffsetPx})`);
+				}
+				element.classList.add('staff-note');
+				if (fragment.part === 'only' || fragment.part === 'start') {
+					element.querySelector('.vf-notehead')?.classList.add('staff-notehead');
+					applyPointerCursor(element, {
+						disabled: options.disabled,
+						selectable: options.interactive
+					});
+					if (options.interactive) {
+						element.setAttribute('role', 'button');
+						element.setAttribute('tabindex', '-1');
+						element.setAttribute('aria-label', fragment.note.id);
+						element.addEventListener('click', (event) => {
+							if (event.shiftKey) options.onNoteClick?.(fragment.key, { additive: true });
+							else options.onNoteClick?.(fragment.key);
+						});
+						element.addEventListener('focus', () => options.onNoteFocus?.(fragment.key));
+						element.addEventListener('keydown', (event) => options.onNoteKeyDown?.(event));
+					}
+				}
+			}
+		}
+		x += measureWidth;
+	}
+
+	for (const fragmentsForNote of sourceFragments) {
+		for (let index = 1; index < fragmentsForNote.length; index += 1) {
+			const previous = fragmentsForNote[index - 1];
+			const current = fragmentsForNote[index];
+			if (!current?.tieFromPrevious || !previous?.staveNote || !current.staveNote) continue;
+			const tie = new StaveTie({
+				firstNote: previous.staveNote,
+				lastNote: current.staveNote,
+				firstIndexes: [0],
+				lastIndexes: [0]
+			});
+			tie.setAttribute('class', 'staff-tie');
+			tie.setContext(context).draw();
+			const tieElement = container.querySelector(`[id="vf-${tie.getAttribute('id')}"]`);
+			tieElement?.setAttribute('data-staff-tie', current.key);
+			tieElement?.setAttribute('data-tie-from-measure', String(previous.measureIndex));
+			tieElement?.setAttribute('data-tie-to-measure', String(current.measureIndex));
+		}
+	}
+
+	return {
+		destroy: () => {
 			container.innerHTML = '';
 		}
 	};

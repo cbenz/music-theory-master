@@ -106,6 +106,7 @@
 				notes={staffNotes}
 				mode="rhythm"
 				clef="none"
+				measureCapacityBeats={4}
 				selectable={false}
 				editable={false}
 				containerTestId="tapped-rhythm-dictation-staff-prompt"

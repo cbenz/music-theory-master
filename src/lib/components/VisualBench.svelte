@@ -26,6 +26,7 @@
 	import { createAuditionPlayer } from '#lib/audio/audition-player.svelte.ts';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
+	import { rhythmStaffNotes } from './rhythm/dictation-rhythm.ts';
 	import {
 		selectedAfterSelect,
 		selectionAfterBox,
@@ -178,6 +179,15 @@
 		octave: note.octave,
 		...(note.accidental !== 0 ? { accidental: note.accidental } : {})
 	}));
+	const multiMeasureStaffNotes = rhythmStaffNotes([
+		{ value: 'quarter' },
+		{ value: 'quarter' },
+		{ value: 'quarter' },
+		{ value: 'half' },
+		{ value: 'quarter' },
+		{ value: 'quarter' },
+		{ value: 'quarter' }
+	]);
 	const noop = () => {};
 	const BENCH_PROPS = {
 		disabled: 'disabled',
@@ -195,6 +205,7 @@
 		allowMove: 'allowMove',
 		duration: 'duration',
 		snapStep: 'snapStep',
+		measureCapacityBeats: 'measureCapacityBeats',
 		defaultDuration: 'defaultDuration',
 		displayedNoteIds: 'displayedNoteIds',
 		timeScale: 'timeScale',
@@ -2090,6 +2101,25 @@
 									notes={c7StaffNotes}
 									chord
 									containerTestId="bench-staff-example-chord"
+								/>
+							</figure>
+							<figure class="flex min-w-0 flex-col gap-2">
+								<figcaption class="flex flex-col gap-0.5">
+									<span class="font-mono text-xs text-muted-foreground">
+										{`${BENCH_PROPS.measureCapacityBeats}={4}`}
+									</span>
+									<span class="text-xs text-muted-foreground">
+										{m.bench_staff_example_multi_measure_rhythm()}
+									</span>
+								</figcaption>
+								<StaffNotation
+									notes={multiMeasureStaffNotes}
+									mode="rhythm"
+									clef="none"
+									measureCapacityBeats={4}
+									segmentBoundaries={[8]}
+									selectable={false}
+									containerTestId="bench-staff-example-multi-measure-rhythm"
 								/>
 							</figure>
 						</div>

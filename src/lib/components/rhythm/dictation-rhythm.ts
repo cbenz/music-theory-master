@@ -2,14 +2,60 @@ import { createSpelledNote, rhythmValueBeats, type RhythmValueSpec } from '#lib/
 import type { PianoRollEvent } from '#lib/components/representations/piano-layout.ts';
 import type { StaffAdapterNote } from '#lib/representation/staff-adapter.ts';
 
-/** Read-only rhythm-mode staff notes, one per rhythm value, ignoring pitch. */
+const RHYTHM_STAFF_DURATIONS: Record<string, StaffAdapterNote['duration']> = {
+	whole: 'whole',
+	half: 'half',
+	quarter: 'quarter',
+	eighth: 'eighth',
+	sixteenth: 'sixteenth'
+};
+
+/**
+ * Read-only rhythm-mode staff notes, one per rhythm value, ignoring pitch.
+ * Start and duration in beats let the staff adapter split values across
+ * internal measure barlines and tie the resulting fragments.
+ */
 export function rhythmStaffNotes(values: readonly RhythmValueSpec[]): StaffAdapterNote[] {
-	return values.map((value, index) => ({
-		id: `rhythm-onset-${index}`,
-		name: 'C',
-		octave: 4,
-		duration: value.value === 'half' ? 'half' : 'quarter'
-	}));
+	let startBeat = 0;
+	return values.map((value, index) => {
+		const beats = rhythmValueBeats(value);
+		const note: StaffAdapterNote = {
+			id: `rhythm-onset-${index}`,
+			name: 'C',
+			octave: 4,
+			duration: RHYTHM_STAFF_DURATIONS[value.value] ?? 'quarter',
+			startBeat,
+			durationBeats: beats
+		};
+		startBeat += beats;
+		return note;
+	});
+}
+
+/** Read-only staff line for one multi-measure rhythm segment. */
+export function rhythmStaffSegmentNotes(
+	values: readonly RhythmValueSpec[],
+	options: {
+		startBeat?: number;
+		durationBeats?: number;
+		idPrefix?: string;
+	} = {}
+): StaffAdapterNote[] {
+	let startBeat = options.startBeat ?? 0;
+	const idPrefix = options.idPrefix ?? 'rhythm-onset';
+	return values.map((value, index) => {
+		const beats = rhythmValueBeats(value);
+		const note: StaffAdapterNote = {
+			id: `${idPrefix}-${index}`,
+			name: 'C',
+			octave: 4,
+			duration: RHYTHM_STAFF_DURATIONS[value.value] ?? 'quarter',
+			startBeat,
+			durationBeats: beats
+		};
+		startBeat += beats;
+		return note;
+	});
 }
 
 /** Read-only rhythm-mode piano-roll events aligned on the beat grid. */

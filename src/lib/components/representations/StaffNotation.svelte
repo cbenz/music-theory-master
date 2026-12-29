@@ -33,6 +33,9 @@
 		noteOffsetPx = undefined,
 		width = undefined,
 		height = undefined,
+		measureCapacityBeats = undefined,
+		measureCount = undefined,
+		segmentBoundaries = undefined,
 		containerTestId = 'staff-notation',
 		onNoteSelect,
 		onNoteMove,
@@ -55,6 +58,9 @@
 		noteOffsetPx?: number;
 		width?: number;
 		height?: number;
+		measureCapacityBeats?: number;
+		measureCount?: number;
+		segmentBoundaries?: readonly number[];
 		containerTestId?: string;
 		onNoteSelect?: (noteId: string, options?: SelectionOptions) => void;
 		onNoteMove?: (move: StaffNoteMove) => void;
@@ -332,6 +338,9 @@
 				noteOffsetPx,
 				width,
 				height,
+				measureCapacityBeats,
+				measureCount,
+				segmentBoundaries,
 				onNoteClick: (noteId: string, options?: SelectionOptions) => {
 					if (!canSelect) return;
 					if (options?.additive) onNoteSelect?.(noteId, options);

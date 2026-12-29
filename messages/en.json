@@ -1885,6 +1885,7 @@
 	"bench_roll_example_d_major": "D-major filtered rows",
 	"bench_roll_example_seconds": "Seconds example",
 	"bench_staff_title": "Staff notation",
+	"bench_staff_example_multi_measure_rhythm": "Multi-measure rhythm with a tie across an internal barline",
 	"bench_disabled": "Disabled",
 	"bench_states_title": "States",
 	"bench_state_toolbar": "State",

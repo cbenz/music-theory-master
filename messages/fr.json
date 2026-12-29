@@ -1885,6 +1885,7 @@
 	"bench_roll_example_d_major": "Lignes filtrées en ré majeur",
 	"bench_roll_example_seconds": "Exemple en secondes",
 	"bench_staff_title": "Notation sur portée",
+	"bench_staff_example_multi_measure_rhythm": "Rythme sur plusieurs mesures avec une liaison au-delà d’une barre interne",
 	"bench_disabled": "Désactivé",
 	"bench_states_title": "États",
 	"bench_state_toolbar": "État",

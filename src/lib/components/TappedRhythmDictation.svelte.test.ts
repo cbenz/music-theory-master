@@ -416,6 +416,37 @@ describe('Tapped rhythm dictation visual prompts live', () => {
 		expect(Math.abs(Number(tap.getAttribute('cx')) - noteX)).toBeLessThan(10);
 	});
 
+	it('shows internal measure barlines on a multi-measure staff prompt', () => {
+		const [question] = generateQuestions(
+			{
+				id: 'tpl-test-tapped-rhythm-staff-multi-measure',
+				topicId: 'custom',
+				generator: { kind: 'tapped-rhythm-dictation' },
+				format: 'construct',
+				perception: 'hear',
+				production: 'play',
+				difficulty: 'hard',
+				representations: ['staff'],
+				answerControls: ['tapped-rhythm-dictation'],
+				promptRepresentation: 'staff',
+				promptAudio: false,
+				answerMode: 'tapped',
+				timing: 'live'
+			},
+			{ seed: 5, count: 1 }
+		);
+		if (!question) throw new Error('expected tapped rhythm dictation question');
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		const prompt = screen.getByTestId('tapped-rhythm-dictation-staff-prompt');
+		expect(prompt.querySelectorAll('[data-staff-measure]')).toHaveLength(2);
+		expect(prompt.querySelectorAll('[data-staff-barline="internal"]')).toHaveLength(2);
+	});
+
 	it('plays optional audio on a staff prompt without gating the answer controls', async () => {
 		const question = visualTappedRhythmQuestion('staff', true);
 		const values = tappedRhythmDictationValues(question);

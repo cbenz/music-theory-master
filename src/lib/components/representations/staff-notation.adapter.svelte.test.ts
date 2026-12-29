@@ -146,6 +146,110 @@ describe('StaffNotation adapter', () => {
 		expect(new Set(noteYs).size).toBe(1);
 	});
 
+	it('renders internal measure barlines and a tie for a half value crossing a rhythm barline', () => {
+		const values = [
+			'quarter',
+			'quarter',
+			'quarter',
+			'half',
+			'quarter',
+			'quarter',
+			'quarter'
+		] as const;
+		let startBeat = 0;
+		const notes = values.map((value, index) => {
+			const beats = value === 'half' ? 2 : 1;
+			const note = {
+				id: `rhythm-${index}`,
+				name: 'C',
+				octave: 4,
+				duration: value,
+				startBeat,
+				durationBeats: beats
+			};
+			startBeat += beats;
+			return note;
+		});
+		render(StaffNotation, {
+			notes,
+			mode: 'rhythm',
+			clef: 'none',
+			measureCapacityBeats: 4,
+			segmentBoundaries: [8],
+			selectable: false
+		});
+		const staff = svg(screen.getByTestId('staff-notation'));
+		expect(staff.querySelectorAll('[data-staff-measure]')).toHaveLength(2);
+		expect(staff.querySelectorAll('[data-staff-barline="internal"]')).toHaveLength(2);
+		expect(staff.querySelectorAll('[data-staff-note]')).toHaveLength(values.length);
+		const tiedFragments = staff.querySelectorAll('[data-note-id="rhythm-3"]');
+		expect(tiedFragments).toHaveLength(2);
+		expect(tiedFragments[0]?.getAttribute('data-staff-tie-part')).toBe('start');
+		expect(tiedFragments[1]?.getAttribute('data-staff-tie-part')).toBe('end');
+		expect(tiedFragments[0]?.getAttribute('data-staff-duration')).toBe('quarter');
+		expect(tiedFragments[1]?.getAttribute('data-staff-duration')).toBe('quarter');
+		expect(tiedFragments[0]?.getAttribute('data-staff-note')).toBe('rhythm-3');
+		expect(tiedFragments[1]?.hasAttribute('data-staff-note')).toBe(false);
+		const ties = staff.querySelectorAll('[data-staff-tie]');
+		expect(ties).toHaveLength(1);
+		expect(ties[0]?.getAttribute('data-staff-tie')).toBe('rhythm-3');
+		expect(ties[0]?.getAttribute('data-tie-from-measure')).toBe('0');
+		expect(ties[0]?.getAttribute('data-tie-to-measure')).toBe('1');
+		expect(ties[0]?.classList.contains('vf-stavetie')).toBe(true);
+		expect(ties[0]?.querySelectorAll('path').length).toBeGreaterThan(0);
+	});
+
+	it('ties a quarter value that crosses an internal measure barline', () => {
+		render(StaffNotation, {
+			notes: [
+				{
+					id: 'crossing-quarter',
+					name: 'C',
+					octave: 4,
+					duration: 'quarter',
+					startBeat: 3.5,
+					durationBeats: 1
+				}
+			],
+			mode: 'rhythm',
+			clef: 'none',
+			measureCapacityBeats: 4,
+			segmentBoundaries: [8],
+			selectable: false
+		});
+		const staff = svg(screen.getByTestId('staff-notation'));
+		expect(staff.querySelectorAll('[data-staff-measure]')).toHaveLength(2);
+		const fragments = staff.querySelectorAll('[data-note-id="crossing-quarter"]');
+		expect(fragments).toHaveLength(2);
+		expect(fragments[0]?.getAttribute('data-staff-duration')).toBe('eighth');
+		expect(fragments[1]?.getAttribute('data-staff-duration')).toBe('eighth');
+		expect(staff.querySelectorAll('[data-staff-tie="crossing-quarter"]')).toHaveLength(1);
+	});
+
+	it('does not draw a tie at a segment boundary', () => {
+		render(StaffNotation, {
+			notes: [
+				{
+					id: 'segment-crossing',
+					name: 'C',
+					octave: 4,
+					duration: 'half',
+					startBeat: 3,
+					durationBeats: 2
+				}
+			],
+			mode: 'rhythm',
+			clef: 'none',
+			measureCapacityBeats: 4,
+			segmentBoundaries: [4, 8],
+			selectable: false
+		});
+		const staff = svg(screen.getByTestId('staff-notation'));
+		expect(staff.querySelectorAll('[data-staff-measure]')).toHaveLength(2);
+		expect(staff.querySelectorAll('[data-staff-tie]')).toHaveLength(0);
+		expect(staff.querySelectorAll('[data-staff-tie-part]')).toHaveLength(2);
+	});
+
 	it('keeps a one-line stave and moves the notehead vertically by semitone offset', () => {
 		render(StaffNotation, {
 			notes: [{ id: 'C#4', name: 'C#', octave: 4, duration: 'whole' }],
