@@ -63,7 +63,7 @@
 	}
 
 	function measure() {
-		if (!surface) return;
+		if (!surface || !showTargets) return;
 		const svg = surface.querySelector('svg');
 		const parsedWidth = Number(svg?.getAttribute('width') ?? '');
 		const nextWidth = Number.isFinite(parsedWidth) && parsedWidth > 0 ? parsedWidth : 640;
@@ -85,7 +85,8 @@
 		void values;
 		void onsets;
 		void showTargets;
-		if (!showTargets && notePoints.length > 0) notePoints = [];
+		const hasPoints = notePoints.length > 0;
+		if (!showTargets && hasPoints) notePoints = [];
 		let cancelled = false;
 		const run = () => {
 			if (!cancelled) measure();

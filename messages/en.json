@@ -2228,6 +2228,8 @@
 	"dictation_long_tapping_ready": "Replay the rhythm, then start tapping all segments in one continuous run.",
 	"dictation_long_tapping_ready_visual": "Read the rhythm, then start tapping all segments in one continuous run.",
 	"dictation_long_tapping_ready_visual_audio": "Read the rhythm or replay it, then start tapping all segments in one continuous run.",
+	"dictation_long_tapping_ready_memory_visual_audio": "Read or replay the rhythm, then each segment hides and you tap it from memory after its countdown.",
+	"dictation_long_tapping_ready_memory": "Replay the rhythm if needed. Each segment plays, counts down, then you tap it from memory.",
 	"dictation_long_tapping_playing": "Tap the onsets across the segments now",
 	"dictation_long_tapping_finished": "Tapping window closed. Validate your taps.",
 	"dictation_long_rule_label": "Long rhythm tapping time rule: recorded taps, measures and expected onsets",

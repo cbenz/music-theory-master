@@ -190,10 +190,20 @@
 	let hiddenPromptQuestionId = $state<string | null>(null);
 	let hiddenPrompt = $state(false);
 	const promptHidden = $derived(hiddenPromptQuestionId === question.id ? hiddenPrompt : false);
+	let promptSegmentQuestionId = $state<string | null>(null);
+	let promptSegment = $state(0);
+	const activePromptSegment = $derived(promptSegmentQuestionId === question.id ? promptSegment : 0);
 
 	function setPromptHidden(hidden: boolean) {
+		if (hiddenPromptQuestionId === question.id && hiddenPrompt === hidden) return;
 		hiddenPromptQuestionId = question.id;
 		hiddenPrompt = hidden;
+	}
+
+	function setPromptSegment(segmentIndex: number) {
+		if (promptSegmentQuestionId === question.id && promptSegment === segmentIndex) return;
+		promptSegmentQuestionId = question.id;
+		promptSegment = segmentIndex;
 	}
 	const audioGated = $derived(
 		audioOnly &&
@@ -373,7 +383,13 @@
 		</div>
 	{:else if kind === 'long-rhythm-dictation'}
 		<div class="mt-4">
-			<LongRhythmDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
+			<LongRhythmDictationPrompt
+				{question}
+				{disabled}
+				hidden={promptHidden}
+				segmentIndex={activePromptSegment}
+				onAudioConsumed={markAudioConsumed}
+			/>
 		</div>
 	{:else if kind !== 'auditory-comparison' && kind !== 'visual-comparison' && kind !== 'note-construction'}
 		<div class="mt-4">
@@ -459,6 +475,8 @@
 					disabled={answerDisabled}
 					showCorrection={showCorrectAnswer}
 					{testIdPrefix}
+					onPromptHiddenChange={setPromptHidden}
+					onActiveSegmentChange={setPromptSegment}
 					onAnswer={(value) => answer(value)}
 				/>
 			{:else if builderControl}

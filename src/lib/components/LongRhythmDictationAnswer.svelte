@@ -30,7 +30,9 @@
 		disabled = false,
 		showCorrection = false,
 		testIdPrefix = 'quiz',
-		onAnswer
+		onAnswer,
+		onPromptHiddenChange,
+		onActiveSegmentChange
 	}: {
 		question: Question;
 		questionAnswer?: unknown;
@@ -39,6 +41,8 @@
 		showCorrection?: boolean;
 		testIdPrefix?: string;
 		onAnswer: (answer: unknown) => void;
+		onPromptHiddenChange?: (hidden: boolean) => void;
+		onActiveSegmentChange?: (segmentIndex: number) => void;
 	} = $props();
 
 	const WIDTH = 720;
@@ -63,9 +67,11 @@
 		segments: segments.map((segment) => ({
 			index: segment.index,
 			startBeat: segment.startBeat,
-			beats: segment.beats
+			beats: segment.beats,
+			values: segment.values
 		})),
-		playPromptAudio: untrack(() => questionPromptHasAudio(question))
+		playPromptAudio: untrack(() => questionPromptHasAudio(question)),
+		timing: untrack(() => question.timing ?? 'live')
 	});
 	untrack(() => {
 		engine.setTaps(longRhythmDictationTapsFromAnswer(questionAnswer) ?? []);
@@ -114,29 +120,48 @@
 		validated || showCorrection || (!memory && promptRepresentation !== 'audio')
 	);
 	const countdown = $derived(
-		engine.playing && engine.phase < 0 ? Math.max(1, Math.ceil(-engine.phase)) : 0
+		!engine.presenting && engine.playing && engine.phase < 0
+			? Math.max(1, Math.ceil(-engine.phase))
+			: 0
 	);
+	const promptHidden = $derived(
+		memory && ((engine.playing && !engine.presenting) || (engine.finished && !validated))
+	);
+	$effect(() => {
+		onPromptHiddenChange?.(promptHidden);
+	});
+	$effect(() => {
+		onActiveSegmentChange?.(engine.activeSegmentIndex);
+	});
 	const readyText = $derived.by(() => {
+		if (memory) {
+			if (promptRepresentation === 'audio') return m.dictation_long_tapping_ready_memory();
+			return m.dictation_long_tapping_ready_memory_visual_audio();
+		}
 		if (promptRepresentation === 'audio') return m.dictation_long_tapping_ready();
 		return promptHasAudio
 			? m.dictation_long_tapping_ready_visual_audio()
 			: m.dictation_long_tapping_ready_visual();
 	});
 	const statusText = $derived(
-		countdown > 0
-			? m.dictation_tapping_countdown({ count: countdown })
-			: engine.playing
-				? m.dictation_long_tapping_playing()
-				: engine.finished
-					? m.dictation_long_tapping_finished()
-					: readyText
+		engine.presenting
+			? m.dictation_tapping_presenting()
+			: countdown > 0
+				? m.dictation_tapping_countdown({ count: countdown })
+				: engine.playing
+					? m.dictation_long_tapping_playing()
+					: engine.finished
+						? m.dictation_long_tapping_finished()
+						: readyText
 	);
 	const startLabel = $derived(
 		engine.playing
 			? m.dictation_tapping_stop()
 			: engine.finished || validated
 				? m.dictation_tapping_retry()
-				: m.dictation_tapping_start()
+				: memory
+					? m.dictation_tapping_start_memory()
+					: m.dictation_tapping_start()
 	);
 	const validateDisabled = $derived(disabled || engine.playing || taps.length === 0);
 
@@ -218,6 +243,8 @@
 	data-finished={engine.finished ? 'true' : 'false'}
 	data-phase={engine.phase.toFixed(3)}
 	data-countdown={countdown}
+	data-presenting={engine.presenting ? 'true' : 'false'}
+	data-prompt-hidden={promptHidden ? 'true' : 'false'}
 	data-validated={validated ? 'true' : 'false'}
 	data-tempo={tempoBpm}
 	data-tolerance={toleranceBeats}
@@ -269,7 +296,7 @@
 			{onsets}
 			{detail}
 			phase={engine.phase}
-			playing={engine.playing}
+			playing={engine.tapping}
 			activeSegmentIndex={engine.activeSegmentIndex}
 			measureCapacityBeats={measureCapacity}
 			{toleranceBeats}
@@ -379,7 +406,7 @@
 				/>
 			{/each}
 
-			{#if engine.playing && engine.phase >= minBeat && engine.phase <= maxBeat}
+			{#if engine.tapping && engine.phase >= minBeat && engine.phase <= maxBeat}
 				<line
 					x1={xFor(engine.phase)}
 					y1={TOP - 4}

@@ -94,3 +94,94 @@ describe('LongRhythmDictationEngine with injected ports', () => {
 		engine.dispose();
 	});
 });
+
+describe('LongRhythmDictationEngine memory timing per segment', () => {
+	const values = Array.from({ length: 8 }, () => ({ value: 'quarter' as const }));
+	const segments = [
+		{ index: 0, startBeat: 0, beats: 4 },
+		{ index: 1, startBeat: 4, beats: 4 }
+	];
+
+	it('runs presentation, countdown and tapping for each segment before starting the next', () => {
+		const audio = createFakeAudioPort();
+		const clock = createFakeClock(0);
+		const engine = new LongRhythmDictationEngine({
+			audio,
+			clock,
+			values,
+			beats: 8,
+			segments,
+			timing: 'memory'
+		});
+
+		engine.start();
+		expect(engine.playing).toBe(true);
+		expect(engine.presenting).toBe(true);
+		expect(engine.activeSegmentIndex).toBe(0);
+		expect(engine.phase).toBe(-8);
+		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(1);
+		expect(audio.calls.filter((call) => call.method === 'playMetronomeClick')).toHaveLength(0);
+		expect(audio.calls.find((call) => call.method === 'playRhythmPattern')?.args[0]).toEqual(
+			values.slice(0, 4)
+		);
+
+		engine.tap();
+		expect(engine.taps).toEqual([]);
+
+		clock.advance(3010);
+		expect(engine.presenting).toBe(false);
+		expect(engine.phase).toBeLessThan(0);
+		expect(audio.calls.filter((call) => call.method === 'playMetronomeClick')).toHaveLength(1);
+
+		clock.advance(3010);
+		expect(engine.phase).toBeGreaterThanOrEqual(0);
+		expect(engine.taps).toEqual([]);
+		engine.tap();
+		expect(engine.taps).toHaveLength(1);
+		expect(engine.taps[0]).toBeGreaterThanOrEqual(0);
+		expect(engine.taps[0]).toBeLessThan(4);
+
+		clock.advance(3300);
+		expect(engine.presenting).toBe(true);
+		expect(engine.activeSegmentIndex).toBe(1);
+		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(2);
+		expect(audio.calls.at(-1)?.args[0]).toEqual(values.slice(4));
+		const clicksAfterSegmentZero = audio.calls.filter(
+			(call) => call.method === 'playMetronomeClick'
+		).length;
+		expect(clicksAfterSegmentZero).toBe(4);
+
+		clock.advance(6010);
+		expect(engine.presenting).toBe(false);
+		expect(engine.phase).toBeGreaterThanOrEqual(4);
+		engine.tap();
+		expect(engine.taps).toHaveLength(2);
+		expect(engine.taps[1]).toBeGreaterThanOrEqual(4);
+
+		clock.advance(4000);
+		expect(engine.playing).toBe(false);
+		expect(engine.finished).toBe(true);
+		expect(engine.phase).toBeCloseTo(8.25, 1);
+		expect(clock.pendingFrames).toBe(0);
+	});
+
+	it('accepts an early margin tap at the end of a segment countdown', () => {
+		const audio = createFakeAudioPort();
+		const clock = createFakeClock(0);
+		const engine = new LongRhythmDictationEngine({
+			audio,
+			clock,
+			values,
+			beats: 8,
+			segments,
+			timing: 'memory'
+		});
+		engine.start();
+		clock.advance(5850);
+		expect(engine.presenting).toBe(false);
+		expect(engine.phase).toBeCloseTo(-0.2, 1);
+		engine.tap();
+		expect(engine.taps).toHaveLength(1);
+		expect(engine.taps[0]).toBeCloseTo(-0.2, 1);
+	});
+});

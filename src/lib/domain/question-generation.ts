@@ -526,7 +526,6 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			kind === 'tapped-rhythm-dictation' ||
 			(kind === 'long-rhythm-dictation' && effectiveAnswerMode === 'tapped') ||
 			(kind === 'written-rhythm-dictation' && effectiveAnswerMode === 'tapped');
-		const isLongRhythm = kind === 'long-rhythm-dictation';
 		if (template.promptAudio !== undefined && typeof template.promptAudio !== 'boolean') {
 			issues.push(
 				issue(
@@ -555,15 +554,17 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			);
 		} else {
 			normalizedPrompt = normalizeRepresentation(template.promptRepresentation);
-			const allowedTappedPrompts: readonly CanonicalRepresentation[] = isLongRhythm
-				? ['audio', 'staff']
-				: ['audio', 'staff', 'piano-roll'];
+			const allowedTappedPrompts: readonly CanonicalRepresentation[] = [
+				'audio',
+				'staff',
+				'piano-roll'
+			];
 			if (isTappedRhythm) {
 				if (!allowedTappedPrompts.includes(normalizedPrompt)) {
 					issues.push(
 						issue(
 							'incompatible-prompt-representation',
-							`${label} prompt must be ${isLongRhythm ? 'audio or staff' : 'audio, staff or piano-roll'}`,
+							`${label} prompt must be audio, staff or piano-roll`,
 							'promptRepresentation'
 						)
 					);
@@ -588,7 +589,7 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			}
 		}
 		if (isRhythmDictationKind(kind) && effectiveTiming === 'memory') {
-			if (isTappedRhythm && !isLongRhythm) {
+			if (isTappedRhythm) {
 				const promptHasAudio = normalizedPrompt === 'audio' || template.promptAudio === true;
 				if (normalizedPrompt && !promptHasAudio) {
 					issues.push(
@@ -603,7 +604,7 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 				issues.push(
 					issue(
 						'unsupported-dictation-timing',
-						'Memory dictation timing is not supported in this slice',
+						'Memory dictation timing is not supported for written rhythm dictation',
 						'timing'
 					)
 				);

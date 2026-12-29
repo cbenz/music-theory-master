@@ -169,7 +169,7 @@ export const ANSWER_CONTROL_REGISTRY: Record<AnswerControlId, AnswerControlDefin
 		family: 'dictation',
 		generatorKind: 'long-rhythm-dictation',
 		selection: 'multi',
-		representations: ['audio', 'staff'],
+		representations: ['audio', 'staff', 'piano-roll'],
 		messageKey: 'answer_control_long_rhythm_dictation'
 	}
 };

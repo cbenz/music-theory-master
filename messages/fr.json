@@ -2228,6 +2228,8 @@
 	"dictation_long_tapping_ready": "Réécoutez le rythme, puis tapez tous les segments d’un seul geste continu.",
 	"dictation_long_tapping_ready_visual": "Lisez le rythme, puis tapez tous les segments d’un seul geste continu.",
 	"dictation_long_tapping_ready_visual_audio": "Lisez le rythme ou réécoutez-le, puis tapez tous les segments d’un seul geste continu.",
+	"dictation_long_tapping_ready_memory_visual_audio": "Lisez ou réécoutez le rythme, puis chaque segment se masque et vous le tapez de mémoire après son décompte.",
+	"dictation_long_tapping_ready_memory": "Réécoutez le rythme si besoin. Chaque segment est joué, décompté, puis vous le tapez de mémoire.",
 	"dictation_long_tapping_playing": "Tapez les débuts à travers les segments maintenant",
 	"dictation_long_tapping_finished": "La fenêtre de frappe est fermée. Validez vos frappes.",
 	"dictation_long_rule_label": "Règle temporelle de la dictée longue : frappes enregistrées, mesures et débuts attendus",

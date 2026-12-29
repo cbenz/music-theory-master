@@ -6,6 +6,7 @@ import {
 	evaluateAnswer,
 	generateQuestions,
 	longRhythmDictationExpectedOnsets,
+	longRhythmDictationSegments,
 	longRhythmDictationValues,
 	type Question,
 	type QuizQuestionState
@@ -115,6 +116,32 @@ function staffLongRhythmQuestion(
 		{ seed, count: 1 }
 	);
 	if (!question) throw new Error('expected long rhythm staff question');
+	return question;
+}
+
+function memoryLongRhythmQuestion(
+	promptRepresentation: 'audio' | 'staff' | 'piano-roll',
+	seed = 4
+): Question {
+	const [question] = generateQuestions(
+		{
+			id: `tpl-test-long-rhythm-dictation-memory-${promptRepresentation}`,
+			topicId: 'custom',
+			generator: { kind: 'long-rhythm-dictation' },
+			format: 'construct',
+			perception: 'hear',
+			production: 'play',
+			difficulty: 'easy',
+			representations: [promptRepresentation],
+			answerControls: ['long-rhythm-dictation'],
+			promptRepresentation,
+			...(promptRepresentation === 'audio' ? {} : { promptAudio: true }),
+			answerMode: 'tapped',
+			timing: 'memory'
+		},
+		{ seed, count: 1 }
+	);
+	if (!question) throw new Error('expected long rhythm memory question');
 	return question;
 }
 
@@ -501,5 +528,216 @@ describe('Long segmented rhythm dictation audio live', () => {
 		await fireEvent.click(screen.getByTestId('quiz-long-rhythm-dictation-validate'));
 		expect(onAnswer).toHaveBeenCalledTimes(1);
 		expect(onAnswer.mock.calls[0]?.[0]).toHaveLength(wrong.length);
+	});
+});
+
+describe('Long segmented rhythm dictation memory timing', () => {
+	it('presents each audio segment, counts down, then taps from memory and cycles to the next segment', async () => {
+		const question = memoryLongRhythmQuestion('audio', 3);
+		const segments = longRhythmDictationSegments(question);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		await unlockPrompt();
+
+		const control = screen.getByTestId('quiz-long-rhythm-dictation-control');
+		expect(control.getAttribute('data-timing')).toBe('memory');
+		expect(control.getAttribute('data-presenting')).toBe('false');
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'false'
+		);
+
+		await fireEvent.click(screen.getByTestId('quiz-long-rhythm-dictation-start'));
+		expect(control.getAttribute('data-presenting')).toBe('true');
+		expect(screen.getByTestId('quiz-long-rhythm-dictation-status').textContent).toContain(
+			'Listen and remember'
+		);
+		let rhythmCalls = audio.calls.filter((call) => call.method === 'playRhythmPattern');
+		expect(rhythmCalls).toHaveLength(1);
+		expect(rhythmCalls[0]?.args[0]).toEqual(segments[0]?.values);
+		expect(rhythmCalls[0]?.args[1]).toBe(80);
+
+		clock.advance(3010);
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-presenting')
+			).toBe('false')
+		);
+		expect(
+			screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-countdown')
+		).not.toBe('0');
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'true'
+		);
+		expect(screen.getByTestId('long-rhythm-dictation-prompt-hidden')).toBeTruthy();
+		expect(screen.queryByTestId('long-rhythm-dictation-play')).toBeNull();
+		expect(screen.queryByTestId('quiz-long-rhythm-dictation-target-0')).toBeNull();
+
+		clock.advance(3010);
+		await waitFor(() =>
+			expect(
+				parseFloat(
+					screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-phase') ??
+						'-99'
+				)
+			).toBeGreaterThanOrEqual(0)
+		);
+		await fireEvent.click(screen.getByTestId('quiz-long-rhythm-dictation-pad'));
+		await waitFor(() =>
+			expect(screen.getAllByTestId(/^quiz-long-rhythm-dictation-tap-/)).toHaveLength(1)
+		);
+		expect(screen.queryByTestId('quiz-long-rhythm-dictation-target-0')).toBeNull();
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'true'
+		);
+		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(1);
+
+		clock.advance(3300);
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-presenting')
+			).toBe('true')
+		);
+		expect(
+			screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-active-segment')
+		).toBe('1');
+		rhythmCalls = audio.calls.filter((call) => call.method === 'playRhythmPattern');
+		expect(rhythmCalls).toHaveLength(2);
+		expect(rhythmCalls[1]?.args[0]).toEqual(segments[1]?.values);
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'false'
+		);
+	});
+
+	it('presents a staff segment with audio, hides it before the countdown, and shows the next segment', async () => {
+		const question = memoryLongRhythmQuestion('staff', 5);
+		const segments = longRhythmDictationSegments(question);
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer
+		});
+
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'false'
+		);
+		expect(screen.getByTestId('long-rhythm-dictation-staff-prompt-line-0')).toBeTruthy();
+		expect(screen.queryByTestId('long-rhythm-dictation-staff-prompt-line-1')).toBeNull();
+		expect(screen.getByTestId('long-rhythm-dictation-play')).toBeTruthy();
+		expect(screen.queryByTestId('quiz-long-rhythm-dictation-target-0')).toBeNull();
+
+		await fireEvent.click(screen.getByTestId('quiz-long-rhythm-dictation-start'));
+		const control = screen.getByTestId('quiz-long-rhythm-dictation-control');
+		expect(control.getAttribute('data-presenting')).toBe('true');
+		expect(control.getAttribute('data-active-segment')).toBe('0');
+		expect(screen.getByTestId('long-rhythm-dictation-staff-prompt-line-0')).toBeTruthy();
+		let rhythmCalls = audio.calls.filter((call) => call.method === 'playRhythmPattern');
+		expect(rhythmCalls).toHaveLength(1);
+		expect(rhythmCalls[0]?.args[0]).toEqual(segments[0]?.values);
+
+		clock.advance(3010);
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-presenting')
+			).toBe('false')
+		);
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'true'
+		);
+		expect(screen.queryByTestId('long-rhythm-dictation-staff-prompt')).toBeNull();
+		expect(screen.queryByTestId('long-rhythm-dictation-play')).toBeNull();
+		expect(
+			screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-countdown')
+		).not.toBe('0');
+
+		clock.advance(3010);
+		await waitFor(() =>
+			expect(
+				parseFloat(
+					screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-phase') ??
+						'-99'
+				)
+			).toBeGreaterThanOrEqual(0)
+		);
+		await fireEvent.click(screen.getByTestId('quiz-long-rhythm-dictation-pad'));
+		await waitFor(() =>
+			expect(screen.getAllByTestId(/^quiz-long-rhythm-dictation-tap-/)).toHaveLength(1)
+		);
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'true'
+		);
+		expect(screen.queryByTestId('quiz-long-rhythm-dictation-target-0')).toBeNull();
+
+		clock.advance(3300);
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-presenting')
+			).toBe('true')
+		);
+		expect(
+			screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-active-segment')
+		).toBe('1');
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'false'
+		);
+		expect(screen.getByTestId('long-rhythm-dictation-staff-prompt-line-1')).toBeTruthy();
+		expect(screen.queryByTestId('long-rhythm-dictation-staff-prompt-line-0')).toBeNull();
+		rhythmCalls = audio.calls.filter((call) => call.method === 'playRhythmPattern');
+		expect(rhythmCalls).toHaveLength(2);
+		expect(rhythmCalls[1]?.args[0]).toEqual(segments[1]?.values);
+	});
+
+	it('hides a piano-roll memory prompt before the countdown and restores replay and correction after validation', async () => {
+		const question = memoryLongRhythmQuestion('piano-roll', 6);
+		const { unmount } = render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'false'
+		);
+		expect(screen.getByTestId('long-rhythm-dictation-piano-roll-prompt')).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('quiz-long-rhythm-dictation-start'));
+		expect(
+			screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-presenting')
+		).toBe('true');
+		clock.advance(3010);
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-presenting')
+			).toBe('false')
+		);
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'true'
+		);
+		expect(screen.queryByTestId('long-rhythm-dictation-piano-roll-prompt')).toBeNull();
+		expect(screen.queryByTestId('quiz-long-rhythm-dictation-target-0')).toBeNull();
+		unmount();
+
+		const onsets = longRhythmDictationExpectedOnsets(question);
+		const wrong = [...onsets];
+		wrong[0] = (onsets[0] ?? 0) + 0.6;
+		render(QuestionCard, {
+			question,
+			questionState: wrongFirstAttemptState(question, wrong),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		expect(screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-hidden')).toBe(
+			'false'
+		);
+		expect(screen.getByTestId('long-rhythm-dictation-piano-roll-prompt')).toBeTruthy();
+		expect(screen.getByTestId('long-rhythm-dictation-play')).toBeTruthy();
+		expect(screen.getByTestId('quiz-long-rhythm-dictation-target-0')).toBeTruthy();
+		expect(screen.getByTestId('quiz-long-rhythm-dictation-score').textContent).toContain('9.2');
+		const start = screen.getByTestId<HTMLButtonElement>('quiz-long-rhythm-dictation-start');
+		expect(start.textContent).toContain('Tap again');
 	});
 });

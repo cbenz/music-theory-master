@@ -178,11 +178,11 @@ describe('long segmented rhythm dictation generator', () => {
 		expect(codesFor({ promptRepresentation: undefined })).toContain(
 			'missing-prompt-representation'
 		);
-		expect(codesFor({ promptRepresentation: 'piano-roll' })).toContain(
+		expect(codesFor({ promptRepresentation: 'piano-roll' })).not.toContain(
 			'incompatible-prompt-representation'
 		);
-		expect(codesFor({ timing: 'memory' })).toContain('unsupported-dictation-timing');
-		expect(codesFor({ representations: ['piano-roll'] })).toContain(
+		expect(codesFor({ timing: 'memory' })).toEqual([]);
+		expect(codesFor({ representations: ['piano-roll'] })).not.toContain(
 			'incompatible-answer-control-representation'
 		);
 		expect(codesFor({ answerMode: 'written' })).toContain('incoherent-classification');
@@ -209,43 +209,27 @@ describe('long segmented rhythm dictation generator', () => {
 		).toContain('invalid-dictation-values');
 	});
 
-	it('supports a staff live prompt with optional audio and keeps memory unsupported', () => {
-		for (const promptAudio of [false, true]) {
-			const template = longRhythmTemplate('medium', {
-				representations: ['staff'],
-				promptRepresentation: 'staff',
-				promptAudio
-			});
-			expect(validateQuestionTemplate(template)).toEqual([]);
-			const question = instantiateQuestion(template, { seed: 6 });
-			expect(question.promptRepresentation).toBe('staff');
-			expect(question.promptAudio).toBe(promptAudio);
-			expect(question.representations).toEqual(['staff']);
-			expect(question.timing).toBe('live');
-			expect(question.statement.messageKey).toBe(
-				promptAudio
-					? 'generated_prompt_long_rhythm_dictation_visual_audio'
-					: 'generated_prompt_long_rhythm_dictation_visual'
-			);
+	it('supports staff and piano-roll live prompts with optional audio', () => {
+		for (const promptRepresentation of ['staff', 'piano-roll'] as const) {
+			for (const promptAudio of [false, true]) {
+				const template = longRhythmTemplate('medium', {
+					representations: [promptRepresentation],
+					promptRepresentation,
+					promptAudio
+				});
+				expect(validateQuestionTemplate(template)).toEqual([]);
+				const question = instantiateQuestion(template, { seed: 6 });
+				expect(question.promptRepresentation).toBe(promptRepresentation);
+				expect(question.promptAudio).toBe(promptAudio);
+				expect(question.representations).toEqual([promptRepresentation]);
+				expect(question.timing).toBe('live');
+				expect(question.statement.messageKey).toBe(
+					promptAudio
+						? 'generated_prompt_long_rhythm_dictation_visual_audio'
+						: 'generated_prompt_long_rhythm_dictation_visual'
+				);
+			}
 		}
-		expect(
-			validateQuestionTemplate(
-				longRhythmTemplate('medium', {
-					representations: ['staff'],
-					promptRepresentation: 'staff',
-					timing: 'memory'
-				})
-			).map((issue) => issue.code)
-		).toContain('unsupported-dictation-timing');
-		expect(
-			validateQuestionTemplate(
-				longRhythmTemplate('medium', {
-					representations: ['staff'],
-					promptRepresentation: 'staff',
-					promptAudio: false
-				})
-			)
-		).toEqual([]);
 		expect(
 			validateQuestionTemplate(
 				longRhythmTemplate('medium', {
@@ -255,6 +239,36 @@ describe('long segmented rhythm dictation generator', () => {
 				})
 			).map((issue) => issue.code)
 		).toContain('incompatible-prompt-audio');
+	});
+
+	it('supports memory timing with audio and rejects memory on a silent visual prompt', () => {
+		const audioMemory = longRhythmTemplate('medium', { timing: 'memory' });
+		expect(validateQuestionTemplate(audioMemory)).toEqual([]);
+		const audioQuestion = instantiateQuestion(audioMemory, { seed: 9 });
+		expect(audioQuestion.timing).toBe('memory');
+		expect(audioQuestion.promptRepresentation).toBe('audio');
+		for (const promptRepresentation of ['staff', 'piano-roll'] as const) {
+			const visualAudioMemory = longRhythmTemplate('medium', {
+				representations: [promptRepresentation],
+				promptRepresentation,
+				promptAudio: true,
+				timing: 'memory'
+			});
+			expect(validateQuestionTemplate(visualAudioMemory)).toEqual([]);
+			const question = instantiateQuestion(visualAudioMemory, { seed: 9 });
+			expect(question.timing).toBe('memory');
+			expect(question.promptRepresentation).toBe(promptRepresentation);
+			expect(question.promptAudio).toBe(true);
+			const silentMemory = longRhythmTemplate('medium', {
+				representations: [promptRepresentation],
+				promptRepresentation,
+				promptAudio: false,
+				timing: 'memory'
+			});
+			expect(validateQuestionTemplate(silentMemory).map((issue) => issue.code)).toContain(
+				'memory-requires-audio'
+			);
+		}
 	});
 
 	it('builds a Question with 80 BPM, four-beat countdown and onset expectations', () => {
