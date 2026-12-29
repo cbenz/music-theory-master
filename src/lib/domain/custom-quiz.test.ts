@@ -109,6 +109,81 @@ describe('Custom quiz configuration validation', () => {
 		);
 	});
 
+	it('supports all four dictation generators with prompt and timing axes', () => {
+		const base = {
+			representations: ['piano-roll' as const],
+			classification: {
+				perception: ['hear' as const],
+				production: ['play' as const],
+				format: ['construct' as const]
+			},
+			length: 1,
+			difficulty: 'easy' as const
+		};
+		for (const kind of [
+			'note-dictation',
+			'written-rhythm-dictation',
+			'tapped-rhythm-dictation',
+			'long-rhythm-dictation'
+		] as const) {
+			const config = {
+				...base,
+				generators: [{ kind }],
+				...(kind === 'tapped-rhythm-dictation' || kind === 'long-rhythm-dictation'
+					? {
+							promptRepresentation: 'staff' as const,
+							promptAudio: false,
+							timing: 'live' as const
+						}
+					: {})
+			};
+			expect(validateCustomQuizConfig(config)).toEqual([]);
+			const session = createCustomQuizSession(config, createDefaultUserData('en'), { seed: 3 });
+			const question = session.questions[0];
+			expect(question).toBeDefined();
+			expect(question?.answerControl).toBe(kind);
+			if (kind === 'tapped-rhythm-dictation' || kind === 'long-rhythm-dictation') {
+				expect(question?.promptRepresentation).toBe('staff');
+				expect(question?.promptAudio).toBe(false);
+				expect(question?.timing).toBe('live');
+			} else {
+				expect(question?.promptRepresentation).toBe('audio');
+				expect(question?.timing).toBe(kind === 'written-rhythm-dictation' ? 'live' : undefined);
+			}
+		}
+
+		const visualAudioMemory = {
+			...base,
+			generators: [{ kind: 'long-rhythm-dictation' as const }],
+			promptRepresentation: 'piano-roll' as const,
+			promptAudio: true,
+			timing: 'memory' as const
+		};
+		expect(validateCustomQuizConfig(visualAudioMemory)).toEqual([]);
+		const memoryQuestion = createCustomQuizSession(visualAudioMemory, createDefaultUserData('en'), {
+			seed: 4
+		}).questions[0];
+		expect(memoryQuestion?.promptRepresentation).toBe('piano-roll');
+		expect(memoryQuestion?.promptAudio).toBe(true);
+		expect(memoryQuestion?.timing).toBe('memory');
+
+		const silentMemory = {
+			...visualAudioMemory,
+			promptAudio: false
+		};
+		expect(validateCustomQuizConfig(silentMemory).map((issue) => issue.code)).toContain(
+			'incompatible-custom-quiz'
+		);
+		const writtenMemory = {
+			...base,
+			generators: [{ kind: 'written-rhythm-dictation' as const }],
+			timing: 'memory' as const
+		};
+		expect(validateCustomQuizConfig(writtenMemory).map((issue) => issue.code)).toContain(
+			'incompatible-custom-quiz'
+		);
+	});
+
 	it('rejects a length larger than the available unique Questions', () => {
 		const config = chordConfig({
 			generators: [

@@ -208,6 +208,7 @@ export function customQuizIssueMessage(
 		case 'invalid-dictation-values':
 		case 'invalid-dictation-time-signature':
 			return m.custom_quiz_error_generator();
+		case 'invalid-custom-dictation-axis':
 		case 'incompatible-custom-quiz':
 		case 'incoherent-classification':
 		case 'incompatible-answer-control-representation':

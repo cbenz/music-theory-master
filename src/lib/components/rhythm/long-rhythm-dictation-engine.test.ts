@@ -98,8 +98,8 @@ describe('LongRhythmDictationEngine with injected ports', () => {
 describe('LongRhythmDictationEngine memory timing per segment', () => {
 	const values = Array.from({ length: 8 }, () => ({ value: 'quarter' as const }));
 	const segments = [
-		{ index: 0, startBeat: 0, beats: 4 },
-		{ index: 1, startBeat: 4, beats: 4 }
+		{ index: 0, startBeat: 0, beats: 4, values: values.slice(0, 4) },
+		{ index: 1, startBeat: 4, beats: 4, values: values.slice(4) }
 	];
 
 	it('runs presentation, countdown and tapping for each segment before starting the next', () => {
@@ -144,6 +144,7 @@ describe('LongRhythmDictationEngine memory timing per segment', () => {
 		clock.advance(3300);
 		expect(engine.presenting).toBe(true);
 		expect(engine.activeSegmentIndex).toBe(1);
+		expect(engine.phase - segments[1].startBeat).toBeCloseTo(engine.cyclePhase, 6);
 		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(2);
 		expect(audio.calls.at(-1)?.args[0]).toEqual(values.slice(4));
 		const clicksAfterSegmentZero = audio.calls.filter(
@@ -154,6 +155,7 @@ describe('LongRhythmDictationEngine memory timing per segment', () => {
 		clock.advance(6010);
 		expect(engine.presenting).toBe(false);
 		expect(engine.phase).toBeGreaterThanOrEqual(4);
+		expect(engine.phase - segments[1].startBeat).toBeCloseTo(engine.cyclePhase, 6);
 		engine.tap();
 		expect(engine.taps).toHaveLength(2);
 		expect(engine.taps[1]).toBeGreaterThanOrEqual(4);

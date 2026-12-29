@@ -34,8 +34,10 @@ import {
 import { createSpelledNote, intervalNatureLabel } from './intervals';
 import {
 	enumerateGeneratorObjects,
+	isDictationKind,
 	isDiscriminatePredicate,
 	isGeneratorKind,
+	isRhythmDictationKind,
 	musicalObjectDisplay,
 	musicalObjectKey,
 	validateGenerator,
@@ -152,23 +154,6 @@ function defaultPredicateForKind(kind: GeneratorKind): DiscriminatePredicate | u
 
 function predicateMatchesKind(kind: GeneratorKind, predicate: DiscriminatePredicate): boolean {
 	return getAllowedDiscriminatePredicates(kind).includes(predicate);
-}
-
-function isDictationKind(kind: GeneratorKind): boolean {
-	return (
-		kind === 'note-dictation' ||
-		kind === 'written-rhythm-dictation' ||
-		kind === 'tapped-rhythm-dictation' ||
-		kind === 'long-rhythm-dictation'
-	);
-}
-
-function isRhythmDictationKind(kind: GeneratorKind): boolean {
-	return (
-		kind === 'written-rhythm-dictation' ||
-		kind === 'tapped-rhythm-dictation' ||
-		kind === 'long-rhythm-dictation'
-	);
 }
 
 function templateDictationAnswerMode(
@@ -569,15 +554,6 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 						)
 					);
 				}
-				if (normalizedPrompt === 'audio' && template.promptAudio === false) {
-					issues.push(
-						issue(
-							'incompatible-prompt-audio',
-							'An audio prompt representation cannot be silent',
-							'promptAudio'
-						)
-					);
-				}
 			} else if (normalizedPrompt !== 'audio') {
 				issues.push(
 					issue(
@@ -587,9 +563,26 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 					)
 				);
 			}
+			if (normalizedPrompt === 'audio' && template.promptAudio === false) {
+				issues.push(
+					issue(
+						'incompatible-prompt-audio',
+						'An audio prompt representation cannot be silent',
+						'promptAudio'
+					)
+				);
+			}
 		}
-		if (isRhythmDictationKind(kind) && effectiveTiming === 'memory') {
-			if (isTappedRhythm) {
+		if (effectiveTiming === 'memory') {
+			if (!isRhythmDictationKind(kind) || !isTappedRhythm) {
+				issues.push(
+					issue(
+						'unsupported-dictation-timing',
+						`Memory dictation timing is not supported for ${label.toLowerCase()}`,
+						'timing'
+					)
+				);
+			} else {
 				const promptHasAudio = normalizedPrompt === 'audio' || template.promptAudio === true;
 				if (normalizedPrompt && !promptHasAudio) {
 					issues.push(
@@ -600,14 +593,6 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 						)
 					);
 				}
-			} else {
-				issues.push(
-					issue(
-						'unsupported-dictation-timing',
-						'Memory dictation timing is not supported for written rhythm dictation',
-						'timing'
-					)
-				);
 			}
 		}
 		if (template.perception !== 'hear') {

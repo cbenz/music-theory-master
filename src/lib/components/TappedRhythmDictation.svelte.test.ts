@@ -447,6 +447,48 @@ describe('Tapped rhythm dictation visual prompts live', () => {
 		expect(prompt.querySelectorAll('[data-staff-barline="internal"]')).toHaveLength(2);
 	});
 
+	it('aligns multi-measure hard staff feedback with the written prompt notes', async () => {
+		const [question] = generateQuestions(
+			{
+				id: 'tpl-test-tapped-rhythm-staff-hard-feedback',
+				topicId: 'custom',
+				generator: { kind: 'tapped-rhythm-dictation' },
+				format: 'construct',
+				perception: 'hear',
+				production: 'play',
+				difficulty: 'hard',
+				representations: ['staff'],
+				answerControls: ['tapped-rhythm-dictation'],
+				promptRepresentation: 'staff',
+				promptAudio: false,
+				answerMode: 'tapped',
+				timing: 'live'
+			},
+			{ seed: 5, count: 1 }
+		);
+		if (!question) throw new Error('expected hard tapped rhythm dictation question');
+		const onsets = tappedRhythmDictationExpectedOnsets(question);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		const feedback = screen.getByTestId('quiz-tapped-rhythm-dictation-staff-feedback');
+		expect(feedback.querySelectorAll('[data-staff-measure]')).toHaveLength(2);
+		expect(feedback.querySelectorAll('[data-staff-barline="internal"]').length).toBeGreaterThan(0);
+		await waitFor(() => {
+			for (let index = 0; index < onsets.length; index += 1) {
+				const target = screen.getByTestId(`quiz-tapped-rhythm-dictation-target-${index}`);
+				expect(target.getAttribute('data-note-x')).not.toBe('');
+				expect(Number(target.getAttribute('x1'))).toBeCloseTo(
+					Number(target.getAttribute('data-note-x')),
+					0
+				);
+			}
+		});
+	});
+
 	it('plays optional audio on a staff prompt without gating the answer controls', async () => {
 		const question = visualTappedRhythmQuestion('staff', true);
 		const values = tappedRhythmDictationValues(question);

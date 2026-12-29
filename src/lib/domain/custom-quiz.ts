@@ -5,6 +5,7 @@ import {
 	PRODUCTIONS,
 	QUESTION_FORMATS,
 	getTopic,
+	isDictationTiming,
 	isQuestionDifficulty,
 	isPerception,
 	isProduction,
@@ -21,7 +22,11 @@ import {
 import { contentCatalog } from './content';
 import { clone } from './shared';
 import { filterQuestionsByTypes, listQuestionTypes } from './questions';
-import { normalizeRepresentationList } from './representations';
+import {
+	isRepresentation,
+	normalizeRepresentation,
+	normalizeRepresentationList
+} from './representations';
 import { validateGenerator, type GeneratorSpec } from './object-generators';
 import { getSelectorAnswerControls } from './object-properties';
 import {
@@ -62,6 +67,12 @@ export type CustomQuizConfig = {
 	sourceTopicId?: string;
 	/** Question type keys kept from a Topic pool; omitted means every type. */
 	questionTypes?: string[];
+	/** Prompt representation for dictation Generators: audio, staff or piano roll. */
+	promptRepresentation?: CanonicalRepresentation;
+	/** Whether a visual dictation prompt is accompanied by audio. */
+	promptAudio?: boolean;
+	/** Dictation timing: live or memory. */
+	timing?: 'live' | 'memory';
 };
 
 export type CustomQuizStats = {
@@ -160,6 +171,10 @@ export function normalizeCustomQuizConfig(config: CustomQuizConfig): CustomQuizC
 		if (production) classification.production = production;
 		if (format) classification.format = format;
 	}
+	const promptRepresentation =
+		typeof config.promptRepresentation === 'string' && isRepresentation(config.promptRepresentation)
+			? normalizeRepresentation(config.promptRepresentation)
+			: undefined;
 	const normalized: CustomQuizConfig = {
 		...(title.length > 0 ? { title } : {}),
 		generators: Array.isArray(config.generators)
@@ -172,7 +187,10 @@ export function normalizeCustomQuizConfig(config: CustomQuizConfig): CustomQuizC
 		length: config.length,
 		difficulty: config.difficulty,
 		...(sourceTopicId.length > 0 ? { sourceTopicId } : {}),
-		...(questionTypes.length > 0 ? { questionTypes } : {})
+		...(questionTypes.length > 0 ? { questionTypes } : {}),
+		...(promptRepresentation ? { promptRepresentation } : {}),
+		...(typeof config.promptAudio === 'boolean' ? { promptAudio: config.promptAudio } : {}),
+		...(isDictationTiming(config.timing) ? { timing: config.timing } : {})
 	};
 	return normalized;
 }
@@ -269,6 +287,49 @@ function validateClassification(
 	}
 }
 
+function customDictationAxes(
+	config: CustomQuizConfig,
+	kind: GeneratorSpec['kind']
+):
+	| {
+			representations: readonly CanonicalRepresentation[];
+			axes: Pick<
+				QuestionTemplate,
+				'promptRepresentation' | 'promptAudio' | 'answerMode' | 'timing'
+			>;
+	  }
+	| undefined {
+	const promptRepresentation = config.promptRepresentation ?? 'audio';
+	if (kind === 'note-dictation' || kind === 'written-rhythm-dictation') {
+		return {
+			representations: ['piano-roll'],
+			axes: {
+				promptRepresentation,
+				...(config.promptAudio !== undefined ? { promptAudio: config.promptAudio } : {}),
+				answerMode: 'written',
+				timing: config.timing ?? 'live'
+			}
+		};
+	}
+	if (kind === 'tapped-rhythm-dictation' || kind === 'long-rhythm-dictation') {
+		const visual = promptRepresentation !== 'audio';
+		return {
+			representations: [promptRepresentation],
+			axes: {
+				promptRepresentation,
+				...(config.promptAudio !== undefined
+					? { promptAudio: config.promptAudio }
+					: visual
+						? { promptAudio: false }
+						: {}),
+				answerMode: 'tapped',
+				timing: config.timing ?? 'live'
+			}
+		};
+	}
+	return undefined;
+}
+
 function buildCandidateTemplates(
 	config: CustomQuizConfig,
 	issues: CustomQuizValidationIssue[]
@@ -301,6 +362,7 @@ function buildCandidateTemplates(
 						continue;
 					}
 					for (const difficulty of difficulties) {
+						const dictationAxes = customDictationAxes(normalized, generator.kind);
 						const template: QuestionTemplate = {
 							id: templateIdFor(
 								normalized,
@@ -317,19 +379,11 @@ function buildCandidateTemplates(
 							perception,
 							production,
 							difficulty,
-							representations: [...normalized.representations],
+							representations: dictationAxes
+								? [...dictationAxes.representations]
+								: [...normalized.representations],
 							answerControls,
-							...(generator.kind === 'note-dictation' ||
-							generator.kind === 'written-rhythm-dictation'
-								? { promptRepresentation: 'audio' as const }
-								: generator.kind === 'tapped-rhythm-dictation' ||
-									  generator.kind === 'long-rhythm-dictation'
-									? {
-											promptRepresentation: 'audio' as const,
-											answerMode: 'tapped' as const,
-											timing: 'live' as const
-										}
-									: {}),
+							...dictationAxes?.axes,
 							...(format === 'discriminate' ? { discriminate: { candidateCount: 3 } } : {})
 						};
 						const templateIssues = validateQuestionTemplate(template);
@@ -374,6 +428,33 @@ function validateBasicQuizConfig(
 	validateRepresentationList(config.representations, 'Custom quiz', 'customQuiz', issues, {
 		code: 'invalid-custom-representations'
 	});
+	if (config.promptRepresentation !== undefined && !isRepresentation(config.promptRepresentation)) {
+		issues.push(
+			issue(
+				'invalid-custom-dictation-axis',
+				`Unknown dictation prompt representation ${String(config.promptRepresentation)}`,
+				'promptRepresentation'
+			)
+		);
+	}
+	if (config.promptAudio !== undefined && typeof config.promptAudio !== 'boolean') {
+		issues.push(
+			issue(
+				'invalid-custom-dictation-axis',
+				'Dictation prompt audio must be a boolean',
+				'promptAudio'
+			)
+		);
+	}
+	if (config.timing !== undefined && !isDictationTiming(config.timing)) {
+		issues.push(
+			issue(
+				'invalid-custom-dictation-axis',
+				`Unknown dictation timing ${String(config.timing)}`,
+				'timing'
+			)
+		);
+	}
 }
 
 function validateTopicSourcedConfig(

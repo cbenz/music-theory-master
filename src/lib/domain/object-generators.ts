@@ -28,14 +28,9 @@ import {
 import type { Chord } from './chords';
 import type { ValidationIssue } from './types';
 import {
-	generateLongRhythmDictationObject,
-	generateNoteDictationObject,
-	generateTappedRhythmDictationObject,
-	generateWrittenRhythmDictationObject,
 	validateLongRhythmDictationConstraints,
 	validateWrittenRhythmDictationConstraints
 } from './dictation';
-import { createSeededRandom } from './random';
 
 export const GENERATOR_KINDS = [
 	'note',
@@ -49,6 +44,23 @@ export const GENERATOR_KINDS = [
 	'long-rhythm-dictation'
 ] as const;
 export type GeneratorKind = (typeof GENERATOR_KINDS)[number];
+
+export function isDictationKind(kind: GeneratorKind): boolean {
+	return (
+		kind === 'note-dictation' ||
+		kind === 'written-rhythm-dictation' ||
+		kind === 'tapped-rhythm-dictation' ||
+		kind === 'long-rhythm-dictation'
+	);
+}
+
+export function isRhythmDictationKind(kind: GeneratorKind): boolean {
+	return (
+		kind === 'written-rhythm-dictation' ||
+		kind === 'tapped-rhythm-dictation' ||
+		kind === 'long-rhythm-dictation'
+	);
+}
 
 export const DURATION_MODIFIERS = ['plain', 'dotted', 'triplet'] as const;
 export type DurationModifier = (typeof DURATION_MODIFIERS)[number];
@@ -940,19 +952,11 @@ export function enumerateGeneratorObjects(generator: GeneratorSpec): MusicalObje
 		case 'frequency':
 			return frequencyObjects(generator.constraints);
 		case 'note-dictation':
-			return [generateNoteDictationObject(generator.constraints, 'medium', createSeededRandom(0))];
 		case 'written-rhythm-dictation':
-			return [
-				generateWrittenRhythmDictationObject(generator.constraints, 'medium', createSeededRandom(0))
-			];
 		case 'tapped-rhythm-dictation':
-			return [
-				generateTappedRhythmDictationObject(generator.constraints, 'medium', createSeededRandom(0))
-			];
 		case 'long-rhythm-dictation':
-			return [
-				generateLongRhythmDictationObject(generator.constraints, 'medium', createSeededRandom(0))
-			];
+			// Dictation objects are seeded random walks or sequences, not enumerable subsets.
+			return [];
 	}
 }
 

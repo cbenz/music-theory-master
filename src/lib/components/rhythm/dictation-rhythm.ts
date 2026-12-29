@@ -15,29 +15,10 @@ const RHYTHM_STAFF_DURATIONS: Record<string, StaffAdapterNote['duration']> = {
  * Start and duration in beats let the staff adapter split values across
  * internal measure barlines and tie the resulting fragments.
  */
-export function rhythmStaffNotes(values: readonly RhythmValueSpec[]): StaffAdapterNote[] {
-	let startBeat = 0;
-	return values.map((value, index) => {
-		const beats = rhythmValueBeats(value);
-		const note: StaffAdapterNote = {
-			id: `rhythm-onset-${index}`,
-			name: 'C',
-			octave: 4,
-			duration: RHYTHM_STAFF_DURATIONS[value.value] ?? 'quarter',
-			startBeat,
-			durationBeats: beats
-		};
-		startBeat += beats;
-		return note;
-	});
-}
-
-/** Read-only staff line for one multi-measure rhythm segment. */
-export function rhythmStaffSegmentNotes(
+export function rhythmStaffNotes(
 	values: readonly RhythmValueSpec[],
 	options: {
 		startBeat?: number;
-		durationBeats?: number;
 		idPrefix?: string;
 	} = {}
 ): StaffAdapterNote[] {

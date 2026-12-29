@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { Button } from '#lib/components/ui/button/index.ts';
 	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import {
 		TAPPED_RHYTHM_DICTATION_TEMPO,
@@ -13,12 +12,14 @@
 		tappedRhythmDictationTapsFromAnswer,
 		tappedRhythmDictationValues,
 		type Question,
-		type RhythmTappingAttempt,
-		type TappedRhythmDictationTapDetail
+		type RhythmTappingAttempt
 	} from '#lib/domain/index.ts';
 	import type { AnswerEvaluation } from '#lib/domain/quiz.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import TappedRhythmDictationStaffFeedback from './rhythm/TappedRhythmDictationStaffFeedback.svelte';
+	import DictationTappingToolbar from './rhythm/DictationTappingToolbar.svelte';
+	import DictationTapCorrection from './rhythm/DictationTapCorrection.svelte';
+	import { normalizedTapError, tapPrecisionColor } from './rhythm/dictation-feedback.ts';
 	import { TappedDictationEngine } from './rhythm/tapped-dictation-engine.svelte.ts';
 
 	let {
@@ -107,11 +108,7 @@
 	const targetsVisible = $derived(
 		validated || showCorrection || (!memory && promptRepresentation !== 'audio')
 	);
-	const countdown = $derived(
-		!engine.presenting && engine.playing && engine.phase < 0
-			? Math.max(1, Math.ceil(-engine.phase))
-			: 0
-	);
+	const countdown = $derived(engine.countdown);
 	const promptHidden = $derived(
 		memory && ((engine.playing && !engine.presenting) || (engine.finished && !validated))
 	);
@@ -160,16 +157,6 @@
 		return LEFT + ((beat - minBeat) / (maxBeat - minBeat)) * (RIGHT - LEFT);
 	}
 
-	function tapRatio(tap: TappedRhythmDictationTapDetail): number {
-		if (tap.extra || tap.errorBeats === null) return 1;
-		return Math.min(1, Math.abs(tap.errorBeats) / toleranceBeats);
-	}
-
-	function tapColor(tap: TappedRhythmDictationTapDetail): string {
-		const hue = Math.round((1 - tapRatio(tap)) * 120);
-		return `hsl(${hue} 82% 42%)`;
-	}
-
 	function feedbackText(attempt: RhythmTappingAttempt): string {
 		if (attempt.status === 'missed') return m.dictation_feedback_missed();
 		if (attempt.status === 'hit') return m.dictation_feedback_hit();
@@ -193,43 +180,11 @@
 		engine.tap();
 	}
 
-	function handlePadPointerDown(event: PointerEvent): void {
-		event.preventDefault();
-		tapOnce();
-	}
-
-	function handlePadClick(event: MouseEvent): void {
-		if (event.detail === 0) tapOnce();
-	}
-
 	function handleValidate(): void {
 		if (validateDisabled) return;
 		onAnswer([...taps]);
 	}
-
-	function isTypingTarget(target: EventTarget | null): boolean {
-		if (!(target instanceof HTMLElement)) return false;
-		if (
-			target.tagName === 'INPUT' ||
-			target.tagName === 'TEXTAREA' ||
-			target.tagName === 'SELECT'
-		) {
-			return true;
-		}
-		return target.isContentEditable || target.closest('[contenteditable]') !== null;
-	}
-
-	function handleKeydown(event: KeyboardEvent): void {
-		if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-		if (isTypingTarget(event.target)) return;
-		if (event.key.toLowerCase() === 'j') {
-			event.preventDefault();
-			tapOnce();
-		}
-	}
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 <div
 	class="flex flex-col gap-3"
@@ -248,41 +203,20 @@
 	data-prompt-representation={promptRepresentation}
 	data-prompt-audio={promptHasAudio ? 'true' : 'false'}
 >
-	<div class="flex flex-wrap items-center gap-3">
-		<Button
-			size="sm"
-			{disabled}
-			onclick={handleStart}
-			data-testid={`${testIdPrefix}-tapped-rhythm-dictation-start`}
-		>
-			{startLabel}
-		</Button>
-		<Button
-			size="sm"
-			variant="secondary"
-			disabled={disabled || !engine.playing}
-			onpointerdown={handlePadPointerDown}
-			onclick={handlePadClick}
-			data-testid={`${testIdPrefix}-tapped-rhythm-dictation-pad`}
-		>
-			{m.dictation_tapping_pad()}
-		</Button>
-		<Button
-			size="sm"
-			disabled={validateDisabled}
-			onclick={handleValidate}
-			data-testid={`${testIdPrefix}-tapped-rhythm-dictation-validate`}
-		>
-			{m.quiz_validate()}
-		</Button>
-	</div>
-
-	<p
-		class="text-sm text-muted-foreground"
-		data-testid={`${testIdPrefix}-tapped-rhythm-dictation-status`}
-	>
+	<DictationTappingToolbar
+		{disabled}
+		playing={engine.playing}
+		{startLabel}
 		{statusText}
-	</p>
+		{validateDisabled}
+		startTestId={`${testIdPrefix}-tapped-rhythm-dictation-start`}
+		padTestId={`${testIdPrefix}-tapped-rhythm-dictation-pad`}
+		validateTestId={`${testIdPrefix}-tapped-rhythm-dictation-validate`}
+		statusTestId={`${testIdPrefix}-tapped-rhythm-dictation-status`}
+		onStart={handleStart}
+		onTap={tapOnce}
+		onValidate={handleValidate}
+	/>
 
 	{#if promptRepresentation === 'staff'}
 		<TappedRhythmDictationStaffFeedback
@@ -357,15 +291,15 @@
 					cx={xFor(tap.beat)}
 					cy={HEIGHT / 2}
 					r="6"
-					fill={tapColor(tap)}
+					fill={tapPrecisionColor(tap, toleranceBeats)}
 					stroke="var(--card)"
 					stroke-width="1.5"
-					style={`color: ${tapColor(tap)}`}
+					style={`color: ${tapPrecisionColor(tap, toleranceBeats)}`}
 					data-testid={`${testIdPrefix}-tapped-rhythm-dictation-tap-${index}`}
 					data-beat={tap.beat}
 					data-status={tap.status}
 					data-extra={tap.extra ? 'true' : 'false'}
-					data-precision={tapRatio(tap).toFixed(3)}
+					data-precision={normalizedTapError(tap, toleranceBeats).toFixed(3)}
 					data-error-ms={tap.errorMs ?? ''}
 				/>
 			{/each}
@@ -422,22 +356,10 @@
 	{/if}
 
 	{#if showCorrection}
-		<div
-			class="flex flex-col gap-2 rounded-lg border border-dashed p-3"
-			data-testid={`${testIdPrefix}-tapped-rhythm-dictation-correction`}
-		>
-			<p class="text-sm font-medium">{m.dictation_feedback_expected_onsets()}</p>
-			<ol class="flex flex-wrap gap-2 text-xs">
-				{#each onsets as onset, index (index)}
-					<li
-						class="rounded-full bg-muted px-2 py-0.5"
-						data-testid={`${testIdPrefix}-tapped-rhythm-dictation-correction-target-${index}`}
-						data-onset={onset}
-					>
-						{m.dictation_feedback_target({ index: index + 1 })} · {onset}
-					</li>
-				{/each}
-			</ol>
-		</div>
+		<DictationTapCorrection
+			{onsets}
+			blockTestId={`${testIdPrefix}-tapped-rhythm-dictation-correction`}
+			targetTestIdPrefix={`${testIdPrefix}-tapped-rhythm-dictation-correction-target`}
+		/>
 	{/if}
 </div>

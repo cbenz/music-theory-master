@@ -651,6 +651,8 @@ describe('Long segmented rhythm dictation memory timing', () => {
 		);
 		expect(screen.queryByTestId('long-rhythm-dictation-staff-prompt')).toBeNull();
 		expect(screen.queryByTestId('long-rhythm-dictation-play')).toBeNull();
+		expect(screen.queryByTestId('quiz-long-rhythm-dictation-staff-surface-0')).toBeNull();
+		expect(screen.queryByTestId('quiz-long-rhythm-dictation-target-0')).toBeNull();
 		expect(
 			screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-countdown')
 		).not.toBe('0');
@@ -672,6 +674,7 @@ describe('Long segmented rhythm dictation memory timing', () => {
 			'true'
 		);
 		expect(screen.queryByTestId('quiz-long-rhythm-dictation-target-0')).toBeNull();
+		expect(screen.queryByTestId('quiz-long-rhythm-dictation-staff-surface-0')).toBeNull();
 
 		clock.advance(3300);
 		await waitFor(() =>
@@ -690,6 +693,48 @@ describe('Long segmented rhythm dictation memory timing', () => {
 		rhythmCalls = audio.calls.filter((call) => call.method === 'playRhythmPattern');
 		expect(rhythmCalls).toHaveLength(2);
 		expect(rhythmCalls[1]?.args[0]).toEqual(segments[1]?.values);
+	});
+
+	it('keeps the playhead on the active line during a later segment countdown and early margin', async () => {
+		const question = memoryLongRhythmQuestion('staff', 5);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		await fireEvent.click(screen.getByTestId('quiz-long-rhythm-dictation-start'));
+		// Segment 0: presentation, countdown, tapping window, then segment 1 starts its own cycle.
+		clock.advance(3010);
+		clock.advance(3010);
+		clock.advance(3300);
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-active-segment')
+			).toBe('1')
+		);
+		expect(
+			screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-presenting')
+		).toBe('true');
+		clock.advance(3010);
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-presenting')
+			).toBe('false')
+		);
+		// Enter the early tolerance margin before segment 1's tapping window opens.
+		const control = screen.getByTestId('quiz-long-rhythm-dictation-control');
+		const phaseBefore = parseFloat(control.getAttribute('data-phase') ?? '0');
+		const localBefore = phaseBefore - 4;
+		clock.advance(Math.max(0, -0.1 - localBefore) * BEAT_MS);
+		await waitFor(() => {
+			const playhead = screen.getByTestId('quiz-long-rhythm-dictation-playhead');
+			expect(
+				playhead.closest('[data-testid="quiz-long-rhythm-dictation-staff-line-1"]')
+			).toBeTruthy();
+			expect(Number(playhead.getAttribute('data-local-phase'))).toBeLessThan(0);
+			expect(Number(playhead.getAttribute('data-local-phase'))).toBeGreaterThanOrEqual(-0.25);
+		});
 	});
 
 	it('hides a piano-roll memory prompt before the countdown and restores replay and correction after validation', async () => {

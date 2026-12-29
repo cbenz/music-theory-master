@@ -15,6 +15,7 @@
 	} from './bench-piano-roll-events.ts';
 	import BenchSection from './BenchSection.svelte';
 	import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
+	import DictationPreview from './DictationPreview.svelte';
 	import ChordSelector from './ChordSelector.svelte';
 	import IntervalSelector from './IntervalSelector.svelte';
 	import NoteName from './NoteName.svelte';
@@ -97,6 +98,7 @@
 		'bench-chord-builder',
 		'bench-answer-buttons',
 		'bench-generated-questions',
+		'bench-dictation-preview',
 		'bench-content-preview'
 	] as const;
 	type SectionId = (typeof sectionIds)[number];
@@ -127,6 +129,7 @@
 		'bench-chord-builder': true,
 		'bench-answer-buttons': true,
 		'bench-generated-questions': true,
+		'bench-dictation-preview': true,
 		'bench-content-preview': true
 	});
 
@@ -2678,6 +2681,15 @@
 					showToggle
 					onToggle={() => toggleSection('bench-generated-questions')}
 				/>
+
+				<BenchSection
+					id="bench-dictation-preview"
+					title={m.bench_dictation_preview_title()}
+					expanded={expanded['bench-dictation-preview']}
+					onToggle={() => toggleSection('bench-dictation-preview')}
+				>
+					<DictationPreview />
+				</BenchSection>
 
 				<BenchSection
 					id="bench-content-preview"

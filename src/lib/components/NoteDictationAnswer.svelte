@@ -6,6 +6,7 @@
 	import {
 		NOTE_NAMES,
 		createSpelledNote,
+		noteDictationAnswerItems,
 		noteDictationExpectedIds,
 		noteDictationSequenceFromAnswer,
 		spelledNoteFromId,
@@ -66,38 +67,6 @@
 		return spelledNoteFromId(noteId) ?? null;
 	}
 
-	function parseAnswerItems(answer: unknown): Array<{ noteId: string; start?: number }> {
-		if (!Array.isArray(answer)) return [];
-		const items: Array<{ noteId: string; start?: number }> = [];
-		for (const item of answer) {
-			if (typeof item === 'string') {
-				const spelled = spelledNoteFromId(item.trim());
-				if (spelled) items.push({ noteId: spelled.id });
-				continue;
-			}
-			if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-			const record = item as Record<string, unknown>;
-			let noteId: string | undefined;
-			if (typeof record.noteId === 'string') {
-				noteId = spelledNoteFromId(record.noteId.trim())?.id;
-			} else if (typeof record.note === 'string') {
-				noteId = spelledNoteFromId(record.note.trim())?.id;
-			} else if (record.note && typeof record.note === 'object') {
-				const nested = record.note as Record<string, unknown>;
-				if (typeof nested.id === 'string') noteId = spelledNoteFromId(nested.id.trim())?.id;
-			} else if (typeof record.id === 'string') {
-				noteId = spelledNoteFromId(record.id.trim())?.id;
-			}
-			if (!noteId) continue;
-			const start =
-				typeof record.start === 'number' && Number.isFinite(record.start)
-					? record.start
-					: undefined;
-			items.push({ noteId, start });
-		}
-		return items;
-	}
-
 	function buildEvents(answer: unknown): PianoRollEvent[] {
 		const list: PianoRollEvent[] = [];
 		const firstId = noteDictationExpectedIds(question)[0];
@@ -113,7 +82,7 @@
 				});
 			}
 		}
-		const parsed = parseAnswerItems(answer);
+		const parsed = noteDictationAnswerItems(answer) ?? [];
 		const later = parsed.length > 0 && parsed[0]?.noteId === firstId ? parsed.slice(1) : parsed;
 		later.forEach((item, index) => {
 			const note = noteFromId(item.noteId);

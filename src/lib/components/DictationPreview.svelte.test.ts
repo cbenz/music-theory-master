@@ -1,0 +1,72 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
+import { createFakeAudioPort, createFakeClock } from '#lib/testing/ports.ts';
+
+vi.mock('#lib/representation/staff-adapter.ts', () => ({
+	renderStaff: vi.fn(() => ({ destroy: () => {} }))
+}));
+
+import DictationPreview from './DictationPreview.svelte';
+
+beforeEach(() => {
+	configurePorts({
+		audio: createFakeAudioPort({ autoComplete: true }),
+		clock: createFakeClock(0)
+	});
+});
+
+afterEach(() => {
+	resetPorts();
+});
+
+describe('DictationPreview', () => {
+	it('exposes interactive prompt, answer and feedback variants across dictation families and axes', async () => {
+		render(DictationPreview);
+		const cards = Array.from(document.querySelectorAll('[data-preview-card="true"]'));
+		expect(cards).toHaveLength(20);
+		const ids = cards.map((card) => card.getAttribute('data-testid'));
+		expect(ids).toEqual(
+			expect.arrayContaining([
+				'bench-dictation-note-audio',
+				'bench-dictation-written-audio',
+				'bench-dictation-tapped-audio-live',
+				'bench-dictation-tapped-staff-silent-live',
+				'bench-dictation-tapped-piano-roll-memory',
+				'bench-dictation-long-audio-live',
+				'bench-dictation-long-piano-roll-silent-live',
+				'bench-dictation-long-piano-roll-audio-live',
+				'bench-dictation-long-staff-memory',
+				'bench-dictation-long-piano-roll-memory'
+			])
+		);
+		expect(screen.getByTestId('bench-dictation-note-audio-note-dictation-control')).toBeTruthy();
+		expect(
+			screen.getByTestId('bench-dictation-written-audio-written-rhythm-dictation-control')
+		).toBeTruthy();
+		expect(
+			screen.getByTestId('bench-dictation-tapped-audio-live-tapped-rhythm-dictation-control')
+		).toBeTruthy();
+		expect(
+			screen.getByTestId(
+				'bench-dictation-long-piano-roll-silent-live-long-rhythm-dictation-control'
+			)
+		).toBeTruthy();
+		expect(
+			screen.getByTestId('bench-dictation-long-piano-roll-memory-long-rhythm-dictation-control')
+		).toBeTruthy();
+
+		await fireEvent.click(screen.getByTestId('bench-dictation-note-audio-show-feedback'));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('bench-dictation-note-audio-note-dictation-correction')
+			).toBeTruthy()
+		);
+		await fireEvent.click(screen.getByTestId('bench-dictation-long-audio-live-show-feedback'));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('bench-dictation-long-audio-live-long-rhythm-dictation-correction')
+			).toBeTruthy()
+		);
+	});
+});

@@ -163,6 +163,25 @@ describe('CustomQuiz star lifecycle and preparation screen', () => {
 		);
 	});
 
+	it('configures a dictation generator with prompt representation, visual audio and memory timing', async () => {
+		render(CustomQuiz);
+		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());
+		await fireEvent.click(screen.getByTestId('custom-quiz-generator-note'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-generator-tapped-rhythm-dictation'));
+		expect(screen.getByTestId('custom-quiz-dictation-axes')).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('custom-quiz-dictation-prompt-staff'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-dictation-prompt-audio-toggle'));
+		await fireEvent.click(screen.getByTestId('custom-quiz-dictation-timing-memory'));
+		await fireEvent.input(screen.getByTestId('custom-quiz-length'), { target: { value: '1' } });
+		await fireEvent.click(screen.getByTestId('custom-quiz-star'));
+		await waitFor(() => expect(userDataStore.data?.favorites.customQuizzes).toHaveLength(1));
+		const config = userDataStore.data?.favorites.customQuizzes[0]?.config;
+		expect(config?.generators).toEqual([{ kind: 'tapped-rhythm-dictation' }]);
+		expect(config?.promptRepresentation).toBe('staff');
+		expect(config?.promptAudio).toBe(true);
+		expect(config?.timing).toBe('memory');
+	}, 20_000);
+
 	it('launches a session without a star, stars during execution and unstars to delete it', async () => {
 		render(CustomQuiz);
 		await waitFor(() => expect(screen.getByTestId('custom-quiz-builder')).toBeTruthy());

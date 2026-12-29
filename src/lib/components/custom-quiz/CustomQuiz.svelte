@@ -17,6 +17,7 @@
 		CHORD_ROOTS,
 		CHORD_TYPE_IDS,
 		DURATION_MODIFIERS,
+		GENERATOR_KINDS,
 		INTERVAL_NATURES,
 		NOTE_NAMES,
 		CustomQuizValidationError,
@@ -52,11 +53,13 @@
 		formatScoreOn10,
 		intervalNatureLabel,
 		messageTextWith,
+		musicalObjectKindLabel,
 		perceptionLabel,
 		productionLabel,
 		questionAnswerLabel,
 		questionFormatLabel,
 		questionText,
+		representationLabel,
 		rhythmValueLabel
 	} from '#lib/i18n/labels.ts';
 	import {
@@ -90,7 +93,7 @@
 	let selectedStarredId = $state<string | null>(null);
 	let validationIssues = $state<CustomQuizValidationIssue[]>([]);
 
-	const generatorKinds: GeneratorKind[] = ['note', 'interval', 'chord', 'duration', 'frequency'];
+	const generatorKinds: GeneratorKind[] = [...GENERATOR_KINDS];
 	const qualityOptions = ['perfect', 'major', 'minor', 'augmented', 'diminished'] as const;
 	const accidentalOptions = [0, 1, -1, 2, -2] as const;
 	const octaveOptions = [2, 3, 4, 5, 6] as const;
@@ -405,6 +408,35 @@
 		return config.representations.includes(representation);
 	}
 
+	const hasTappedDictation = $derived(
+		Boolean(generatorOf('tapped-rhythm-dictation') || generatorOf('long-rhythm-dictation'))
+	);
+	const hasNoteOrWrittenDictation = $derived(
+		Boolean(generatorOf('note-dictation') || generatorOf('written-rhythm-dictation'))
+	);
+	const dictationPromptRepresentation = $derived(config.promptRepresentation ?? 'audio');
+	const dictationTiming = $derived(config.timing ?? 'live');
+
+	function setDictationPromptRepresentation(representation: 'audio' | 'staff' | 'piano-roll') {
+		updateConfig((draft) => {
+			draft.promptRepresentation = representation;
+			if (representation === 'audio') delete draft.promptAudio;
+			else if (draft.promptAudio === undefined) draft.promptAudio = false;
+		});
+	}
+
+	function setDictationPromptAudio(audio: boolean) {
+		updateConfig((draft) => {
+			draft.promptAudio = audio;
+		});
+	}
+
+	function setDictationTiming(timing: 'live' | 'memory') {
+		updateConfig((draft) => {
+			draft.timing = timing;
+		});
+	}
+
 	const validationMessages = $derived([
 		...new Set(validationIssues.map((issue) => customQuizIssueMessage(issue, config.length)))
 	]);
@@ -601,10 +633,72 @@
 									onclick={() => toggleGenerator(kind)}
 									data-testid={`custom-quiz-generator-${kind}`}
 								>
-									{messageTextWith(`question_object_${kind}`) ?? kind}
+									{musicalObjectKindLabel(kind)}
 								</Button>
 							{/each}
 						</div>
+
+						{#if hasTappedDictation || hasNoteOrWrittenDictation}
+							<div
+								class="flex flex-col gap-2 rounded-lg border p-3 text-sm"
+								data-testid="custom-quiz-dictation-axes"
+							>
+								<span class="font-medium">{m.custom_quiz_constraint_dictation_axes()}</span>
+								{#if hasTappedDictation}
+									<span class="text-xs text-muted-foreground">
+										{m.custom_quiz_constraint_dictation_prompt()}
+									</span>
+									<div class="flex flex-wrap gap-2">
+										{#each ['audio', 'staff', 'piano-roll'] as const as representation (representation)}
+											<Button
+												variant={dictationPromptRepresentation === representation
+													? 'default'
+													: 'outline'}
+												size="sm"
+												aria-pressed={dictationPromptRepresentation === representation}
+												onclick={() => setDictationPromptRepresentation(representation)}
+												data-testid={`custom-quiz-dictation-prompt-${representation}`}
+											>
+												{representationLabel(representation)}
+											</Button>
+										{/each}
+									</div>
+									{#if dictationPromptRepresentation !== 'audio'}
+										<Button
+											variant={config.promptAudio === true ? 'default' : 'outline'}
+											size="sm"
+											aria-pressed={config.promptAudio === true}
+											onclick={() => setDictationPromptAudio(config.promptAudio !== true)}
+											data-testid="custom-quiz-dictation-prompt-audio-toggle"
+										>
+											{m.dictation_prompt_audio()}
+										</Button>
+									{/if}
+									<span class="text-xs text-muted-foreground">
+										{m.custom_quiz_constraint_dictation_timing()}
+									</span>
+									<div class="flex flex-wrap gap-2">
+										{#each ['live', 'memory'] as const as timing (timing)}
+											<Button
+												variant={dictationTiming === timing ? 'default' : 'outline'}
+												size="sm"
+												aria-pressed={dictationTiming === timing}
+												onclick={() => setDictationTiming(timing)}
+												data-testid={`custom-quiz-dictation-timing-${timing}`}
+											>
+												{timing === 'memory'
+													? m.dictation_timing_memory()
+													: m.dictation_timing_live()}
+											</Button>
+										{/each}
+									</div>
+								{:else}
+									<span class="text-xs text-muted-foreground">
+										{m.custom_quiz_constraint_dictation_audio_only()}
+									</span>
+								{/if}
+							</div>
+						{/if}
 
 						{#if generatorOf('note')}
 							<div class="flex flex-col gap-1.5 rounded-lg border p-3 text-sm">

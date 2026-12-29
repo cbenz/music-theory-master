@@ -104,24 +104,40 @@ export function generateNoteDictationObject(
 	const notes: SpelledNote[] = [naturalNoteAtDegree(index)];
 	let lastDirection = 0;
 	let sameDirectionRun = 0;
+	let hasTurned = false;
+	const canChangeDirection = profile.maxJumpDegrees > 0 && count >= 3;
 
 	while (notes.length < count) {
-		const deltas: number[] = [];
+		const remainingMoves = count - notes.length;
+		const validDeltas: number[] = [];
 		for (let delta = -profile.maxJumpDegrees; delta <= profile.maxJumpDegrees; delta += 1) {
 			const target = index + delta;
 			if (target < registerStart || target > registerEnd) continue;
-			if (delta === 0) {
-				deltas.push(0);
-				continue;
+			validDeltas.push(delta);
+		}
+		let deltas = validDeltas;
+		if (canChangeDirection) {
+			const requireNonZero = lastDirection === 0 && remainingMoves <= 2;
+			const forceReverse = lastDirection !== 0 && !hasTurned && remainingMoves === 1;
+			const reverseOnly = lastDirection !== 0 && sameDirectionRun >= 2;
+			if (requireNonZero || forceReverse || reverseOnly) {
+				const direction = lastDirection === 0 ? 0 : -lastDirection;
+				const forced = validDeltas.filter(
+					(delta) => delta !== 0 && (direction === 0 || Math.sign(delta) === direction)
+				);
+				if (forced.length > 0) deltas = forced;
+			} else if (sameDirectionRun >= 2 && lastDirection !== 0) {
+				const forward = validDeltas.filter(
+					(delta) => delta !== 0 && Math.sign(delta) === -lastDirection
+				);
+				if (forward.length > 0) deltas = forward;
 			}
-			const direction = Math.sign(delta);
-			if (sameDirectionRun >= 2 && direction === lastDirection) continue;
-			deltas.push(delta);
 		}
 		const delta = deltas[Math.floor(random() * deltas.length)] ?? 0;
 		index += delta;
 		if (delta !== 0) {
 			const direction = Math.sign(delta);
+			if (lastDirection !== 0 && direction !== lastDirection) hasTurned = true;
 			if (direction === lastDirection) sameDirectionRun += 1;
 			else {
 				lastDirection = direction;
@@ -226,12 +242,13 @@ function noteIdFromValue(value: unknown): string | undefined {
 	return undefined;
 }
 
-/**
- * Extracts the ordered pitched sequence from a note-dictation answer.
- * String arrays keep their order; event records are ordered by start when all
- * carry one. Durations and positions never enter the comparison.
- */
-export function noteDictationSequenceFromAnswer(answer: unknown): string[] | undefined {
+export type NoteDictationAnswerItem = {
+	noteId: string;
+	start?: number;
+};
+
+/** Parses a note-dictation answer into ordered-pitch events, keeping optional start times. */
+export function noteDictationAnswerItems(answer: unknown): NoteDictationAnswerItem[] | undefined {
 	const record = recordValue(answer);
 	const items = Array.isArray(answer)
 		? answer
@@ -241,10 +258,10 @@ export function noteDictationSequenceFromAnswer(answer: unknown): string[] | und
 				? record.notes
 				: undefined;
 	if (!items || items.length === 0) return undefined;
-	const parsed: Array<{ id: string; start: number | undefined; index: number }> = [];
-	for (const [index, item] of items.entries()) {
-		const id = noteIdFromValue(item);
-		if (!id) return undefined;
+	const parsed: NoteDictationAnswerItem[] = [];
+	for (const item of items) {
+		const noteId = noteIdFromValue(item);
+		if (!noteId) return undefined;
 		const itemRecord = recordValue(item);
 		const start =
 			typeof item === 'string'
@@ -252,14 +269,26 @@ export function noteDictationSequenceFromAnswer(answer: unknown): string[] | und
 				: typeof itemRecord?.start === 'number' && Number.isFinite(itemRecord.start)
 					? itemRecord.start
 					: undefined;
-		parsed.push({ id, start, index });
+		parsed.push({ noteId, ...(start !== undefined ? { start } : {}) });
 	}
-	if (parsed.every((entry) => entry.start !== undefined)) {
-		parsed.sort(
-			(left, right) => (left.start ?? 0) - (right.start ?? 0) || left.index - right.index
+	return parsed;
+}
+
+/**
+ * Extracts the ordered pitched sequence from a note-dictation answer.
+ * String arrays keep their order; event records are ordered by start when all
+ * carry one. Durations and positions never enter the comparison.
+ */
+export function noteDictationSequenceFromAnswer(answer: unknown): string[] | undefined {
+	const parsed = noteDictationAnswerItems(answer);
+	if (!parsed) return undefined;
+	const indexed = parsed.map((item, index) => ({ item, index }));
+	if (indexed.every((entry) => entry.item.start !== undefined)) {
+		indexed.sort(
+			(left, right) => (left.item.start ?? 0) - (right.item.start ?? 0) || left.index - right.index
 		);
 	}
-	return parsed.map((entry) => entry.id);
+	return indexed.map((entry) => entry.item.noteId);
 }
 
 export type NoteDictationEvaluation = {
@@ -352,17 +381,17 @@ function resolveWrittenRhythmValues(
 	return [...new Set(values)];
 }
 
-function generateSingleRhythmDictationValues(
-	constraints: WrittenRhythmDictationGeneratorConstraints | undefined,
-	difficulty: QuestionDifficulty,
+function generateRhythmDictationValues(
+	allowed: readonly RhythmNoteValue[],
+	capacity: number,
 	random: SeededRandom
-): { values: RhythmValueSpec[]; beats: number } {
-	const { beats } = resolveWrittenRhythmDictationProfile(constraints, difficulty);
-	const allowed = resolveWrittenRhythmValues(constraints);
+): RhythmValueSpec[] {
 	const values: RhythmValueSpec[] = [];
-	let remaining = beats;
-	while (remaining > 0) {
-		const candidates = allowed.filter((value) => rhythmValueBeats({ value }) <= remaining);
+	let remaining = capacity;
+	while (remaining > RHYTHM_EPSILON) {
+		const candidates = allowed.filter(
+			(value) => rhythmValueBeats({ value }) <= remaining + RHYTHM_EPSILON
+		);
 		let chosen: RhythmNoteValue;
 		if (candidates.length > 0) {
 			chosen = candidates[Math.floor(random() * candidates.length)] ?? candidates[0];
@@ -375,7 +404,17 @@ function generateSingleRhythmDictationValues(
 		values.push(spec);
 		remaining -= duration;
 	}
-	return { values, beats };
+	return values;
+}
+
+function generateSingleRhythmDictationValues(
+	constraints: WrittenRhythmDictationGeneratorConstraints | undefined,
+	difficulty: QuestionDifficulty,
+	random: SeededRandom
+): { values: RhythmValueSpec[]; beats: number } {
+	const { beats } = resolveWrittenRhythmDictationProfile(constraints, difficulty);
+	const allowed = resolveWrittenRhythmValues(constraints);
+	return { values: generateRhythmDictationValues(allowed, beats, random), beats };
 }
 
 /**
@@ -625,8 +664,9 @@ export function tappedRhythmDictationValues(
 	return [];
 }
 
-export function tappedRhythmDictationExpectedOnsets(
-	question: Pick<Question, 'expectedAnswer' | 'generated'>
+function expectedOnsetsFromAnswer(
+	question: Pick<Question, 'expectedAnswer'>,
+	fallback: readonly number[]
 ): number[] {
 	const value = question.expectedAnswer.value;
 	if (Array.isArray(value)) {
@@ -641,7 +681,16 @@ export function tappedRhythmDictationExpectedOnsets(
 		}
 		if (valid) return onsets.sort((left, right) => left - right);
 	}
-	return rhythmOnsetsFromValues(tappedRhythmDictationValues(question));
+	return [...fallback];
+}
+
+export function tappedRhythmDictationExpectedOnsets(
+	question: Pick<Question, 'expectedAnswer' | 'generated'>
+): number[] {
+	return expectedOnsetsFromAnswer(
+		question,
+		rhythmOnsetsFromValues(tappedRhythmDictationValues(question))
+	);
 }
 
 export function tappedRhythmDictationExpectedBeats(
@@ -734,15 +783,18 @@ function emptyTappedEvaluation(onsets: readonly number[]): TappedRhythmDictation
  * tolerance; any other tap is extra. Success is binary: every onset must be
  * tapped within tolerance and there must be no extra tap.
  */
-export function evaluateTappedRhythmDictation(
-	question: Pick<Question, 'expectedAnswer' | 'generated' | 'parameters'>,
-	answer: unknown
-): TappedRhythmDictationEvaluation {
-	const onsets = tappedRhythmDictationExpectedOnsets(question);
-	const taps = tappedRhythmDictationTapsFromAnswer(answer);
-	if (!taps) return emptyTappedEvaluation(onsets);
-	const tempoBpm = TAPPED_RHYTHM_DICTATION_TEMPO;
-	const toleranceBeats = TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS;
+type TapMatchResult = {
+	attempts: RhythmTappingAttempt[];
+	extraTaps: number[];
+	tapDetails: TappedRhythmDictationTapDetail[];
+};
+
+function matchTapsToOnsets(
+	onsets: readonly number[],
+	taps: readonly number[],
+	tempoBpm: number,
+	toleranceBeats: number
+): TapMatchResult {
 	const sortedTaps = [...taps].sort((left, right) => left - right);
 	const assigned = new Map<number, number>();
 	const extraTaps: number[] = [];
@@ -752,6 +804,7 @@ export function evaluateTappedRhythmDictation(
 		let nearestIndex = -1;
 		let nearestDistance = Number.POSITIVE_INFINITY;
 		for (const [index, onset] of onsets.entries()) {
+			if (assigned.has(index)) continue;
 			const distance = Math.abs(tap - onset);
 			if (distance < nearestDistance) {
 				nearestDistance = distance;
@@ -760,8 +813,7 @@ export function evaluateTappedRhythmDictation(
 		}
 		const target = nearestIndex >= 0 ? onsets[nearestIndex] : null;
 		const within = target !== null && nearestDistance <= toleranceBeats + RHYTHM_EPSILON;
-		const alreadyAssigned = nearestIndex >= 0 && assigned.has(nearestIndex);
-		if (!within || alreadyAssigned) {
+		if (!within || nearestIndex < 0) {
 			const errorBeats = target !== null ? Math.round((tap - target) * 1e9) / 1e9 : null;
 			const errorMs =
 				errorBeats !== null ? Math.round(((errorBeats * 60000) / tempoBpm) * 1000) / 1000 : null;
@@ -822,7 +874,28 @@ export function evaluateTappedRhythmDictation(
 			status: hit.status === 'out' ? ('missed' as const) : hit.status
 		};
 	});
+	return { attempts, extraTaps, tapDetails };
+}
 
+/**
+ * Matches recorded taps to expected rhythm onsets. Onsets are the targets, not
+ * every beat. A tap belongs to the nearest unmatched onset within the normal
+ * tolerance; any other tap is extra. Success is binary: every onset must be
+ * tapped within tolerance and there must be no extra tap.
+ */
+export function evaluateTappedRhythmDictation(
+	question: Pick<Question, 'expectedAnswer' | 'generated' | 'parameters'>,
+	answer: unknown
+): TappedRhythmDictationEvaluation {
+	const onsets = tappedRhythmDictationExpectedOnsets(question);
+	const taps = tappedRhythmDictationTapsFromAnswer(answer);
+	if (!taps) return emptyTappedEvaluation(onsets);
+	const { attempts, extraTaps, tapDetails } = matchTapsToOnsets(
+		onsets,
+		taps,
+		TAPPED_RHYTHM_DICTATION_TEMPO,
+		TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS
+	);
 	const allOnsetsHit = attempts.every(
 		(attempt) => attempt.status === 'hit' || attempt.status === 'early' || attempt.status === 'late'
 	);
@@ -949,32 +1022,6 @@ export function validateLongRhythmDictationDifficultyConstraints(
 	return [];
 }
 
-function generateLongRhythmSegmentValues(
-	allowed: readonly RhythmNoteValue[],
-	capacity: number,
-	random: SeededRandom
-): RhythmValueSpec[] {
-	const values: RhythmValueSpec[] = [];
-	let remaining = capacity;
-	while (remaining > RHYTHM_EPSILON) {
-		const candidates = allowed.filter(
-			(value) => rhythmValueBeats({ value }) <= remaining + RHYTHM_EPSILON
-		);
-		let chosen: RhythmNoteValue;
-		if (candidates.length > 0) {
-			chosen = candidates[Math.floor(random() * candidates.length)] ?? candidates[0];
-		} else {
-			chosen = 'quarter';
-		}
-		const spec: RhythmValueSpec = { value: chosen };
-		const duration = rhythmValueBeats(spec);
-		if (duration <= 0 || duration > remaining + RHYTHM_EPSILON) break;
-		values.push(spec);
-		remaining -= duration;
-	}
-	return values;
-}
-
 export function generateLongRhythmDictationObject(
 	constraints: LongRhythmDictationGeneratorConstraints | undefined,
 	difficulty: QuestionDifficulty,
@@ -989,7 +1036,7 @@ export function generateLongRhythmDictationObject(
 	const segments: LongRhythmDictationSegment[] = [];
 	const values: RhythmValueSpec[] = [];
 	for (let index = 0; index < segmentCount; index += 1) {
-		const segmentValues = generateLongRhythmSegmentValues(allowed, segmentCapacity, random);
+		const segmentValues = generateRhythmDictationValues(allowed, segmentCapacity, random);
 		const startBeat = index * segmentCapacity;
 		const startMeasure = index * segmentMeasures;
 		segments.push({
@@ -1073,20 +1120,10 @@ export function longRhythmDictationSegments(
 export function longRhythmDictationExpectedOnsets(
 	question: Pick<Question, 'expectedAnswer' | 'generated' | 'parameters'>
 ): number[] {
-	const value = question.expectedAnswer.value;
-	if (Array.isArray(value)) {
-		const onsets: number[] = [];
-		let valid = value.length > 0;
-		for (const item of value) {
-			if (typeof item !== 'number' || !Number.isFinite(item)) {
-				valid = false;
-				break;
-			}
-			onsets.push(item);
-		}
-		if (valid) return onsets.sort((left, right) => left - right);
-	}
-	return rhythmOnsetsFromValues(longRhythmDictationValues(question));
+	return expectedOnsetsFromAnswer(
+		question,
+		rhythmOnsetsFromValues(longRhythmDictationValues(question))
+	);
 }
 
 export function longRhythmDictationExpectedBeats(
@@ -1100,31 +1137,6 @@ export function longRhythmDictationExpectedBeats(
 	return (
 		longRhythmDictationMeasureCapacityBeats(question) * longRhythmDictationTotalMeasures(question)
 	);
-}
-
-export type LongRhythmDictationSegmentWindow = {
-	index: number;
-	startBeat: number;
-	endBeat: number;
-	windowStartBeat: number;
-	windowEndBeat: number;
-	startMeasure: number;
-	measureCount: number;
-};
-
-export function longRhythmDictationSegmentWindows(
-	question: Pick<Question, 'expectedAnswer' | 'generated' | 'parameters'>
-): LongRhythmDictationSegmentWindow[] {
-	const toleranceBeats = LONG_RHYTHM_DICTATION_TOLERANCE_BEATS;
-	return longRhythmDictationSegments(question).map((segment) => ({
-		index: segment.index,
-		startBeat: segment.startBeat,
-		endBeat: segment.startBeat + segment.beats,
-		windowStartBeat: segment.startBeat - toleranceBeats,
-		windowEndBeat: segment.startBeat + segment.beats + toleranceBeats,
-		startMeasure: segment.startMeasure,
-		measureCount: segment.measureCount
-	}));
 }
 
 export function longRhythmDictationMeasureIndexForBeat(
@@ -1220,90 +1232,16 @@ export function evaluateLongRhythmDictation(
 	const totalMeasures = longRhythmDictationTotalMeasures(question);
 	const taps = tappedRhythmDictationTapsFromAnswer(answer);
 	if (!taps) return emptyLongRhythmEvaluation(onsets, totalMeasures, capacity);
-	const tempoBpm = LONG_RHYTHM_DICTATION_TEMPO;
-	const toleranceBeats = LONG_RHYTHM_DICTATION_TOLERANCE_BEATS;
-	const sortedTaps = [...taps].sort((left, right) => left - right);
-	const assigned = new Map<number, number>();
-	const extraTapEntries: Array<{ beat: number; measure: number }> = [];
-	const tapDetails: TappedRhythmDictationTapDetail[] = [];
-
-	for (const tap of sortedTaps) {
-		let nearestIndex = -1;
-		let nearestDistance = Number.POSITIVE_INFINITY;
-		for (const [index, onset] of onsets.entries()) {
-			if (assigned.has(index)) continue;
-			const distance = Math.abs(tap - onset);
-			if (distance < nearestDistance) {
-				nearestDistance = distance;
-				nearestIndex = index;
-			}
-		}
-		const target = nearestIndex >= 0 ? onsets[nearestIndex] : null;
-		const within = target !== null && nearestDistance <= toleranceBeats + RHYTHM_EPSILON;
-		if (!within || nearestIndex < 0) {
-			const errorBeats = target !== null ? Math.round((tap - target) * 1e9) / 1e9 : null;
-			const errorMs =
-				errorBeats !== null ? Math.round(((errorBeats * 60000) / tempoBpm) * 1000) / 1000 : null;
-			extraTapEntries.push({
-				beat: tap,
-				measure: longRhythmDictationMeasureIndexForBeat(tap, capacity, totalMeasures)
-			});
-			tapDetails.push({
-				beat: tap,
-				target,
-				errorBeats,
-				errorMs,
-				status: 'out',
-				score: 0,
-				extra: true
-			});
-			continue;
-		}
-		assigned.set(nearestIndex, tap);
-		const hit = evaluateTappingHit({
-			targetBeats: target,
-			tapBeats: tap,
-			toleranceBeats,
-			tempoBpm
-		});
-		tapDetails.push({
-			beat: tap,
-			target,
-			errorBeats: hit.errorBeats,
-			errorMs: hit.errorMs,
-			status: hit.status,
-			score: hit.score,
-			extra: false
-		});
-	}
-
-	const attempts: RhythmTappingAttempt[] = onsets.map((target, index) => {
-		const tap = assigned.get(index);
-		if (tap === undefined) {
-			return {
-				target,
-				tap: null,
-				errorBeats: null,
-				errorMs: null,
-				score: 0,
-				status: 'missed' as const
-			};
-		}
-		const hit = evaluateTappingHit({
-			targetBeats: target,
-			tapBeats: tap,
-			toleranceBeats,
-			tempoBpm
-		});
-		return {
-			target,
-			tap,
-			errorBeats: hit.errorBeats,
-			errorMs: hit.errorMs,
-			score: hit.score,
-			status: hit.status === 'out' ? ('missed' as const) : hit.status
-		};
-	});
+	const { attempts, extraTaps, tapDetails } = matchTapsToOnsets(
+		onsets,
+		taps,
+		LONG_RHYTHM_DICTATION_TEMPO,
+		LONG_RHYTHM_DICTATION_TOLERANCE_BEATS
+	);
+	const extraTapEntries = extraTaps.map((beat) => ({
+		beat,
+		measure: longRhythmDictationMeasureIndexForBeat(beat, capacity, totalMeasures)
+	}));
 
 	const segments = longRhythmDictationSegments(question);
 	const measures: LongRhythmDictationMeasureResult[] = [];

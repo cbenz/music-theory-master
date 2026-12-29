@@ -208,6 +208,59 @@ describe('Written rhythm dictation end-to-end', () => {
 		expect(screen.queryByTestId('quiz-written-rhythm-dictation-roll-delete')).toBeNull();
 	});
 
+	it('edits durations from the quarter/half palette and fills gaps after deleting a value', async () => {
+		const question = writtenRhythmQuestion();
+		const expected = writtenRhythmDictationExpectedEvents(question);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		await unlockPrompt();
+
+		await fireEvent.click(screen.getByTestId('quiz-written-rhythm-dictation-add-quarter'));
+		const firstAdded = screen.getByTestId('quiz-written-rhythm-dictation-cell-value-1');
+		expect(firstAdded.getAttribute('data-duration')).toBe('1');
+		expect(
+			screen.queryByTestId('quiz-written-rhythm-dictation-cell-given-first-resize-right')
+		).toBeNull();
+		expect(
+			screen.getByTestId('quiz-written-rhythm-dictation-cell-value-1-resize-right')
+		).toBeTruthy();
+		await fireEvent.click(firstAdded);
+		await fireEvent.click(screen.getByTestId('quiz-written-rhythm-dictation-duration-half'));
+		await waitFor(() =>
+			expect(
+				screen
+					.getByTestId('quiz-written-rhythm-dictation-cell-value-1')
+					.getAttribute('data-duration')
+			).toBe('2')
+		);
+		await fireEvent.click(screen.getByTestId('quiz-written-rhythm-dictation-duration-quarter'));
+		await waitFor(() =>
+			expect(
+				screen
+					.getByTestId('quiz-written-rhythm-dictation-cell-value-1')
+					.getAttribute('data-duration')
+			).toBe('1')
+		);
+
+		const firstStart = expected[0]?.duration ?? 1;
+		await fireEvent.click(screen.getByTestId('quiz-written-rhythm-dictation-add-quarter'));
+		const second = screen.getByTestId('quiz-written-rhythm-dictation-cell-value-2');
+		const secondStart = second.getAttribute('data-start');
+		expect(Number(secondStart)).toBe(firstStart + 1);
+		await fireEvent.click(second);
+		await fireEvent.click(screen.getByTestId('quiz-written-rhythm-dictation-roll-delete'));
+		await waitFor(() =>
+			expect(screen.queryByTestId('quiz-written-rhythm-dictation-cell-value-2')).toBeNull()
+		);
+		await fireEvent.click(screen.getByTestId('quiz-written-rhythm-dictation-add-quarter'));
+		const refilled = screen.getByTestId('quiz-written-rhythm-dictation-cell-value-2');
+		expect(refilled.getAttribute('data-start')).toBe(String(firstStart + 1));
+	});
+
 	it('replays the current answer as a rhythm player', async () => {
 		const question = writtenRhythmQuestion();
 		const expected = writtenRhythmDictationExpectedEvents(question);

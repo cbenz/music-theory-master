@@ -83,11 +83,13 @@ describe('note dictation generator', () => {
 				}
 				let sameDirectionRun = 0;
 				let lastDirection = 0;
+				const melodyDirections = new Set<number>();
 				for (let index = 1; index < ids.length; index += 1) {
 					const delta = naturalDegree(ids[index]) - naturalDegree(ids[index - 1]);
 					expect(Math.abs(delta)).toBeLessThanOrEqual(expected.maxJump);
 					if (delta === 0) continue;
 					const direction = Math.sign(delta);
+					melodyDirections.add(direction);
 					seenDirections.add(`${direction}`);
 					if (direction === lastDirection) sameDirectionRun += 1;
 					else {
@@ -96,6 +98,7 @@ describe('note dictation generator', () => {
 					}
 					expect(sameDirectionRun).toBeLessThanOrEqual(2);
 				}
+				expect([...melodyDirections].sort()).toEqual([-1, 1]);
 			}
 			expect(seenDirections.size).toBeGreaterThan(0);
 		}
@@ -135,6 +138,8 @@ describe('note dictation template validation', () => {
 		expect(codesFor({ promptRepresentation: 'keyboard' })).toContain(
 			'incompatible-prompt-representation'
 		);
+		expect(codesFor({ timing: 'memory' })).toContain('unsupported-dictation-timing');
+		expect(codesFor({ promptAudio: false })).toContain('incompatible-prompt-audio');
 		expect(codesFor({ promptRepresentation: 'not-a-representation' as never })).toContain(
 			'invalid-prompt-representation'
 		);

@@ -5,6 +5,7 @@
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
 	import { rhythmPianoRollEvents, rhythmStaffNotes } from './rhythm/dictation-rhythm.ts';
+	import { RhythmPromptPlayback } from './rhythm/rhythm-prompt-playback.svelte.ts';
 	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import {
 		TAPPED_RHYTHM_DICTATION_TEMPO,
@@ -31,9 +32,8 @@
 
 	const audio = getAudioPort();
 	const clock = getClockPort();
+	const playback = new RhythmPromptPlayback(audio, clock);
 	const rhythmNote = createSpelledNote('C', 0, 4);
-	let metronome = $state(true);
-	let timers: number[] = [];
 
 	const promptRepresentation = $derived(
 		question.promptRepresentation ? normalizeRepresentation(question.promptRepresentation) : 'audio'
@@ -44,43 +44,16 @@
 	const rollEvents = $derived(rhythmPianoRollEvents(values, rhythmNote));
 	const rollDuration = $derived(tappedRhythmDictationExpectedBeats(question));
 
-	function clearTimers(): void {
-		for (const timer of timers) clock.clearTimeout(timer);
-		timers = [];
-	}
-
-	function scheduleMetronomeTimeouts(): void {
-		if (!metronome) return;
-		const beatMs = 60000 / TAPPED_RHYTHM_DICTATION_TEMPO;
-		const beats = Math.max(1, Math.round(tappedRhythmDictationExpectedBeats(question)));
-		for (let beat = 1; beat < beats; beat += 1) {
-			timers.push(clock.setTimeout(() => audio.playMetronomeClick(false), beat * beatMs));
-		}
-	}
-
 	function playRhythm() {
 		if (!promptHasAudio) return;
-		const rhythmValues = tappedRhythmDictationValues(question);
-		if (rhythmValues.length === 0) return;
-		clearTimers();
-		if (metronome) audio.playMetronomeClick(true);
-		const playback = audio.playRhythmPattern(rhythmValues, TAPPED_RHYTHM_DICTATION_TEMPO);
-		scheduleMetronomeTimeouts();
-		if (!playback.played) {
-			clearTimers();
-			return;
-		}
-		void playback.completed.then(() => {
-			clearTimers();
-			onAudioConsumed?.();
+		playback.play(tappedRhythmDictationValues(question), {
+			tempoBpm: TAPPED_RHYTHM_DICTATION_TEMPO,
+			beats: tappedRhythmDictationExpectedBeats(question),
+			onConsumed: onAudioConsumed
 		});
 	}
 
-	function toggleMetronome() {
-		metronome = !metronome;
-	}
-
-	onDestroy(() => clearTimers());
+	onDestroy(() => playback.dispose());
 </script>
 
 <div
@@ -150,10 +123,10 @@
 				{m.dictation_play_rhythm()}
 			</Button>
 			<Button
-				variant={metronome ? 'default' : 'outline'}
+				variant={playback.metronome ? 'default' : 'outline'}
 				size="sm"
-				aria-pressed={metronome}
-				onclick={toggleMetronome}
+				aria-pressed={playback.metronome}
+				onclick={() => playback.toggleMetronome()}
 				data-testid="tapped-rhythm-dictation-metronome"
 			>
 				{m.dictation_metronome()}

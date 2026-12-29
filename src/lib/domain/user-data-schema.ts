@@ -263,7 +263,13 @@ function normalizeCustomQuizConfig(value: unknown): CustomQuizConfig {
 				? (record.difficulty as CustomQuizConfig['difficulty'])
 				: 'all',
 		...(sourceTopicId ? { sourceTopicId } : {}),
-		...(questionTypes ? { questionTypes } : {})
+		...(questionTypes ? { questionTypes } : {}),
+		...(typeof record.promptRepresentation === 'string' &&
+		isRepresentation(record.promptRepresentation)
+			? { promptRepresentation: normalizeRepresentation(record.promptRepresentation) }
+			: {}),
+		...(typeof record.promptAudio === 'boolean' ? { promptAudio: record.promptAudio } : {}),
+		...(isDictationTiming(record.timing) ? { timing: record.timing } : {})
 	};
 }
 
@@ -373,6 +379,15 @@ function validateCustomQuizConfigShape(value: unknown, path: string): void {
 	}
 	if (!Number.isInteger(value.length) || (value.length as number) <= 0) {
 		invalid(`${path}.length`, 'must be a positive integer');
+	}
+	if (value.promptRepresentation !== undefined && !isRepresentation(value.promptRepresentation)) {
+		invalid(`${path}.promptRepresentation`, 'must be a valid representation');
+	}
+	if (value.promptAudio !== undefined && typeof value.promptAudio !== 'boolean') {
+		invalid(`${path}.promptAudio`, 'must be a boolean');
+	}
+	if (value.timing !== undefined && !isDictationTiming(value.timing)) {
+		invalid(`${path}.timing`, 'must be live or memory');
 	}
 	if (
 		value.difficulty !== 'all' &&

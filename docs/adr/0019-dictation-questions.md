@@ -17,4 +17,6 @@ On the question prompt, replay is whole-sequence only: per-note playback is with
 
 - The Question answer contract must support ordered sequences, and Answer controls gain dictation variants with read-only first events and read-only correction.
 - A long segmented dictation remains one Question for Quiz, Progress, Review, and SRS, with its score aggregated from the measures.
+- Dictation templates are ordinary Question templates, so Custom quizzes configure the four dictation Generators together with prompt representation, optional visual-prompt audio and live or memory timing; incoherent axis combinations are rejected by template validation.
+- The preview bench exposes interactive prompt, answer and feedback variants alongside the metadata matrix; each dictation family has a browser-level smoke in E2E, and written rhythm answers on the Piano roll stay in beats without barlines or ties.
 - If rendering **Ties** with VexFlow is not reasonable, the staff rendering path may move to a higher-level library such as OSMD while keeping the same public representation seam.

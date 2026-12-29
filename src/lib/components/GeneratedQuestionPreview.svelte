@@ -6,6 +6,8 @@
 		generateQuestions,
 		getAnswerControlDefinition,
 		musicalObjectDisplay,
+		type AnswerControlId,
+		type GeneratorKind,
 		type Question,
 		type QuestionTemplate
 	} from '#lib/domain/index.ts';
@@ -29,6 +31,36 @@
 		showToggle?: boolean;
 		onToggle?: () => void;
 	} = $props();
+
+	const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
+	const PROMPT_REPRESENTATIONS = ['staff', 'piano-roll'] as const;
+
+	function dictationTemplate(
+		kind: GeneratorKind,
+		difficulty: (typeof DIFFICULTIES)[number],
+		suffix = '',
+		overrides: Partial<QuestionTemplate> = {}
+	): QuestionTemplate {
+		const isTapped = kind === 'tapped-rhythm-dictation' || kind === 'long-rhythm-dictation';
+		const defaultRepresentations =
+			kind === 'note-dictation' || kind === 'written-rhythm-dictation'
+				? ['piano-roll' as const]
+				: ['audio' as const];
+		return {
+			id: `preview-${kind}-${difficulty}${suffix ? `-${suffix}` : ''}`,
+			topicId: 'custom',
+			generator: { kind },
+			format: 'construct',
+			perception: 'hear',
+			production: 'play',
+			difficulty,
+			representations: [...defaultRepresentations],
+			answerControls: [kind as AnswerControlId],
+			promptRepresentation: 'audio',
+			...(isTapped ? { answerMode: 'tapped' as const, timing: 'live' as const } : {}),
+			...overrides
+		};
+	}
 
 	const templates: QuestionTemplate[] = [
 		{
@@ -117,95 +149,40 @@
 			representations: ['audio'],
 			answerControls: ['number-input']
 		},
-		...(['easy', 'medium', 'hard'] as const).map((difficulty): QuestionTemplate => ({
-			id: `preview-note-dictation-${difficulty}`,
-			topicId: 'custom',
-			generator: { kind: 'note-dictation' },
-			format: 'construct',
-			perception: 'hear',
-			production: 'play',
-			difficulty,
-			representations: ['piano-roll'],
-			answerControls: ['note-dictation'],
-			promptRepresentation: 'audio'
-		})),
-		...(['easy', 'medium', 'hard'] as const).map((difficulty): QuestionTemplate => ({
-			id: `preview-written-rhythm-dictation-${difficulty}`,
-			topicId: 'custom',
-			generator: { kind: 'written-rhythm-dictation' },
-			format: 'construct',
-			perception: 'hear',
-			production: 'play',
-			difficulty,
-			representations: ['piano-roll'],
-			answerControls: ['written-rhythm-dictation'],
-			promptRepresentation: 'audio'
-		})),
-		...(['easy', 'medium', 'hard'] as const).map((difficulty): QuestionTemplate => ({
-			id: `preview-tapped-rhythm-dictation-${difficulty}`,
-			topicId: 'custom',
-			generator: { kind: 'tapped-rhythm-dictation' },
-			format: 'construct',
-			perception: 'hear',
-			production: 'play',
-			difficulty,
-			representations: ['audio'],
-			answerControls: ['tapped-rhythm-dictation'],
-			promptRepresentation: 'audio',
-			answerMode: 'tapped',
-			timing: 'live'
-		})),
-		...(['easy', 'medium', 'hard'] as const).flatMap((difficulty) =>
-			(['staff', 'piano-roll'] as const).flatMap((promptRepresentation) =>
-				[false, true].map((promptAudio): QuestionTemplate => ({
-					id: `preview-tapped-rhythm-dictation-${difficulty}-${promptRepresentation}-${promptAudio ? 'audio' : 'silent'}`,
-					topicId: 'custom',
-					generator: { kind: 'tapped-rhythm-dictation' },
-					format: 'construct',
-					perception: 'hear',
-					production: 'play',
-					difficulty,
-					representations: [promptRepresentation],
-					answerControls: ['tapped-rhythm-dictation'],
-					promptRepresentation,
-					promptAudio,
-					answerMode: 'tapped',
-					timing: 'live'
-				}))
+		...DIFFICULTIES.map((difficulty) => dictationTemplate('note-dictation', difficulty)),
+		...DIFFICULTIES.map((difficulty) => dictationTemplate('written-rhythm-dictation', difficulty)),
+		...DIFFICULTIES.map((difficulty) => dictationTemplate('tapped-rhythm-dictation', difficulty)),
+		...DIFFICULTIES.flatMap((difficulty) =>
+			PROMPT_REPRESENTATIONS.flatMap((promptRepresentation) =>
+				[false, true].map((promptAudio) =>
+					dictationTemplate(
+						'tapped-rhythm-dictation',
+						difficulty,
+						`${promptRepresentation}-${promptAudio ? 'audio' : 'silent'}`,
+						{ representations: [promptRepresentation], promptRepresentation, promptAudio }
+					)
+				)
 			)
 		),
-		...(['easy', 'medium', 'hard'] as const).map((difficulty): QuestionTemplate => ({
-			id: `preview-tapped-rhythm-dictation-${difficulty}-memory`,
-			topicId: 'custom',
-			generator: { kind: 'tapped-rhythm-dictation' },
-			format: 'construct',
-			perception: 'hear',
-			production: 'play',
-			difficulty,
-			representations: ['audio'],
-			answerControls: ['tapped-rhythm-dictation'],
-			promptRepresentation: 'audio',
-			answerMode: 'tapped',
-			timing: 'memory'
-		})),
-		...(['easy', 'medium', 'hard'] as const).flatMap((difficulty) =>
-			(['staff', 'piano-roll'] as const).map((promptRepresentation): QuestionTemplate => ({
-				id: `preview-tapped-rhythm-dictation-${difficulty}-${promptRepresentation}-audio-memory`,
-				topicId: 'custom',
-				generator: { kind: 'tapped-rhythm-dictation' },
-				format: 'construct',
-				perception: 'hear',
-				production: 'play',
-				difficulty,
-				representations: [promptRepresentation],
-				answerControls: ['tapped-rhythm-dictation'],
-				promptRepresentation,
-				promptAudio: true,
-				answerMode: 'tapped',
-				timing: 'memory'
-			}))
+		...DIFFICULTIES.map((difficulty) =>
+			dictationTemplate('tapped-rhythm-dictation', difficulty, 'memory', { timing: 'memory' })
 		),
-		...(['easy', 'medium', 'hard'] as const).flatMap((difficulty) =>
+		...DIFFICULTIES.flatMap((difficulty) =>
+			PROMPT_REPRESENTATIONS.map((promptRepresentation) =>
+				dictationTemplate(
+					'tapped-rhythm-dictation',
+					difficulty,
+					`${promptRepresentation}-audio-memory`,
+					{
+						representations: [promptRepresentation],
+						promptRepresentation,
+						promptAudio: true,
+						timing: 'memory'
+					}
+				)
+			)
+		),
+		...DIFFICULTIES.flatMap((difficulty) =>
 			[
 				{ idSuffix: '4-4', constraints: undefined },
 				{ idSuffix: '3-4', constraints: { timeSignature: { beats: 3, beatUnit: 4 as const } } },
@@ -216,64 +193,45 @@
 					...(example.constraints ? { constraints: example.constraints } : {})
 				};
 				return [
-					{
-						id: `preview-long-rhythm-dictation-${difficulty}-${example.idSuffix}`,
-						topicId: 'custom',
-						generator,
-						format: 'construct',
-						perception: 'hear',
-						production: 'play',
+					dictationTemplate('long-rhythm-dictation', difficulty, example.idSuffix, { generator }),
+					...PROMPT_REPRESENTATIONS.flatMap((promptRepresentation) =>
+						[false, true].map((promptAudio) =>
+							dictationTemplate(
+								'long-rhythm-dictation',
+								difficulty,
+								`${example.idSuffix}-${promptRepresentation}-${promptAudio ? 'audio' : 'silent'}`,
+								{
+									generator,
+									representations: [promptRepresentation],
+									promptRepresentation,
+									promptAudio
+								}
+							)
+						)
+					),
+					dictationTemplate(
+						'long-rhythm-dictation',
 						difficulty,
-						representations: ['audio'],
-						answerControls: ['long-rhythm-dictation'],
-						promptRepresentation: 'audio',
-						answerMode: 'tapped',
-						timing: 'live'
-					} satisfies QuestionTemplate,
-					...[false, true].map((promptAudio): QuestionTemplate => ({
-						id: `preview-long-rhythm-dictation-${difficulty}-${example.idSuffix}-staff-${promptAudio ? 'audio' : 'silent'}`,
-						topicId: 'custom',
-						generator,
-						format: 'construct',
-						perception: 'hear',
-						production: 'play',
-						difficulty,
-						representations: ['staff'],
-						answerControls: ['long-rhythm-dictation'],
-						promptRepresentation: 'staff',
-						promptAudio,
-						answerMode: 'tapped',
-						timing: 'live'
-					})),
-					{
-						id: `preview-long-rhythm-dictation-${difficulty}-${example.idSuffix}-audio-memory`,
-						topicId: 'custom',
-						generator,
-						format: 'construct',
-						perception: 'hear',
-						production: 'play',
-						difficulty,
-						representations: ['audio'],
-						answerControls: ['long-rhythm-dictation'],
-						promptRepresentation: 'audio',
-						answerMode: 'tapped',
-						timing: 'memory'
-					} satisfies QuestionTemplate,
-					...(['staff', 'piano-roll'] as const).map((promptRepresentation): QuestionTemplate => ({
-						id: `preview-long-rhythm-dictation-${difficulty}-${example.idSuffix}-${promptRepresentation}-audio-memory`,
-						topicId: 'custom',
-						generator,
-						format: 'construct',
-						perception: 'hear',
-						production: 'play',
-						difficulty,
-						representations: [promptRepresentation],
-						answerControls: ['long-rhythm-dictation'],
-						promptRepresentation,
-						promptAudio: true,
-						answerMode: 'tapped',
-						timing: 'memory'
-					}))
+						`${example.idSuffix}-audio-memory`,
+						{
+							generator,
+							timing: 'memory'
+						}
+					),
+					...PROMPT_REPRESENTATIONS.map((promptRepresentation) =>
+						dictationTemplate(
+							'long-rhythm-dictation',
+							difficulty,
+							`${example.idSuffix}-${promptRepresentation}-audio-memory`,
+							{
+								generator,
+								representations: [promptRepresentation],
+								promptRepresentation,
+								promptAudio: true,
+								timing: 'memory'
+							}
+						)
+					)
 				];
 			})
 		)

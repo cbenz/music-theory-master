@@ -54,7 +54,7 @@ describe('GeneratedQuestionPreview', () => {
 		const longDictationCards = cards.filter((card) =>
 			(card.getAttribute('data-question-id') ?? '').includes('preview-long-rhythm-dictation')
 		);
-		expect(longDictationCards).toHaveLength(54);
+		expect(longDictationCards).toHaveLength(72);
 		expect(labels.some((label) => label.includes('Long segmented rhythm dictation'))).toBe(true);
 		for (const promptAudio of ['true', 'false']) {
 			const staffVariants = longDictationCards.filter(
@@ -64,6 +64,15 @@ describe('GeneratedQuestionPreview', () => {
 					card.getAttribute('data-timing') === 'live'
 			);
 			expect(staffVariants.length).toBeGreaterThan(0);
+		}
+		for (const promptAudio of ['true', 'false']) {
+			const pianoRollVariants = longDictationCards.filter(
+				(card) =>
+					card.getAttribute('data-prompt-representation') === 'piano-roll' &&
+					card.getAttribute('data-prompt-audio') === promptAudio &&
+					card.getAttribute('data-timing') === 'live'
+			);
+			expect(pianoRollVariants.length).toBeGreaterThan(0);
 		}
 		for (const promptRepresentation of ['audio', 'staff', 'piano-roll']) {
 			const memoryVariants = longDictationCards.filter(

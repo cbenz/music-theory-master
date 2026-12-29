@@ -3,7 +3,6 @@ import {
 	LONG_RHYTHM_DICTATION_COUNT_IN_BEATS,
 	LONG_RHYTHM_DICTATION_TEMPO,
 	LONG_RHYTHM_DICTATION_TOLERANCE_BEATS,
-	rhythmValueBeats,
 	type RhythmValueSpec
 } from '#lib/domain/index.ts';
 
@@ -71,14 +70,22 @@ export class LongRhythmDictationEngine {
 		this.countInBeats = options.countInBeats ?? LONG_RHYTHM_DICTATION_COUNT_IN_BEATS;
 		this.playPromptAudio = options.playPromptAudio ?? true;
 		this.timing = options.timing ?? 'live';
-		this.memoryBounds =
-			this.segments.length > 0
-				? this.segments
-				: [{ index: 0, startBeat: 0, beats: Math.max(0, this.beats) }];
+		this.memoryBounds = [...this.segments];
 	}
 
 	get windowEndBeats(): number {
 		return this.beats + this.toleranceBeats;
+	}
+
+	/** Local phase inside the active memory cycle, or the continuous timeline phase in live mode. */
+	get cyclePhase(): number {
+		return this.timing === 'memory' ? this.memoryCyclePhase : this.phase;
+	}
+
+	get countdown(): number {
+		return !this.presenting && this.playing && this.cyclePhase < 0
+			? Math.max(1, Math.ceil(-this.cyclePhase))
+			: 0;
 	}
 
 	get activeSegmentIndex(): number {
@@ -171,25 +178,11 @@ export class LongRhythmDictationEngine {
 		this.segmentPosition = position;
 		this.presenting = true;
 		this.memoryCyclePhase = -(bound.beats + this.countInBeats) + overflow;
-		this.phase = this.memoryCyclePhase;
-		const segmentValues = this.segmentValuesFor(bound);
+		this.phase = bound.startBeat + this.memoryCyclePhase;
+		const segmentValues = bound.values ? [...bound.values] : [];
 		if (this.playPromptAudio && segmentValues.length > 0) {
 			this.audio.playRhythmPattern(segmentValues, this.tempoBpm);
 		}
-	}
-
-	private segmentValuesFor(bound: LongRhythmDictationSegmentBoundary): RhythmValueSpec[] {
-		if (bound.values) return [...bound.values];
-		const result: RhythmValueSpec[] = [];
-		let cursor = 0;
-		for (const value of this.values) {
-			const duration = rhythmValueBeats(value);
-			if (cursor >= bound.startBeat - 1e-6 && cursor < bound.startBeat + bound.beats - 1e-6) {
-				result.push(value);
-			}
-			cursor += duration;
-		}
-		return result;
 	}
 
 	private loop = (now: number): void => {
@@ -277,7 +270,7 @@ export class LongRhythmDictationEngine {
 		}
 
 		this.memoryCyclePhase = next;
-		this.phase = this.presenting || next < 0 ? next : bound.startBeat + next;
+		this.phase = bound.startBeat + next;
 		this.raf = this.clock.requestAnimationFrame(this.loop);
 	}
 }

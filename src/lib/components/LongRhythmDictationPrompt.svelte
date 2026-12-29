@@ -5,7 +5,8 @@
 	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
-	import { rhythmPianoRollEvents, rhythmStaffSegmentNotes } from './rhythm/dictation-rhythm.ts';
+	import { rhythmPianoRollEvents, rhythmStaffNotes } from './rhythm/dictation-rhythm.ts';
+	import { RhythmPromptPlayback } from './rhythm/rhythm-prompt-playback.svelte.ts';
 	import {
 		LONG_RHYTHM_DICTATION_TEMPO,
 		createSpelledNote,
@@ -35,6 +36,7 @@
 
 	const audio = getAudioPort();
 	const clock = getClockPort();
+	const playback = new RhythmPromptPlayback(audio, clock);
 	const rhythmNote = createSpelledNote('C', 0, 4);
 	const promptRepresentation = $derived(
 		question.promptRepresentation ? normalizeRepresentation(question.promptRepresentation) : 'audio'
@@ -46,46 +48,17 @@
 		memory ? segments.filter((segment) => segment.index === segmentIndex) : segments
 	);
 	const measureCapacity = $derived(longRhythmDictationMeasureCapacityBeats(question));
-	let metronome = $state(true);
-	let timers: number[] = [];
-
-	function clearTimers(): void {
-		for (const timer of timers) clock.clearTimeout(timer);
-		timers = [];
-	}
-
-	function scheduleMetronomeTimeouts(): void {
-		if (!metronome) return;
-		const beatMs = 60000 / LONG_RHYTHM_DICTATION_TEMPO;
-		const beats = Math.max(1, Math.round(longRhythmDictationExpectedBeats(question)));
-		for (let beat = 1; beat < beats; beat += 1) {
-			timers.push(clock.setTimeout(() => audio.playMetronomeClick(false), beat * beatMs));
-		}
-	}
 
 	function playRhythm() {
 		if (!promptHasAudio) return;
-		const values = longRhythmDictationValues(question);
-		if (values.length === 0) return;
-		clearTimers();
-		if (metronome) audio.playMetronomeClick(true);
-		const playback = audio.playRhythmPattern(values, LONG_RHYTHM_DICTATION_TEMPO);
-		scheduleMetronomeTimeouts();
-		if (!playback.played) {
-			clearTimers();
-			return;
-		}
-		void playback.completed.then(() => {
-			clearTimers();
-			onAudioConsumed?.();
+		playback.play(longRhythmDictationValues(question), {
+			tempoBpm: LONG_RHYTHM_DICTATION_TEMPO,
+			beats: longRhythmDictationExpectedBeats(question),
+			onConsumed: onAudioConsumed
 		});
 	}
 
-	function toggleMetronome() {
-		metronome = !metronome;
-	}
-
-	onDestroy(() => clearTimers());
+	onDestroy(() => playback.dispose());
 </script>
 
 <div
@@ -116,7 +89,7 @@
 				</p>
 				{#each visibleSegments as segment (segment.index)}
 					<StaffNotation
-						notes={rhythmStaffSegmentNotes(segment.values, {
+						notes={rhythmStaffNotes(segment.values, {
 							startBeat: 0,
 							idPrefix: `long-rhythm-segment-${segment.index}`
 						})}
@@ -176,10 +149,10 @@
 					{m.dictation_play_rhythm()}
 				</Button>
 				<Button
-					variant={metronome ? 'default' : 'outline'}
+					variant={playback.metronome ? 'default' : 'outline'}
 					size="sm"
-					aria-pressed={metronome}
-					onclick={toggleMetronome}
+					aria-pressed={playback.metronome}
+					onclick={() => playback.toggleMetronome()}
 					data-testid="long-rhythm-dictation-metronome"
 				>
 					{m.dictation_metronome()}

@@ -2249,5 +2249,15 @@
 	"dictation_tapping_ready_memory_visual_audio": "Lisez le rythme et écoutez si besoin, puis commencez à taper ses débuts de mémoire.",
 	"preview_timing": "Timing",
 	"dictation_timing_live": "En direct",
-	"dictation_timing_memory": "De mémoire"
+	"dictation_timing_memory": "De mémoire",
+	"custom_quiz_constraint_dictation_axes": "Prompt et timing de dictée",
+	"custom_quiz_constraint_dictation_prompt": "Représentation de l’invite",
+	"custom_quiz_constraint_dictation_timing": "Timing",
+	"custom_quiz_constraint_dictation_audio_only": "Les dictées de notes et de rythme écrit utilisent une invite audio et le timing live.",
+	"dictation_prompt_audio": "Jouer l’audio avec l’invite visuelle",
+	"dictation_duration_quarter": "Durée noire",
+	"dictation_duration_half": "Durée blanche",
+	"bench_dictation_preview_title": "Aperçu interactif des dictées",
+	"bench_dictation_preview_description": "Inspectez et répondez à chaque invite, contrôle de réponse et retour de dictée.",
+	"bench_dictation_preview_feedback": "Aperçu du retour"
 }

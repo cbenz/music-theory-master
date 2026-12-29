@@ -64,6 +64,12 @@ export class TappedDictationEngine {
 		return this.beats + this.toleranceBeats;
 	}
 
+	get countdown(): number {
+		return !this.presenting && this.playing && this.phase < 0
+			? Math.max(1, Math.ceil(-this.phase))
+			: 0;
+	}
+
 	/** Duration in beats of the memory presentation phase before the countdown. */
 	get presentationBeats(): number {
 		return this.timing === 'memory' ? Math.max(0, this.beats) : 0;

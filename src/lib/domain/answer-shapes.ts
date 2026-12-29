@@ -232,88 +232,77 @@ function validateWrittenRhythmDictationAnswerShape(
 	return issues;
 }
 
-function validateTappedRhythmDictationAnswerShape(
-	question: Question,
-	path: string
-): ValidationIssue[] {
-	const issues: ValidationIssue[] = [];
-	const generated = question.generated?.object;
-	if (
-		generated &&
-		generated.kind !== 'tapped-rhythm-dictation' &&
-		generated.kind !== 'written-rhythm-dictation'
-	) {
-		return [
-			issue(
-				'incompatible-answer-control',
-				`Answer control tapped-rhythm-dictation does not apply to ${generated.kind} objects`,
-				`${path}.answerControl`
-			)
-		];
-	}
-	const expected = question.expectedAnswer;
-	const value = expected?.type === 'tapped-rhythm-dictation' ? expected.value : undefined;
-	const shapeValid =
-		expected?.type === 'tapped-rhythm-dictation' &&
+function isOrderedOnsetSequence(value: unknown, minimumLength: number): boolean {
+	return (
 		Array.isArray(value) &&
-		value.length >= 2 &&
+		value.length >= minimumLength &&
 		value.every(
 			(item, index) =>
 				typeof item === 'number' &&
 				Number.isFinite(item) &&
 				item >= 0 &&
 				(index === 0 ? item === 0 : item > (value[index - 1] as number))
-		);
-	if (!shapeValid) {
-		issues.push(
-			issue(
-				'invalid-dictation-answer',
-				'Question expected answer shape does not match tapped-rhythm-dictation',
-				`${path}.expectedAnswer`
-			)
-		);
+		)
+	);
+}
+
+function validateOnsetDictationAnswerShape(
+	question: Question,
+	path: string,
+	options: {
+		control: AnswerControlId;
+		answerType: string;
+		allowedObjectKinds: readonly string[];
+		minimumLength: number;
 	}
-	return issues;
+): ValidationIssue[] {
+	const generated = question.generated?.object;
+	if (generated && !options.allowedObjectKinds.includes(generated.kind)) {
+		return [
+			issue(
+				'incompatible-answer-control',
+				`Answer control ${options.control} does not apply to ${generated.kind} objects`,
+				`${path}.answerControl`
+			)
+		];
+	}
+	const expected = question.expectedAnswer;
+	const value = expected?.type === options.answerType ? expected.value : undefined;
+	const shapeValid =
+		expected?.type === options.answerType && isOrderedOnsetSequence(value, options.minimumLength);
+	return shapeValid
+		? []
+		: [
+				issue(
+					'invalid-dictation-answer',
+					`Question expected answer shape does not match ${options.answerType}`,
+					`${path}.expectedAnswer`
+				)
+			];
+}
+
+function validateTappedRhythmDictationAnswerShape(
+	question: Question,
+	path: string
+): ValidationIssue[] {
+	return validateOnsetDictationAnswerShape(question, path, {
+		control: 'tapped-rhythm-dictation',
+		answerType: 'tapped-rhythm-dictation',
+		allowedObjectKinds: ['tapped-rhythm-dictation', 'written-rhythm-dictation'],
+		minimumLength: 2
+	});
 }
 
 function validateLongRhythmDictationAnswerShape(
 	question: Question,
 	path: string
 ): ValidationIssue[] {
-	const issues: ValidationIssue[] = [];
-	const generated = question.generated?.object;
-	if (generated && generated.kind !== 'long-rhythm-dictation') {
-		return [
-			issue(
-				'incompatible-answer-control',
-				`Answer control long-rhythm-dictation does not apply to ${generated.kind} objects`,
-				`${path}.answerControl`
-			)
-		];
-	}
-	const expected = question.expectedAnswer;
-	const value = expected?.type === 'long-rhythm-dictation' ? expected.value : undefined;
-	const shapeValid =
-		expected?.type === 'long-rhythm-dictation' &&
-		Array.isArray(value) &&
-		value.length >= 12 &&
-		value.every(
-			(item, index) =>
-				typeof item === 'number' &&
-				Number.isFinite(item) &&
-				item >= 0 &&
-				(index === 0 ? item === 0 : item > (value[index - 1] as number))
-		);
-	if (!shapeValid) {
-		issues.push(
-			issue(
-				'invalid-dictation-answer',
-				'Question expected answer shape does not match long-rhythm-dictation',
-				`${path}.expectedAnswer`
-			)
-		);
-	}
-	return issues;
+	return validateOnsetDictationAnswerShape(question, path, {
+		control: 'long-rhythm-dictation',
+		answerType: 'long-rhythm-dictation',
+		allowedObjectKinds: ['long-rhythm-dictation'],
+		minimumLength: 12
+	});
 }
 
 function validateBuilderAnswerShape(

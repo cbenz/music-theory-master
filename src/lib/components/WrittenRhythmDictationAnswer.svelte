@@ -107,12 +107,10 @@
 		selectedEventIds = [];
 	});
 
-	const currentEnd = $derived(
-		orderedEvents().reduce((end, event) => Math.max(end, event.start + event.duration), 0)
-	);
-	const canAddQuarter = $derived(currentEnd + 1 <= totalBeats + 1e-6);
-	const canAddHalf = $derived(currentEnd + 2 <= totalBeats + 1e-6);
 	const replayValues = $derived(rhythmValuesFromDictationEvents(orderedAnswer()));
+	const selectedEditableEvents = $derived(
+		orderedEvents().filter((event) => selectedEventIds.includes(event.id) && !event.readonly)
+	);
 
 	function nextEventId(): string {
 		let index = 1;
@@ -121,15 +119,45 @@
 		return `value-${index}`;
 	}
 
+	function overlaps(
+		candidate: Pick<PianoRollEvent, 'start' | 'duration'>,
+		ignoreId?: string
+	): boolean {
+		return events.some(
+			(event) =>
+				event.id !== ignoreId &&
+				candidate.start < event.start + event.duration - 1e-6 &&
+				event.start < candidate.start + candidate.duration - 1e-6
+		);
+	}
+
+	function placementStart(duration: 1 | 2): number | undefined {
+		for (let start = 0; start + duration <= totalBeats + 1e-6; start += 1) {
+			if (!overlaps({ start, duration })) return start;
+		}
+		return undefined;
+	}
+
+	const canAddQuarter = $derived(placementStart(1) !== undefined);
+	const canAddHalf = $derived(placementStart(2) !== undefined);
+
+	function canChangeSelectedDuration(duration: 1 | 2): boolean {
+		const selected = selectedEditableEvents;
+		if (selected.length !== 1) return false;
+		const event = selected[0];
+		if (!event) return false;
+		if (event.duration === duration) return false;
+		if (event.start + duration > totalBeats + 1e-6) return false;
+		return !overlaps({ start: event.start, duration }, event.id);
+	}
+
+	const canSetQuarter = $derived(canChangeSelectedDuration(1));
+	const canSetHalf = $derived(canChangeSelectedDuration(2));
+
 	function addValue(duration: 1 | 2) {
 		if (disabled) return;
-		const start = currentEnd;
-		if (start + duration > totalBeats + 1e-6) return;
-		if (
-			events.some((event) => start < event.start + event.duration && event.start < start + duration)
-		) {
-			return;
-		}
+		const start = placementStart(duration);
+		if (start === undefined) return;
 		const created: PianoRollEvent = {
 			id: nextEventId(),
 			note: rhythmNote,
@@ -144,18 +172,32 @@
 		if (disabled) return;
 		const start = event.start;
 		const duration = 1;
-		if (start + duration > totalBeats + 1e-6) return;
-		if (
-			events.some(
-				(candidate) =>
-					start < candidate.start + candidate.duration && candidate.start < start + duration
-			)
-		) {
-			return;
-		}
+		if (start + duration > totalBeats + 1e-6 || overlaps({ start, duration })) return;
 		const created = { ...event, id: nextEventId(), duration, readonly: false };
 		events = [...events, created];
 		selectedEventIds = [created.id];
+	}
+
+	function handleEventUpdate(updated: PianoRollEvent) {
+		if (disabled) return;
+		const original = events.find((event) => event.id === updated.id);
+		if (!original || original.readonly) return;
+		const duration = updated.duration;
+		if (duration !== 1 && duration !== 2) return;
+		const start =
+			Number.isInteger(updated.start) && updated.start >= 0 ? updated.start : original.start;
+		if (start + duration > totalBeats + 1e-6 || overlaps({ start, duration }, updated.id)) return;
+		events = events.map((event) =>
+			event.id === updated.id ? { ...event, start, duration } : event
+		);
+	}
+
+	function setSelectedDuration(duration: 1 | 2) {
+		const selected = selectedEditableEvents;
+		if (selected.length !== 1 || !canChangeSelectedDuration(duration)) return;
+		const target = selected[0];
+		if (!target) return;
+		events = events.map((event) => (event.id === target.id ? { ...event, duration } : event));
 	}
 
 	function handleEventDelete(event: PianoRollEvent) {
@@ -203,10 +245,9 @@
 			{disabled}
 			mode="rhythm"
 			timeScale="beats"
-			beatsPerBar={4}
 			selectable={!disabled}
 			editable={!disabled}
-			allowResize={false}
+			allowResize={!disabled}
 			allowMove={false}
 			defaultDuration={1}
 			snapStep={1}
@@ -214,6 +255,7 @@
 			testIdPrefix={`${testIdPrefix}-written-rhythm-dictation-cell`}
 			containerTestId={`${testIdPrefix}-written-rhythm-dictation-roll`}
 			onEventCreate={handleEventCreate}
+			onEventUpdate={handleEventUpdate}
 			onEventDelete={handleEventDelete}
 			onEventSelect={handleEventSelect}
 			onEventSelectionChange={(ids: readonly string[]) => (selectedEventIds = [...ids])}
@@ -238,6 +280,24 @@
 			data-testid={`${testIdPrefix}-written-rhythm-dictation-add-half`}
 		>
 			{m.dictation_add_half()}
+		</Button>
+		<Button
+			size="sm"
+			variant="secondary"
+			disabled={disabled || !canSetQuarter}
+			onclick={() => setSelectedDuration(1)}
+			data-testid={`${testIdPrefix}-written-rhythm-dictation-duration-quarter`}
+		>
+			{m.dictation_duration_quarter()}
+		</Button>
+		<Button
+			size="sm"
+			variant="secondary"
+			disabled={disabled || !canSetHalf}
+			onclick={() => setSelectedDuration(2)}
+			data-testid={`${testIdPrefix}-written-rhythm-dictation-duration-half`}
+		>
+			{m.dictation_duration_half()}
 		</Button>
 		<Button
 			size="sm"
