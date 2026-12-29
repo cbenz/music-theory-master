@@ -16,6 +16,10 @@
 	import BenchSection from './BenchSection.svelte';
 	import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
 	import DictationPreview from './DictationPreview.svelte';
+	import {
+		DICTATION_PREVIEW_GROUPS,
+		type DictationPreviewGroup
+	} from './dictation-preview-variants.ts';
 	import ChordSelector from './ChordSelector.svelte';
 	import IntervalSelector from './IntervalSelector.svelte';
 	import NoteName from './NoteName.svelte';
@@ -98,7 +102,12 @@
 		'bench-chord-builder',
 		'bench-answer-buttons',
 		'bench-generated-questions',
-		'bench-dictation-preview',
+		'bench-dictation-preview-note',
+		'bench-dictation-preview-written-rhythm',
+		'bench-dictation-preview-tapped-live',
+		'bench-dictation-preview-tapped-memory',
+		'bench-dictation-preview-long-live',
+		'bench-dictation-preview-long-memory',
 		'bench-content-preview'
 	] as const;
 	type SectionId = (typeof sectionIds)[number];
@@ -129,12 +138,34 @@
 		'bench-chord-builder': true,
 		'bench-answer-buttons': true,
 		'bench-generated-questions': true,
-		'bench-dictation-preview': true,
+		'bench-dictation-preview-note': true,
+		'bench-dictation-preview-written-rhythm': true,
+		'bench-dictation-preview-tapped-live': true,
+		'bench-dictation-preview-tapped-memory': true,
+		'bench-dictation-preview-long-live': true,
+		'bench-dictation-preview-long-memory': true,
 		'bench-content-preview': true
 	});
 
 	function toggleSection(id: SectionId) {
 		expanded[id] = !expanded[id];
+	}
+
+	function dictationPreviewGroupTitle(group: DictationPreviewGroup): string {
+		switch (group) {
+			case 'note':
+				return m.question_object_note_dictation();
+			case 'written-rhythm':
+				return m.question_object_written_rhythm_dictation();
+			case 'tapped-live':
+				return `${m.question_object_tapped_rhythm_dictation()} — ${m.dictation_timing_live()}`;
+			case 'tapped-memory':
+				return `${m.question_object_tapped_rhythm_dictation()} — ${m.dictation_timing_memory()}`;
+			case 'long-live':
+				return `${m.question_object_long_rhythm_dictation()} — ${m.dictation_timing_live()}`;
+			case 'long-memory':
+				return `${m.question_object_long_rhythm_dictation()} — ${m.dictation_timing_memory()}`;
+		}
 	}
 
 	function setAllSections(value: boolean) {
@@ -2682,14 +2713,24 @@
 					onToggle={() => toggleSection('bench-generated-questions')}
 				/>
 
-				<BenchSection
-					id="bench-dictation-preview"
-					title={m.bench_dictation_preview_title()}
-					expanded={expanded['bench-dictation-preview']}
-					onToggle={() => toggleSection('bench-dictation-preview')}
-				>
-					<DictationPreview />
-				</BenchSection>
+				<div class="flex flex-col gap-1">
+					<h3 class="text-lg leading-snug font-semibold">
+						{m.bench_dictation_preview_title()}
+					</h3>
+					<p class="text-sm text-muted-foreground">
+						{m.bench_dictation_preview_description()}
+					</p>
+				</div>
+				{#each DICTATION_PREVIEW_GROUPS as group (group)}
+					<BenchSection
+						id={`bench-dictation-preview-${group}`}
+						title={dictationPreviewGroupTitle(group)}
+						expanded={expanded[`bench-dictation-preview-${group}`]}
+						onToggle={() => toggleSection(`bench-dictation-preview-${group}`)}
+					>
+						<DictationPreview {group} />
+					</BenchSection>
+				{/each}
 
 				<BenchSection
 					id="bench-content-preview"

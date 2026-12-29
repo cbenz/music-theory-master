@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 async function openDictationPreview(page: Page) {
 	await page.goto('/bench');
 	await page.getByTestId('bench-tab-questions').click();
-	await expect(page.getByTestId('bench-dictation-preview')).toBeVisible();
+	await expect(page.getByTestId('bench-dictation-preview-note')).toBeVisible();
 }
 
 test.describe('Dictation bench invariants', () => {

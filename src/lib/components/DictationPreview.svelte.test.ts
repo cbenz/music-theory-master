@@ -8,6 +8,7 @@ vi.mock('#lib/representation/staff-adapter.ts', () => ({
 }));
 
 import DictationPreview from './DictationPreview.svelte';
+import { DICTATION_PREVIEW_GROUPS } from './dictation-preview-variants.ts';
 
 beforeEach(() => {
 	configurePorts({
@@ -22,7 +23,9 @@ afterEach(() => {
 
 describe('DictationPreview', () => {
 	it('exposes interactive prompt, answer and feedback variants across dictation families and axes', async () => {
-		render(DictationPreview);
+		for (const group of DICTATION_PREVIEW_GROUPS) {
+			render(DictationPreview, { props: { group } });
+		}
 		const cards = Array.from(document.querySelectorAll('[data-preview-card="true"]'));
 		expect(cards).toHaveLength(20);
 		const ids = cards.map((card) => card.getAttribute('data-testid'));
