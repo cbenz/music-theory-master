@@ -25,6 +25,7 @@
 	let {
 		notes,
 		events = undefined,
+		feedbackEvents = [],
 		showTimeline = true,
 		selectedEventIds = [],
 		highlightedEventIds = [],
@@ -59,6 +60,8 @@
 		notes: readonly RepresentationNote[];
 		/** Pitch-by-time events. When provided, renders the timeline or no-timeline event list; otherwise the no-timeline pitch picker. */
 		events?: readonly PianoRollEvent[];
+		/** Read-only feedback events drawn over the timeline without intercepting interaction. */
+		feedbackEvents?: readonly PianoRollEvent[];
 		/** Show the time ruler and time-positioned events; when false, events render as full-width rows. */
 		showTimeline?: boolean;
 		selectedEventIds?: readonly string[];
@@ -138,7 +141,11 @@
 		);
 	});
 	const defaultTimelineDuration = $derived(
-		Math.max(1, ...renderedEvents.map((event) => event.start + event.duration))
+		Math.max(
+			1,
+			...renderedEvents.map((event) => event.start + event.duration),
+			...feedbackEvents.map((event) => event.start + event.duration)
+		)
 	);
 	const timelineTotal = $derived(explicitDuration ?? defaultTimelineDuration);
 	const safeTimelineTotal = $derived(timelineTotal > 0 ? timelineTotal : 1);
@@ -197,6 +204,7 @@
 <PianoRollViewer
 	{notes}
 	events={hasEvents ? displayEvents : undefined}
+	{feedbackEvents}
 	{showTimeline}
 	{selectedEventIds}
 	{highlightedEventIds}

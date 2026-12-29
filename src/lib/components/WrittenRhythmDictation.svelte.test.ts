@@ -294,15 +294,16 @@ describe('Written rhythm dictation end-to-end', () => {
 
 		const correction = screen.getByTestId('quiz-written-rhythm-dictation-correction');
 		expect(correction.textContent).toContain('Expected rhythm');
-		expect(correction.querySelectorAll('[data-event-id]')).toHaveLength(expected.length);
-		for (const event of correction.querySelectorAll('[data-event-id]')) {
-			expect(event.getAttribute('data-readonly')).toBe('true');
-		}
-		const correctionRoll = screen.getByTestId('quiz-written-rhythm-dictation-correction-roll');
-		expect(correctionRoll.getAttribute('data-editable')).toBe('false');
+		expect(screen.queryByTestId('quiz-written-rhythm-dictation-correction-roll')).toBeNull();
 
 		const roll = screen.getByTestId('quiz-written-rhythm-dictation-roll');
 		expect(roll.getAttribute('data-editable')).toBe('true');
+		const feedbackEvents = roll.querySelectorAll('[data-feedback-event="true"]');
+		expect(feedbackEvents).toHaveLength(expected.length);
+		for (const [index, event] of Array.from(feedbackEvents).entries()) {
+			expect(event.getAttribute('data-start')).toBe(String(expected[index]?.start));
+			expect(event.getAttribute('data-duration')).toBe(String(expected[index]?.duration));
+		}
 		const validate = screen.getByTestId<HTMLButtonElement>(
 			'quiz-written-rhythm-dictation-validate'
 		);

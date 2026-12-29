@@ -72,4 +72,63 @@ describe('DictationPreview', () => {
 			).toBeTruthy()
 		);
 	});
+
+	it('regenerates a preview question and clears its feedback from the bench toolbar', async () => {
+		render(DictationPreview, { props: { group: 'note' } });
+		const card = screen.getByTestId('bench-dictation-note-audio');
+		const initialQuestionId = card.getAttribute('data-question-id');
+		expect(screen.getByTestId('bench-dictation-note-audio-toolbar')).toBeTruthy();
+
+		await fireEvent.click(screen.getByTestId('bench-dictation-note-audio-show-feedback'));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('bench-dictation-note-audio-note-dictation-correction')
+			).toBeTruthy()
+		);
+
+		await fireEvent.click(screen.getByTestId('bench-dictation-note-audio-regenerate'));
+		expect(card.getAttribute('data-question-id')).not.toBe(initialQuestionId);
+		expect(screen.queryByTestId('bench-dictation-note-audio-note-dictation-correction')).toBeNull();
+	});
+
+	it('resets the question and clears the entered answer and feedback', async () => {
+		render(DictationPreview, { props: { group: 'written-rhythm' } });
+		const card = screen.getByTestId('bench-dictation-written-audio');
+		const questionId = card.getAttribute('data-question-id');
+
+		await fireEvent.click(screen.getByTestId('written-rhythm-dictation-play'));
+		await waitFor(() =>
+			expect(
+				screen
+					.getByTestId('bench-dictation-written-audio-written-rhythm-dictation-roll')
+					.getAttribute('data-disabled')
+			).toBe('false')
+		);
+		await fireEvent.click(
+			screen.getByTestId('bench-dictation-written-audio-written-rhythm-dictation-add-quarter')
+		);
+		expect(
+			screen.getByTestId('bench-dictation-written-audio-written-rhythm-dictation-cell-value-1')
+		).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('bench-dictation-written-audio-show-feedback'));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('bench-dictation-written-audio-written-rhythm-dictation-correction')
+			).toBeTruthy()
+		);
+
+		await fireEvent.click(screen.getByTestId('bench-dictation-written-audio-reset'));
+		expect(card.getAttribute('data-question-id')).toBe(questionId);
+		expect(
+			screen.queryByTestId('bench-dictation-written-audio-written-rhythm-dictation-cell-value-1')
+		).toBeNull();
+		expect(
+			screen.queryByTestId('bench-dictation-written-audio-written-rhythm-dictation-correction')
+		).toBeNull();
+		expect(
+			screen
+				.getByTestId('bench-dictation-written-audio-written-rhythm-dictation-roll')
+				.getAttribute('data-disabled')
+		).toBe('true');
+	});
 });

@@ -237,10 +237,24 @@
 	data-testid={`${testIdPrefix}-written-rhythm-dictation-control`}
 	data-disabled={disabled ? 'true' : 'false'}
 >
+	{#if showCorrection}
+		<div
+			class="flex flex-wrap items-center gap-2 text-sm"
+			data-testid={`${testIdPrefix}-written-rhythm-dictation-correction`}
+		>
+			<p class="font-medium">{m.dictation_correction_rhythm_label()}</p>
+			<span
+				aria-hidden="true"
+				class="inline-flex h-3 w-5 rounded-sm border-2 border-dashed border-emerald-600 bg-emerald-500/15"
+			></span>
+		</div>
+	{/if}
+
 	{#if firstExpected}
 		<PianoRoll
 			notes={rhythmNotes}
 			{events}
+			feedbackEvents={showCorrection ? correctionEvents : []}
 			{selectedEventIds}
 			{disabled}
 			mode="rhythm"
@@ -323,32 +337,6 @@
 				notation
 				showMeta={false}
 				testId={`${testIdPrefix}-written-rhythm-dictation-answer-replay`}
-			/>
-		</div>
-	{/if}
-
-	{#if showCorrection}
-		<div
-			class="flex flex-col gap-2"
-			data-testid={`${testIdPrefix}-written-rhythm-dictation-correction`}
-		>
-			<p class="text-sm font-medium">{m.dictation_correction_rhythm_label()}</p>
-			<PianoRoll
-				notes={rhythmNotes}
-				events={correctionEvents}
-				disabled
-				mode="rhythm"
-				timeScale="beats"
-				beatsPerBar={4}
-				selectable={false}
-				editable={false}
-				allowResize={false}
-				allowMove={false}
-				defaultDuration={1}
-				snapStep={1}
-				duration={totalBeats}
-				testIdPrefix={`${testIdPrefix}-written-rhythm-dictation-correction-cell`}
-				containerTestId={`${testIdPrefix}-written-rhythm-dictation-correction-roll`}
 			/>
 		</div>
 	{/if}

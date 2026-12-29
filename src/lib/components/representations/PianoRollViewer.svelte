@@ -32,6 +32,7 @@
 	let {
 		notes,
 		events = undefined,
+		feedbackEvents = [],
 		showTimeline = true,
 		selectedEventIds = [],
 		highlightedEventIds = [],
@@ -73,6 +74,8 @@
 		notes: readonly RepresentationNote[];
 		/** Pitch-by-time events. When provided, renders the timeline or no-timeline event list; otherwise the no-timeline pitch picker. */
 		events?: readonly PianoRollEvent[];
+		/** Read-only feedback events drawn over the timeline without intercepting interaction. */
+		feedbackEvents?: readonly PianoRollEvent[];
 		/** Show the time ruler and time-positioned events; when false, events render as full-width rows. */
 		showTimeline?: boolean;
 		selectedEventIds?: readonly string[];
@@ -153,7 +156,11 @@
 		isRhythm ? findOverlappingEventIds(renderedEvents) : new Set<string>()
 	);
 	const eventTimelineExtent = $derived(
-		Math.max(0, ...renderedEvents.map((event) => event.start + event.duration))
+		Math.max(
+			0,
+			...renderedEvents.map((event) => event.start + event.duration),
+			...feedbackEvents.map((event) => event.start + event.duration)
+		)
 	);
 	const safeTimelineTotal = $derived(timelineTotal > 0 ? timelineTotal : 1);
 	const contentTimelineTotal = $derived(
@@ -219,6 +226,14 @@
 		if (!row.note) return renderedEvents;
 		const { note } = row;
 		return renderedEvents.filter(
+			(event) => event.note.id === note.id || event.note.midi === note.midi
+		);
+	}
+
+	function feedbackForRow(row: { key: string; note: RepresentationNote | null }) {
+		if (!row.note) return feedbackEvents;
+		const { note } = row;
+		return feedbackEvents.filter(
 			(event) => event.note.id === note.id || event.note.midi === note.midi
 		);
 	}
@@ -803,6 +818,18 @@
 											></span>
 										{/if}
 									</button>
+								{/each}
+								{#each feedbackForRow(row) as event (event.id)}
+									<div
+										aria-hidden="true"
+										class="pointer-events-none absolute top-0 bottom-0 min-w-2 rounded-sm border-2 border-dashed border-emerald-600 bg-emerald-500/15"
+										style={`left: ${(event.start / contentTimelineTotal) * 100}%; width: ${(event.duration / contentTimelineTotal) * 100}%`}
+										data-testid={`${testIdPrefix}-feedback-${event.id}`}
+										data-feedback-event="true"
+										data-note-id={event.note.id}
+										data-start={event.start}
+										data-duration={event.duration}
+									></div>
 								{/each}
 							</div>
 						</div>

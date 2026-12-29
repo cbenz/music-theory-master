@@ -1,5 +1,6 @@
 import {
 	generateQuestions,
+	randomSeed,
 	rhythmValueBeats,
 	type Question,
 	type QuestionTemplate,
@@ -24,6 +25,7 @@ export interface DictationPreviewVariant {
 	id: string;
 	group: DictationPreviewGroup;
 	question: Question;
+	regenerate: (previous: Question) => Question;
 }
 
 function dictationTemplate(
@@ -65,9 +67,9 @@ function hasCrossing(values: readonly RhythmValueSpec[], capacity: number): bool
 	return false;
 }
 
-function questionWithCrossing(template: QuestionTemplate): Question {
-	for (let seed = 1; seed <= 160; seed += 1) {
-		const [question] = generateQuestions(template, { seed, count: 1 });
+function questionWithCrossing(template: QuestionTemplate, startSeed = 1): Question {
+	for (let offset = 0; offset < 160; offset += 1) {
+		const [question] = generateQuestions(template, { seed: startSeed + offset, count: 1 });
 		const object = question?.generated?.object;
 		if (!question || !object) continue;
 		if (object.kind === 'long-rhythm-dictation') {
@@ -81,11 +83,35 @@ function questionWithCrossing(template: QuestionTemplate): Question {
 			if (hasCrossing(object.values, 4)) return question;
 		}
 	}
-	return generateQuestions(template, { seed: 1, count: 1 })[0];
+	return generateQuestions(template, { seed: startSeed, count: 1 })[0];
 }
 
 function questionFrom(template: QuestionTemplate, seed = 3): Question {
 	return generateQuestions(template, { seed, count: 1 })[0];
+}
+
+function makeVariant(
+	id: string,
+	group: DictationPreviewGroup,
+	template: QuestionTemplate,
+	options: { crossing?: boolean; seed?: number } = {}
+): DictationPreviewVariant {
+	const crossing = options.crossing === true;
+	const generate = (seed: number): Question =>
+		crossing ? questionWithCrossing(template, seed) : questionFrom(template, seed);
+	const question = generate(options.seed ?? (crossing ? 1 : 3));
+	return {
+		id,
+		group,
+		question,
+		regenerate(previous: Question): Question {
+			let next = generate(randomSeed());
+			for (let attempt = 0; attempt < 32 && next.id === previous.id; attempt += 1) {
+				next = generate(randomSeed());
+			}
+			return next;
+		}
+	};
 }
 
 const tappedVisual = (promptRepresentation: 'staff' | 'piano-roll', promptAudio: boolean) =>
@@ -119,137 +145,76 @@ const longTieTemplate = dictationTemplate('long-rhythm-dictation', 'medium-staff
 });
 
 export const dictationPreviewVariants: readonly DictationPreviewVariant[] = [
-	{
-		id: 'note-audio',
-		group: 'note',
-		question: questionFrom(dictationTemplate('note-dictation', 'audio'))
-	},
-	{
-		id: 'written-audio',
-		group: 'written-rhythm',
-		question: questionFrom(dictationTemplate('written-rhythm-dictation', 'audio'))
-	},
-	{
-		id: 'tapped-audio-live',
-		group: 'tapped-live',
-		question: questionFrom(dictationTemplate('tapped-rhythm-dictation', 'audio-live'))
-	},
-	{
-		id: 'tapped-staff-silent-live',
-		group: 'tapped-live',
-		question: questionFrom(tappedVisual('staff', false))
-	},
-	{
-		id: 'tapped-staff-audio-live',
-		group: 'tapped-live',
-		question: questionFrom(tappedVisual('staff', true))
-	},
-	{
-		id: 'tapped-piano-roll-silent-live',
-		group: 'tapped-live',
-		question: questionFrom(tappedVisual('piano-roll', false))
-	},
-	{
-		id: 'tapped-piano-roll-audio-live',
-		group: 'tapped-live',
-		question: questionFrom(tappedVisual('piano-roll', true))
-	},
-	{
-		id: 'tapped-staff-tie',
-		group: 'tapped-live',
-		question: questionWithCrossing(
-			dictationTemplate('tapped-rhythm-dictation', 'hard-staff-tie', {
-				difficulty: 'hard',
-				generator: { kind: 'tapped-rhythm-dictation' },
-				representations: ['staff'],
-				promptRepresentation: 'staff',
-				promptAudio: false
-			})
-		)
-	},
-	{
-		id: 'tapped-audio-memory',
-		group: 'tapped-memory',
-		question: questionFrom(tappedMemory('audio'))
-	},
-	{
-		id: 'tapped-staff-memory',
-		group: 'tapped-memory',
-		question: questionFrom(tappedMemory('staff'))
-	},
-	{
-		id: 'tapped-piano-roll-memory',
-		group: 'tapped-memory',
-		question: questionFrom(tappedMemory('piano-roll'))
-	},
-	{
-		id: 'long-audio-live',
-		group: 'long-live',
-		question: questionFrom(
-			dictationTemplate('long-rhythm-dictation', 'audio-live', { difficulty: 'medium' })
-		)
-	},
-	{
-		id: 'long-staff-silent-live',
-		group: 'long-live',
-		question: questionFrom(longVisual('staff', false))
-	},
-	{
-		id: 'long-staff-audio-live',
-		group: 'long-live',
-		question: questionFrom(longVisual('staff', true))
-	},
-	{
-		id: 'long-piano-roll-silent-live',
-		group: 'long-live',
-		question: questionFrom(longVisual('piano-roll', false))
-	},
-	{
-		id: 'long-piano-roll-audio-live',
-		group: 'long-live',
-		question: questionFrom(longVisual('piano-roll', true))
-	},
-	{
-		id: 'long-staff-tie',
-		group: 'long-live',
-		question: questionWithCrossing(longTieTemplate)
-	},
-	{
-		id: 'long-audio-memory',
-		group: 'long-memory',
-		question: questionFrom(
-			dictationTemplate('long-rhythm-dictation', 'audio-memory', {
-				difficulty: 'medium',
-				timing: 'memory'
-			})
-		)
-	},
-	{
-		id: 'long-staff-memory',
-		group: 'long-memory',
-		question: questionFrom(
-			dictationTemplate('long-rhythm-dictation', 'staff-memory', {
-				difficulty: 'medium',
-				representations: ['staff'],
-				promptRepresentation: 'staff',
-				promptAudio: true,
-				timing: 'memory'
-			})
-		)
-	},
-	{
-		id: 'long-piano-roll-memory',
-		group: 'long-memory',
-		question: questionFrom(
-			dictationTemplate('long-rhythm-dictation', 'piano-roll-memory', {
-				difficulty: 'medium',
-				representations: ['piano-roll'],
-				promptRepresentation: 'piano-roll',
-				promptAudio: true,
-				timing: 'memory'
-			})
-		)
-	}
+	makeVariant('note-audio', 'note', dictationTemplate('note-dictation', 'audio')),
+	makeVariant(
+		'written-audio',
+		'written-rhythm',
+		dictationTemplate('written-rhythm-dictation', 'audio')
+	),
+	makeVariant(
+		'tapped-audio-live',
+		'tapped-live',
+		dictationTemplate('tapped-rhythm-dictation', 'audio-live')
+	),
+	makeVariant('tapped-staff-silent-live', 'tapped-live', tappedVisual('staff', false)),
+	makeVariant('tapped-staff-audio-live', 'tapped-live', tappedVisual('staff', true)),
+	makeVariant('tapped-piano-roll-silent-live', 'tapped-live', tappedVisual('piano-roll', false)),
+	makeVariant('tapped-piano-roll-audio-live', 'tapped-live', tappedVisual('piano-roll', true)),
+	makeVariant(
+		'tapped-staff-tie',
+		'tapped-live',
+		dictationTemplate('tapped-rhythm-dictation', 'hard-staff-tie', {
+			difficulty: 'hard',
+			generator: { kind: 'tapped-rhythm-dictation' },
+			representations: ['staff'],
+			promptRepresentation: 'staff',
+			promptAudio: false
+		}),
+		{ crossing: true }
+	),
+	makeVariant('tapped-audio-memory', 'tapped-memory', tappedMemory('audio')),
+	makeVariant('tapped-staff-memory', 'tapped-memory', tappedMemory('staff')),
+	makeVariant('tapped-piano-roll-memory', 'tapped-memory', tappedMemory('piano-roll')),
+	makeVariant(
+		'long-audio-live',
+		'long-live',
+		dictationTemplate('long-rhythm-dictation', 'audio-live', { difficulty: 'medium' })
+	),
+	makeVariant('long-staff-silent-live', 'long-live', longVisual('staff', false)),
+	makeVariant('long-staff-audio-live', 'long-live', longVisual('staff', true)),
+	makeVariant('long-piano-roll-silent-live', 'long-live', longVisual('piano-roll', false)),
+	makeVariant('long-piano-roll-audio-live', 'long-live', longVisual('piano-roll', true)),
+	makeVariant('long-staff-tie', 'long-live', longTieTemplate, { crossing: true }),
+	makeVariant(
+		'long-audio-memory',
+		'long-memory',
+		dictationTemplate('long-rhythm-dictation', 'audio-memory', {
+			difficulty: 'medium',
+			timing: 'memory'
+		})
+	),
+	makeVariant(
+		'long-staff-memory',
+		'long-memory',
+		dictationTemplate('long-rhythm-dictation', 'staff-memory', {
+			difficulty: 'medium',
+			representations: ['staff'],
+			promptRepresentation: 'staff',
+			promptAudio: true,
+			timing: 'memory'
+		})
+	),
+	makeVariant(
+		'long-piano-roll-memory',
+		'long-memory',
+		dictationTemplate('long-rhythm-dictation', 'piano-roll-memory', {
+			difficulty: 'medium',
+			representations: ['piano-roll'],
+			promptRepresentation: 'piano-roll',
+			promptAudio: true,
+			timing: 'memory'
+		})
+	)
 ];
 
 export function variantsForGroup(group: DictationPreviewGroup): DictationPreviewVariant[] {

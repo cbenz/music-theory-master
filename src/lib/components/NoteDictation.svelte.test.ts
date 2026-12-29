@@ -226,15 +226,17 @@ describe('Note dictation end-to-end', () => {
 
 		const correction = screen.getByTestId('quiz-note-dictation-correction');
 		expect(correction.textContent).toContain('Expected melody');
-		expect(correction.querySelectorAll('[data-event-id]')).toHaveLength(expected.length);
-		for (const event of correction.querySelectorAll('[data-event-id]')) {
-			expect(event.getAttribute('data-readonly')).toBe('true');
-		}
-		const correctionRoll = screen.getByTestId('quiz-note-dictation-correction-roll');
-		expect(correctionRoll.getAttribute('data-editable')).toBe('false');
+		expect(screen.queryByTestId('quiz-note-dictation-correction-roll')).toBeNull();
 
 		const roll = screen.getByTestId('quiz-note-dictation-roll');
 		expect(roll.getAttribute('data-editable')).toBe('true');
+		const feedbackEvents = roll.querySelectorAll('[data-feedback-event="true"]');
+		expect(feedbackEvents).toHaveLength(expected.length);
+		const orderedFeedback = Array.from(feedbackEvents).sort(
+			(left, right) =>
+				Number(left.getAttribute('data-start')) - Number(right.getAttribute('data-start'))
+		);
+		expect(orderedFeedback.map((event) => event.getAttribute('data-note-id'))).toEqual(expected);
 		const validate = screen.getByTestId<HTMLButtonElement>('quiz-note-dictation-validate');
 		expect(validate.disabled).toBe(false);
 		await fireEvent.click(validate);

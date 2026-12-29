@@ -8,5 +8,9 @@
 </script>
 
 {#each variants as variant (variant.id)}
-	<DictationPreviewCard question={variant.question} testId={`bench-dictation-${variant.id}`} />
+	<DictationPreviewCard
+		question={variant.question}
+		regenerate={variant.regenerate}
+		testId={`bench-dictation-${variant.id}`}
+	/>
 {/each}

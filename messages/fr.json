@@ -2259,5 +2259,6 @@
 	"dictation_duration_half": "Durée blanche",
 	"bench_dictation_preview_title": "Aperçu interactif des dictées",
 	"bench_dictation_preview_description": "Inspectez et répondez à chaque invite, contrôle de réponse et retour de dictée.",
-	"bench_dictation_preview_feedback": "Aperçu du retour"
+	"bench_dictation_preview_feedback": "Aperçu du retour",
+	"bench_reset_question": "Réinitialiser la question"
 }

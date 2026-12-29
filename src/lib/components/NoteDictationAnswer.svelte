@@ -185,10 +185,24 @@
 	data-testid={`${testIdPrefix}-note-dictation-control`}
 	data-disabled={disabled ? 'true' : 'false'}
 >
+	{#if showCorrection}
+		<div
+			class="flex flex-wrap items-center gap-2 text-sm"
+			data-testid={`${testIdPrefix}-note-dictation-correction`}
+		>
+			<p class="font-medium">{m.dictation_correction_label()}</p>
+			<span
+				aria-hidden="true"
+				class="inline-flex h-3 w-5 rounded-sm border-2 border-dashed border-emerald-600 bg-emerald-500/15"
+			></span>
+		</div>
+	{/if}
+
 	{#if firstNoteId}
 		<PianoRoll
 			notes={pianoRollNotes}
 			{events}
+			feedbackEvents={showCorrection ? correctionEvents : []}
 			{selectedEventIds}
 			{disabled}
 			selectable={!disabled}
@@ -220,24 +234,4 @@
 			{m.quiz_validate()}
 		</Button>
 	</div>
-
-	{#if showCorrection}
-		<div class="flex flex-col gap-2" data-testid={`${testIdPrefix}-note-dictation-correction`}>
-			<p class="text-sm font-medium">{m.dictation_correction_label()}</p>
-			<PianoRoll
-				notes={pianoRollNotes}
-				events={correctionEvents}
-				disabled
-				selectable={false}
-				editable={false}
-				allowResize={false}
-				allowMove={false}
-				duration={timelineDuration}
-				showNoteNames
-				{noteNaming}
-				testIdPrefix={`${testIdPrefix}-note-dictation-correction-cell`}
-				containerTestId={`${testIdPrefix}-note-dictation-correction-roll`}
-			/>
-		</div>
-	{/if}
 </div>

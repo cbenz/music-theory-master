@@ -2259,5 +2259,6 @@
 	"dictation_duration_half": "Half duration",
 	"bench_dictation_preview_title": "Dictation interactive preview",
 	"bench_dictation_preview_description": "Inspect and answer each dictation prompt, answer control and feedback variant.",
-	"bench_dictation_preview_feedback": "Preview feedback"
+	"bench_dictation_preview_feedback": "Preview feedback",
+	"bench_reset_question": "Reset question"
 }
