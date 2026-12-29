@@ -4,6 +4,8 @@
 	import VisualComparisonPrompt from './VisualComparisonPrompt.svelte';
 	import NoteConstructionPrompt from './NoteConstructionPrompt.svelte';
 	import BuilderAnswer from './BuilderAnswer.svelte';
+	import NoteDictationPrompt from './NoteDictationPrompt.svelte';
+	import NoteDictationAnswer from './NoteDictationAnswer.svelte';
 	import QuizFeedback from './QuizFeedback.svelte';
 	import { resolveAnswerButtonTone, type AnswerButtonTone } from './answer-button-tone.ts';
 	import NoteSelector from './NoteSelector.svelte';
@@ -14,7 +16,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import HelpPopover from './HelpPopover.svelte';
 	import {
-		isAudioOnlyQuestion,
+		questionUsesAudioPrompt,
 		isBuilderAnswerControl,
 		isChordType,
 		isNoteName,
@@ -176,7 +178,7 @@
 		Array.isArray(question.expectedAnswer.value) ? question.expectedAnswer.value.map(String) : []
 	);
 	const showCorrectAnswer = $derived(mode === 'quiz' && isIncorrect);
-	const audioOnly = $derived(isAudioOnlyQuestion(question));
+	const audioOnly = $derived(questionUsesAudioPrompt(question));
 	let consumedQuestionId = $state<string | null>(null);
 	const audioConsumed = $derived(consumedQuestionId === question.id);
 	const audioGated = $derived(
@@ -338,7 +340,11 @@
 			{/if}
 		</div>
 	</div>
-	{#if kind !== 'auditory-comparison' && kind !== 'visual-comparison' && kind !== 'note-construction'}
+	{#if kind === 'note-dictation'}
+		<div class="mt-4">
+			<NoteDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
+		</div>
+	{:else if kind !== 'auditory-comparison' && kind !== 'visual-comparison' && kind !== 'note-construction'}
 		<div class="mt-4">
 			<PromptFigure
 				{question}
@@ -384,7 +390,17 @@
 	<div class="rounded-xl border bg-card p-5 shadow-sm" data-testid="response-card">
 		<h3 class="mb-3 text-sm font-semibold">{m.quiz_your_answer()}</h3>
 		{#key question.id}
-			{#if builderControl}
+			{#if control === 'note-dictation' || kind === 'note-dictation'}
+				<NoteDictationAnswer
+					{question}
+					questionAnswer={questionState.answer}
+					{noteNaming}
+					disabled={answerDisabled}
+					showCorrection={showCorrectAnswer}
+					{testIdPrefix}
+					onAnswer={(value) => answer(value)}
+				/>
+			{:else if builderControl}
 				<BuilderAnswer
 					{question}
 					questionAnswer={questionState.answer}

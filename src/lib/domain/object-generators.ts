@@ -26,8 +26,17 @@ import {
 } from './rhythm';
 import type { Chord } from './chords';
 import type { ValidationIssue } from './types';
+import { generateNoteDictationObject } from './dictation';
+import { createSeededRandom } from './random';
 
-export const GENERATOR_KINDS = ['note', 'interval', 'chord', 'duration', 'frequency'] as const;
+export const GENERATOR_KINDS = [
+	'note',
+	'interval',
+	'chord',
+	'duration',
+	'frequency',
+	'note-dictation'
+] as const;
 export type GeneratorKind = (typeof GENERATOR_KINDS)[number];
 
 export const DURATION_MODIFIERS = ['plain', 'dotted', 'triplet'] as const;
@@ -66,12 +75,21 @@ export type FrequencyGeneratorConstraints = {
 	noteIds?: string[];
 };
 
+export type NoteDictationGeneratorConstraints = {
+	minNotes?: number;
+	maxNotes?: number;
+	octaves?: number;
+	startOctave?: number;
+	maxJumpDegrees?: number;
+};
+
 export type GeneratorSpec =
 	| { kind: 'note'; constraints?: NoteGeneratorConstraints }
 	| { kind: 'interval'; constraints?: IntervalGeneratorConstraints }
 	| { kind: 'chord'; constraints?: ChordGeneratorConstraints }
 	| { kind: 'duration'; constraints?: DurationGeneratorConstraints }
-	| { kind: 'frequency'; constraints?: FrequencyGeneratorConstraints };
+	| { kind: 'frequency'; constraints?: FrequencyGeneratorConstraints }
+	| { kind: 'note-dictation'; constraints?: NoteDictationGeneratorConstraints };
 
 export type NoteMusicalObject = {
 	kind: 'note';
@@ -109,12 +127,19 @@ export type FrequencyMusicalObject = {
 	frequencyHz: number;
 };
 
+export type NoteDictationMusicalObject = {
+	kind: 'note-dictation';
+	id: string;
+	notes: SpelledNote[];
+};
+
 export type MusicalObject =
 	| NoteMusicalObject
 	| IntervalMusicalObject
 	| ChordMusicalObject
 	| DurationMusicalObject
-	| FrequencyMusicalObject;
+	| FrequencyMusicalObject
+	| NoteDictationMusicalObject;
 
 export type GeneratedQuestionMetadata = {
 	templateId: string;
@@ -675,6 +700,102 @@ function frequencyObjects(
 	return objects;
 }
 
+function validateNoteDictationConstraints(
+	constraints: NoteDictationGeneratorConstraints,
+	path: string,
+	issues: ValidationIssue[]
+): void {
+	for (const field of ['minNotes', 'maxNotes'] as const) {
+		const value = constraints[field];
+		if (
+			value !== undefined &&
+			(typeof value !== 'number' || !Number.isInteger(value) || value < 2 || value > 64)
+		) {
+			issues.push(
+				issue(
+					'invalid-dictation-count',
+					`${field} must be an integer between 2 and 64`,
+					`${path}.${field}`
+				)
+			);
+		}
+	}
+	if (
+		typeof constraints.minNotes === 'number' &&
+		typeof constraints.maxNotes === 'number' &&
+		Number.isInteger(constraints.minNotes) &&
+		Number.isInteger(constraints.maxNotes) &&
+		constraints.minNotes > constraints.maxNotes
+	) {
+		issues.push(
+			issue(
+				'invalid-dictation-range',
+				'Minimum note count must not exceed maximum note count',
+				`${path}.minNotes`
+			)
+		);
+	}
+	if (
+		constraints.octaves !== undefined &&
+		(typeof constraints.octaves !== 'number' ||
+			!Number.isInteger(constraints.octaves) ||
+			constraints.octaves < 1 ||
+			constraints.octaves > 2)
+	) {
+		issues.push(
+			issue(
+				'invalid-dictation-octaves',
+				'Note dictation octave span must be 1 or 2',
+				`${path}.octaves`
+			)
+		);
+	}
+	const startOctave = constraints.startOctave;
+	if (
+		startOctave !== undefined &&
+		(typeof startOctave !== 'number' ||
+			!Number.isInteger(startOctave) ||
+			startOctave < 0 ||
+			startOctave > 8)
+	) {
+		issues.push(
+			issue(
+				'invalid-dictation-register',
+				'Start octave must be an integer between 0 and 8',
+				`${path}.startOctave`
+			)
+		);
+	} else if (
+		typeof startOctave === 'number' &&
+		typeof constraints.octaves === 'number' &&
+		Number.isInteger(constraints.octaves) &&
+		startOctave + constraints.octaves - 1 > 8
+	) {
+		issues.push(
+			issue(
+				'invalid-dictation-register',
+				'Note dictation register must not extend above octave 8',
+				`${path}.startOctave`
+			)
+		);
+	}
+	if (
+		constraints.maxJumpDegrees !== undefined &&
+		(typeof constraints.maxJumpDegrees !== 'number' ||
+			!Number.isInteger(constraints.maxJumpDegrees) ||
+			constraints.maxJumpDegrees < 0 ||
+			constraints.maxJumpDegrees > 12)
+	) {
+		issues.push(
+			issue(
+				'invalid-dictation-jump',
+				'Maximum jump must be an integer between 0 and 12 scale degrees',
+				`${path}.maxJumpDegrees`
+			)
+		);
+	}
+}
+
 export function validateGenerator(generator: GeneratorSpec): ValidationIssue[] {
 	const issues: ValidationIssue[] = [];
 	if (!generator || typeof generator !== 'object' || !isGeneratorKind(generator.kind)) {
@@ -708,8 +829,12 @@ export function validateGenerator(generator: GeneratorSpec): ValidationIssue[] {
 		case 'frequency':
 			validateFrequencyConstraints(generator.constraints ?? {}, 'constraints', issues);
 			break;
+		case 'note-dictation':
+			validateNoteDictationConstraints(generator.constraints ?? {}, 'constraints', issues);
+			break;
 	}
 	if (issues.length > 0) return issues;
+	if (generator.kind === 'note-dictation') return issues;
 	if (enumerateGeneratorObjects(generator).length === 0) {
 		issues.push(
 			issue(
@@ -735,6 +860,8 @@ export function enumerateGeneratorObjects(generator: GeneratorSpec): MusicalObje
 			return durationObjects(generator.constraints);
 		case 'frequency':
 			return frequencyObjects(generator.constraints);
+		case 'note-dictation':
+			return [generateNoteDictationObject(generator.constraints, 'medium', createSeededRandom(0))];
 	}
 }
 
@@ -750,6 +877,8 @@ export function musicalObjectKey(object: MusicalObject): string {
 			return object.id;
 		case 'frequency':
 			return `${object.frequencyHz}Hz`;
+		case 'note-dictation':
+			return object.notes.map((note) => note.id).join(' ');
 	}
 }
 
@@ -765,6 +894,8 @@ export function musicalObjectDisplay(object: MusicalObject): string {
 			return object.id;
 		case 'frequency':
 			return `${object.frequencyHz} Hz`;
+		case 'note-dictation':
+			return object.notes.map((note) => note.id).join(' ');
 	}
 }
 

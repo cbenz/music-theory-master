@@ -116,7 +116,19 @@
 			difficulty: 'medium',
 			representations: ['audio'],
 			answerControls: ['number-input']
-		}
+		},
+		...(['easy', 'medium', 'hard'] as const).map((difficulty): QuestionTemplate => ({
+			id: `preview-note-dictation-${difficulty}`,
+			topicId: 'custom',
+			generator: { kind: 'note-dictation' },
+			format: 'construct',
+			perception: 'hear',
+			production: 'play',
+			difficulty,
+			representations: ['piano-roll'],
+			answerControls: ['note-dictation'],
+			promptRepresentation: 'audio'
+		}))
 	];
 
 	let seed = $state(1);

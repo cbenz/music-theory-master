@@ -23,6 +23,7 @@ import {
 	getEffectiveRepresentations,
 	isCanonicalRepresentation,
 	isNonStaffRepresentation,
+	isRepresentation,
 	normalizeRepresentation
 } from './representations';
 import {
@@ -109,6 +110,7 @@ export type Question = {
 	statement: Statement;
 	expectedAnswer: Answer;
 	representations: Representation[];
+	promptRepresentation?: Representation;
 	answerControl?: AnswerControlId;
 	difficulty?: QuestionDifficulty;
 	typeLabel?: QuestionTypeLabel;
@@ -169,6 +171,16 @@ export function isAudioOnlyQuestion(question: Pick<Question, 'representations'>)
 			(representation) => normalizeRepresentation(representation) === 'audio'
 		)
 	);
+}
+
+/** True when the Question prompt is heard, either audio-only or a distinct audio prompt. */
+export function questionUsesAudioPrompt(
+	question: Pick<Question, 'representations' | 'promptRepresentation'>
+): boolean {
+	if (question.promptRepresentation !== undefined) {
+		return normalizeRepresentation(question.promptRepresentation) === 'audio';
+	}
+	return isAudioOnlyQuestion(question);
 }
 
 /** True when a Topic belongs to the virtual Representations branch. */
@@ -832,6 +844,24 @@ function validateQuestion(
 	}
 
 	validateRepresentationList(question.representations, `Question ${question.id}`, path, issues);
+	if (question.promptRepresentation !== undefined) {
+		if (isRepresentation(question.promptRepresentation)) {
+			validateRepresentationList(
+				[question.promptRepresentation],
+				`Question ${question.id} prompt`,
+				`${path}.promptRepresentation`,
+				issues
+			);
+		} else {
+			issues.push(
+				issue(
+					'invalid-prompt-representation',
+					`Question ${question.id} has an invalid prompt representation`,
+					`${path}.promptRepresentation`
+				)
+			);
+		}
+	}
 	issues.push(...validateQuestionAnswerContract(question, path));
 	if (Array.isArray(question.representations)) {
 		const normalized = question.representations

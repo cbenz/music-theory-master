@@ -1,6 +1,7 @@
 import { isBuilderAnswerControl } from './answer-controls';
 import { spelledNoteFromId } from './intervals';
 import { evaluateBuilderQuestionAnswer } from './builders';
+import { evaluateNoteDictation } from './dictation';
 import {
 	getNoteRelationTarget,
 	isAuditoryComparisonAnswer,
@@ -315,6 +316,12 @@ function evaluateNoteSet(question: Question, answer: unknown): AnswerEvaluation 
  * marked incorrect before the learner made a complete choice.
  */
 export function evaluateAnswer(question: Question, answer: unknown): AnswerEvaluation {
+	if (
+		question.answerControl === 'note-dictation' ||
+		question.expectedAnswer.type === 'note-dictation'
+	) {
+		return evaluateNoteDictation(question, answer);
+	}
 	if (question.answerControl && isBuilderAnswerControl(question.answerControl)) {
 		const builderEvaluation = evaluateBuilderQuestionAnswer(question, answer);
 		if (builderEvaluation) return builderEvaluation;

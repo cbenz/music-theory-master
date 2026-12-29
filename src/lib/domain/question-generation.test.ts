@@ -187,7 +187,8 @@ describe('Question generation', () => {
 			interval: ['identify', 'discriminate', 'construct', 'fix'],
 			chord: ['identify', 'construct', 'fix'],
 			duration: ['identify', 'discriminate', 'fix'],
-			frequency: ['identify', 'discriminate', 'fix']
+			frequency: ['identify', 'discriminate', 'fix'],
+			'note-dictation': ['construct']
 		};
 		const controlsFor = (
 			kind: GeneratorSpec['kind'],

@@ -100,6 +100,9 @@ function normalizeQuestionSnapshot(value: unknown): Question {
 		statement: { ...statement },
 		expectedAnswer,
 		representations,
+		...(isRepresentation(value.promptRepresentation)
+			? { promptRepresentation: normalizeRepresentation(value.promptRepresentation) }
+			: {}),
 		...(isAnswerControlId(value.answerControl) ? { answerControl: value.answerControl } : {}),
 		...(value.difficulty === 'easy' || value.difficulty === 'medium' || value.difficulty === 'hard'
 			? { difficulty: value.difficulty }
@@ -469,6 +472,9 @@ function validateQuestionSnapshot(value: unknown, path: string): void {
 		!value.representations.every((item) => typeof item === 'string' && isRepresentation(item))
 	) {
 		invalid(`${path}.representations`, 'must be a non-empty array of representations');
+	}
+	if (value.promptRepresentation !== undefined && !isRepresentation(value.promptRepresentation)) {
+		invalid(`${path}.promptRepresentation`, 'must be a valid representation');
 	}
 }
 

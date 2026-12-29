@@ -104,6 +104,8 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 			if (constraints.noteIds) details.push(constraints.noteIds.join(', '));
 			return details;
 		}
+		case 'note-dictation':
+			return [];
 	}
 }
 
@@ -194,6 +196,11 @@ export function customQuizIssueMessage(
 		case 'invalid-frequency-note':
 		case 'invalid-frequency-range':
 		case 'invalid-frequency-step':
+		case 'invalid-dictation-count':
+		case 'invalid-dictation-range':
+		case 'invalid-dictation-octaves':
+		case 'invalid-dictation-register':
+		case 'invalid-dictation-jump':
 			return m.custom_quiz_error_generator();
 		case 'incompatible-custom-quiz':
 		case 'incoherent-classification':

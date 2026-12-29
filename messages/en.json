@@ -2173,5 +2173,10 @@
 	"notes_note_pitch_quiz_construction_lower_hint": "On the piano roll, lower rows hold lower pitches.",
 	"notes_note_pitch_shown_note": "Shown note",
 	"notes_note_pitch_answer_higher_than": "A note higher than {note}",
-	"notes_note_pitch_answer_lower_than": "A note lower than {note}"
+	"notes_note_pitch_answer_lower_than": "A note lower than {note}",
+	"question_object_note_dictation": "Note dictation",
+	"generated_prompt_note_dictation": "Listen to the melody, then write its pitches.",
+	"answer_control_note_dictation": "Note dictation piano roll",
+	"dictation_play_melody": "Replay melody",
+	"dictation_correction_label": "Expected melody"
 }

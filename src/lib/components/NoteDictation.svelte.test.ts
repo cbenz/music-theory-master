@@ -1,0 +1,245 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import QuestionCard from './QuestionCard.svelte';
+import {
+	evaluateAnswer,
+	generateQuestions,
+	noteDictationExpectedIds,
+	type Question,
+	type QuizQuestionState
+} from '#lib/domain/index.ts';
+import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
+import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
+
+let audio: FakeAudioPort;
+
+beforeEach(() => {
+	audio = createFakeAudioPort();
+	configurePorts({ audio, clock: createFakeClock(0) });
+});
+
+afterEach(() => {
+	resetPorts();
+});
+
+function noteDictationQuestion(): Question {
+	const [question] = generateQuestions(
+		{
+			id: 'tpl-test-note-dictation',
+			topicId: 'custom',
+			generator: { kind: 'note-dictation' },
+			format: 'construct',
+			perception: 'hear',
+			production: 'play',
+			difficulty: 'easy',
+			representations: ['piano-roll'],
+			answerControls: ['note-dictation'],
+			promptRepresentation: 'audio'
+		},
+		{ seed: 5, count: 1 }
+	);
+	if (!question) throw new Error('expected note dictation question');
+	return question;
+}
+
+function unansweredState(question: Question): QuizQuestionState {
+	return {
+		questionId: question.id,
+		answer: undefined,
+		evaluation: evaluateAnswer(question, undefined),
+		hintUsed: false,
+		attempts: 0,
+		incorrectAttempts: 0
+	};
+}
+
+function wrongFirstAttemptState(question: Question, answer: unknown): QuizQuestionState {
+	const evaluation = evaluateAnswer(question, answer);
+	return {
+		questionId: question.id,
+		answer,
+		evaluation,
+		firstAnswer: answer,
+		firstEvaluation: evaluation,
+		hintUsed: false,
+		attempts: 1,
+		incorrectAttempts: evaluation.status === 'incorrect' ? 1 : 0
+	};
+}
+
+function mockRect(
+	element: Element,
+	rect: { left?: number; top?: number; width: number; height?: number }
+) {
+	const left = rect.left ?? 0;
+	const top = rect.top ?? 0;
+	const height = rect.height ?? 32;
+	element.getBoundingClientRect = () => ({
+		left,
+		top,
+		width: rect.width,
+		height,
+		right: left + rect.width,
+		bottom: top + height,
+		x: left,
+		y: top,
+		toJSON: () => ({})
+	});
+}
+
+function pointerEvent(type: string, init: { clientX: number; clientY: number; ctrlKey?: boolean }) {
+	const event = new MouseEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		clientX: init.clientX,
+		clientY: init.clientY,
+		button: 0,
+		buttons: 1,
+		ctrlKey: init.ctrlKey ?? false
+	});
+	Object.defineProperty(event, 'pointerId', { value: 9 });
+	Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+	return event;
+}
+
+async function unlockPrompt() {
+	await fireEvent.click(screen.getByTestId('note-dictation-play'));
+	audio.completeLast();
+	await waitFor(() =>
+		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
+			'false'
+		)
+	);
+}
+
+describe('Note dictation end-to-end', () => {
+	it('replays the audio prompt in full without per-note buttons and gates the answer until first playback completes', async () => {
+		const question = noteDictationQuestion();
+		const expected = noteDictationExpectedIds(question);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+
+		expect(screen.getByTestId('note-dictation-prompt')).toBeTruthy();
+		expect(screen.getByTestId('note-dictation-play')).toBeTruthy();
+		expect(screen.queryByTestId('prompt-audio-note-0')).toBeNull();
+		expect(screen.queryByTestId('synchronized-representations')).toBeNull();
+		expect(screen.getByTestId('quiz-audio-gate')).toBeTruthy();
+		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
+			'true'
+		);
+
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(audio.calls.filter((call) => call.method === 'playPitchSequence')).toHaveLength(1);
+		const pitches = audio.calls.find((call) => call.method === 'playPitchSequence')
+			?.args[0] as Array<{ midi: number }>;
+		expect(pitches).toHaveLength(expected.length);
+		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
+			'true'
+		);
+
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(audio.calls.filter((call) => call.method === 'playPitchSequence')).toHaveLength(2);
+		audio.completeLast();
+		await waitFor(() =>
+			expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
+				'false'
+			)
+		);
+		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
+
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(audio.calls.filter((call) => call.method === 'playPitchSequence')).toHaveLength(3);
+	});
+
+	it('renders the first note readonly, lets the learner add and remove notes, and keeps one-beat durations without resize', async () => {
+		const question = noteDictationQuestion();
+		const expected = noteDictationExpectedIds(question);
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		await unlockPrompt();
+
+		const firstCell = screen.getByTestId('quiz-note-dictation-cell-given-first');
+		expect(firstCell.getAttribute('data-note-id')).toBe(expected[0]);
+		expect(firstCell.getAttribute('data-readonly')).toBe('true');
+		expect(firstCell.getAttribute('data-duration')).toBe('1');
+		expect(screen.queryByTestId('quiz-note-dictation-cell-given-first-resize-left')).toBeNull();
+		expect(screen.queryByTestId('quiz-note-dictation-cell-given-first-resize-right')).toBeNull();
+		expect(screen.getByTestId<HTMLButtonElement>('quiz-note-dictation-validate').disabled).toBe(
+			true
+		);
+
+		const lane = screen.getByTestId('quiz-note-dictation-roll-lane-E4');
+		mockRect(lane, { width: 800, height: 32 });
+		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 250, clientY: 10, ctrlKey: true }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 250, clientY: 10, ctrlKey: true }));
+
+		await waitFor(() =>
+			expect(screen.getByTestId('quiz-note-dictation-cell-event-1')).toBeTruthy()
+		);
+		const added = screen.getByTestId('quiz-note-dictation-cell-event-1');
+		expect(added.getAttribute('data-note-id')).toBe('E4');
+		expect(added.getAttribute('data-duration')).toBe('1');
+		expect(screen.queryByTestId('quiz-note-dictation-cell-event-1-resize-left')).toBeNull();
+		expect(screen.queryByTestId('quiz-note-dictation-cell-event-1-resize-right')).toBeNull();
+
+		await fireEvent.click(added);
+		await fireEvent.click(screen.getByTestId('quiz-note-dictation-roll-delete'));
+		await waitFor(() =>
+			expect(screen.queryByTestId('quiz-note-dictation-cell-event-1')).toBeNull()
+		);
+		expect(screen.getByTestId('quiz-note-dictation-cell-given-first')).toBeTruthy();
+
+		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 350, clientY: 10, ctrlKey: true }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 350, clientY: 10, ctrlKey: true }));
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('quiz-note-dictation-validate').disabled).toBe(
+				false
+			)
+		);
+		await fireEvent.click(screen.getByTestId('quiz-note-dictation-validate'));
+		expect(onAnswer).toHaveBeenCalledWith([expected[0], 'E4']);
+
+		await fireEvent.click(screen.getByTestId('quiz-note-dictation-cell-given-first'));
+		expect(screen.queryByTestId('quiz-note-dictation-roll-delete')).toBeNull();
+	});
+
+	it('shows the expected sequence read-only after a wrong first attempt and keeps retry possible', async () => {
+		const question = noteDictationQuestion();
+		const expected = noteDictationExpectedIds(question);
+		const wrong = [expected[0], ...expected.slice(1).reverse()];
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: wrongFirstAttemptState(question, wrong),
+			noteNaming: 'letters',
+			onAnswer
+		});
+
+		const correction = screen.getByTestId('quiz-note-dictation-correction');
+		expect(correction.textContent).toContain('Expected melody');
+		expect(correction.querySelectorAll('[data-event-id]')).toHaveLength(expected.length);
+		for (const event of correction.querySelectorAll('[data-event-id]')) {
+			expect(event.getAttribute('data-readonly')).toBe('true');
+		}
+		const correctionRoll = screen.getByTestId('quiz-note-dictation-correction-roll');
+		expect(correctionRoll.getAttribute('data-editable')).toBe('false');
+
+		const roll = screen.getByTestId('quiz-note-dictation-roll');
+		expect(roll.getAttribute('data-editable')).toBe('true');
+		const validate = screen.getByTestId<HTMLButtonElement>('quiz-note-dictation-validate');
+		expect(validate.disabled).toBe(false);
+		await fireEvent.click(validate);
+		expect(onAnswer).toHaveBeenCalledTimes(1);
+		const retried = onAnswer.mock.calls[0]?.[0] as string[];
+		expect(retried).toHaveLength(wrong.length);
+	});
+});

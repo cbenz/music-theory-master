@@ -42,7 +42,16 @@ import {
 } from './object-generators';
 import { stableQuestionId } from './questions';
 import { createSeededRandom, type SeededRandom } from './random';
-import { normalizeRepresentationList } from './representations';
+import {
+	generateNoteDictationObject,
+	resolveNoteDictationProfile,
+	validateNoteDictationDifficultyConstraints
+} from './dictation';
+import {
+	isRepresentation,
+	normalizeRepresentation,
+	normalizeRepresentationList
+} from './representations';
 import {
 	RHYTHM_VALUE_LIBRARY,
 	rhythmValueId,
@@ -66,6 +75,10 @@ export type QuestionTemplate = {
 	difficulty: QuestionDifficulty;
 	representations: Representation[];
 	answerControls: AnswerControlId[];
+	/** Surface that presents the prompt when it differs from the answer surface. */
+	promptRepresentation?: Representation;
+	/** Optional message key overriding the generated statement prompt. */
+	promptKey?: string;
 	discriminate?: DiscriminateTemplateOptions;
 	layer?: Layer;
 	tradition?: string;
@@ -130,6 +143,8 @@ function objectMetric(object: MusicalObject): number {
 			return object.seconds;
 		case 'chord':
 			return object.chord.notes[0]?.midi ?? 0;
+		case 'note-dictation':
+			return object.notes[0]?.midi ?? 0;
 	}
 }
 
@@ -348,6 +363,78 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			);
 		}
 	}
+	if (isProducerKind(template.generator) && template.generator.kind === 'note-dictation') {
+		if (template.promptRepresentation === undefined) {
+			issues.push(
+				issue(
+					'missing-prompt-representation',
+					'Note dictation templates must declare an audio prompt representation',
+					'promptRepresentation'
+				)
+			);
+		} else if (!isRepresentation(template.promptRepresentation)) {
+			issues.push(
+				issue(
+					'invalid-prompt-representation',
+					`Unknown prompt representation ${String(template.promptRepresentation)}`,
+					'promptRepresentation'
+				)
+			);
+		} else if (normalizeRepresentation(template.promptRepresentation) !== 'audio') {
+			issues.push(
+				issue(
+					'incompatible-prompt-representation',
+					'Note dictation must use the audio prompt representation',
+					'promptRepresentation'
+				)
+			);
+		}
+		if (template.perception !== 'hear') {
+			issues.push(
+				issue('incoherent-classification', 'Note dictation requires hear perception', 'perception')
+			);
+		}
+		if (template.production !== 'play') {
+			issues.push(
+				issue('incoherent-classification', 'Note dictation requires play production', 'production')
+			);
+		}
+		if (template.format !== 'construct') {
+			issues.push(
+				issue('incoherent-classification', 'Note dictation requires construct format', 'format')
+			);
+		}
+		if (isQuestionDifficulty(template.difficulty)) {
+			for (const constraintIssue of validateNoteDictationDifficultyConstraints(
+				template.generator.constraints,
+				template.difficulty
+			)) {
+				issues.push({
+					...constraintIssue,
+					path: `generator.${constraintIssue.path ?? 'constraints'}`
+				});
+			}
+		}
+	} else if (template.promptRepresentation !== undefined) {
+		if (!isRepresentation(template.promptRepresentation)) {
+			issues.push(
+				issue(
+					'invalid-prompt-representation',
+					`Unknown prompt representation ${String(template.promptRepresentation)}`,
+					'promptRepresentation'
+				)
+			);
+		} else {
+			issues.push(
+				issue(
+					'unexpected-prompt-representation',
+					'Only dictation templates may declare a distinct prompt representation',
+					'promptRepresentation'
+				)
+			);
+		}
+	}
+
 	if (template.layer !== undefined && !isLayer(template.layer)) {
 		issues.push(issue('invalid-layer', `Unknown layer ${String(template.layer)}`, 'layer'));
 	}
@@ -403,6 +490,19 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 					)
 				);
 			}
+		}
+		if (
+			isProducerKind(template.generator) &&
+			template.generator.kind === 'note-dictation' &&
+			!(normalizedRepresentations.length === 1 && normalizedRepresentations[0] === 'piano-roll')
+		) {
+			issues.push(
+				issue(
+					'invalid-representation-combination',
+					'Note dictation answers use the piano-roll representation only',
+					'representations'
+				)
+			);
 		}
 		const coherent = coherentRepresentations({
 			perception: template.perception,
@@ -612,6 +712,8 @@ function fixPresentedObject(
 				id: `${object.frequencyHz * 1.5}Hz`,
 				frequencyHz: object.frequencyHz * 1.5
 			};
+		case 'note-dictation':
+			return object;
 	}
 }
 
@@ -698,6 +800,19 @@ function buildFixedAnswer(
 				optionsCount: options.length
 			};
 		}
+		case 'note-dictation':
+			return {
+				expectedAnswer: {
+					type: 'note-dictation',
+					value: object.notes.map((note) => note.id)
+				},
+				parameters: {
+					kind: 'note-dictation',
+					noteCount: object.notes.length,
+					presentedObject: format === 'fix' ? presented : undefined
+				},
+				optionsCount: undefined
+			};
 		case 'frequency': {
 			const frequencies = objects
 				.filter(
@@ -749,7 +864,6 @@ function instantiateWithRandom(
 	random: SeededRandom,
 	topicId?: string
 ): Question {
-	const objects = enumerateGeneratorObjects(template.generator);
 	const coherent = coherentRepresentations(template);
 	if (coherent.length === 0) {
 		throw new QuestionGenerationError('No coherent representation for template', [
@@ -771,6 +885,11 @@ function instantiateWithRandom(
 	);
 	const answerControl =
 		controls.length > 0 ? controls[Math.floor(random() * controls.length)] : undefined;
+
+	const objects =
+		template.generator.kind === 'note-dictation'
+			? [generateNoteDictationObject(template.generator.constraints, template.difficulty, random)]
+			: enumerateGeneratorObjects(template.generator);
 
 	let object: MusicalObject;
 	let candidates: MusicalObject[] | undefined;
@@ -846,11 +965,23 @@ function instantiateWithRandom(
 		}
 		expectedAnswer = fixed.expectedAnswer;
 		parameters = { ...fixed.parameters };
+		if (template.generator.kind === 'note-dictation') {
+			const profile = resolveNoteDictationProfile(
+				template.generator.constraints,
+				template.difficulty
+			);
+			parameters.startOctave = profile.startOctave;
+			parameters.octaves = profile.octaves;
+		}
 		const maybePresented = parameters.presentedObject as MusicalObject | undefined;
 		if (maybePresented) presented = maybePresented;
 		delete parameters.presentedObject;
 	}
 
+	const generatedPromptKey =
+		template.generator.kind === 'note-dictation'
+			? 'generated_prompt_note_dictation'
+			: `generated_prompt_${template.format}`;
 	const id = questionIdFor(template, object, candidates, representation, answerControl);
 	const question: Question = {
 		id,
@@ -860,9 +991,12 @@ function instantiateWithRandom(
 		perception: template.perception,
 		production: template.production,
 		format: template.format,
-		statement: { messageKey: `generated_prompt_${template.format}` },
+		statement: { messageKey: template.promptKey ?? generatedPromptKey },
 		expectedAnswer,
 		representations: [representation],
+		...(template.promptRepresentation
+			? { promptRepresentation: normalizeRepresentation(template.promptRepresentation) }
+			: {}),
 		...(answerControl ? { answerControl } : {}),
 		difficulty: template.difficulty,
 		typeLabel,

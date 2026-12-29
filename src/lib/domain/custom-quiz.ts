@@ -199,6 +199,8 @@ function answerControlsFor(generator: GeneratorSpec, format: QuestionFormat): An
 			return ['choice-selector'];
 		case 'frequency':
 			return ['number-input'];
+		case 'note-dictation':
+			return ['note-dictation'];
 	}
 }
 
@@ -311,6 +313,9 @@ function buildCandidateTemplates(
 							difficulty,
 							representations: [...normalized.representations],
 							answerControls,
+							...(generator.kind === 'note-dictation'
+								? { promptRepresentation: 'audio' as const }
+								: {}),
 							...(format === 'discriminate' ? { discriminate: { candidateCount: 3 } } : {})
 						};
 						const templateIssues = validateQuestionTemplate(template);

@@ -23,8 +23,14 @@ describe('Answer control capability matrix', () => {
 			'interval-builder',
 			'chord-builder',
 			'choice-selector',
-			'number-input'
+			'number-input',
+			'note-dictation'
 		]);
+		expect(getAnswerControlDefinition('note-dictation')).toMatchObject({
+			family: 'dictation',
+			selection: 'multi',
+			representations: ['piano-roll']
+		});
 		expect(getAnswerControlDefinition('note-selector')).toMatchObject({
 			family: 'selector',
 			selection: 'single'
@@ -77,7 +83,8 @@ describe('Answer control capability matrix', () => {
 		expect(getCompatibleAnswerControls('piano-roll')).toEqual([
 			'note-builder',
 			'interval-builder',
-			'chord-builder'
+			'chord-builder',
+			'note-dictation'
 		]);
 		expect(getCompatibleRepresentations('note-selector')).toContain('keyboard');
 		expect(getCompatibleRepresentations('note-selector')).not.toContain('piano-roll');

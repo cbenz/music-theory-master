@@ -10,7 +10,14 @@ import {
 
 describe('OBJECT_PROPERTIES registry', () => {
 	it('describes every Generator kind', () => {
-		const kinds: GeneratorKind[] = ['note', 'interval', 'chord', 'duration', 'frequency'];
+		const kinds: GeneratorKind[] = [
+			'note',
+			'interval',
+			'chord',
+			'duration',
+			'frequency',
+			'note-dictation'
+		];
 		expect(Object.keys(OBJECT_PROPERTIES).sort()).toEqual([...kinds].sort());
 		for (const kind of kinds) {
 			expect(getObjectProperties(kind).kind).toBe(kind);
@@ -46,7 +53,14 @@ describe('OBJECT_PROPERTIES registry', () => {
 	});
 
 	it('describes nameable, selectable, buildable and fixable capabilities', () => {
-		for (const properties of Object.values(OBJECT_PROPERTIES)) {
+		for (const [kind, properties] of Object.entries(OBJECT_PROPERTIES)) {
+			if (kind === 'note-dictation') {
+				expect(properties.nameable).toBe(false);
+				expect(properties.fixable).toBe(false);
+				expect(properties.selectable).toBe(false);
+				expect(properties.buildable).toBe(true);
+				continue;
+			}
 			expect(properties.nameable).toBe(true);
 			expect(properties.fixable).toBe(true);
 		}
@@ -81,6 +95,7 @@ describe('OBJECT_PROPERTIES registry', () => {
 		expect(getAllowedQuestionFormats('chord')).toEqual(['identify', 'construct', 'fix']);
 		expect(getAllowedQuestionFormats('duration')).toEqual(['identify', 'discriminate', 'fix']);
 		expect(getAllowedQuestionFormats('frequency')).toEqual(['identify', 'discriminate', 'fix']);
+		expect(getAllowedQuestionFormats('note-dictation')).toEqual(['construct']);
 	});
 
 	it('derives Selector and Builder Answer controls from capabilities', () => {
@@ -97,5 +112,6 @@ describe('OBJECT_PROPERTIES registry', () => {
 		expect(getAllowedAnswerControls('chord')).toEqual(['chord-selector', 'chord-builder']);
 		expect(getAllowedAnswerControls('duration')).toEqual(['choice-selector']);
 		expect(getAllowedAnswerControls('frequency')).toEqual(['choice-selector', 'number-input']);
+		expect(getAllowedAnswerControls('note-dictation')).toEqual(['note-dictation']);
 	});
 });

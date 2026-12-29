@@ -149,7 +149,7 @@ export function statementText(statement: Statement | undefined): string {
 }
 
 export function musicalObjectKindLabel(kind: GeneratorKind): string {
-	return messageTextWith(`question_object_${kind}`) ?? kind;
+	return messageTextWith(`question_object_${kind.replaceAll('-', '_')}`) ?? kind;
 }
 
 export function perceptionLabel(perception: Perception): string {
@@ -191,7 +191,12 @@ export function questionTypeLabel(question: Question): string {
 function generatedQuestionText(question: Question): string | undefined {
 	if (!question.generated) return undefined;
 	const object = musicalObjectKindLabel(question.generated.object.kind);
-	return messageTextWith(`generated_prompt_${question.format}`, { object });
+	const defaultKey = `generated_prompt_${question.format}`;
+	const key =
+		question.statement.messageKey && question.statement.messageKey !== defaultKey
+			? question.statement.messageKey
+			: defaultKey;
+	return messageTextWith(key, { object });
 }
 
 export function questionText(question: Question): string {

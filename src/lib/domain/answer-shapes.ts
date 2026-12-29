@@ -3,6 +3,7 @@ import {
 	isAnswerControlCompatible,
 	isAnswerControlId,
 	isBuilderAnswerControl,
+	isDictationAnswerControl,
 	isSelectorAnswerControl,
 	type AnswerControlId
 } from './answer-controls';
@@ -15,6 +16,7 @@ import { getAllowedAnswerControls } from './object-properties';
 import { getQuestionClassification } from './questions';
 import { validateSelectorAnswerShape, parseNoteSelection } from './selector-answers';
 import type { Question } from './catalog';
+import type { GeneratorKind } from './object-generators';
 import type { ValidationIssue } from './types';
 
 function issue(code: string, message: string, path?: string): ValidationIssue {
@@ -150,6 +152,39 @@ function validateChordExpected(value: unknown): boolean {
 	return false;
 }
 
+function validateNoteDictationAnswerShape(question: Question, path: string): ValidationIssue[] {
+	const issues: ValidationIssue[] = [];
+	const generated = question.generated?.object;
+	if (generated && generated.kind !== 'note-dictation') {
+		return [
+			issue(
+				'incompatible-answer-control',
+				`Answer control note-dictation does not apply to ${generated.kind} objects`,
+				`${path}.answerControl`
+			)
+		];
+	}
+	const expected = question.expectedAnswer;
+	if (
+		!expected ||
+		expected.type !== 'note-dictation' ||
+		!Array.isArray(expected.value) ||
+		expected.value.length < 2 ||
+		!expected.value.every(
+			(item) => typeof item === 'string' && spelledNoteFromId(item.trim()) !== undefined
+		)
+	) {
+		issues.push(
+			issue(
+				'invalid-dictation-answer',
+				'Question expected answer shape does not match note-dictation',
+				`${path}.expectedAnswer`
+			)
+		);
+	}
+	return issues;
+}
+
 function validateBuilderAnswerShape(
 	control: BuilderAnswerControlId,
 	question: Question,
@@ -268,6 +303,8 @@ export function validateQuestionAnswerShape(
 		issues.push(
 			...validateBuilderAnswerShape(control as BuilderAnswerControlId, question as Question, path)
 		);
+	} else if (isDictationAnswerControl(control)) {
+		issues.push(...validateNoteDictationAnswerShape(question as Question, path));
 	} else if (control === 'choice-selector') {
 		issues.push(...validateChoiceSelectorShape(question as Question, path));
 	} else if (control === 'number-input') {
@@ -353,7 +390,7 @@ export function validateQuestionAnswerContract(
 
 export function answerControlSupportsFormat(
 	control: AnswerControlId,
-	kind: 'note' | 'interval' | 'chord' | 'duration' | 'frequency',
+	kind: GeneratorKind,
 	format: 'identify' | 'discriminate' | 'construct' | 'fix'
 ): boolean {
 	if (format === 'discriminate') return control === 'choice-selector';
@@ -368,5 +405,7 @@ export function answerControlSupportsFormat(
 			return control === 'choice-selector';
 		case 'frequency':
 			return control === 'number-input';
+		case 'note-dictation':
+			return format === 'construct' && control === 'note-dictation';
 	}
 }

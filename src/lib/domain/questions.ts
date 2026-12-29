@@ -70,6 +70,8 @@ function inferQuestionObjectKind(question: Question): GeneratorKind | undefined 
 		case 'note-relation':
 		case 'auditory-comparison':
 			return 'note';
+		case 'note-dictation':
+			return 'note-dictation';
 		default:
 			return undefined;
 	}

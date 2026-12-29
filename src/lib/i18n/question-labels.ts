@@ -72,6 +72,9 @@ export function questionKind(question: Question): string {
 		return params.kind;
 	}
 	const control = question.answerControl;
+	if (control === 'note-dictation' || question.expectedAnswer.type === 'note-dictation') {
+		return 'note-dictation';
+	}
 	if (control === 'note-selector' || control === 'note-builder') return 'note';
 	if (control === 'chord-selector' || control === 'chord-builder') return 'chord';
 	if (control === 'interval-selector' || control === 'interval-builder') return 'interval';

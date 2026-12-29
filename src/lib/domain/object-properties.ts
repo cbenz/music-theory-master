@@ -101,6 +101,15 @@ export const OBJECT_PROPERTIES: Record<GeneratorKind, ObjectProperties> = {
 		selectable: false,
 		buildable: false,
 		fixable: true
+	},
+	'note-dictation': {
+		kind: 'note-dictation',
+		comparable: null,
+		invertible: false,
+		nameable: false,
+		selectable: false,
+		buildable: true,
+		fixable: false
 	}
 };
 
@@ -159,10 +168,19 @@ export function getPromptAnswerControls(kind: GeneratorKind): AnswerControlId[] 
 	return [...(PROMPT_ANSWER_CONTROLS_BY_KIND[kind] ?? [])];
 }
 
+const DICTATION_ANSWER_CONTROLS_BY_KIND: Partial<Record<GeneratorKind, AnswerControlId[]>> = {
+	'note-dictation': ['note-dictation']
+};
+
+export function getDictationAnswerControls(kind: GeneratorKind): AnswerControlId[] {
+	return [...(DICTATION_ANSWER_CONTROLS_BY_KIND[kind] ?? [])];
+}
+
 export function getAllowedAnswerControls(kind: GeneratorKind): AnswerControlId[] {
 	return [
 		...getSelectorAnswerControls(kind),
 		...getBuilderAnswerControls(kind),
-		...getPromptAnswerControls(kind)
+		...getPromptAnswerControls(kind),
+		...getDictationAnswerControls(kind)
 	];
 }

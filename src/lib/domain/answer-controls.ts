@@ -10,8 +10,9 @@ export type AnswerControlId =
 	| 'interval-builder'
 	| 'chord-builder'
 	| 'choice-selector'
-	| 'number-input';
-export type AnswerControlFamily = 'selector' | 'builder' | 'choice' | 'number';
+	| 'number-input'
+	| 'note-dictation';
+export type AnswerControlFamily = 'selector' | 'builder' | 'choice' | 'number' | 'dictation';
 export type AnswerControlSelection = 'single' | 'multi';
 
 export type AnswerControlDefinition = {
@@ -40,10 +41,13 @@ export const PROMPT_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
 	'number-input'
 ];
 
+export const DICTATION_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = ['note-dictation'];
+
 export const ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
 	...SELECTOR_ANSWER_CONTROL_IDS,
 	...BUILDER_ANSWER_CONTROL_IDS,
-	...PROMPT_ANSWER_CONTROL_IDS
+	...PROMPT_ANSWER_CONTROL_IDS,
+	...DICTATION_ANSWER_CONTROL_IDS
 ];
 
 const SELECTOR_REPRESENTATIONS: readonly CanonicalRepresentation[] = [
@@ -127,6 +131,14 @@ export const ANSWER_CONTROL_REGISTRY: Record<AnswerControlId, AnswerControlDefin
 		selection: 'single',
 		representations: PROMPT_REPRESENTATIONS,
 		messageKey: 'answer_control_number_input'
+	},
+	'note-dictation': {
+		id: 'note-dictation',
+		family: 'dictation',
+		generatorKind: 'note-dictation',
+		selection: 'multi',
+		representations: ['piano-roll'],
+		messageKey: 'answer_control_note_dictation'
 	}
 };
 
@@ -141,6 +153,10 @@ export function isBuilderAnswerControl(control: AnswerControlId): boolean {
 export function isPromptAnswerControl(control: AnswerControlId): boolean {
 	const family = ANSWER_CONTROL_REGISTRY[control].family;
 	return family === 'choice' || family === 'number';
+}
+
+export function isDictationAnswerControl(control: AnswerControlId): boolean {
+	return ANSWER_CONTROL_REGISTRY[control].family === 'dictation';
 }
 
 export function isAnswerControlId(value: unknown): value is AnswerControlId {
