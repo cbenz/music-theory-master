@@ -178,7 +178,7 @@ describe('long segmented rhythm dictation generator', () => {
 		expect(codesFor({ promptRepresentation: undefined })).toContain(
 			'missing-prompt-representation'
 		);
-		expect(codesFor({ promptRepresentation: 'staff' })).toContain(
+		expect(codesFor({ promptRepresentation: 'piano-roll' })).toContain(
 			'incompatible-prompt-representation'
 		);
 		expect(codesFor({ timing: 'memory' })).toContain('unsupported-dictation-timing');
@@ -207,6 +207,54 @@ describe('long segmented rhythm dictation generator', () => {
 				}
 			})
 		).toContain('invalid-dictation-values');
+	});
+
+	it('supports a staff live prompt with optional audio and keeps memory unsupported', () => {
+		for (const promptAudio of [false, true]) {
+			const template = longRhythmTemplate('medium', {
+				representations: ['staff'],
+				promptRepresentation: 'staff',
+				promptAudio
+			});
+			expect(validateQuestionTemplate(template)).toEqual([]);
+			const question = instantiateQuestion(template, { seed: 6 });
+			expect(question.promptRepresentation).toBe('staff');
+			expect(question.promptAudio).toBe(promptAudio);
+			expect(question.representations).toEqual(['staff']);
+			expect(question.timing).toBe('live');
+			expect(question.statement.messageKey).toBe(
+				promptAudio
+					? 'generated_prompt_long_rhythm_dictation_visual_audio'
+					: 'generated_prompt_long_rhythm_dictation_visual'
+			);
+		}
+		expect(
+			validateQuestionTemplate(
+				longRhythmTemplate('medium', {
+					representations: ['staff'],
+					promptRepresentation: 'staff',
+					timing: 'memory'
+				})
+			).map((issue) => issue.code)
+		).toContain('unsupported-dictation-timing');
+		expect(
+			validateQuestionTemplate(
+				longRhythmTemplate('medium', {
+					representations: ['staff'],
+					promptRepresentation: 'staff',
+					promptAudio: false
+				})
+			)
+		).toEqual([]);
+		expect(
+			validateQuestionTemplate(
+				longRhythmTemplate('medium', {
+					representations: ['audio'],
+					promptRepresentation: 'audio',
+					promptAudio: false
+				})
+			).map((issue) => issue.code)
+		).toContain('incompatible-prompt-audio');
 	});
 
 	it('builds a Question with 80 BPM, four-beat countdown and onset expectations', () => {

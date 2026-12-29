@@ -13,11 +13,14 @@
 		tappedRhythmDictationTapsFromAnswer as longRhythmDictationTapsFromAnswer,
 		longRhythmDictationTotalMeasures,
 		longRhythmDictationValues,
+		normalizeRepresentation,
+		questionPromptHasAudio,
 		type Question,
 		type TappedRhythmDictationTapDetail
 	} from '#lib/domain/index.ts';
 	import type { AnswerEvaluation } from '#lib/domain/quiz.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import LongRhythmDictationStaffFeedback from './rhythm/LongRhythmDictationStaffFeedback.svelte';
 	import { LongRhythmDictationEngine } from './rhythm/long-rhythm-dictation-engine.svelte.ts';
 
 	let {
@@ -46,6 +49,11 @@
 
 	const audio = getAudioPort();
 	const clock = getClockPort();
+	const promptRepresentation = $derived(
+		question.promptRepresentation ? normalizeRepresentation(question.promptRepresentation) : 'audio'
+	);
+	const promptHasAudio = $derived(questionPromptHasAudio(question));
+	const isStaffPrompt = $derived(promptRepresentation === 'staff');
 	const segments = untrack(() => longRhythmDictationSegments(question));
 	const engine = new LongRhythmDictationEngine({
 		audio,
@@ -56,7 +64,8 @@
 			index: segment.index,
 			startBeat: segment.startBeat,
 			beats: segment.beats
-		}))
+		})),
+		playPromptAudio: untrack(() => questionPromptHasAudio(question))
 	});
 	untrack(() => {
 		engine.setTaps(longRhythmDictationTapsFromAnswer(questionAnswer) ?? []);
@@ -100,10 +109,19 @@
 			? evaluation.status !== 'unanswered'
 			: longRhythmDictationTapsFromAnswer(questionAnswer) !== undefined
 	);
-	const targetsVisible = $derived(validated || showCorrection);
+	const memory = $derived((question.timing ?? 'live') === 'memory');
+	const targetsVisible = $derived(
+		validated || showCorrection || (!memory && promptRepresentation !== 'audio')
+	);
 	const countdown = $derived(
 		engine.playing && engine.phase < 0 ? Math.max(1, Math.ceil(-engine.phase)) : 0
 	);
+	const readyText = $derived.by(() => {
+		if (promptRepresentation === 'audio') return m.dictation_long_tapping_ready();
+		return promptHasAudio
+			? m.dictation_long_tapping_ready_visual_audio()
+			: m.dictation_long_tapping_ready_visual();
+	});
 	const statusText = $derived(
 		countdown > 0
 			? m.dictation_tapping_countdown({ count: countdown })
@@ -111,7 +129,7 @@
 				? m.dictation_long_tapping_playing()
 				: engine.finished
 					? m.dictation_long_tapping_finished()
-					: m.dictation_long_tapping_ready()
+					: readyText
 	);
 	const startLabel = $derived(
 		engine.playing
@@ -205,6 +223,9 @@
 	data-tolerance={toleranceBeats}
 	data-segment-count={segments.length}
 	data-active-segment={engine.activeSegmentIndex}
+	data-prompt-representation={promptRepresentation}
+	data-prompt-audio={promptHasAudio ? 'true' : 'false'}
+	data-timing={question.timing ?? 'live'}
 >
 	<div class="flex flex-wrap items-center gap-3">
 		<Button
@@ -242,122 +263,137 @@
 		{statusText}
 	</p>
 
-	<svg
-		viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-		class="mx-auto h-auto w-full"
-		role="img"
-		aria-label={m.dictation_long_rule_label()}
-		data-testid={`${testIdPrefix}-long-rhythm-dictation-rule`}
-	>
-		{#each segments as segment (segment.index)}
-			<rect
-				x={xFor(segment.startBeat - toleranceBeats)}
-				y={TOP}
-				width={Math.max(
-					1,
-					xFor(segment.startBeat + segment.beats + toleranceBeats) -
-						xFor(segment.startBeat - toleranceBeats)
-				)}
-				height={HEIGHT - 36}
-				fill="var(--muted)"
-				opacity={segment.index % 2 === 0 ? '0.35' : '0.15'}
-				data-testid={`${testIdPrefix}-long-rhythm-dictation-segment-${segment.index}`}
-				data-start-beat={segment.startBeat}
-				data-end-beat={segment.startBeat + segment.beats}
-				data-window-start-beat={segment.startBeat - toleranceBeats}
-				data-window-end-beat={segment.startBeat + segment.beats + toleranceBeats}
-			/>
-		{/each}
-
-		{#each measureLines as beat, index (beat)}
-			<line
-				x1={xFor(beat)}
-				y1={TOP}
-				x2={xFor(beat)}
-				y2={HEIGHT - 16}
-				stroke="var(--border)"
-				stroke-width={index === 0 || index === measureLines.length - 1 ? '1.5' : '1'}
-				stroke-dasharray={index === 0 || index === measureLines.length - 1 ? undefined : '3 4'}
-				data-testid={`${testIdPrefix}-long-rhythm-dictation-measure-line-${index}`}
-				data-measure={index}
-			/>
-		{/each}
-
-		{#each Array.from({ length: totalMeasures }, (_, index) => index) as measure (measure)}
-			<text
-				x={(xFor(measure * measureCapacity) + xFor((measure + 1) * measureCapacity)) / 2}
-				y={12}
-				text-anchor="middle"
-				class="fill-muted-foreground text-[8px]"
-			>
-				{measure + 1}
-			</text>
-		{/each}
-
-		<line
-			x1={LEFT}
-			y1={HEIGHT / 2}
-			x2={RIGHT}
-			y2={HEIGHT / 2}
-			stroke="var(--border)"
-			stroke-width="1.5"
+	{#if isStaffPrompt && segments.length > 0}
+		<LongRhythmDictationStaffFeedback
+			{segments}
+			{onsets}
+			{detail}
+			phase={engine.phase}
+			playing={engine.playing}
+			activeSegmentIndex={engine.activeSegmentIndex}
+			measureCapacityBeats={measureCapacity}
+			{toleranceBeats}
+			showTargets={targetsVisible}
+			{testIdPrefix}
 		/>
-
-		{#if targetsVisible}
-			{#each onsets as onset, index (index)}
-				<line
-					x1={xFor(onset)}
-					y1={TOP}
-					x2={xFor(onset)}
-					y2={HEIGHT - 16}
-					stroke="var(--primary)"
-					stroke-width="1.5"
-					opacity="0.5"
-					data-testid={`${testIdPrefix}-long-rhythm-dictation-target-${index}`}
-					data-onset={onset}
-				/>
-				<circle
-					cx={xFor(onset)}
-					cy={HEIGHT / 2}
-					r="4"
-					class="fill-primary"
-					data-testid={`${testIdPrefix}-long-rhythm-dictation-target-dot-${index}`}
+	{:else}
+		<svg
+			viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+			class="mx-auto h-auto w-full"
+			role="img"
+			aria-label={m.dictation_long_rule_label()}
+			data-testid={`${testIdPrefix}-long-rhythm-dictation-rule`}
+		>
+			{#each segments as segment (segment.index)}
+				<rect
+					x={xFor(segment.startBeat - toleranceBeats)}
+					y={TOP}
+					width={Math.max(
+						1,
+						xFor(segment.startBeat + segment.beats + toleranceBeats) -
+							xFor(segment.startBeat - toleranceBeats)
+					)}
+					height={HEIGHT - 36}
+					fill="var(--muted)"
+					opacity={segment.index % 2 === 0 ? '0.35' : '0.15'}
+					data-testid={`${testIdPrefix}-long-rhythm-dictation-segment-${segment.index}`}
+					data-start-beat={segment.startBeat}
+					data-end-beat={segment.startBeat + segment.beats}
+					data-window-start-beat={segment.startBeat - toleranceBeats}
+					data-window-end-beat={segment.startBeat + segment.beats + toleranceBeats}
 				/>
 			{/each}
-		{/if}
 
-		{#each detail.tapDetails as tap, index (index)}
-			<circle
-				cx={xFor(tap.beat)}
-				cy={HEIGHT / 2}
-				r="5"
-				fill={tapColor(tap)}
-				stroke="var(--card)"
-				stroke-width="1.25"
-				style={`color: ${tapColor(tap)}`}
-				data-testid={`${testIdPrefix}-long-rhythm-dictation-tap-${index}`}
-				data-beat={tap.beat}
-				data-status={tap.status}
-				data-extra={tap.extra ? 'true' : 'false'}
-				data-precision={tapRatio(tap).toFixed(3)}
-				data-error-ms={tap.errorMs ?? ''}
-			/>
-		{/each}
+			{#each measureLines as beat, index (beat)}
+				<line
+					x1={xFor(beat)}
+					y1={TOP}
+					x2={xFor(beat)}
+					y2={HEIGHT - 16}
+					stroke="var(--border)"
+					stroke-width={index === 0 || index === measureLines.length - 1 ? '1.5' : '1'}
+					stroke-dasharray={index === 0 || index === measureLines.length - 1 ? undefined : '3 4'}
+					data-testid={`${testIdPrefix}-long-rhythm-dictation-measure-line-${index}`}
+					data-measure={index}
+				/>
+			{/each}
 
-		{#if engine.playing && engine.phase >= minBeat && engine.phase <= maxBeat}
+			{#each Array.from({ length: totalMeasures }, (_, index) => index) as measure (measure)}
+				<text
+					x={(xFor(measure * measureCapacity) + xFor((measure + 1) * measureCapacity)) / 2}
+					y={12}
+					text-anchor="middle"
+					class="fill-muted-foreground text-[8px]"
+				>
+					{measure + 1}
+				</text>
+			{/each}
+
 			<line
-				x1={xFor(engine.phase)}
-				y1={TOP - 4}
-				x2={xFor(engine.phase)}
-				y2={HEIGHT - 12}
-				stroke="var(--destructive)"
-				stroke-width="2"
-				data-testid={`${testIdPrefix}-long-rhythm-dictation-playhead`}
-				data-phase={engine.phase.toFixed(3)}
-				aria-label={m.dictation_tapping_playhead()}
+				x1={LEFT}
+				y1={HEIGHT / 2}
+				x2={RIGHT}
+				y2={HEIGHT / 2}
+				stroke="var(--border)"
+				stroke-width="1.5"
 			/>
-		{/if}
-	</svg>
+
+			{#if targetsVisible}
+				{#each onsets as onset, index (index)}
+					<line
+						x1={xFor(onset)}
+						y1={TOP}
+						x2={xFor(onset)}
+						y2={HEIGHT - 16}
+						stroke="var(--primary)"
+						stroke-width="1.5"
+						opacity="0.5"
+						data-testid={`${testIdPrefix}-long-rhythm-dictation-target-${index}`}
+						data-onset={onset}
+					/>
+					<circle
+						cx={xFor(onset)}
+						cy={HEIGHT / 2}
+						r="4"
+						class="fill-primary"
+						data-testid={`${testIdPrefix}-long-rhythm-dictation-target-dot-${index}`}
+					/>
+				{/each}
+			{/if}
+
+			{#each detail.tapDetails as tap, index (index)}
+				<circle
+					cx={xFor(tap.beat)}
+					cy={HEIGHT / 2}
+					r="5"
+					fill={tapColor(tap)}
+					stroke="var(--card)"
+					stroke-width="1.25"
+					style={`color: ${tapColor(tap)}`}
+					data-testid={`${testIdPrefix}-long-rhythm-dictation-tap-${index}`}
+					data-beat={tap.beat}
+					data-status={tap.status}
+					data-extra={tap.extra ? 'true' : 'false'}
+					data-precision={tapRatio(tap).toFixed(3)}
+					data-error-ms={tap.errorMs ?? ''}
+				/>
+			{/each}
+
+			{#if engine.playing && engine.phase >= minBeat && engine.phase <= maxBeat}
+				<line
+					x1={xFor(engine.phase)}
+					y1={TOP - 4}
+					x2={xFor(engine.phase)}
+					y2={HEIGHT - 12}
+					stroke="var(--destructive)"
+					stroke-width="2"
+					data-testid={`${testIdPrefix}-long-rhythm-dictation-playhead`}
+					data-phase={engine.phase.toFixed(3)}
+					aria-label={m.dictation_tapping_playhead()}
+				/>
+			{/if}
+		</svg>
+	{/if}
 
 	{#if validated}
 		<div

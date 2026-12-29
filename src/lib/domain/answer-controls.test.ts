@@ -47,7 +47,7 @@ describe('Answer control capability matrix', () => {
 		expect(getAnswerControlDefinition('long-rhythm-dictation')).toMatchObject({
 			family: 'dictation',
 			selection: 'multi',
-			representations: ['audio']
+			representations: ['audio', 'staff']
 		});
 		expect(getAnswerControlDefinition('note-selector')).toMatchObject({
 			family: 'selector',

@@ -524,7 +524,9 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 		}
 		const isTappedRhythm =
 			kind === 'tapped-rhythm-dictation' ||
+			(kind === 'long-rhythm-dictation' && effectiveAnswerMode === 'tapped') ||
 			(kind === 'written-rhythm-dictation' && effectiveAnswerMode === 'tapped');
+		const isLongRhythm = kind === 'long-rhythm-dictation';
 		if (template.promptAudio !== undefined && typeof template.promptAudio !== 'boolean') {
 			issues.push(
 				issue(
@@ -553,17 +555,15 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			);
 		} else {
 			normalizedPrompt = normalizeRepresentation(template.promptRepresentation);
-			const allowedTappedPrompts: readonly CanonicalRepresentation[] = [
-				'audio',
-				'staff',
-				'piano-roll'
-			];
+			const allowedTappedPrompts: readonly CanonicalRepresentation[] = isLongRhythm
+				? ['audio', 'staff']
+				: ['audio', 'staff', 'piano-roll'];
 			if (isTappedRhythm) {
 				if (!allowedTappedPrompts.includes(normalizedPrompt)) {
 					issues.push(
 						issue(
 							'incompatible-prompt-representation',
-							`${label} prompt must be audio, staff or piano-roll`,
+							`${label} prompt must be ${isLongRhythm ? 'audio or staff' : 'audio, staff or piano-roll'}`,
 							'promptRepresentation'
 						)
 					);
@@ -588,7 +588,7 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			}
 		}
 		if (isRhythmDictationKind(kind) && effectiveTiming === 'memory') {
-			if (isTappedRhythm) {
+			if (isTappedRhythm && !isLongRhythm) {
 				const promptHasAudio = normalizedPrompt === 'audio' || template.promptAudio === true;
 				if (normalizedPrompt && !promptHasAudio) {
 					issues.push(
@@ -1430,7 +1430,11 @@ function instantiateWithRandom(
 		template.generator.kind === 'note-dictation'
 			? 'generated_prompt_note_dictation'
 			: template.generator.kind === 'long-rhythm-dictation'
-				? 'generated_prompt_long_rhythm_dictation'
+				? visualTappedPrompt
+					? effectivePromptAudio
+						? 'generated_prompt_long_rhythm_dictation_visual_audio'
+						: 'generated_prompt_long_rhythm_dictation_visual'
+					: 'generated_prompt_long_rhythm_dictation'
 				: effectiveTapped
 					? visualTappedPrompt
 						? effectivePromptAudio

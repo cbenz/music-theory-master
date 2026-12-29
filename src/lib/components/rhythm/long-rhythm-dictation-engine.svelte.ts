@@ -21,6 +21,8 @@ export type LongRhythmDictationEngineOptions = {
 	tempoBpm?: number;
 	toleranceBeats?: number;
 	countInBeats?: number;
+	/** Whether the prompt rhythm plays in sync with the live tapping window. */
+	playPromptAudio?: boolean;
 };
 
 /**
@@ -39,6 +41,7 @@ export class LongRhythmDictationEngine {
 	readonly beats: number;
 	readonly values: readonly RhythmValueSpec[];
 	readonly segments: readonly LongRhythmDictationSegmentBoundary[];
+	readonly playPromptAudio: boolean;
 
 	playing = $state(false);
 	finished = $state(false);
@@ -57,6 +60,7 @@ export class LongRhythmDictationEngine {
 		this.tempoBpm = options.tempoBpm ?? LONG_RHYTHM_DICTATION_TEMPO;
 		this.toleranceBeats = options.toleranceBeats ?? LONG_RHYTHM_DICTATION_TOLERANCE_BEATS;
 		this.countInBeats = options.countInBeats ?? LONG_RHYTHM_DICTATION_COUNT_IN_BEATS;
+		this.playPromptAudio = options.playPromptAudio ?? true;
 	}
 
 	get windowEndBeats(): number {
@@ -131,7 +135,7 @@ export class LongRhythmDictationEngine {
 		}
 
 		if (previousPhase < 0 && nextPhase >= 0) {
-			if (this.values.length > 0) {
+			if (this.playPromptAudio && this.values.length > 0) {
 				this.audio.playRhythmPattern(this.values, this.tempoBpm);
 			}
 		}

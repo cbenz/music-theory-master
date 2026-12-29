@@ -54,8 +54,17 @@ describe('GeneratedQuestionPreview', () => {
 		const longDictationCards = cards.filter((card) =>
 			(card.getAttribute('data-question-id') ?? '').includes('preview-long-rhythm-dictation')
 		);
-		expect(longDictationCards).toHaveLength(9);
+		expect(longDictationCards).toHaveLength(27);
 		expect(labels.some((label) => label.includes('Long segmented rhythm dictation'))).toBe(true);
+		for (const promptAudio of ['true', 'false']) {
+			const staffVariants = longDictationCards.filter(
+				(card) =>
+					card.getAttribute('data-prompt-representation') === 'staff' &&
+					card.getAttribute('data-prompt-audio') === promptAudio &&
+					card.getAttribute('data-timing') === 'live'
+			);
+			expect(staffVariants.length).toBeGreaterThan(0);
+		}
 	});
 
 	it('advances the seed deterministically when regenerating', async () => {

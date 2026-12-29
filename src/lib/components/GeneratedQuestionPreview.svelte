@@ -210,23 +210,43 @@
 				{ idSuffix: '4-4', constraints: undefined },
 				{ idSuffix: '3-4', constraints: { timeSignature: { beats: 3, beatUnit: 4 as const } } },
 				{ idSuffix: '2-4', constraints: { timeSignature: { beats: 2, beatUnit: 4 as const } } }
-			].map((example): QuestionTemplate => ({
-				id: `preview-long-rhythm-dictation-${difficulty}-${example.idSuffix}`,
-				topicId: 'custom',
-				generator: {
-					kind: 'long-rhythm-dictation',
-					...(example.constraints ? { constraints: example.constraints } : {})
-				},
-				format: 'construct',
-				perception: 'hear',
-				production: 'play',
-				difficulty,
-				representations: ['audio'],
-				answerControls: ['long-rhythm-dictation'],
-				promptRepresentation: 'audio',
-				answerMode: 'tapped',
-				timing: 'live'
-			}))
+			].flatMap((example) => [
+				{
+					id: `preview-long-rhythm-dictation-${difficulty}-${example.idSuffix}`,
+					topicId: 'custom',
+					generator: {
+						kind: 'long-rhythm-dictation',
+						...(example.constraints ? { constraints: example.constraints } : {})
+					},
+					format: 'construct',
+					perception: 'hear',
+					production: 'play',
+					difficulty,
+					representations: ['audio'],
+					answerControls: ['long-rhythm-dictation'],
+					promptRepresentation: 'audio',
+					answerMode: 'tapped',
+					timing: 'live'
+				} satisfies QuestionTemplate,
+				...[false, true].map((promptAudio): QuestionTemplate => ({
+					id: `preview-long-rhythm-dictation-${difficulty}-${example.idSuffix}-staff-${promptAudio ? 'audio' : 'silent'}`,
+					topicId: 'custom',
+					generator: {
+						kind: 'long-rhythm-dictation',
+						...(example.constraints ? { constraints: example.constraints } : {})
+					},
+					format: 'construct',
+					perception: 'hear',
+					production: 'play',
+					difficulty,
+					representations: ['staff'],
+					answerControls: ['long-rhythm-dictation'],
+					promptRepresentation: 'staff',
+					promptAudio,
+					answerMode: 'tapped',
+					timing: 'live'
+				}))
+			])
 		)
 	];
 

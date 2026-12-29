@@ -91,6 +91,225 @@ async function unlockPrompt() {
 	audio.calls.length = 0;
 }
 
+function staffLongRhythmQuestion(
+	seed = 2,
+	difficulty: 'easy' | 'medium' | 'hard' = 'easy',
+	promptAudio = false
+): Question {
+	const [question] = generateQuestions(
+		{
+			id: `tpl-test-long-rhythm-dictation-staff-${promptAudio ? 'audio' : 'silent'}`,
+			topicId: 'custom',
+			generator: { kind: 'long-rhythm-dictation' },
+			format: 'construct',
+			perception: 'hear',
+			production: 'play',
+			difficulty,
+			representations: ['staff'],
+			answerControls: ['long-rhythm-dictation'],
+			promptRepresentation: 'staff',
+			promptAudio,
+			answerMode: 'tapped',
+			timing: 'live'
+		},
+		{ seed, count: 1 }
+	);
+	if (!question) throw new Error('expected long rhythm staff question');
+	return question;
+}
+
+function hasInternalSegmentCrossing(question: Question): boolean {
+	const object = question.generated?.object;
+	if (!object || object.kind !== 'long-rhythm-dictation') return false;
+	const capacity = object.measureCapacityBeats;
+	return object.segments.some((segment) => {
+		let cursor = segment.startBeat;
+		return segment.values.some((value) => {
+			const end = cursor + (value.value === 'half' ? 2 : 1);
+			const crosses = Math.floor(cursor / capacity) !== Math.floor((end - 1e-9) / capacity);
+			cursor = end;
+			return crosses;
+		});
+	});
+}
+
+describe('Long segmented rhythm dictation staff live', () => {
+	it('renders each segment on its own staff line with internal barlines and ties, silently by default', () => {
+		let seed = 1;
+		let question = staffLongRhythmQuestion(seed, 'medium');
+		while (!hasInternalSegmentCrossing(question) && seed < 120) {
+			seed += 1;
+			question = staffLongRhythmQuestion(seed, 'medium');
+		}
+		expect(hasInternalSegmentCrossing(question)).toBe(true);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+
+		const prompt = screen.getByTestId('long-rhythm-dictation-prompt');
+		expect(prompt.getAttribute('data-prompt-representation')).toBe('staff');
+		expect(prompt.getAttribute('data-prompt-audio')).toBe('false');
+		expect(screen.queryByTestId('long-rhythm-dictation-play')).toBeNull();
+		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
+		expect(screen.getByTestId<HTMLButtonElement>('quiz-long-rhythm-dictation-start').disabled).toBe(
+			false
+		);
+
+		const staffPrompt = screen.getByTestId('long-rhythm-dictation-staff-prompt');
+		expect(staffPrompt.getAttribute('data-mode')).toBe('rhythm');
+		expect(staffPrompt.querySelectorAll('[data-staff-measure]')).toHaveLength(12);
+		expect(screen.getAllByTestId(/^long-rhythm-dictation-staff-prompt-line-\d+$/).length).toBe(6);
+		expect(staffPrompt.querySelectorAll('[data-staff-tie]').length).toBeGreaterThan(0);
+		for (const line of screen.getAllByTestId(/^long-rhythm-dictation-staff-prompt-line-\d+$/)) {
+			expect(line.querySelectorAll('[data-staff-measure]')).toHaveLength(2);
+			expect(line.querySelectorAll('[data-staff-barline="internal"]').length).toBeGreaterThan(0);
+		}
+
+		expect(screen.getByTestId('quiz-long-rhythm-dictation-staff-feedback')).toBeTruthy();
+		expect(screen.queryByTestId('quiz-long-rhythm-dictation-rule')).toBeNull();
+		expect(screen.getAllByTestId(/^quiz-long-rhythm-dictation-staff-line-\d+$/)).toHaveLength(6);
+		expect(screen.getByTestId('quiz-long-rhythm-dictation-target-0')).toBeTruthy();
+	});
+
+	it('plays optional audio on a staff prompt without gating the controls', async () => {
+		const question = staffLongRhythmQuestion(4, 'easy', true);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		expect(
+			screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-prompt-audio')
+		).toBe('true');
+		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
+		expect(screen.getByTestId('long-rhythm-dictation-play')).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('long-rhythm-dictation-play'));
+		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(1);
+	});
+
+	it('runs one countdown with the playhead on the active line, resets to the next line and keeps previous lines with tap feedback', async () => {
+		const question = staffLongRhythmQuestion(2, 'medium');
+		const onsets = longRhythmDictationExpectedOnsets(question);
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer
+		});
+
+		await fireEvent.click(screen.getByTestId('quiz-long-rhythm-dictation-start'));
+		const root = screen.getByTestId('quiz-long-rhythm-dictation-control');
+		expect(root.getAttribute('data-playing')).toBe('true');
+		expect(root.getAttribute('data-countdown')).toBe('4');
+		expect(root.getAttribute('data-prompt-representation')).toBe('staff');
+		expect(screen.getByTestId('quiz-long-rhythm-dictation-status').textContent).toContain(
+			'Countdown'
+		);
+		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
+
+		clock.advance(3100);
+		await waitFor(() =>
+			expect(
+				parseFloat(
+					screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-phase') ??
+						'-99'
+				)
+			).toBeGreaterThanOrEqual(0)
+		);
+		let currentPhase = parseFloat(
+			screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-phase') ?? '0'
+		);
+		let playheadLineXBeforeBoundary = 0;
+		let sawLaterLine = false;
+
+		for (const [index, onset] of onsets.entries()) {
+			const delta = onset - currentPhase;
+			if (delta > 0) {
+				clock.advance(delta * BEAT_MS);
+				await waitFor(() =>
+					expect(
+						parseFloat(
+							screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-phase') ??
+								'-99'
+						)
+					).toBeGreaterThanOrEqual(onset - 0.05)
+				);
+				currentPhase = parseFloat(
+					screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-phase') ?? '0'
+				);
+			}
+			if (index === 0) {
+				await fireEvent.click(screen.getByTestId('quiz-long-rhythm-dictation-pad'));
+			} else {
+				await fireEvent.keyDown(window, { key: 'j' });
+			}
+			await waitFor(() =>
+				expect(screen.getAllByTestId(/^quiz-long-rhythm-dictation-tap-/).length).toBe(index + 1)
+			);
+			expect(screen.getByTestId('quiz-long-rhythm-dictation-target-0')).toBeTruthy();
+			const activeSegment = Number(root.getAttribute('data-active-segment'));
+			const playhead = screen.getByTestId('quiz-long-rhythm-dictation-playhead');
+			if (index === 0) {
+				expect(activeSegment).toBe(0);
+				expect(
+					playhead.closest('[data-testid="quiz-long-rhythm-dictation-staff-line-0"]')
+				).toBeTruthy();
+				playheadLineXBeforeBoundary = Number(playhead.getAttribute('x1'));
+			}
+			if (activeSegment > 0) {
+				sawLaterLine = true;
+				expect(
+					screen.getByTestId(`quiz-long-rhythm-dictation-staff-line-${activeSegment}`)
+				).toBeTruthy();
+				const line0 = screen.getByTestId('quiz-long-rhythm-dictation-staff-line-0');
+				expect(
+					line0.querySelector('[data-testid="quiz-long-rhythm-dictation-tap-0"]')
+				).toBeTruthy();
+				expect(
+					playhead.closest(`[data-testid="quiz-long-rhythm-dictation-staff-line-${activeSegment}"]`)
+				).toBeTruthy();
+				expect(Number(playhead.getAttribute('x1'))).toBeLessThan(playheadLineXBeforeBoundary);
+				break;
+			}
+		}
+		expect(sawLaterLine).toBe(true);
+		expect(audio.calls.filter((call) => call.method === 'playMetronomeClick')).toHaveLength(4);
+		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(0);
+	});
+
+	it('shows measure results, score, correction and retry after a wrong staff first attempt', async () => {
+		const question = staffLongRhythmQuestion(5, 'medium');
+		const onsets = longRhythmDictationExpectedOnsets(question);
+		const wrong = [...onsets];
+		wrong[0] = (onsets[0] ?? 0) + 0.6;
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: wrongFirstAttemptState(question, wrong),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		expect(screen.getByTestId('quiz-long-rhythm-dictation-feedback')).toBeTruthy();
+		const measureResults = screen.getAllByTestId(/^quiz-long-rhythm-dictation-measure-result-\d+$/);
+		expect(measureResults).toHaveLength(12);
+		expect(measureResults[0]?.getAttribute('data-correct')).toBe('false');
+		expect(screen.getByTestId('quiz-long-rhythm-dictation-score').textContent).toContain('9.2');
+		expect(screen.getByTestId('quiz-long-rhythm-dictation-correction')).toBeTruthy();
+		const start = screen.getByTestId<HTMLButtonElement>('quiz-long-rhythm-dictation-start');
+		expect(start.disabled).toBe(false);
+		expect(start.textContent).toContain('Tap again');
+		await fireEvent.click(start);
+		expect(
+			screen.getByTestId('quiz-long-rhythm-dictation-control').getAttribute('data-playing')
+		).toBe('true');
+	});
+});
+
 describe('Long segmented rhythm dictation audio live', () => {
 	it('replays the full audio prompt with and without metronome and gates the answer until first playback completes', async () => {
 		const question = longRhythmQuestion();
