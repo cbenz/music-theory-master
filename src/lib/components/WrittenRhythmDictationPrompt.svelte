@@ -58,7 +58,7 @@
 >
 	<div class="flex flex-wrap items-end justify-center gap-3">
 		<Button
-			variant="secondary"
+			variant="outline"
 			size="sm"
 			{disabled}
 			onclick={playRhythm}

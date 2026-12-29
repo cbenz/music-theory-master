@@ -34,7 +34,7 @@
 >
 	<div class="flex justify-center">
 		<Button
-			variant="secondary"
+			variant="outline"
 			size="sm"
 			{disabled}
 			onclick={playMelody}

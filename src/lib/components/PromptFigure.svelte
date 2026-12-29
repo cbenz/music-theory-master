@@ -115,7 +115,7 @@
 		{#if hasNoteSequenceAudio && spelledNotes.length > 1}
 			{#each spelledNotes as note, index (note.id)}
 				<Button
-					variant="secondary"
+					variant="outline"
 					size="sm"
 					onclick={() => playPromptNote(index)}
 					aria-label={m.quiz_play_note({ note: promptNoteLabel(note.id, noteNaming) })}
@@ -126,7 +126,7 @@
 				</Button>
 			{/each}
 		{/if}
-		<Button variant="secondary" size="sm" onclick={playPrompt} data-testid="prompt-audio-play">
+		<Button variant="outline" size="sm" onclick={playPrompt} data-testid="prompt-audio-play">
 			{#if hasNoteSequenceAudio && spelledNotes.length > 1}
 				<Play class="h-4 w-4" aria-hidden="true" />
 				{m.quiz_play_all_notes()}
@@ -243,7 +243,7 @@
 	{/if}
 	{#if (spelledNotes.length > 0 || audioPrompt) && !representations.includes('audio')}
 		<div>
-			<Button variant="secondary" size="sm" onclick={playPrompt} data-testid="quiz-play-prompt">
+			<Button variant="outline" size="sm" onclick={playPrompt} data-testid="quiz-play-prompt">
 				{m.quiz_play_notes()}
 			</Button>
 		</div>

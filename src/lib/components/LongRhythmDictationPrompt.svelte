@@ -141,7 +141,7 @@
 		{#if promptHasAudio}
 			<div class="flex flex-wrap items-center justify-center gap-2">
 				<Button
-					variant="secondary"
+					variant="outline"
 					size="sm"
 					{disabled}
 					onclick={playRhythm}

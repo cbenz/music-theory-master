@@ -166,9 +166,10 @@
 
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<Button
-			variant={playing ? 'secondary' : 'default'}
+			variant="outline"
 			size="sm"
 			disabled={!canPlay}
+			aria-pressed={playing}
 			onclick={toggle}
 			data-testid={`${testId}-play`}
 		>
