@@ -5,7 +5,8 @@
 	import { page } from '$app/state';
 	import ReportFlag from '#lib/components/ReportFlag.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/button-variants.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as Popover from '#lib/components/ui/popover/index.ts';
 	import { Progress } from '#lib/components/ui/progress/index.ts';

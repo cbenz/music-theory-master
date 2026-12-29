@@ -3,7 +3,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
-	import { Slider } from '#lib/components/ui/slider/index.ts';
+	import Slider from '#lib/components/NativeRangeSlider.svelte';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
 		RHYTHM_TAPPING_ATTEMPT_OPTIONS,

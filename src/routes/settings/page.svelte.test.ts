@@ -28,9 +28,9 @@ describe('Settings page', () => {
 		render(SettingsPage);
 		await waitFor(() => expect(screen.getByTestId('settings-page')).toBeTruthy());
 
-		expect(screen.getByRole('heading', { level: 3, name: 'Display' })).toBeTruthy();
-		expect(screen.getByRole('heading', { level: 3, name: 'Representations' })).toBeTruthy();
-		expect(screen.getByRole('heading', { level: 3, name: 'Data' })).toBeTruthy();
+		for (const title of ['Display', 'Representations', 'Data']) {
+			expect(screen.getByText(title, { selector: '[data-slot="card-title"]' })).toBeTruthy();
+		}
 
 		expect(screen.getByTestId('note-naming-letters').getAttribute('aria-pressed')).toBe('true');
 		expect(screen.getByTestId('note-representation-key-C4').textContent).toContain('C');

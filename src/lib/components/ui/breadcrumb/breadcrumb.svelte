@@ -1,20 +1,21 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import type { HTMLAttributes } from 'svelte/elements';
-	import { m } from '#lib/paraglide/messages.js';
-	import { cn } from '#lib/utils.ts';
+	import type { WithElementRef } from "#lib/utils.js";
+	import { cn } from "#lib/utils.js";
+	import type { HTMLAttributes } from "svelte/elements";
 
 	let {
+		ref = $bindable(null),
 		class: className,
 		children,
 		...restProps
-	}: HTMLAttributes<HTMLElement> & { class?: string; children?: Snippet } = $props();
+	}: WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 </script>
 
 <nav
+	bind:this={ref}
 	data-slot="breadcrumb"
-	aria-label={m.nav_breadcrumb()}
-	class={cn('text-sm text-muted-foreground', className)}
+	aria-label="breadcrumb"
+	class={cn(className)}
 	{...restProps}
 >
 	{@render children?.()}

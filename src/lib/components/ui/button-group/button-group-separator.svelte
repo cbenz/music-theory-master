@@ -1,20 +1,23 @@
 <script lang="ts">
-	import { cn } from '#lib/utils.ts';
-	import { Separator as SeparatorPrimitive } from 'bits-ui';
-	import { Separator } from '#lib/components/ui/separator/index.ts';
+	import { Separator } from "#lib/components/ui/separator/index.js";
+	import { cn } from "#lib/utils.js";
+	import type { ComponentProps } from "svelte";
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		orientation = 'vertical',
+		orientation = "vertical",
 		...restProps
-	}: SeparatorPrimitive.RootProps = $props();
+	}: ComponentProps<typeof Separator> = $props();
 </script>
 
 <Separator
 	bind:ref
 	data-slot="button-group-separator"
 	{orientation}
-	class={cn('relative !m-0 self-stretch bg-input data-[orientation=vertical]:h-auto', className)}
+	class={cn(
+		"bg-input relative self-stretch data-horizontal:mx-px data-horizontal:w-auto data-vertical:my-px data-vertical:h-auto",
+		className
+	)}
 	{...restProps}
 />

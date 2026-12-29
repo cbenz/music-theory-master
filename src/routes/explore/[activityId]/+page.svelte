@@ -9,7 +9,7 @@
 	import RepresentationToggles from '#lib/components/RepresentationToggles.svelte';
 	import TraditionBadge from '#lib/components/TraditionBadge.svelte';
 	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.ts';
-	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/button-variants.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		contentCatalog,

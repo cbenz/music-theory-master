@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/button-variants.ts';
 	import BackLink from '#lib/components/navigation/BackLink.svelte';
 	import TopicContentPreview from '#lib/components/TopicContentPreview.svelte';
 	import { getTopicContentModule } from '#lib/domain/index.ts';

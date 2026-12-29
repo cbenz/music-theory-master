@@ -9,7 +9,7 @@
 		getPlayableFrequency
 	} from '#lib/domain/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { Slider } from '#lib/components/ui/slider/index.ts';
+	import Slider from '#lib/components/NativeRangeSlider.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {

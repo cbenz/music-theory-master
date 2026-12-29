@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import BackLink from '#lib/components/navigation/BackLink.svelte';
 	import Tutorial from '#lib/components/tutorial/Tutorial.svelte';
-	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/button-variants.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { contentCatalog, getRepresentationCollection, getTopic } from '#lib/domain/index.ts';
 	import { activityTitle, representationCollectionTitle, topicTitle } from '#lib/i18n/labels.ts';

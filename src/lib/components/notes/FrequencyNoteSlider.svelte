@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import Slider from '#lib/components/ui/slider/slider.svelte';
+	import Slider from '#lib/components/NativeRangeSlider.svelte';
 	import {
 		clampFrequencyToRange,
 		formatFrequencyHz,

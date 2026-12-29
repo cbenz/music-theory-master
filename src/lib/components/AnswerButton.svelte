@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/button-variants.ts';
 	import { cn } from '#lib/utils.ts';
 	import { answerButtonToneClass, type AnswerButtonTone } from './answer-button-tone.ts';
 

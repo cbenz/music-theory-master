@@ -5,7 +5,8 @@
 	import HelpPopover from '#lib/components/HelpPopover.svelte';
 	import LanguageDropdown from '#lib/components/LanguageDropdown.svelte';
 	import NoteRepresentation from '#lib/components/NoteRepresentation.svelte';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/button-variants.ts';
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Separator } from '#lib/components/ui/separator/index.ts';

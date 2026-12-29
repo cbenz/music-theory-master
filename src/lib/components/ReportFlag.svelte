@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { Flag } from '@lucide/svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/button-variants.ts';
 	import {
 		formatReportBlock,
 		REPORT_REPOSITORY_URL,

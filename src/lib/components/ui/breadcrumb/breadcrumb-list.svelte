@@ -1,18 +1,19 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import type { HTMLOlAttributes } from 'svelte/elements';
-	import { cn } from '#lib/utils.ts';
+	import { cn, type WithElementRef } from "#lib/utils.js";
+	import type { HTMLOlAttributes } from "svelte/elements";
 
 	let {
+		ref = $bindable(null),
 		class: className,
 		children,
 		...restProps
-	}: HTMLOlAttributes & { class?: string; children?: Snippet } = $props();
+	}: WithElementRef<HTMLOlAttributes> = $props();
 </script>
 
 <ol
+	bind:this={ref}
 	data-slot="breadcrumb-list"
-	class={cn('flex flex-wrap items-center gap-1.5 wrap-break-word sm:gap-2', className)}
+	class={cn("text-muted-foreground gap-1.5 text-sm flex flex-wrap items-center wrap-break-word", className)}
 	{...restProps}
 >
 	{@render children?.()}

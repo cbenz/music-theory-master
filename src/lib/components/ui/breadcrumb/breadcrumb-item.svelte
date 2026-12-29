@@ -1,15 +1,20 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import type { HTMLLiAttributes } from 'svelte/elements';
-	import { cn } from '#lib/utils.ts';
+	import { cn, type WithElementRef } from "#lib/utils.js";
+	import type { HTMLLiAttributes } from "svelte/elements";
 
 	let {
+		ref = $bindable(null),
 		class: className,
 		children,
 		...restProps
-	}: HTMLLiAttributes & { class?: string; children?: Snippet } = $props();
+	}: WithElementRef<HTMLLiAttributes> = $props();
 </script>
 
-<li data-slot="breadcrumb-item" class={cn('inline-flex items-center', className)} {...restProps}>
+<li
+	bind:this={ref}
+	data-slot="breadcrumb-item"
+	class={cn("gap-1 inline-flex items-center", className)}
+	{...restProps}
+>
 	{@render children?.()}
 </li>

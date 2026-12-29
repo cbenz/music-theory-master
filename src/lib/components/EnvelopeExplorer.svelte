@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import EnvelopeCurve from '#lib/components/EnvelopeCurve.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { Slider } from '#lib/components/ui/slider/index.ts';
+	import Slider from '#lib/components/NativeRangeSlider.svelte';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import {

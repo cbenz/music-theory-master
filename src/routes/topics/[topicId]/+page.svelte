@@ -4,9 +4,10 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import BackLink from '#lib/components/navigation/BackLink.svelte';
 	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.ts';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/button-variants.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import * as Timeline from '#lib/components/ui/timeline/index.ts';
+	import * as Timeline from '#lib/components/timeline/index.ts';
 	import FavoriteToggle from '#lib/components/catalog/FavoriteToggle.svelte';
 	import StatusDot from '#lib/components/catalog/StatusDot.svelte';
 	import TreeAction from '#lib/components/catalog/TreeAction.svelte';

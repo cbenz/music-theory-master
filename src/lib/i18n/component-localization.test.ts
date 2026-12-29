@@ -71,7 +71,12 @@ function collectLiterals(filePath: string): { kind: string; value: string }[] {
 
 describe('component localization source', () => {
 	it('keeps visible text and accessible labels out of hardcoded literals', () => {
-		const files = [...svelteFiles('src/lib/components'), ...svelteFiles('src/routes')];
+		const files = [
+			...svelteFiles('src/lib/components').filter(
+				(file) => !file.startsWith(path.join('src', 'lib', 'components', 'ui') + path.sep)
+			),
+			...svelteFiles('src/routes')
+		];
 		const offenders: string[] = [];
 		for (const file of files) {
 			for (const { kind, value } of collectLiterals(file)) {

@@ -4,7 +4,7 @@
 	import BackLink from '#lib/components/navigation/BackLink.svelte';
 	import QuizFlow from '#lib/components/QuizFlow.svelte';
 	import RhythmTappingQuiz from '#lib/components/rhythm/RhythmTappingQuiz.svelte';
-	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { buttonVariants } from '#lib/components/button-variants.ts';
 	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { contentCatalog, getRepresentationCollection, getTopic } from '#lib/domain/index.ts';

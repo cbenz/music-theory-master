@@ -5,6 +5,9 @@ yarn.lock
 bun.lock
 bun.lockb
 
+# Vendored upstream shadcn-svelte components (restored by the CLI)
+src/lib/components/ui/
+
 # Generated / build output
 .svelte-kit/
 build/

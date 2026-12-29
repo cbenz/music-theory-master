@@ -5,7 +5,7 @@
 	import SoundScope from '#lib/components/SoundScope.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
-	import { Slider } from '#lib/components/ui/slider/index.ts';
+	import Slider from '#lib/components/NativeRangeSlider.svelte';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import {
