@@ -16,7 +16,8 @@ describe('OBJECT_PROPERTIES registry', () => {
 			'chord',
 			'duration',
 			'frequency',
-			'note-dictation'
+			'note-dictation',
+			'written-rhythm-dictation'
 		];
 		expect(Object.keys(OBJECT_PROPERTIES).sort()).toEqual([...kinds].sort());
 		for (const kind of kinds) {
@@ -54,7 +55,7 @@ describe('OBJECT_PROPERTIES registry', () => {
 
 	it('describes nameable, selectable, buildable and fixable capabilities', () => {
 		for (const [kind, properties] of Object.entries(OBJECT_PROPERTIES)) {
-			if (kind === 'note-dictation') {
+			if (kind === 'note-dictation' || kind === 'written-rhythm-dictation') {
 				expect(properties.nameable).toBe(false);
 				expect(properties.fixable).toBe(false);
 				expect(properties.selectable).toBe(false);
@@ -96,6 +97,7 @@ describe('OBJECT_PROPERTIES registry', () => {
 		expect(getAllowedQuestionFormats('duration')).toEqual(['identify', 'discriminate', 'fix']);
 		expect(getAllowedQuestionFormats('frequency')).toEqual(['identify', 'discriminate', 'fix']);
 		expect(getAllowedQuestionFormats('note-dictation')).toEqual(['construct']);
+		expect(getAllowedQuestionFormats('written-rhythm-dictation')).toEqual(['construct']);
 	});
 
 	it('derives Selector and Builder Answer controls from capabilities', () => {
@@ -113,5 +115,8 @@ describe('OBJECT_PROPERTIES registry', () => {
 		expect(getAllowedAnswerControls('duration')).toEqual(['choice-selector']);
 		expect(getAllowedAnswerControls('frequency')).toEqual(['choice-selector', 'number-input']);
 		expect(getAllowedAnswerControls('note-dictation')).toEqual(['note-dictation']);
+		expect(getAllowedAnswerControls('written-rhythm-dictation')).toEqual([
+			'written-rhythm-dictation'
+		]);
 	});
 });

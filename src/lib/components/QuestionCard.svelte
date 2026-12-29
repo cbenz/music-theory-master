@@ -6,6 +6,8 @@
 	import BuilderAnswer from './BuilderAnswer.svelte';
 	import NoteDictationPrompt from './NoteDictationPrompt.svelte';
 	import NoteDictationAnswer from './NoteDictationAnswer.svelte';
+	import WrittenRhythmDictationPrompt from './WrittenRhythmDictationPrompt.svelte';
+	import WrittenRhythmDictationAnswer from './WrittenRhythmDictationAnswer.svelte';
 	import QuizFeedback from './QuizFeedback.svelte';
 	import { resolveAnswerButtonTone, type AnswerButtonTone } from './answer-button-tone.ts';
 	import NoteSelector from './NoteSelector.svelte';
@@ -344,6 +346,10 @@
 		<div class="mt-4">
 			<NoteDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
 		</div>
+	{:else if kind === 'written-rhythm-dictation'}
+		<div class="mt-4">
+			<WrittenRhythmDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
+		</div>
 	{:else if kind !== 'auditory-comparison' && kind !== 'visual-comparison' && kind !== 'note-construction'}
 		<div class="mt-4">
 			<PromptFigure
@@ -395,6 +401,15 @@
 					{question}
 					questionAnswer={questionState.answer}
 					{noteNaming}
+					disabled={answerDisabled}
+					showCorrection={showCorrectAnswer}
+					{testIdPrefix}
+					onAnswer={(value) => answer(value)}
+				/>
+			{:else if control === 'written-rhythm-dictation' || kind === 'written-rhythm-dictation'}
+				<WrittenRhythmDictationAnswer
+					{question}
+					questionAnswer={questionState.answer}
 					disabled={answerDisabled}
 					showCorrection={showCorrectAnswer}
 					{testIdPrefix}

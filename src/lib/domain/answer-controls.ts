@@ -11,7 +11,8 @@ export type AnswerControlId =
 	| 'chord-builder'
 	| 'choice-selector'
 	| 'number-input'
-	| 'note-dictation';
+	| 'note-dictation'
+	| 'written-rhythm-dictation';
 export type AnswerControlFamily = 'selector' | 'builder' | 'choice' | 'number' | 'dictation';
 export type AnswerControlSelection = 'single' | 'multi';
 
@@ -41,7 +42,10 @@ export const PROMPT_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
 	'number-input'
 ];
 
-export const DICTATION_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = ['note-dictation'];
+export const DICTATION_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
+	'note-dictation',
+	'written-rhythm-dictation'
+];
 
 export const ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
 	...SELECTOR_ANSWER_CONTROL_IDS,
@@ -139,6 +143,14 @@ export const ANSWER_CONTROL_REGISTRY: Record<AnswerControlId, AnswerControlDefin
 		selection: 'multi',
 		representations: ['piano-roll'],
 		messageKey: 'answer_control_note_dictation'
+	},
+	'written-rhythm-dictation': {
+		id: 'written-rhythm-dictation',
+		family: 'dictation',
+		generatorKind: 'written-rhythm-dictation',
+		selection: 'multi',
+		representations: ['piano-roll'],
+		messageKey: 'answer_control_written_rhythm_dictation'
 	}
 };
 

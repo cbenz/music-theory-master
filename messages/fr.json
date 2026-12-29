@@ -2178,5 +2178,13 @@
 	"generated_prompt_note_dictation": "Écoutez la mélodie, puis écrivez ses notes.",
 	"answer_control_note_dictation": "Piano roll de dictée de notes",
 	"dictation_play_melody": "Réécouter la mélodie",
-	"dictation_correction_label": "Mélodie attendue"
+	"dictation_correction_label": "Mélodie attendue",
+	"question_object_written_rhythm_dictation": "Dictée rythmique écrite",
+	"generated_prompt_written_rhythm_dictation": "Écoutez le rythme, puis écrivez ses valeurs.",
+	"answer_control_written_rhythm_dictation": "Piano roll de dictée rythmique écrite",
+	"dictation_play_rhythm": "Réécouter le rythme",
+	"dictation_correction_rhythm_label": "Rythme attendu",
+	"dictation_add_quarter": "Ajouter une noire",
+	"dictation_add_half": "Ajouter une blanche",
+	"dictation_answer_replay_label": "Réécouter votre réponse"
 }

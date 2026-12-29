@@ -2178,5 +2178,13 @@
 	"generated_prompt_note_dictation": "Listen to the melody, then write its pitches.",
 	"answer_control_note_dictation": "Note dictation piano roll",
 	"dictation_play_melody": "Replay melody",
-	"dictation_correction_label": "Expected melody"
+	"dictation_correction_label": "Expected melody",
+	"question_object_written_rhythm_dictation": "Written rhythm dictation",
+	"generated_prompt_written_rhythm_dictation": "Listen to the rhythm, then write its values.",
+	"answer_control_written_rhythm_dictation": "Written rhythm dictation piano roll",
+	"dictation_play_rhythm": "Replay rhythm",
+	"dictation_correction_rhythm_label": "Expected rhythm",
+	"dictation_add_quarter": "Add quarter note",
+	"dictation_add_half": "Add half note",
+	"dictation_answer_replay_label": "Replay your answer"
 }

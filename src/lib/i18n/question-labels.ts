@@ -75,6 +75,12 @@ export function questionKind(question: Question): string {
 	if (control === 'note-dictation' || question.expectedAnswer.type === 'note-dictation') {
 		return 'note-dictation';
 	}
+	if (
+		control === 'written-rhythm-dictation' ||
+		question.expectedAnswer.type === 'written-rhythm-dictation'
+	) {
+		return 'written-rhythm-dictation';
+	}
 	if (control === 'note-selector' || control === 'note-builder') return 'note';
 	if (control === 'chord-selector' || control === 'chord-builder') return 'chord';
 	if (control === 'interval-selector' || control === 'interval-builder') return 'interval';

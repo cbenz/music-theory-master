@@ -38,14 +38,19 @@ import {
 	type DiscriminatePredicate,
 	type GeneratorKind,
 	type GeneratorSpec,
-	type MusicalObject
+	type MusicalObject,
+	type WrittenRhythmDictationGeneratorConstraints
 } from './object-generators';
 import { stableQuestionId } from './questions';
 import { createSeededRandom, type SeededRandom } from './random';
 import {
+	WRITTEN_RHYTHM_DICTATION_TEMPO,
 	generateNoteDictationObject,
+	generateWrittenRhythmDictationObject,
 	resolveNoteDictationProfile,
-	validateNoteDictationDifficultyConstraints
+	resolveWrittenRhythmDictationProfile,
+	validateNoteDictationDifficultyConstraints,
+	validateWrittenRhythmDictationDifficultyConstraints
 } from './dictation';
 import {
 	isRepresentation,
@@ -54,6 +59,7 @@ import {
 } from './representations';
 import {
 	RHYTHM_VALUE_LIBRARY,
+	rhythmValueBeats,
 	rhythmValueId,
 	rhythmValueMessageKey,
 	type RhythmValueSpec
@@ -123,6 +129,10 @@ function predicateMatchesKind(kind: GeneratorKind, predicate: DiscriminatePredic
 	return getAllowedDiscriminatePredicates(kind).includes(predicate);
 }
 
+function isDictationKind(kind: GeneratorKind): boolean {
+	return kind === 'note-dictation' || kind === 'written-rhythm-dictation';
+}
+
 function isComparableKind(kind: GeneratorKind): boolean {
 	return getObjectProperties(kind).comparable !== null;
 }
@@ -145,6 +155,8 @@ function objectMetric(object: MusicalObject): number {
 			return object.chord.notes[0]?.midi ?? 0;
 		case 'note-dictation':
 			return object.notes[0]?.midi ?? 0;
+		case 'written-rhythm-dictation':
+			return object.beats;
 	}
 }
 
@@ -363,12 +375,14 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			);
 		}
 	}
-	if (isProducerKind(template.generator) && template.generator.kind === 'note-dictation') {
+	if (isProducerKind(template.generator) && isDictationKind(template.generator.kind)) {
+		const label =
+			template.generator.kind === 'note-dictation' ? 'Note dictation' : 'Written rhythm dictation';
 		if (template.promptRepresentation === undefined) {
 			issues.push(
 				issue(
 					'missing-prompt-representation',
-					'Note dictation templates must declare an audio prompt representation',
+					`${label} templates must declare an audio prompt representation`,
 					'promptRepresentation'
 				)
 			);
@@ -384,31 +398,39 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			issues.push(
 				issue(
 					'incompatible-prompt-representation',
-					'Note dictation must use the audio prompt representation',
+					`${label} must use the audio prompt representation`,
 					'promptRepresentation'
 				)
 			);
 		}
 		if (template.perception !== 'hear') {
 			issues.push(
-				issue('incoherent-classification', 'Note dictation requires hear perception', 'perception')
+				issue('incoherent-classification', `${label} requires hear perception`, 'perception')
 			);
 		}
 		if (template.production !== 'play') {
 			issues.push(
-				issue('incoherent-classification', 'Note dictation requires play production', 'production')
+				issue('incoherent-classification', `${label} requires play production`, 'production')
 			);
 		}
 		if (template.format !== 'construct') {
 			issues.push(
-				issue('incoherent-classification', 'Note dictation requires construct format', 'format')
+				issue('incoherent-classification', `${label} requires construct format`, 'format')
 			);
 		}
 		if (isQuestionDifficulty(template.difficulty)) {
-			for (const constraintIssue of validateNoteDictationDifficultyConstraints(
-				template.generator.constraints,
-				template.difficulty
-			)) {
+			const constraintIssues =
+				template.generator.kind === 'note-dictation'
+					? validateNoteDictationDifficultyConstraints(
+							template.generator.constraints,
+							template.difficulty
+						)
+					: validateWrittenRhythmDictationDifficultyConstraints(
+							template.generator.constraints as
+								WrittenRhythmDictationGeneratorConstraints | undefined,
+							template.difficulty
+						);
+			for (const constraintIssue of constraintIssues) {
 				issues.push({
 					...constraintIssue,
 					path: `generator.${constraintIssue.path ?? 'constraints'}`
@@ -493,13 +515,13 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 		}
 		if (
 			isProducerKind(template.generator) &&
-			template.generator.kind === 'note-dictation' &&
+			isDictationKind(template.generator.kind) &&
 			!(normalizedRepresentations.length === 1 && normalizedRepresentations[0] === 'piano-roll')
 		) {
 			issues.push(
 				issue(
 					'invalid-representation-combination',
-					'Note dictation answers use the piano-roll representation only',
+					`${template.generator.kind === 'note-dictation' ? 'Note' : 'Written rhythm'} dictation answers use the piano-roll representation only`,
 					'representations'
 				)
 			);
@@ -714,6 +736,8 @@ function fixPresentedObject(
 			};
 		case 'note-dictation':
 			return object;
+		case 'written-rhythm-dictation':
+			return object;
 	}
 }
 
@@ -813,6 +837,29 @@ function buildFixedAnswer(
 				},
 				optionsCount: undefined
 			};
+		case 'written-rhythm-dictation': {
+			let start = 0;
+			const events = object.values.map((value) => {
+				const duration = rhythmValueBeats(value);
+				const event = { start, duration };
+				start += duration;
+				return event;
+			});
+			return {
+				expectedAnswer: {
+					type: 'written-rhythm-dictation',
+					value: events
+				},
+				parameters: {
+					kind: 'written-rhythm-dictation',
+					beats: object.beats,
+					tempoBpm: WRITTEN_RHYTHM_DICTATION_TEMPO,
+					valueCount: object.values.length,
+					presentedObject: format === 'fix' ? presented : undefined
+				},
+				optionsCount: undefined
+			};
+		}
 		case 'frequency': {
 			const frequencies = objects
 				.filter(
@@ -889,7 +936,15 @@ function instantiateWithRandom(
 	const objects =
 		template.generator.kind === 'note-dictation'
 			? [generateNoteDictationObject(template.generator.constraints, template.difficulty, random)]
-			: enumerateGeneratorObjects(template.generator);
+			: template.generator.kind === 'written-rhythm-dictation'
+				? [
+						generateWrittenRhythmDictationObject(
+							template.generator.constraints,
+							template.difficulty,
+							random
+						)
+					]
+				: enumerateGeneratorObjects(template.generator);
 
 	let object: MusicalObject;
 	let candidates: MusicalObject[] | undefined;
@@ -973,6 +1028,13 @@ function instantiateWithRandom(
 			parameters.startOctave = profile.startOctave;
 			parameters.octaves = profile.octaves;
 		}
+		if (template.generator.kind === 'written-rhythm-dictation') {
+			const profile = resolveWrittenRhythmDictationProfile(
+				template.generator.constraints,
+				template.difficulty
+			);
+			parameters.beats = profile.beats;
+		}
 		const maybePresented = parameters.presentedObject as MusicalObject | undefined;
 		if (maybePresented) presented = maybePresented;
 		delete parameters.presentedObject;
@@ -981,7 +1043,9 @@ function instantiateWithRandom(
 	const generatedPromptKey =
 		template.generator.kind === 'note-dictation'
 			? 'generated_prompt_note_dictation'
-			: `generated_prompt_${template.format}`;
+			: template.generator.kind === 'written-rhythm-dictation'
+				? 'generated_prompt_written_rhythm_dictation'
+				: `generated_prompt_${template.format}`;
 	const id = questionIdFor(template, object, candidates, representation, answerControl);
 	const question: Question = {
 		id,

@@ -24,9 +24,15 @@ describe('Answer control capability matrix', () => {
 			'chord-builder',
 			'choice-selector',
 			'number-input',
-			'note-dictation'
+			'note-dictation',
+			'written-rhythm-dictation'
 		]);
 		expect(getAnswerControlDefinition('note-dictation')).toMatchObject({
+			family: 'dictation',
+			selection: 'multi',
+			representations: ['piano-roll']
+		});
+		expect(getAnswerControlDefinition('written-rhythm-dictation')).toMatchObject({
 			family: 'dictation',
 			selection: 'multi',
 			representations: ['piano-roll']
@@ -84,7 +90,8 @@ describe('Answer control capability matrix', () => {
 			'note-builder',
 			'interval-builder',
 			'chord-builder',
-			'note-dictation'
+			'note-dictation',
+			'written-rhythm-dictation'
 		]);
 		expect(getCompatibleRepresentations('note-selector')).toContain('keyboard');
 		expect(getCompatibleRepresentations('note-selector')).not.toContain('piano-roll');

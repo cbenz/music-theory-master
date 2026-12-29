@@ -1,7 +1,7 @@
 import { isBuilderAnswerControl } from './answer-controls';
 import { spelledNoteFromId } from './intervals';
 import { evaluateBuilderQuestionAnswer } from './builders';
-import { evaluateNoteDictation } from './dictation';
+import { evaluateNoteDictation, evaluateWrittenRhythmDictation } from './dictation';
 import {
 	getNoteRelationTarget,
 	isAuditoryComparisonAnswer,
@@ -316,6 +316,12 @@ function evaluateNoteSet(question: Question, answer: unknown): AnswerEvaluation 
  * marked incorrect before the learner made a complete choice.
  */
 export function evaluateAnswer(question: Question, answer: unknown): AnswerEvaluation {
+	if (
+		question.answerControl === 'written-rhythm-dictation' ||
+		question.expectedAnswer.type === 'written-rhythm-dictation'
+	) {
+		return evaluateWrittenRhythmDictation(question, answer);
+	}
 	if (
 		question.answerControl === 'note-dictation' ||
 		question.expectedAnswer.type === 'note-dictation'

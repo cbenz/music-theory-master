@@ -105,6 +105,7 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 			return details;
 		}
 		case 'note-dictation':
+		case 'written-rhythm-dictation':
 			return [];
 	}
 }
@@ -201,6 +202,8 @@ export function customQuizIssueMessage(
 		case 'invalid-dictation-octaves':
 		case 'invalid-dictation-register':
 		case 'invalid-dictation-jump':
+		case 'invalid-dictation-beats':
+		case 'invalid-dictation-values':
 			return m.custom_quiz_error_generator();
 		case 'incompatible-custom-quiz':
 		case 'incoherent-classification':

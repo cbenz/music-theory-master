@@ -1,9 +1,17 @@
 import { createSpelledNote, spelledNoteFromId, type SpelledNote } from './intervals';
 import type { NoteName } from './notes';
 import type { Question, QuestionDifficulty } from './catalog';
+import {
+	rhythmValueBeats,
+	rhythmValueId,
+	type RhythmNoteValue,
+	type RhythmValueSpec
+} from './rhythm';
 import type {
 	NoteDictationGeneratorConstraints,
-	NoteDictationMusicalObject
+	NoteDictationMusicalObject,
+	WrittenRhythmDictationGeneratorConstraints,
+	WrittenRhythmDictationMusicalObject
 } from './object-generators';
 import type { SeededRandom } from './random';
 import type { ValidationIssue } from './types';
@@ -274,4 +282,278 @@ export function noteDictationPitchesForPrompt(
 		frequencyHz: note.frequencyHz,
 		midi: note.midi
 	}));
+}
+
+export const WRITTEN_RHYTHM_DICTATION_TEMPO = 80;
+const WRITTEN_RHYTHM_DICTATION_VALUES: readonly RhythmNoteValue[] = ['quarter', 'half'];
+const RHYTHM_EPSILON = 1e-6;
+
+export type WrittenRhythmDictationProfile = {
+	beats: number;
+};
+
+export const WRITTEN_RHYTHM_DICTATION_DIFFICULTY_PROFILES: Record<
+	QuestionDifficulty,
+	WrittenRhythmDictationProfile
+> = {
+	easy: { beats: 4 },
+	medium: { beats: 4 },
+	hard: { beats: 8 }
+};
+
+export type WrittenRhythmDictationEvent = {
+	start: number;
+	duration: number;
+};
+
+export function writtenRhythmDictationProfile(
+	difficulty: QuestionDifficulty
+): WrittenRhythmDictationProfile {
+	return WRITTEN_RHYTHM_DICTATION_DIFFICULTY_PROFILES[difficulty];
+}
+
+function isWrittenRhythmValue(value: unknown): value is RhythmNoteValue {
+	return (
+		typeof value === 'string' &&
+		(WRITTEN_RHYTHM_DICTATION_VALUES as readonly string[]).includes(value)
+	);
+}
+
+export function resolveWrittenRhythmDictationProfile(
+	constraints: WrittenRhythmDictationGeneratorConstraints | undefined,
+	difficulty: QuestionDifficulty
+): WrittenRhythmDictationProfile {
+	const base = writtenRhythmDictationProfile(difficulty);
+	const beats =
+		typeof constraints?.beats === 'number' &&
+		Number.isInteger(constraints.beats) &&
+		constraints.beats > 0
+			? constraints.beats
+			: base.beats;
+	return { beats };
+}
+
+function resolveWrittenRhythmValues(
+	constraints: WrittenRhythmDictationGeneratorConstraints | undefined
+): RhythmNoteValue[] {
+	const configured = Array.isArray(constraints?.values)
+		? constraints.values.filter(isWrittenRhythmValue)
+		: [];
+	const values = configured.length > 0 ? configured : [...WRITTEN_RHYTHM_DICTATION_VALUES];
+	return [...new Set(values)];
+}
+
+/**
+ * Generates one deterministic rhythm made only of quarter and half values
+ * whose durations sum exactly to the difficulty beat budget.
+ */
+export function generateWrittenRhythmDictationObject(
+	constraints: WrittenRhythmDictationGeneratorConstraints | undefined,
+	difficulty: QuestionDifficulty,
+	random: SeededRandom
+): WrittenRhythmDictationMusicalObject {
+	const { beats } = resolveWrittenRhythmDictationProfile(constraints, difficulty);
+	const allowed = resolveWrittenRhythmValues(constraints);
+	const values: RhythmValueSpec[] = [];
+	let remaining = beats;
+	while (remaining > 0) {
+		const candidates = allowed.filter((value) => rhythmValueBeats({ value }) <= remaining);
+		let chosen: RhythmNoteValue;
+		if (candidates.length > 0) {
+			chosen = candidates[Math.floor(random() * candidates.length)] ?? candidates[0];
+		} else {
+			chosen = 'quarter';
+		}
+		const spec: RhythmValueSpec = { value: chosen };
+		const duration = rhythmValueBeats(spec);
+		if (duration <= 0 || duration > remaining + RHYTHM_EPSILON) break;
+		values.push(spec);
+		remaining -= duration;
+	}
+	return {
+		kind: 'written-rhythm-dictation',
+		id: values.map((value) => rhythmValueId(value)).join(' '),
+		values,
+		beats
+	};
+}
+
+export function validateWrittenRhythmDictationConstraints(
+	constraints: WrittenRhythmDictationGeneratorConstraints,
+	path: string,
+	issues: ValidationIssue[]
+): void {
+	const beats = constraints.beats;
+	if (
+		beats !== undefined &&
+		(typeof beats !== 'number' || !Number.isInteger(beats) || beats < 1 || beats > 64)
+	) {
+		issues.push({
+			code: 'invalid-dictation-beats',
+			message: 'Written rhythm dictation beats must be an integer between 1 and 64',
+			path: `${path}.beats`
+		});
+	}
+	if (constraints.values !== undefined) {
+		if (!Array.isArray(constraints.values) || constraints.values.length === 0) {
+			issues.push({
+				code: 'empty-constraint-list',
+				message: 'Written rhythm dictation values cannot be empty',
+				path: `${path}.values`
+			});
+		} else {
+			for (const value of constraints.values) {
+				if (!isWrittenRhythmValue(value)) {
+					issues.push({
+						code: 'invalid-dictation-values',
+						message: `Written rhythm dictation only supports quarter and half values, got ${String(value)}`,
+						path: `${path}.values`
+					});
+				}
+			}
+			const effective = resolveWrittenRhythmValues(constraints);
+			if (
+				typeof beats === 'number' &&
+				Number.isInteger(beats) &&
+				beats > 0 &&
+				effective.every((value) => rhythmValueBeats({ value }) === 2) &&
+				beats % 2 !== 0
+			) {
+				issues.push({
+					code: 'invalid-dictation-values',
+					message: 'Half-note-only written rhythm dictation requires an even beat budget',
+					path: `${path}.values`
+				});
+			}
+		}
+	}
+}
+
+export function validateWrittenRhythmDictationDifficultyConstraints(
+	constraints: WrittenRhythmDictationGeneratorConstraints | undefined,
+	difficulty: QuestionDifficulty
+): ValidationIssue[] {
+	const profile = writtenRhythmDictationProfile(difficulty);
+	const effective = resolveWrittenRhythmDictationProfile(constraints, difficulty);
+	if (effective.beats !== profile.beats) {
+		return [
+			{
+				code: 'incoherent-dictation-difficulty',
+				message: `Written rhythm dictation must total ${profile.beats} beats for ${difficulty} difficulty`,
+				path: 'constraints.beats'
+			}
+		];
+	}
+	return [];
+}
+
+export function writtenRhythmDictationValues(
+	question: Pick<Question, 'expectedAnswer' | 'generated'>
+): RhythmValueSpec[] {
+	const object = question.generated?.object;
+	if (object?.kind === 'written-rhythm-dictation') return [...object.values];
+	const events = writtenRhythmDictationExpectedEvents(question);
+	const values: RhythmValueSpec[] = [];
+	for (const event of events) {
+		const value = rhythmValueForDuration(event.duration);
+		if (!value) return [];
+		values.push(value);
+	}
+	return values;
+}
+
+export function rhythmValueForDuration(duration: number): RhythmValueSpec | undefined {
+	if (Math.abs(duration - 1) <= RHYTHM_EPSILON) return { value: 'quarter' };
+	if (Math.abs(duration - 2) <= RHYTHM_EPSILON) return { value: 'half' };
+	return undefined;
+}
+
+export function rhythmValuesFromDictationEvents(
+	events: readonly WrittenRhythmDictationEvent[]
+): RhythmValueSpec[] {
+	return [...events]
+		.sort((left, right) => left.start - right.start)
+		.map((event) => rhythmValueForDuration(event.duration))
+		.filter((value): value is RhythmValueSpec => value !== undefined);
+}
+
+function eventFromValue(value: unknown): WrittenRhythmDictationEvent | undefined {
+	const record = recordValue(value);
+	if (!record) return undefined;
+	const start = record.start;
+	const duration = record.duration;
+	if (
+		typeof start !== 'number' ||
+		!Number.isFinite(start) ||
+		start < 0 ||
+		typeof duration !== 'number' ||
+		!Number.isFinite(duration) ||
+		duration <= 0
+	) {
+		return undefined;
+	}
+	return { start, duration };
+}
+
+export function writtenRhythmDictationSequenceFromAnswer(
+	answer: unknown
+): WrittenRhythmDictationEvent[] | undefined {
+	const record = recordValue(answer);
+	const items = Array.isArray(answer)
+		? answer
+		: record && Array.isArray(record.events)
+			? record.events
+			: undefined;
+	if (!items || items.length === 0) return undefined;
+	const parsed: WrittenRhythmDictationEvent[] = [];
+	for (const item of items) {
+		const event = eventFromValue(item);
+		if (!event) return undefined;
+		parsed.push(event);
+	}
+	return parsed
+		.map((event, index) => ({ event, index }))
+		.sort((left, right) => left.event.start - right.event.start || left.index - right.index)
+		.map((entry) => entry.event);
+}
+
+export function writtenRhythmDictationExpectedEvents(
+	question: Pick<Question, 'expectedAnswer'>
+): WrittenRhythmDictationEvent[] {
+	const value = question.expectedAnswer.value;
+	if (!Array.isArray(value)) return [];
+	const events: WrittenRhythmDictationEvent[] = [];
+	for (const item of value) {
+		const event = eventFromValue(item);
+		if (!event) return [];
+		events.push(event);
+	}
+	return events;
+}
+
+export type WrittenRhythmDictationEvaluation = {
+	status: 'unanswered' | 'correct' | 'incorrect';
+	correct: boolean | null;
+	parts: Array<{ id: string; correct: boolean }>;
+};
+
+export function evaluateWrittenRhythmDictation(
+	question: Pick<Question, 'expectedAnswer'>,
+	answer: unknown
+): WrittenRhythmDictationEvaluation {
+	const expected = writtenRhythmDictationExpectedEvents(question);
+	const actual = writtenRhythmDictationSequenceFromAnswer(answer);
+	if (!actual) return { status: 'unanswered', correct: null, parts: [] };
+	const correct =
+		expected.length === actual.length &&
+		expected.every(
+			(event, index) =>
+				Math.abs(event.start - actual[index].start) <= RHYTHM_EPSILON &&
+				Math.abs(event.duration - actual[index].duration) <= RHYTHM_EPSILON
+		);
+	return {
+		status: correct ? 'correct' : 'incorrect',
+		correct,
+		parts: [{ id: 'rhythm', correct }]
+	};
 }

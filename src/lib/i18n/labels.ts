@@ -331,6 +331,18 @@ export function questionAnswerLabel(
 			return m.notes_note_pitch_answer_lower_than({ note });
 		}
 	}
+	if (question.expectedAnswer.type === 'written-rhythm-dictation' && Array.isArray(value)) {
+		return value
+			.map((item) => {
+				if (!item || typeof item !== 'object' || Array.isArray(item)) return '';
+				const duration = (item as Record<string, unknown>).duration;
+				if (duration === 1) return rhythmValueLabel({ value: 'quarter' });
+				if (duration === 2) return rhythmValueLabel({ value: 'half' });
+				return '';
+			})
+			.filter(Boolean)
+			.join(' · ');
+	}
 	if (Array.isArray(value)) {
 		return value
 			.map((item) => questionAnswerLabel(question, item, options))

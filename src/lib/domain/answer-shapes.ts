@@ -9,6 +9,7 @@ import {
 } from './answer-controls';
 import { getBuilderCardinality, type BuilderAnswerControlId } from './builders';
 import { isChordType, parseChordRoot } from './chords';
+import { writtenRhythmDictationExpectedEvents } from './dictation';
 import { intervalNatureFromId, parseSpelledNoteName, spelledNoteFromId } from './intervals';
 import { isNoteName } from './notes';
 import { getAuditoryComparison, isNotePitchRelation } from './note-pitch';
@@ -185,6 +186,52 @@ function validateNoteDictationAnswerShape(question: Question, path: string): Val
 	return issues;
 }
 
+function validateWrittenRhythmDictationAnswerShape(
+	question: Question,
+	path: string
+): ValidationIssue[] {
+	const issues: ValidationIssue[] = [];
+	const generated = question.generated?.object;
+	if (generated && generated.kind !== 'written-rhythm-dictation') {
+		return [
+			issue(
+				'incompatible-answer-control',
+				`Answer control written-rhythm-dictation does not apply to ${generated.kind} objects`,
+				`${path}.answerControl`
+			)
+		];
+	}
+	const expected = question.expectedAnswer;
+	const events =
+		expected?.type === 'written-rhythm-dictation'
+			? writtenRhythmDictationExpectedEvents(question)
+			: [];
+	const shapeValid =
+		expected?.type === 'written-rhythm-dictation' &&
+		Array.isArray(expected.value) &&
+		expected.value.length >= 2 &&
+		events.length === expected.value.length &&
+		events.every(
+			(event, index) =>
+				Number.isInteger(event.start) &&
+				event.start >= 0 &&
+				(event.duration === 1 || event.duration === 2) &&
+				(index === 0
+					? event.start === 0
+					: event.start >= events[index - 1].start + events[index - 1].duration)
+		);
+	if (!shapeValid) {
+		issues.push(
+			issue(
+				'invalid-dictation-answer',
+				'Question expected answer shape does not match written-rhythm-dictation',
+				`${path}.expectedAnswer`
+			)
+		);
+	}
+	return issues;
+}
+
 function validateBuilderAnswerShape(
 	control: BuilderAnswerControlId,
 	question: Question,
@@ -304,7 +351,11 @@ export function validateQuestionAnswerShape(
 			...validateBuilderAnswerShape(control as BuilderAnswerControlId, question as Question, path)
 		);
 	} else if (isDictationAnswerControl(control)) {
-		issues.push(...validateNoteDictationAnswerShape(question as Question, path));
+		issues.push(
+			...(control === 'written-rhythm-dictation'
+				? validateWrittenRhythmDictationAnswerShape(question as Question, path)
+				: validateNoteDictationAnswerShape(question as Question, path))
+		);
 	} else if (control === 'choice-selector') {
 		issues.push(...validateChoiceSelectorShape(question as Question, path));
 	} else if (control === 'number-input') {
@@ -407,5 +458,7 @@ export function answerControlSupportsFormat(
 			return control === 'number-input';
 		case 'note-dictation':
 			return format === 'construct' && control === 'note-dictation';
+		case 'written-rhythm-dictation':
+			return format === 'construct' && control === 'written-rhythm-dictation';
 	}
 }

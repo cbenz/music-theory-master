@@ -201,6 +201,8 @@ function answerControlsFor(generator: GeneratorSpec, format: QuestionFormat): An
 			return ['number-input'];
 		case 'note-dictation':
 			return ['note-dictation'];
+		case 'written-rhythm-dictation':
+			return ['written-rhythm-dictation'];
 	}
 }
 
@@ -313,7 +315,8 @@ function buildCandidateTemplates(
 							difficulty,
 							representations: [...normalized.representations],
 							answerControls,
-							...(generator.kind === 'note-dictation'
+							...(generator.kind === 'note-dictation' ||
+							generator.kind === 'written-rhythm-dictation'
 								? { promptRepresentation: 'audio' as const }
 								: {}),
 							...(format === 'discriminate' ? { discriminate: { candidateCount: 3 } } : {})
