@@ -2,6 +2,7 @@ import { isBuilderAnswerControl } from './answer-controls';
 import { spelledNoteFromId } from './intervals';
 import { evaluateBuilderQuestionAnswer } from './builders';
 import {
+	evaluateLongRhythmDictation,
 	evaluateNoteDictation,
 	evaluateTappedRhythmDictation,
 	evaluateWrittenRhythmDictation
@@ -52,6 +53,8 @@ export type AnswerEvaluation = {
 	status: AnswerStatus;
 	correct: boolean | null;
 	parts: AnswerPart[];
+	/** Optional first-attempt partial credit as a fraction of QUESTION_POINTS. */
+	partialScore?: number;
 };
 
 export type QuizQuestionState = {
@@ -138,6 +141,7 @@ export type QuizQuestionResult = {
 	correct: boolean;
 	hintUsed?: boolean;
 	hadIncorrectAttempt?: boolean;
+	partialScore?: number;
 };
 
 export type QuizResultInput = {
@@ -321,6 +325,12 @@ function evaluateNoteSet(question: Question, answer: unknown): AnswerEvaluation 
  */
 export function evaluateAnswer(question: Question, answer: unknown): AnswerEvaluation {
 	if (
+		question.answerControl === 'long-rhythm-dictation' ||
+		question.expectedAnswer.type === 'long-rhythm-dictation'
+	) {
+		return evaluateLongRhythmDictation(question, answer);
+	}
+	if (
 		question.answerControl === 'tapped-rhythm-dictation' ||
 		question.expectedAnswer.type === 'tapped-rhythm-dictation'
 	) {
@@ -410,10 +420,6 @@ function firstEvaluationOf(state: QuizQuestionState | undefined): AnswerEvaluati
 	// Fallback for sessions stored before first-attempt tracking existed.
 	if (state.attempts > 0 && state.evaluation.status !== 'unanswered') return state.evaluation;
 	return undefined;
-}
-
-function isFirstAttemptCorrect(state: QuizQuestionState | undefined): boolean {
-	return firstEvaluationOf(state)?.correct === true;
 }
 
 export function createEmptyQuizStates(questions: Question[]): Record<string, QuizQuestionState> {
@@ -646,15 +652,25 @@ export function goToPreviousQuestion(session: QuizSession): QuizSession {
 	return { ...session, completed: false, currentIndex: session.currentIndex - 1 };
 }
 
-function scoreForAnswer(correct: boolean, hintUsed: boolean): number {
-	if (!correct) return 0;
-	return QUESTION_POINTS - (hintUsed ? HINT_SCORE_PENALTY : 0);
+function scoreForAnswer(correct: boolean, hintUsed: boolean, partialScore?: number): number {
+	let base: number;
+	if (typeof partialScore === 'number' && Number.isFinite(partialScore)) {
+		const fraction = Math.min(1, Math.max(0, partialScore));
+		base = fraction * QUESTION_POINTS;
+	} else {
+		if (!correct) return 0;
+		base = QUESTION_POINTS;
+	}
+	if (base <= 0) return 0;
+	return base * (hintUsed ? (QUESTION_POINTS - HINT_SCORE_PENALTY) / QUESTION_POINTS : 1);
 }
 
 export function getQuestionScore(session: QuizSession, questionId?: string): number {
 	const state = getQuestionState(session, questionId);
 	if (!state) return 0;
-	return scoreForAnswer(isFirstAttemptCorrect(state), state.hintUsed);
+	const evaluation = firstEvaluationOf(state);
+	if (!evaluation) return 0;
+	return scoreForAnswer(evaluation.correct === true, state.hintUsed, evaluation.partialScore);
 }
 
 /** Session score displayed on 10, based on the authoritative first attempts. */
@@ -664,10 +680,11 @@ export function getQuizSessionScore(session: QuizSession): QuizSessionScore {
 	let answered = 0;
 	for (const question of session.questions) {
 		const state = session.states[question.id] ?? emptyState(question.id);
-		const isCorrect = isFirstAttemptCorrect(state);
+		const evaluation = firstEvaluationOf(state);
+		const isCorrect = evaluation?.correct === true;
 		if (isCorrect) correct += 1;
-		if (firstEvaluationOf(state) !== undefined) answered += 1;
-		rawScore += scoreForAnswer(isCorrect, state.hintUsed);
+		if (evaluation !== undefined) answered += 1;
+		rawScore += scoreForAnswer(isCorrect, state.hintUsed, evaluation?.partialScore);
 	}
 	const rawMaxScore = session.questions.length * QUESTION_POINTS;
 	const scoreOn10 = rawMaxScore > 0 ? Math.round((rawScore / rawMaxScore) * 100) / 10 : 0;
@@ -691,7 +708,7 @@ export function getQuizSessionResults(session: QuizSession): QuizQuestionScore[]
 			correct,
 			answered: firstEvaluationOf(state) !== undefined,
 			hintUsed: state.hintUsed,
-			score: scoreForAnswer(correct, state.hintUsed),
+			score: scoreForAnswer(correct, state.hintUsed, firstEvaluation.partialScore),
 			maxScore: QUESTION_POINTS,
 			evaluation: firstEvaluation,
 			selectedAnswer: state.firstAnswer ?? state.answer,
@@ -712,7 +729,10 @@ export function toQuizResultInput(session: QuizSession): QuizResultInput {
 				question,
 				correct: firstEvaluation?.correct === true,
 				hintUsed: state.hintUsed,
-				hadIncorrectAttempt: state.incorrectAttempts > 0 || firstEvaluation?.correct === false
+				hadIncorrectAttempt: state.incorrectAttempts > 0 || firstEvaluation?.correct === false,
+				...(firstEvaluation?.partialScore !== undefined
+					? { partialScore: firstEvaluation.partialScore }
+					: {})
 			};
 		})
 	};
@@ -959,7 +979,7 @@ export function recordQuizResult(
 	const totalQuestions = result.questionResults.length;
 	const correctCount = result.questionResults.filter((item) => item.correct).length;
 	const score = result.questionResults.reduce(
-		(sum, item) => sum + scoreForAnswer(item.correct, item.hintUsed === true),
+		(sum, item) => sum + scoreForAnswer(item.correct, item.hintUsed === true, item.partialScore),
 		0
 	);
 	const maxScore = totalQuestions * QUESTION_POINTS;
@@ -1076,7 +1096,7 @@ export function recordSectionQuizSession(
 	const totalQuestions = result.questionResults.length;
 	const correctCount = result.questionResults.filter((item) => item.correct).length;
 	const score = result.questionResults.reduce(
-		(sum, item) => sum + scoreForAnswer(item.correct, item.hintUsed === true),
+		(sum, item) => sum + scoreForAnswer(item.correct, item.hintUsed === true, item.partialScore),
 		0
 	);
 	const maxScore = totalQuestions * QUESTION_POINTS;

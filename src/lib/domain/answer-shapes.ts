@@ -276,6 +276,46 @@ function validateTappedRhythmDictationAnswerShape(
 	return issues;
 }
 
+function validateLongRhythmDictationAnswerShape(
+	question: Question,
+	path: string
+): ValidationIssue[] {
+	const issues: ValidationIssue[] = [];
+	const generated = question.generated?.object;
+	if (generated && generated.kind !== 'long-rhythm-dictation') {
+		return [
+			issue(
+				'incompatible-answer-control',
+				`Answer control long-rhythm-dictation does not apply to ${generated.kind} objects`,
+				`${path}.answerControl`
+			)
+		];
+	}
+	const expected = question.expectedAnswer;
+	const value = expected?.type === 'long-rhythm-dictation' ? expected.value : undefined;
+	const shapeValid =
+		expected?.type === 'long-rhythm-dictation' &&
+		Array.isArray(value) &&
+		value.length >= 12 &&
+		value.every(
+			(item, index) =>
+				typeof item === 'number' &&
+				Number.isFinite(item) &&
+				item >= 0 &&
+				(index === 0 ? item === 0 : item > (value[index - 1] as number))
+		);
+	if (!shapeValid) {
+		issues.push(
+			issue(
+				'invalid-dictation-answer',
+				'Question expected answer shape does not match long-rhythm-dictation',
+				`${path}.expectedAnswer`
+			)
+		);
+	}
+	return issues;
+}
+
 function validateBuilderAnswerShape(
 	control: BuilderAnswerControlId,
 	question: Question,
@@ -396,11 +436,13 @@ export function validateQuestionAnswerShape(
 		);
 	} else if (isDictationAnswerControl(control)) {
 		issues.push(
-			...(control === 'tapped-rhythm-dictation'
-				? validateTappedRhythmDictationAnswerShape(question as Question, path)
-				: control === 'written-rhythm-dictation'
-					? validateWrittenRhythmDictationAnswerShape(question as Question, path)
-					: validateNoteDictationAnswerShape(question as Question, path))
+			...(control === 'long-rhythm-dictation'
+				? validateLongRhythmDictationAnswerShape(question as Question, path)
+				: control === 'tapped-rhythm-dictation'
+					? validateTappedRhythmDictationAnswerShape(question as Question, path)
+					: control === 'written-rhythm-dictation'
+						? validateWrittenRhythmDictationAnswerShape(question as Question, path)
+						: validateNoteDictationAnswerShape(question as Question, path))
 		);
 	} else if (control === 'choice-selector') {
 		issues.push(...validateChoiceSelectorShape(question as Question, path));
@@ -511,5 +553,7 @@ export function answerControlSupportsFormat(
 			);
 		case 'tapped-rhythm-dictation':
 			return format === 'construct' && control === 'tapped-rhythm-dictation';
+		case 'long-rhythm-dictation':
+			return format === 'construct' && control === 'long-rhythm-dictation';
 	}
 }

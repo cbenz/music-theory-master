@@ -107,6 +107,7 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 		case 'note-dictation':
 		case 'written-rhythm-dictation':
 		case 'tapped-rhythm-dictation':
+		case 'long-rhythm-dictation':
 			return [];
 	}
 }
@@ -205,6 +206,7 @@ export function customQuizIssueMessage(
 		case 'invalid-dictation-jump':
 		case 'invalid-dictation-beats':
 		case 'invalid-dictation-values':
+		case 'invalid-dictation-time-signature':
 			return m.custom_quiz_error_generator();
 		case 'incompatible-custom-quiz':
 		case 'incoherent-classification':

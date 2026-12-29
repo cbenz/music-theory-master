@@ -82,6 +82,12 @@ export function questionKind(question: Question): string {
 		return 'tapped-rhythm-dictation';
 	}
 	if (
+		control === 'long-rhythm-dictation' ||
+		question.expectedAnswer.type === 'long-rhythm-dictation'
+	) {
+		return 'long-rhythm-dictation';
+	}
+	if (
 		control === 'written-rhythm-dictation' ||
 		question.expectedAnswer.type === 'written-rhythm-dictation'
 	) {

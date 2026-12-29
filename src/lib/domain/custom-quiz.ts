@@ -205,6 +205,8 @@ function answerControlsFor(generator: GeneratorSpec, format: QuestionFormat): An
 			return ['written-rhythm-dictation'];
 		case 'tapped-rhythm-dictation':
 			return ['tapped-rhythm-dictation'];
+		case 'long-rhythm-dictation':
+			return ['long-rhythm-dictation'];
 	}
 }
 
@@ -320,7 +322,8 @@ function buildCandidateTemplates(
 							...(generator.kind === 'note-dictation' ||
 							generator.kind === 'written-rhythm-dictation'
 								? { promptRepresentation: 'audio' as const }
-								: generator.kind === 'tapped-rhythm-dictation'
+								: generator.kind === 'tapped-rhythm-dictation' ||
+									  generator.kind === 'long-rhythm-dictation'
 									? {
 											promptRepresentation: 'audio' as const,
 											answerMode: 'tapped' as const,

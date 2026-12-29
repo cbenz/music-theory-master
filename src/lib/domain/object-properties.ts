@@ -128,6 +128,15 @@ export const OBJECT_PROPERTIES: Record<GeneratorKind, ObjectProperties> = {
 		selectable: false,
 		buildable: true,
 		fixable: false
+	},
+	'long-rhythm-dictation': {
+		kind: 'long-rhythm-dictation',
+		comparable: null,
+		invertible: false,
+		nameable: false,
+		selectable: false,
+		buildable: true,
+		fixable: false
 	}
 };
 
@@ -189,7 +198,8 @@ export function getPromptAnswerControls(kind: GeneratorKind): AnswerControlId[] 
 const DICTATION_ANSWER_CONTROLS_BY_KIND: Partial<Record<GeneratorKind, AnswerControlId[]>> = {
 	'note-dictation': ['note-dictation'],
 	'written-rhythm-dictation': ['written-rhythm-dictation'],
-	'tapped-rhythm-dictation': ['tapped-rhythm-dictation']
+	'tapped-rhythm-dictation': ['tapped-rhythm-dictation'],
+	'long-rhythm-dictation': ['long-rhythm-dictation']
 };
 
 export function getDictationAnswerControls(kind: GeneratorKind): AnswerControlId[] {

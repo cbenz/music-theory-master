@@ -2218,5 +2218,18 @@
 	"dictation_piano_roll_prompt_label": "Piano roll rythmique",
 	"dictation_tapping_ready_visual": "Lisez le rythme, puis commencez à taper ses débuts.",
 	"dictation_tapping_ready_visual_audio": "Lisez le rythme ou réécoutez-le, puis commencez à taper ses débuts.",
-	"dictation_tapping_staff_feedback_label": "Frappes sous le rythme écrit"
+	"dictation_tapping_staff_feedback_label": "Frappes sous le rythme écrit",
+	"question_object_long_rhythm_dictation": "Dictée rythmique longue segmentée",
+	"generated_prompt_long_rhythm_dictation": "Écoutez le rythme de 12 mesures par segments, puis tapez ses débuts en rythme.",
+	"answer_control_long_rhythm_dictation": "Dictée rythmique longue segmentée",
+	"dictation_long_tapping_ready": "Réécoutez le rythme, puis tapez tous les segments d’un seul geste continu.",
+	"dictation_long_tapping_playing": "Tapez les débuts à travers les segments maintenant",
+	"dictation_long_tapping_finished": "La fenêtre de frappe est fermée. Validez vos frappes.",
+	"dictation_long_rule_label": "Règle temporelle de la dictée longue : frappes enregistrées, mesures et débuts attendus",
+	"dictation_long_feedback_summary_correct": "Les 12 mesures sont validées.",
+	"dictation_long_feedback_summary_incorrect": "Certaines mesures échouent. Une mesure n’est validée que si tous ses débuts sont tapés à temps, sans frappe en trop.",
+	"dictation_long_measure": "Mesure {index}",
+	"dictation_long_measure_passed": "validée",
+	"dictation_long_measure_failed": "échouée",
+	"dictation_long_feedback_score": "Score : {score}/10"
 }

@@ -173,6 +173,29 @@
 					timing: 'live'
 				}))
 			)
+		),
+		...(['easy', 'medium', 'hard'] as const).flatMap((difficulty) =>
+			[
+				{ idSuffix: '4-4', constraints: undefined },
+				{ idSuffix: '3-4', constraints: { timeSignature: { beats: 3, beatUnit: 4 as const } } },
+				{ idSuffix: '2-4', constraints: { timeSignature: { beats: 2, beatUnit: 4 as const } } }
+			].map((example): QuestionTemplate => ({
+				id: `preview-long-rhythm-dictation-${difficulty}-${example.idSuffix}`,
+				topicId: 'custom',
+				generator: {
+					kind: 'long-rhythm-dictation',
+					...(example.constraints ? { constraints: example.constraints } : {})
+				},
+				format: 'construct',
+				perception: 'hear',
+				production: 'play',
+				difficulty,
+				representations: ['audio'],
+				answerControls: ['long-rhythm-dictation'],
+				promptRepresentation: 'audio',
+				answerMode: 'tapped',
+				timing: 'live'
+			}))
 		)
 	];
 

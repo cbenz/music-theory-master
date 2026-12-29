@@ -18,7 +18,8 @@ describe('OBJECT_PROPERTIES registry', () => {
 			'frequency',
 			'note-dictation',
 			'written-rhythm-dictation',
-			'tapped-rhythm-dictation'
+			'tapped-rhythm-dictation',
+			'long-rhythm-dictation'
 		];
 		expect(Object.keys(OBJECT_PROPERTIES).sort()).toEqual([...kinds].sort());
 		for (const kind of kinds) {
@@ -59,7 +60,8 @@ describe('OBJECT_PROPERTIES registry', () => {
 			if (
 				kind === 'note-dictation' ||
 				kind === 'written-rhythm-dictation' ||
-				kind === 'tapped-rhythm-dictation'
+				kind === 'tapped-rhythm-dictation' ||
+				kind === 'long-rhythm-dictation'
 			) {
 				expect(properties.nameable).toBe(false);
 				expect(properties.fixable).toBe(false);
@@ -104,6 +106,7 @@ describe('OBJECT_PROPERTIES registry', () => {
 		expect(getAllowedQuestionFormats('note-dictation')).toEqual(['construct']);
 		expect(getAllowedQuestionFormats('written-rhythm-dictation')).toEqual(['construct']);
 		expect(getAllowedQuestionFormats('tapped-rhythm-dictation')).toEqual(['construct']);
+		expect(getAllowedQuestionFormats('long-rhythm-dictation')).toEqual(['construct']);
 	});
 
 	it('derives Selector and Builder Answer controls from capabilities', () => {
@@ -127,5 +130,6 @@ describe('OBJECT_PROPERTIES registry', () => {
 		expect(getAllowedAnswerControls('tapped-rhythm-dictation')).toEqual([
 			'tapped-rhythm-dictation'
 		]);
+		expect(getAllowedAnswerControls('long-rhythm-dictation')).toEqual(['long-rhythm-dictation']);
 	});
 });

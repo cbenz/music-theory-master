@@ -50,15 +50,23 @@ import {
 import { stableQuestionId } from './questions';
 import { createSeededRandom, type SeededRandom } from './random';
 import {
+	LONG_RHYTHM_DICTATION_COUNT_IN_BEATS,
+	LONG_RHYTHM_DICTATION_MEASURES,
+	LONG_RHYTHM_DICTATION_TEMPO,
+	LONG_RHYTHM_DICTATION_TOLERANCE_BEATS,
 	TAPPED_RHYTHM_DICTATION_TEMPO,
 	TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS,
 	WRITTEN_RHYTHM_DICTATION_TEMPO,
+	generateLongRhythmDictationObject,
 	generateNoteDictationObject,
 	generateTappedRhythmDictationObject,
 	generateWrittenRhythmDictationObject,
+	longRhythmDictationSegmentMeasures,
+	resolveLongRhythmTimeSignature,
 	resolveNoteDictationProfile,
 	resolveWrittenRhythmDictationProfile,
 	rhythmOnsetsFromValues,
+	validateLongRhythmDictationDifficultyConstraints,
 	validateNoteDictationDifficultyConstraints,
 	validateTappedRhythmDictationDifficultyConstraints,
 	validateWrittenRhythmDictationDifficultyConstraints
@@ -150,12 +158,17 @@ function isDictationKind(kind: GeneratorKind): boolean {
 	return (
 		kind === 'note-dictation' ||
 		kind === 'written-rhythm-dictation' ||
-		kind === 'tapped-rhythm-dictation'
+		kind === 'tapped-rhythm-dictation' ||
+		kind === 'long-rhythm-dictation'
 	);
 }
 
 function isRhythmDictationKind(kind: GeneratorKind): boolean {
-	return kind === 'written-rhythm-dictation' || kind === 'tapped-rhythm-dictation';
+	return (
+		kind === 'written-rhythm-dictation' ||
+		kind === 'tapped-rhythm-dictation' ||
+		kind === 'long-rhythm-dictation'
+	);
 }
 
 function templateDictationAnswerMode(
@@ -165,10 +178,11 @@ function templateDictationAnswerMode(
 		return isDictationAnswerMode(template.answerMode) ? template.answerMode : undefined;
 	}
 	const controls = Array.isArray(template.answerControls) ? template.answerControls : [];
+	if (controls.includes('long-rhythm-dictation')) return 'tapped';
 	if (controls.includes('tapped-rhythm-dictation')) return 'tapped';
 	if (controls.includes('written-rhythm-dictation')) return 'written';
 	const kind = isProducerKind(template.generator) ? template.generator.kind : undefined;
-	if (kind === 'tapped-rhythm-dictation') return 'tapped';
+	if (kind === 'tapped-rhythm-dictation' || kind === 'long-rhythm-dictation') return 'tapped';
 	if (kind === 'written-rhythm-dictation' || kind === 'note-dictation') return 'written';
 	return undefined;
 }
@@ -197,6 +211,7 @@ function objectMetric(object: MusicalObject): number {
 			return object.notes[0]?.midi ?? 0;
 		case 'written-rhythm-dictation':
 		case 'tapped-rhythm-dictation':
+		case 'long-rhythm-dictation':
 			return object.beats;
 	}
 }
@@ -427,13 +442,18 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 		const kind = template.generator.kind;
 		const isNote = kind === 'note-dictation';
 		const effectiveAnswerMode: DictationAnswerMode =
-			resolvedAnswerMode ?? (kind === 'tapped-rhythm-dictation' ? 'tapped' : 'written');
+			resolvedAnswerMode ??
+			(kind === 'tapped-rhythm-dictation' || kind === 'long-rhythm-dictation'
+				? 'tapped'
+				: 'written');
 		const label =
-			effectiveAnswerMode === 'tapped'
-				? 'Tapped rhythm dictation'
-				: isNote
-					? 'Note dictation'
-					: 'Written rhythm dictation';
+			kind === 'long-rhythm-dictation'
+				? 'Long segmented rhythm dictation'
+				: effectiveAnswerMode === 'tapped'
+					? 'Tapped rhythm dictation'
+					: isNote
+						? 'Note dictation'
+						: 'Written rhythm dictation';
 		if (template.answerMode !== undefined && !isDictationAnswerMode(template.answerMode)) {
 			issues.push(
 				issue(
@@ -460,6 +480,15 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 				issue(
 					'incoherent-classification',
 					'Note dictation only supports written answer mode',
+					'answerMode'
+				)
+			);
+		}
+		if (kind === 'long-rhythm-dictation' && effectiveAnswerMode !== 'tapped') {
+			issues.push(
+				issue(
+					'incoherent-classification',
+					'Long segmented rhythm dictation only supports tapped answer mode',
 					'answerMode'
 				)
 			);
@@ -601,17 +630,22 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 						template.generator.constraints as NoteDictationGeneratorConstraints | undefined,
 						template.difficulty
 					)
-				: effectiveAnswerMode === 'tapped'
-					? validateTappedRhythmDictationDifficultyConstraints(
-							template.generator.constraints as
-								TappedRhythmDictationGeneratorConstraints | undefined,
+				: kind === 'long-rhythm-dictation'
+					? validateLongRhythmDictationDifficultyConstraints(
+							template.generator.constraints,
 							template.difficulty
 						)
-					: validateWrittenRhythmDictationDifficultyConstraints(
-							template.generator.constraints as
-								WrittenRhythmDictationGeneratorConstraints | undefined,
-							template.difficulty
-						);
+					: effectiveAnswerMode === 'tapped'
+						? validateTappedRhythmDictationDifficultyConstraints(
+								template.generator.constraints as
+									TappedRhythmDictationGeneratorConstraints | undefined,
+								template.difficulty
+							)
+						: validateWrittenRhythmDictationDifficultyConstraints(
+								template.generator.constraints as
+									WrittenRhythmDictationGeneratorConstraints | undefined,
+								template.difficulty
+							);
 			for (const constraintIssue of constraintIssues) {
 				issues.push({
 					...constraintIssue,
@@ -972,6 +1006,7 @@ function fixPresentedObject(
 			return object;
 		case 'written-rhythm-dictation':
 		case 'tapped-rhythm-dictation':
+		case 'long-rhythm-dictation':
 			return object;
 	}
 }
@@ -1073,6 +1108,33 @@ function buildFixedAnswer(
 				},
 				optionsCount: undefined
 			};
+		case 'long-rhythm-dictation': {
+			const onsets = rhythmOnsetsFromValues(object.values);
+			return {
+				expectedAnswer: {
+					type: 'long-rhythm-dictation',
+					value: onsets
+				},
+				parameters: {
+					kind: 'long-rhythm-dictation',
+					beats: object.beats,
+					measures: object.measures,
+					measureCapacityBeats: object.measureCapacityBeats,
+					segmentMeasures: object.segmentMeasures,
+					segmentCount: object.segments.length,
+					timeSignature: object.timeSignature,
+					tempoBpm: LONG_RHYTHM_DICTATION_TEMPO,
+					toleranceBeats: LONG_RHYTHM_DICTATION_TOLERANCE_BEATS,
+					countInBeats: LONG_RHYTHM_DICTATION_COUNT_IN_BEATS,
+					valueCount: object.values.length,
+					onsetCount: onsets.length,
+					answerMode: 'tapped',
+					timing: dictationOptions.timing ?? 'live',
+					presentedObject: format === 'fix' ? presented : undefined
+				},
+				optionsCount: undefined
+			};
+		}
 		case 'written-rhythm-dictation':
 		case 'tapped-rhythm-dictation': {
 			const tapped =
@@ -1215,7 +1277,15 @@ function instantiateWithRandom(
 								random
 							)
 						]
-					: enumerateGeneratorObjects(template.generator);
+					: template.generator.kind === 'long-rhythm-dictation'
+						? [
+								generateLongRhythmDictationObject(
+									template.generator.constraints,
+									template.difficulty,
+									random
+								)
+							]
+						: enumerateGeneratorObjects(template.generator);
 
 	let object: MusicalObject;
 	let candidates: MusicalObject[] | undefined;
@@ -1259,7 +1329,10 @@ function instantiateWithRandom(
 		: undefined;
 	const effectiveAnswerMode: DictationAnswerMode | undefined =
 		dictationAnswerMode ??
-		(template.generator.kind === 'tapped-rhythm-dictation' ? 'tapped' : undefined);
+		(template.generator.kind === 'tapped-rhythm-dictation' ||
+		template.generator.kind === 'long-rhythm-dictation'
+			? 'tapped'
+			: undefined);
 	const effectiveTiming: DictationTiming | undefined = isDictationTiming(template.timing)
 		? template.timing
 		: undefined;
@@ -1325,6 +1398,14 @@ function instantiateWithRandom(
 			);
 			parameters.beats = profile.beats;
 		}
+		if (template.generator.kind === 'long-rhythm-dictation') {
+			const timeSignature = resolveLongRhythmTimeSignature(template.generator.constraints);
+			const segmentMeasures = longRhythmDictationSegmentMeasures(template.difficulty);
+			parameters.measures = LONG_RHYTHM_DICTATION_MEASURES;
+			parameters.segmentMeasures = segmentMeasures;
+			parameters.segmentCount = LONG_RHYTHM_DICTATION_MEASURES / segmentMeasures;
+			parameters.timeSignature = timeSignature;
+		}
 		const maybePresented = parameters.presentedObject as MusicalObject | undefined;
 		if (maybePresented) presented = maybePresented;
 		delete parameters.presentedObject;
@@ -1348,15 +1429,17 @@ function instantiateWithRandom(
 	const generatedPromptKey =
 		template.generator.kind === 'note-dictation'
 			? 'generated_prompt_note_dictation'
-			: effectiveTapped
-				? visualTappedPrompt
-					? effectivePromptAudio
-						? 'generated_prompt_tapped_rhythm_dictation_visual_audio'
-						: 'generated_prompt_tapped_rhythm_dictation_visual'
-					: 'generated_prompt_tapped_rhythm_dictation'
-				: template.generator.kind === 'written-rhythm-dictation'
-					? 'generated_prompt_written_rhythm_dictation'
-					: `generated_prompt_${template.format}`;
+			: template.generator.kind === 'long-rhythm-dictation'
+				? 'generated_prompt_long_rhythm_dictation'
+				: effectiveTapped
+					? visualTappedPrompt
+						? effectivePromptAudio
+							? 'generated_prompt_tapped_rhythm_dictation_visual_audio'
+							: 'generated_prompt_tapped_rhythm_dictation_visual'
+						: 'generated_prompt_tapped_rhythm_dictation'
+					: template.generator.kind === 'written-rhythm-dictation'
+						? 'generated_prompt_written_rhythm_dictation'
+						: `generated_prompt_${template.format}`;
 	const id = questionIdFor(template, object, candidates, representation, answerControl);
 	const question: Question = {
 		id,
