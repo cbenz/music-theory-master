@@ -10,7 +10,7 @@ fi
 
 code_files=$(printf '%s\n' "$staged" | grep -E '\.(ts|js|mjs|cjs|svelte)$' || true)
 if [ -n "$code_files" ]; then
-	printf '%s\n' "$code_files" | tr '\n' '\0' | xargs -0 pnpm exec eslint --cache --
+	printf '%s\n' "$code_files" | tr '\n' '\0' | xargs -0 pnpm exec eslint --cache --no-warn-ignored --
 fi
 
 node scripts/check-vocabulary.mjs
