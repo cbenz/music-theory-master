@@ -209,8 +209,8 @@ export function createFakeAudioPort(options: FakeAudioPortOptions = {}): FakeAud
 		playSeparateClicks(plan) {
 			return deferPlayback('playSeparateClicks', [plan]);
 		},
-		playRhythmPattern(values, tempoBpm): RhythmPatternPlayback {
-			const playback = deferPlayback('playRhythmPattern', [values, tempoBpm]);
+		playRhythmPattern(values, tempoBpm, options): RhythmPatternPlayback {
+			const playback = deferPlayback('playRhythmPattern', [values, tempoBpm, options]);
 			const durationSeconds = getRhythmPatternDurationSeconds([...values], tempoBpm);
 			return { ...playback, durationSeconds };
 		},

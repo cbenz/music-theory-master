@@ -118,10 +118,15 @@ describe('Written rhythm dictation end-to-end', () => {
 		).toBe('true');
 
 		await fireEvent.click(screen.getByTestId('written-rhythm-dictation-play'));
+		expect(screen.getByTestId('written-rhythm-dictation-timbre')).toBeTruthy();
+		expect(screen.getByTestId('written-rhythm-dictation-prompt').getAttribute('data-timbre')).toBe(
+			'snare'
+		);
 		const calls = audio.calls.filter((call) => call.method === 'playRhythmPattern');
 		expect(calls).toHaveLength(1);
 		expect(calls[0]?.args[0]).toEqual(values);
 		expect(calls[0]?.args[1]).toBe(80);
+		expect(calls[0]?.args[2]).toEqual({ timbre: 'snare' });
 		expect(
 			screen.getByTestId('quiz-written-rhythm-dictation-roll').getAttribute('data-disabled')
 		).toBe('true');
@@ -274,10 +279,14 @@ describe('Written rhythm dictation end-to-end', () => {
 		await addExpectedValues(expected)();
 
 		expect(screen.getByTestId('quiz-written-rhythm-dictation-answer-replay-label')).toBeTruthy();
+		await fireEvent.change(screen.getByTestId('written-rhythm-dictation-timbre'), {
+			target: { value: 'hat' }
+		});
 		await fireEvent.click(screen.getByTestId('quiz-written-rhythm-dictation-answer-replay-play'));
 		const calls = audio.calls.filter((call) => call.method === 'playRhythmPattern');
 		const last = calls[calls.length - 1];
 		expect(last?.args[0]).toEqual(writtenRhythmDictationValues(question));
+		expect(last?.args[2]).toEqual({ timbre: 'hat' });
 	});
 
 	it('shows the expected rhythm read-only after a wrong first attempt and keeps retry possible', async () => {

@@ -97,8 +97,8 @@ export function createBrowserAudioPort(clock: ClockPort = browserClock): AudioPo
 			);
 			return playbackAfter(clock, played, durationMs);
 		},
-		playRhythmPattern(values, tempoBpm) {
-			const result = playRhythmPattern(values, tempoBpm);
+		playRhythmPattern(values, tempoBpm, options) {
+			const result = playRhythmPattern(values, tempoBpm, options);
 			if (!result) {
 				return { played: false, durationSeconds: null, completed: Promise.resolve() };
 			}

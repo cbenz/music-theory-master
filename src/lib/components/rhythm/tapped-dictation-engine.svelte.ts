@@ -5,6 +5,7 @@ import {
 	TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS,
 	type RhythmValueSpec
 } from '#lib/domain/index.ts';
+import { DEFAULT_DICTATION_TIMBRE } from './dictation-percussion.ts';
 
 export type TappedDictationEngineOptions = {
 	audio?: AudioPort;
@@ -96,7 +97,9 @@ export class TappedDictationEngine {
 			this.presenting = true;
 			this.phase = -(this.presentationBeats + this.countInBeats);
 			if (this.playPromptAudio && this.values.length > 0) {
-				this.audio.playRhythmPattern(this.values, this.tempoBpm);
+				this.audio.playRhythmPattern(this.values, this.tempoBpm, {
+					timbre: DEFAULT_DICTATION_TIMBRE
+				});
 			}
 		} else {
 			this.presenting = false;
@@ -150,7 +153,9 @@ export class TappedDictationEngine {
 
 		if (previousPhase < 0 && nextPhase >= 0) {
 			if (this.timing === 'live' && this.playPromptAudio && this.values.length > 0) {
-				this.audio.playRhythmPattern(this.values, this.tempoBpm);
+				this.audio.playRhythmPattern(this.values, this.tempoBpm, {
+					timbre: DEFAULT_DICTATION_TIMBRE
+				});
 			}
 		}
 

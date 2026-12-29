@@ -2257,6 +2257,7 @@
 	"dictation_prompt_audio": "Play audio with the visual prompt",
 	"dictation_duration_quarter": "Quarter duration",
 	"dictation_duration_half": "Half duration",
+	"dictation_percussion_sound": "Percussion sound",
 	"bench_dictation_preview_title": "Dictation interactive preview",
 	"bench_dictation_preview_description": "Inspect and answer each dictation prompt, answer control and feedback variant.",
 	"bench_dictation_preview_feedback": "Preview feedback",

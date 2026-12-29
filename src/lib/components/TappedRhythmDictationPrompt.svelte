@@ -6,6 +6,7 @@
 	import StaffNotation from './representations/StaffNotation.svelte';
 	import { rhythmPianoRollEvents, rhythmStaffNotes } from './rhythm/dictation-rhythm.ts';
 	import { RhythmPromptPlayback } from './rhythm/rhythm-prompt-playback.svelte.ts';
+	import { DEFAULT_DICTATION_TIMBRE } from './rhythm/dictation-percussion.ts';
 	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import {
 		TAPPED_RHYTHM_DICTATION_TEMPO,
@@ -49,6 +50,7 @@
 		playback.play(tappedRhythmDictationValues(question), {
 			tempoBpm: TAPPED_RHYTHM_DICTATION_TEMPO,
 			beats: tappedRhythmDictationExpectedBeats(question),
+			timbre: DEFAULT_DICTATION_TIMBRE,
 			onConsumed: onAudioConsumed
 		});
 	}

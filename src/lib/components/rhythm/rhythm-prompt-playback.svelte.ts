@@ -1,5 +1,5 @@
 import type { AudioPort, ClockPort } from '#lib/audio/ports.ts';
-import type { RhythmValueSpec } from '#lib/domain/index.ts';
+import type { RhythmTimbreId, RhythmValueSpec } from '#lib/domain/index.ts';
 
 /** Shared metronome, timer and replay wiring for rhythm dictation prompts. */
 export class RhythmPromptPlayback {
@@ -29,12 +29,21 @@ export class RhythmPromptPlayback {
 
 	play(
 		values: readonly RhythmValueSpec[],
-		options: { tempoBpm: number; beats: number; onConsumed?: () => void }
+		options: {
+			tempoBpm: number;
+			beats: number;
+			timbre?: RhythmTimbreId;
+			onConsumed?: () => void;
+		}
 	): void {
 		if (values.length === 0) return;
 		this.clearTimers();
 		if (this.metronome) this.audio.playMetronomeClick(true);
-		const playback = this.audio.playRhythmPattern(values, options.tempoBpm);
+		const playback = this.audio.playRhythmPattern(
+			values,
+			options.tempoBpm,
+			options.timbre ? { timbre: options.timbre } : undefined
+		);
 		this.scheduleMetronomeTimeouts(options.beats, options.tempoBpm);
 		if (!playback.played) {
 			this.clearTimers();

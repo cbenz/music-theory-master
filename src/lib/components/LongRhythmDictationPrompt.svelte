@@ -7,6 +7,7 @@
 	import StaffNotation from './representations/StaffNotation.svelte';
 	import { rhythmPianoRollEvents, rhythmStaffNotes } from './rhythm/dictation-rhythm.ts';
 	import { RhythmPromptPlayback } from './rhythm/rhythm-prompt-playback.svelte.ts';
+	import { DEFAULT_DICTATION_TIMBRE } from './rhythm/dictation-percussion.ts';
 	import {
 		LONG_RHYTHM_DICTATION_TEMPO,
 		createSpelledNote,
@@ -54,6 +55,7 @@
 		playback.play(longRhythmDictationValues(question), {
 			tempoBpm: LONG_RHYTHM_DICTATION_TEMPO,
 			beats: longRhythmDictationExpectedBeats(question),
+			timbre: DEFAULT_DICTATION_TIMBRE,
 			onConsumed: onAudioConsumed
 		});
 	}

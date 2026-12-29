@@ -45,10 +45,26 @@ export function scheduleRhythmPattern(
 	context: AudioContext,
 	values: readonly RhythmValueSpec[],
 	tempoBpm: number,
-	options: { startTime?: number; frequencyHz?: number; volume?: number } = {}
+	options: {
+		startTime?: number;
+		frequencyHz?: number;
+		volume?: number;
+		timbre?: RhythmTimbreId;
+	} = {}
 ): number {
 	const timeline = buildRhythmTimeline(values, tempoBpm);
 	const startTime = options.startTime ?? context.currentTime + 0.04;
+	if (options.timbre) {
+		for (const segment of timeline) {
+			scheduleRhythmPercussion(
+				context,
+				options.timbre,
+				startTime + segment.startSeconds,
+				options.volume ?? 1
+			);
+		}
+		return getRhythmPatternDurationSeconds(values, tempoBpm);
+	}
 	const frequencyHz = options.frequencyHz ?? 440;
 	const volume = options.volume ?? 0.16;
 	for (const segment of timeline) {
@@ -64,12 +80,13 @@ export function scheduleRhythmPattern(
 
 export function playRhythmPattern(
 	values: readonly RhythmValueSpec[],
-	tempoBpm: number
+	tempoBpm: number,
+	options: { timbre?: RhythmTimbreId } = {}
 ): { durationSeconds: number } | null {
 	const context = getSharedAudioContext();
 	if (!context) return null;
 	try {
-		const durationSeconds = scheduleRhythmPattern(context, values, tempoBpm);
+		const durationSeconds = scheduleRhythmPattern(context, values, tempoBpm, options);
 		return { durationSeconds };
 	} catch {
 		return null;

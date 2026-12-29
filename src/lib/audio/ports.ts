@@ -15,6 +15,10 @@ export type RhythmPatternPlayback = Playback & {
 	readonly durationSeconds: number | null;
 };
 
+export type RhythmPatternOptions = {
+	timbre?: RhythmTimbreId;
+};
+
 export type NotePitch = { frequencyHz: number; midi?: number };
 
 export type FrequencyPlaybackOptions = {
@@ -52,7 +56,11 @@ export type AudioPort = {
 	playChordNotes(notes: NotePitch[]): Playback;
 	playComparePitch(payload: { firstFrequencyHz: number; secondFrequencyHz: number }): Playback;
 	playSeparateClicks(plan: ReadonlyArray<ClickPlanEntry>): Playback;
-	playRhythmPattern(values: readonly RhythmValueSpec[], tempoBpm: number): RhythmPatternPlayback;
+	playRhythmPattern(
+		values: readonly RhythmValueSpec[],
+		tempoBpm: number,
+		options?: RhythmPatternOptions
+	): RhythmPatternPlayback;
 	playMetronomeClick(accent?: boolean): Playback;
 	playRhythmPercussion(timbre: RhythmTimbreId, volume?: number): Playback;
 	playRhythmTick(accent?: boolean): Playback;

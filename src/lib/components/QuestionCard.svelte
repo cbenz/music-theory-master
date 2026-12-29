@@ -40,7 +40,8 @@
 		type ParsedChordSelection,
 		type ParsedIntervalSelection,
 		type Question,
-		type QuizQuestionState
+		type QuizQuestionState,
+		type RhythmTimbreId
 	} from '#lib/domain/index.ts';
 	import {
 		hintText as formatHintText,
@@ -56,6 +57,7 @@
 		questionParameters
 	} from '#lib/i18n/question-labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { DEFAULT_DICTATION_TIMBRE } from './rhythm/dictation-percussion.ts';
 
 	type AnswerButtonToneValue = AnswerButtonTone;
 
@@ -186,6 +188,7 @@
 	const showCorrectAnswer = $derived(mode === 'quiz' && isIncorrect);
 	const audioOnly = $derived(questionUsesAudioPrompt(question));
 	let consumedQuestionId = $state<string | null>(null);
+	let writtenRhythmTimbre = $state<RhythmTimbreId>(DEFAULT_DICTATION_TIMBRE);
 	const audioConsumed = $derived(consumedQuestionId === question.id);
 	let hiddenPromptQuestionId = $state<string | null>(null);
 	let hiddenPrompt = $state(false);
@@ -370,7 +373,15 @@
 		</div>
 	{:else if kind === 'written-rhythm-dictation'}
 		<div class="mt-4">
-			<WrittenRhythmDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
+			<WrittenRhythmDictationPrompt
+				{question}
+				{disabled}
+				timbre={writtenRhythmTimbre}
+				onTimbreChange={(value: RhythmTimbreId) => {
+					writtenRhythmTimbre = value;
+				}}
+				onAudioConsumed={markAudioConsumed}
+			/>
 		</div>
 	{:else if kind === 'tapped-rhythm-dictation'}
 		<div class="mt-4">
@@ -453,6 +464,7 @@
 					questionAnswer={questionState.answer}
 					disabled={answerDisabled}
 					showCorrection={showCorrectAnswer}
+					timbre={writtenRhythmTimbre}
 					{testIdPrefix}
 					onAnswer={(value) => answer(value)}
 				/>

@@ -2257,6 +2257,7 @@
 	"dictation_prompt_audio": "Jouer l’audio avec l’invite visuelle",
 	"dictation_duration_quarter": "Durée noire",
 	"dictation_duration_half": "Durée blanche",
+	"dictation_percussion_sound": "Son de percussion",
 	"bench_dictation_preview_title": "Aperçu interactif des dictées",
 	"bench_dictation_preview_description": "Inspectez et répondez à chaque invite, contrôle de réponse et retour de dictée.",
 	"bench_dictation_preview_feedback": "Aperçu du retour",

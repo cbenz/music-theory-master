@@ -11,16 +11,19 @@
 		writtenRhythmDictationExpectedEvents,
 		writtenRhythmDictationSequenceFromAnswer,
 		type Question,
+		type RhythmTimbreId,
 		type WrittenRhythmDictationEvent
 	} from '#lib/domain/index.ts';
 	import type { SelectionOptions } from './representations/selection.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { DEFAULT_DICTATION_TIMBRE } from './rhythm/dictation-percussion.ts';
 
 	let {
 		question,
 		questionAnswer = undefined,
 		disabled = false,
 		showCorrection = false,
+		timbre = DEFAULT_DICTATION_TIMBRE,
 		testIdPrefix = 'quiz',
 		onAnswer
 	}: {
@@ -28,6 +31,7 @@
 		questionAnswer?: unknown;
 		disabled?: boolean;
 		showCorrection?: boolean;
+		timbre?: RhythmTimbreId;
 		testIdPrefix?: string;
 		onAnswer: (answer: unknown) => void;
 	} = $props();
@@ -334,6 +338,7 @@
 			<RhythmSequence
 				values={replayValues}
 				tempo={WRITTEN_RHYTHM_DICTATION_TEMPO}
+				{timbre}
 				notation
 				showMeta={false}
 				testId={`${testIdPrefix}-written-rhythm-dictation-answer-replay`}

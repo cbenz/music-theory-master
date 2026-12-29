@@ -8,6 +8,7 @@
 		RHYTHM_TEMPO_MIN,
 		rhythmValueNotation,
 		sumRhythmBeats,
+		type RhythmTimbreId,
 		type RhythmTimelineSegment,
 		type RhythmValueSpec
 	} from '#lib/domain/index.ts';
@@ -18,6 +19,7 @@
 	let {
 		values,
 		tempo = 80,
+		timbre = undefined,
 		notation = false,
 		oninteract,
 		onRemove,
@@ -26,6 +28,7 @@
 	}: {
 		values: readonly RhythmValueSpec[];
 		tempo?: number;
+		timbre?: RhythmTimbreId;
 		notation?: boolean;
 		oninteract?: () => void;
 		onRemove?: (index: number) => void;
@@ -88,7 +91,7 @@
 		if (duration <= 0) return;
 		playing = true;
 		progress = 0;
-		audio.playRhythmPattern([...values], safeTempo);
+		audio.playRhythmPattern([...values], safeTempo, timbre ? { timbre } : undefined);
 		const startedAt = clock.now();
 		const tick = (now: number) => {
 			const ratio = Math.min(1, (now - startedAt) / 1000 / duration);

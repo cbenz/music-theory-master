@@ -5,6 +5,7 @@ import {
 	LONG_RHYTHM_DICTATION_TOLERANCE_BEATS,
 	type RhythmValueSpec
 } from '#lib/domain/index.ts';
+import { DEFAULT_DICTATION_TIMBRE } from './dictation-percussion.ts';
 
 export type LongRhythmDictationSegmentBoundary = {
 	index: number;
@@ -181,7 +182,9 @@ export class LongRhythmDictationEngine {
 		this.phase = bound.startBeat + this.memoryCyclePhase;
 		const segmentValues = bound.values ? [...bound.values] : [];
 		if (this.playPromptAudio && segmentValues.length > 0) {
-			this.audio.playRhythmPattern(segmentValues, this.tempoBpm);
+			this.audio.playRhythmPattern(segmentValues, this.tempoBpm, {
+				timbre: DEFAULT_DICTATION_TIMBRE
+			});
 		}
 	}
 
@@ -208,7 +211,9 @@ export class LongRhythmDictationEngine {
 
 		if (previousPhase < 0 && nextPhase >= 0) {
 			if (this.playPromptAudio && this.values.length > 0) {
-				this.audio.playRhythmPattern(this.values, this.tempoBpm);
+				this.audio.playRhythmPattern(this.values, this.tempoBpm, {
+					timbre: DEFAULT_DICTATION_TIMBRE
+				});
 			}
 		}
 
