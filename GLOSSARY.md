@@ -150,6 +150,52 @@ An **Activity** whose purpose is reading or writing **Sheet music**. Every other
 **Notation nudge**:
 A non-blocking hint shown when **Sheet music** is used before the learner has completed the note-reading lesson, linking to it.
 
+### Dictation
+
+**Dictation**:
+A **Question** that asks the learner to transcribe or reproduce a sequence, rather than to name or recognise one object.
+_Avoid_: Ear training exercise.
+
+**Prompt representation**:
+The **Representation** through which a **Question** is perceived, for example audio, **Sheet music**, or **Piano roll**.
+
+**Answer mode**:
+The way a **Dictation** is answered: `written` by placing **Note events** on the **Piano roll**, or `tapped` by reproducing **Onsets**.
+_Avoid_: Input mode.
+
+**Live timing**:
+A **Tapped rhythm dictation** in which the learner taps while the prompt plays or remains visible.
+
+**Memory timing**:
+A **Tapped rhythm dictation** in which the prompt is presented, then hidden, then reproduced from memory. It requires audio.
+
+**Onset**:
+The instant at which a note begins, independent of its duration. In a rhythm, the gaps between **Onsets** carry the durations.
+_Avoid_: Attack, beat.
+
+**Note dictation**:
+A **Dictation** in which the learner hears a melody and writes its successive pitches on the **Piano roll**; only the ordered pitches, including octave, are evaluated.
+
+**Written rhythm dictation**:
+A **Dictation** in which the learner hears a rhythm and draws its values on the **Piano roll** in **Rhythm mode**.
+
+**Tapped rhythm dictation**:
+A **Dictation** in which the learner reproduces a rhythm by tapping its **Onsets**, from an audio, staff, or piano-roll prompt.
+
+**Segmented rhythm dictation**:
+A **Dictation** on one continuous rhythm spanning several **Measures**, divided into **Segments** that are each presented and answered as one unit.
+_Avoid_: Chained dictation, series.
+
+**Measure**:
+A rhythmic unit whose capacity in beats is fixed by the time signature; **Sheet music** draws barlines between **Measures**.
+
+**Segment**:
+A contiguous group of **Measures** in a **Segmented rhythm dictation**, presented and answered as one window. No **Note event** crosses a **Segment** boundary.
+
+**Tie**:
+A curved line joining two written notes of the same pitch across a barline, meaning one sustained sound. A **Tie** may appear inside a **Segment** but never at a **Segment** boundary.
+_Avoid_: Slur.
+
 ### Layers and culture
 
 **Layer**:

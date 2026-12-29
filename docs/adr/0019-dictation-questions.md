@@ -1,0 +1,20 @@
+# Dictation questions
+
+_Status: accepted. Amends ADR 0012 (Question generation from Generators and Question templates)._
+
+Dictations are ordinary generated **Questions** whose expected answer is a sequence and whose Answer control either writes **Note events** on the **Piano roll** or taps **Onsets**. The **Prompt representation** (`audio`, staff, piano roll) and the **Answer mode** (`written`, `tapped`) are orthogonal axes; a visual prompt may be accompanied by audio, and tapped dictation adds **Live timing** and **Memory timing**, with memory requiring audio. A **Segmented rhythm dictation** is one Question generated as a single continuous rhythm spanning several **Measures**, split into **Segments** for display and answer; values may cross internal measure barlines with a **Tie** on the staff, but never cross a **Segment** boundary, and each **Measure** is evaluated separately. Written rhythm answers on the **Piano roll** use beats without barlines or ties.
+
+On the question prompt, replay is whole-sequence only: per-note playback is withheld because it would reveal the dictation targets, which amends ADR 0012's rule that multi-note prompts offer per-note playback.
+
+## Considered options
+
+- **Independent generated rhythm items chained in one exercise**: each item would restart the rhythm and break continuity. Rejected in favour of one continuous long rhythm split into **Segments**.
+- **No measure boundaries inside a Segment**: values could never cross a barline, so the staff could never exercise **Ties**. Rejected; measures are respected for generation only as internal ties, never as **Segment** boundaries.
+- **Draw measures without barlines on the staff**: hides the notation that justifies reading rhythm on a staff. Rejected; internal barlines and **Ties** are rendered, and segments carry none at their boundaries.
+- **Keep per-note playback on the question prompt**: gives away the pitches or onsets one by one. Rejected; full replay remains unlimited, and individual playback applies only to the learner's written answer.
+
+## Consequences
+
+- The Question answer contract must support ordered sequences, and Answer controls gain dictation variants with read-only first events and read-only correction.
+- A long segmented dictation remains one Question for Quiz, Progress, Review, and SRS, with its score aggregated from the measures.
+- If rendering **Ties** with VexFlow is not reasonable, the staff rendering path may move to a higher-level library such as OSMD while keeping the same public representation seam.
