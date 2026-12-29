@@ -228,16 +228,74 @@ describe('tapped rhythm dictation generator and template axes', () => {
 			timing: 'memory'
 		});
 		expect(validateQuestionTemplate(staffAudioMemory)).toEqual([]);
-		const silentStaffMemory = tappedRhythmTemplate('easy', {
-			id: 'tpl-memory-staff-silent',
-			representations: ['staff'],
-			promptRepresentation: 'staff',
-			promptAudio: false,
+		const pianoRollAudioMemory = tappedRhythmTemplate('easy', {
+			id: 'tpl-memory-piano-roll-audio',
+			representations: ['piano-roll'],
+			promptRepresentation: 'piano-roll',
+			promptAudio: true,
 			timing: 'memory'
 		});
-		expect(validateQuestionTemplate(silentStaffMemory).map((issue) => issue.code)).toContain(
-			'memory-requires-audio'
-		);
+		expect(validateQuestionTemplate(pianoRollAudioMemory)).toEqual([]);
+		for (const promptRepresentation of ['staff', 'piano-roll'] as const) {
+			const silentMemory = tappedRhythmTemplate('easy', {
+				id: `tpl-memory-${promptRepresentation}-silent`,
+				representations: [promptRepresentation],
+				promptRepresentation,
+				promptAudio: false,
+				timing: 'memory'
+			});
+			expect(validateQuestionTemplate(silentMemory).map((issue) => issue.code)).toContain(
+				'memory-requires-audio'
+			);
+		}
+	});
+
+	it('generates memory Questions that keep the same onset evaluation as live', () => {
+		for (const variant of [
+			{
+				promptRepresentation: 'audio' as const,
+				representations: ['audio'] as const,
+				promptAudio: undefined
+			},
+			{
+				promptRepresentation: 'staff' as const,
+				representations: ['staff'] as const,
+				promptAudio: true
+			},
+			{
+				promptRepresentation: 'piano-roll' as const,
+				representations: ['piano-roll'] as const,
+				promptAudio: true
+			}
+		]) {
+			const template = tappedRhythmTemplate('easy', {
+				id: `tpl-memory-eval-${variant.promptRepresentation}`,
+				representations: [...variant.representations],
+				promptRepresentation: variant.promptRepresentation,
+				...(variant.promptAudio === undefined ? {} : { promptAudio: variant.promptAudio }),
+				timing: 'memory'
+			});
+			const live = tappedRhythmTemplate('easy', {
+				id: `tpl-live-eval-${variant.promptRepresentation}`,
+				representations: [...variant.representations],
+				promptRepresentation: variant.promptRepresentation,
+				...(variant.promptAudio === undefined ? {} : { promptAudio: variant.promptAudio }),
+				timing: 'live'
+			});
+			const memoryQuestion = instantiateQuestion(template, { seed: 11 });
+			const liveQuestion = instantiateQuestion(live, { seed: 11 });
+			expect(memoryQuestion.timing).toBe('memory');
+			expect(memoryQuestion.parameters?.timing).toBe('memory');
+			const onsets = tappedRhythmDictationExpectedOnsets(memoryQuestion);
+			expect(tappedRhythmDictationExpectedOnsets(liveQuestion)).toEqual(onsets);
+			const taps = onsets.map((onset, index) => (index === 1 ? onset + 0.1 : onset));
+			expect(evaluateAnswer(memoryQuestion, taps).status).toBe(
+				evaluateAnswer(liveQuestion, taps).status
+			);
+			expect(evaluateAnswer(memoryQuestion, taps).correct).toBe(true);
+			expect(evaluateAnswer(memoryQuestion, [...taps, onsets[0] + 0.6]).correct).toBe(false);
+			expect(evaluateTappedRhythmDictation(memoryQuestion, taps).attempts[1]?.status).toBe('late');
+		}
 	});
 
 	it('rejects a visual prompt whose representation does not match its prompt axis', () => {

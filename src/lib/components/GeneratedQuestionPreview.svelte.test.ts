@@ -29,7 +29,7 @@ describe('GeneratedQuestionPreview', () => {
 		const tappedDictationCards = cards.filter((card) =>
 			(card.getAttribute('data-question-id') ?? '').includes('preview-tapped-rhythm-dictation')
 		);
-		expect(tappedDictationCards).toHaveLength(15);
+		expect(tappedDictationCards).toHaveLength(24);
 		expect(labels.some((label) => label.includes('Tapped rhythm dictation'))).toBe(true);
 		for (const promptRepresentation of ['staff', 'piano-roll']) {
 			for (const promptAudio of ['true', 'false']) {
@@ -41,6 +41,15 @@ describe('GeneratedQuestionPreview', () => {
 				);
 				expect(variants.length).toBeGreaterThan(0);
 			}
+		}
+		for (const promptRepresentation of ['audio', 'staff', 'piano-roll']) {
+			const memoryVariants = tappedDictationCards.filter(
+				(card) =>
+					card.getAttribute('data-prompt-representation') === promptRepresentation &&
+					card.getAttribute('data-prompt-audio') === 'true' &&
+					card.getAttribute('data-timing') === 'memory'
+			);
+			expect(memoryVariants.length).toBe(3);
 		}
 		const longDictationCards = cards.filter((card) =>
 			(card.getAttribute('data-question-id') ?? '').includes('preview-long-rhythm-dictation')

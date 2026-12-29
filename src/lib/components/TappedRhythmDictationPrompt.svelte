@@ -20,10 +20,12 @@
 	let {
 		question,
 		disabled = false,
+		hidden = false,
 		onAudioConsumed
 	}: {
 		question: Question;
 		disabled?: boolean;
+		hidden?: boolean;
 		onAudioConsumed?: () => void;
 	} = $props();
 
@@ -86,8 +88,16 @@
 	data-testid="tapped-rhythm-dictation-prompt"
 	data-prompt-representation={promptRepresentation}
 	data-prompt-audio={promptHasAudio ? 'true' : 'false'}
+	data-hidden={hidden ? 'true' : 'false'}
 >
-	{#if promptRepresentation === 'staff'}
+	{#if hidden}
+		<p
+			class="text-center text-sm text-muted-foreground"
+			data-testid="tapped-rhythm-dictation-prompt-hidden"
+		>
+			{m.dictation_prompt_hidden()}
+		</p>
+	{:else if promptRepresentation === 'staff'}
 		<div class="flex flex-col gap-1">
 			<p class="text-xs font-medium text-muted-foreground">
 				{m.dictation_staff_prompt_label()}
@@ -126,7 +136,7 @@
 		</div>
 	{/if}
 
-	{#if promptHasAudio}
+	{#if !hidden && promptHasAudio}
 		<div class="flex flex-wrap items-center justify-center gap-2">
 			<Button
 				variant="secondary"

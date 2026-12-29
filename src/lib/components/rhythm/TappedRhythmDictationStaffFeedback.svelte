@@ -11,6 +11,7 @@
 		detail,
 		phase,
 		playing,
+		showTargets = true,
 		minBeat,
 		maxBeat,
 		toleranceBeats,
@@ -21,6 +22,7 @@
 		detail: { tapDetails: readonly TappedRhythmDictationTapDetail[] };
 		phase: number;
 		playing: boolean;
+		showTargets?: boolean;
 		minBeat: number;
 		maxBeat: number;
 		toleranceBeats: number;
@@ -68,6 +70,8 @@
 	$effect(() => {
 		void values;
 		void onsets;
+		void showTargets;
+		if (!showTargets && notePoints.length > 0) notePoints = [];
 		let cancelled = false;
 		const run = () => {
 			if (!cancelled) measure();
@@ -145,14 +149,16 @@
 	data-prompt-representation="staff"
 >
 	<div class="w-fit">
-		<StaffNotation
-			notes={staffNotes}
-			mode="rhythm"
-			clef="none"
-			selectable={false}
-			editable={false}
-			containerTestId={`${testIdPrefix}-tapped-rhythm-dictation-staff-surface`}
-		/>
+		{#if showTargets}
+			<StaffNotation
+				notes={staffNotes}
+				mode="rhythm"
+				clef="none"
+				selectable={false}
+				editable={false}
+				containerTestId={`${testIdPrefix}-tapped-rhythm-dictation-staff-surface`}
+			/>
+		{/if}
 		<svg
 			width={staffWidth}
 			height={FEEDBACK_HEIGHT}
@@ -170,27 +176,29 @@
 				stroke="var(--border)"
 				stroke-width="1"
 			/>
-			{#each onsets as onset, index (index)}
-				<line
-					x1={xForBeat(onset)}
-					y1={14}
-					x2={xForBeat(onset)}
-					y2={FEEDBACK_HEIGHT - 10}
-					stroke="var(--primary)"
-					stroke-width="2"
-					opacity="0.55"
-					data-testid={`${testIdPrefix}-tapped-rhythm-dictation-target-${index}`}
-					data-onset={onset}
-					data-note-x={notePoints[index]?.x ?? ''}
-				/>
-				<circle
-					cx={xForBeat(onset)}
-					cy={FEEDBACK_HEIGHT / 2}
-					r="5"
-					class="fill-primary"
-					data-testid={`${testIdPrefix}-tapped-rhythm-dictation-target-dot-${index}`}
-				/>
-			{/each}
+			{#if showTargets}
+				{#each onsets as onset, index (index)}
+					<line
+						x1={xForBeat(onset)}
+						y1={14}
+						x2={xForBeat(onset)}
+						y2={FEEDBACK_HEIGHT - 10}
+						stroke="var(--primary)"
+						stroke-width="2"
+						opacity="0.55"
+						data-testid={`${testIdPrefix}-tapped-rhythm-dictation-target-${index}`}
+						data-onset={onset}
+						data-note-x={notePoints[index]?.x ?? ''}
+					/>
+					<circle
+						cx={xForBeat(onset)}
+						cy={FEEDBACK_HEIGHT / 2}
+						r="5"
+						class="fill-primary"
+						data-testid={`${testIdPrefix}-tapped-rhythm-dictation-target-dot-${index}`}
+					/>
+				{/each}
+			{/if}
 			{#each detail.tapDetails as tap, index (index)}
 				<circle
 					cx={xForBeat(tap.beat)}

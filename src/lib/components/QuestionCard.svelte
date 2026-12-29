@@ -187,6 +187,14 @@
 	const audioOnly = $derived(questionUsesAudioPrompt(question));
 	let consumedQuestionId = $state<string | null>(null);
 	const audioConsumed = $derived(consumedQuestionId === question.id);
+	let hiddenPromptQuestionId = $state<string | null>(null);
+	let hiddenPrompt = $state(false);
+	const promptHidden = $derived(hiddenPromptQuestionId === question.id ? hiddenPrompt : false);
+
+	function setPromptHidden(hidden: boolean) {
+		hiddenPromptQuestionId = question.id;
+		hiddenPrompt = hidden;
+	}
 	const audioGated = $derived(
 		audioOnly &&
 			!audioConsumed &&
@@ -356,7 +364,12 @@
 		</div>
 	{:else if kind === 'tapped-rhythm-dictation'}
 		<div class="mt-4">
-			<TappedRhythmDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
+			<TappedRhythmDictationPrompt
+				{question}
+				{disabled}
+				hidden={promptHidden}
+				onAudioConsumed={markAudioConsumed}
+			/>
 		</div>
 	{:else if kind === 'long-rhythm-dictation'}
 		<div class="mt-4">
@@ -435,6 +448,7 @@
 					disabled={answerDisabled}
 					showCorrection={showCorrectAnswer}
 					{testIdPrefix}
+					onPromptHiddenChange={setPromptHidden}
 					onAnswer={(value) => answer(value)}
 				/>
 			{:else if control === 'long-rhythm-dictation' || kind === 'long-rhythm-dictation'}

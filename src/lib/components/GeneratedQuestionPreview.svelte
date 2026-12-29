@@ -174,6 +174,37 @@
 				}))
 			)
 		),
+		...(['easy', 'medium', 'hard'] as const).map((difficulty): QuestionTemplate => ({
+			id: `preview-tapped-rhythm-dictation-${difficulty}-memory`,
+			topicId: 'custom',
+			generator: { kind: 'tapped-rhythm-dictation' },
+			format: 'construct',
+			perception: 'hear',
+			production: 'play',
+			difficulty,
+			representations: ['audio'],
+			answerControls: ['tapped-rhythm-dictation'],
+			promptRepresentation: 'audio',
+			answerMode: 'tapped',
+			timing: 'memory'
+		})),
+		...(['easy', 'medium', 'hard'] as const).flatMap((difficulty) =>
+			(['staff', 'piano-roll'] as const).map((promptRepresentation): QuestionTemplate => ({
+				id: `preview-tapped-rhythm-dictation-${difficulty}-${promptRepresentation}-audio-memory`,
+				topicId: 'custom',
+				generator: { kind: 'tapped-rhythm-dictation' },
+				format: 'construct',
+				perception: 'hear',
+				production: 'play',
+				difficulty,
+				representations: [promptRepresentation],
+				answerControls: ['tapped-rhythm-dictation'],
+				promptRepresentation,
+				promptAudio: true,
+				answerMode: 'tapped',
+				timing: 'memory'
+			}))
+		),
 		...(['easy', 'medium', 'hard'] as const).flatMap((difficulty) =>
 			[
 				{ idSuffix: '4-4', constraints: undefined },
@@ -311,6 +342,14 @@
 								<dd>
 									{messageTextWith(getAnswerControlDefinition(question.answerControl).messageKey) ??
 										question.answerControl}
+								</dd>
+							{/if}
+							{#if question.timing}
+								<dt class="text-muted-foreground">{m.preview_timing()}</dt>
+								<dd data-testid="generated-question-timing">
+									{question.timing === 'memory'
+										? m.dictation_timing_memory()
+										: m.dictation_timing_live()}
 								</dd>
 							{/if}
 							<dt class="text-muted-foreground">{m.preview_expected_answer()}</dt>

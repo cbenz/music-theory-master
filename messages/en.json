@@ -2231,5 +2231,14 @@
 	"dictation_long_measure": "Measure {index}",
 	"dictation_long_measure_passed": "passed",
 	"dictation_long_measure_failed": "failed",
-	"dictation_long_feedback_score": "Score: {score}/10"
+	"dictation_long_feedback_score": "Score: {score}/10",
+	"dictation_prompt_hidden": "Prompt hidden. Tap from memory.",
+	"dictation_tapping_presenting": "Listen and remember the rhythm.",
+	"dictation_tapping_start_memory": "Start from memory",
+	"dictation_tapping_ready_memory": "Replay the rhythm if needed, then start tapping its onsets from memory.",
+	"dictation_tapping_ready_memory_visual": "Read the rhythm, then start tapping its onsets from memory.",
+	"dictation_tapping_ready_memory_visual_audio": "Read the rhythm and listen if needed, then start tapping its onsets from memory.",
+	"preview_timing": "Timing",
+	"dictation_timing_live": "Live",
+	"dictation_timing_memory": "Memory"
 }

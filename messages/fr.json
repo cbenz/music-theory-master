@@ -2231,5 +2231,14 @@
 	"dictation_long_measure": "Mesure {index}",
 	"dictation_long_measure_passed": "validée",
 	"dictation_long_measure_failed": "échouée",
-	"dictation_long_feedback_score": "Score : {score}/10"
+	"dictation_long_feedback_score": "Score : {score}/10",
+	"dictation_prompt_hidden": "Prompt masqué. Tapez de mémoire.",
+	"dictation_tapping_presenting": "Écoutez et mémorisez le rythme.",
+	"dictation_tapping_start_memory": "Commencer de mémoire",
+	"dictation_tapping_ready_memory": "Réécoutez le rythme si besoin, puis commencez à taper ses débuts de mémoire.",
+	"dictation_tapping_ready_memory_visual": "Lisez le rythme, puis commencez à taper ses débuts de mémoire.",
+	"dictation_tapping_ready_memory_visual_audio": "Lisez le rythme et écoutez si besoin, puis commencez à taper ses débuts de mémoire.",
+	"preview_timing": "Timing",
+	"dictation_timing_live": "En direct",
+	"dictation_timing_memory": "De mémoire"
 }
