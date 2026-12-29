@@ -1,6 +1,8 @@
 import { isAwardTier } from './awards';
 import { clone } from './shared';
 import {
+	isDictationAnswerMode,
+	isDictationTiming,
 	isLayer,
 	isPerception,
 	isProduction,
@@ -103,6 +105,8 @@ function normalizeQuestionSnapshot(value: unknown): Question {
 		...(isRepresentation(value.promptRepresentation)
 			? { promptRepresentation: normalizeRepresentation(value.promptRepresentation) }
 			: {}),
+		...(isDictationAnswerMode(value.answerMode) ? { answerMode: value.answerMode } : {}),
+		...(isDictationTiming(value.timing) ? { timing: value.timing } : {}),
 		...(isAnswerControlId(value.answerControl) ? { answerControl: value.answerControl } : {}),
 		...(value.difficulty === 'easy' || value.difficulty === 'medium' || value.difficulty === 'hard'
 			? { difficulty: value.difficulty }
@@ -475,6 +479,12 @@ function validateQuestionSnapshot(value: unknown, path: string): void {
 	}
 	if (value.promptRepresentation !== undefined && !isRepresentation(value.promptRepresentation)) {
 		invalid(`${path}.promptRepresentation`, 'must be a valid representation');
+	}
+	if (value.answerMode !== undefined && !isDictationAnswerMode(value.answerMode)) {
+		invalid(`${path}.answerMode`, 'must be written or tapped');
+	}
+	if (value.timing !== undefined && !isDictationTiming(value.timing)) {
+		invalid(`${path}.timing`, 'must be live or memory');
 	}
 }
 

@@ -4,12 +4,16 @@ import {
 	type AnswerControlId
 } from './answer-controls';
 import {
+	isDictationAnswerMode,
+	isDictationTiming,
 	isLayer,
 	isPerception,
 	validateRepresentationList,
 	isProduction,
 	isQuestionDifficulty,
 	isQuestionFormat,
+	type DictationAnswerMode,
+	type DictationTiming,
 	type Hint,
 	type Perception,
 	type Production,
@@ -39,17 +43,24 @@ import {
 	type GeneratorKind,
 	type GeneratorSpec,
 	type MusicalObject,
+	type NoteDictationGeneratorConstraints,
+	type TappedRhythmDictationGeneratorConstraints,
 	type WrittenRhythmDictationGeneratorConstraints
 } from './object-generators';
 import { stableQuestionId } from './questions';
 import { createSeededRandom, type SeededRandom } from './random';
 import {
+	TAPPED_RHYTHM_DICTATION_TEMPO,
+	TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS,
 	WRITTEN_RHYTHM_DICTATION_TEMPO,
 	generateNoteDictationObject,
+	generateTappedRhythmDictationObject,
 	generateWrittenRhythmDictationObject,
 	resolveNoteDictationProfile,
 	resolveWrittenRhythmDictationProfile,
+	rhythmOnsetsFromValues,
 	validateNoteDictationDifficultyConstraints,
+	validateTappedRhythmDictationDifficultyConstraints,
 	validateWrittenRhythmDictationDifficultyConstraints
 } from './dictation';
 import {
@@ -83,6 +94,10 @@ export type QuestionTemplate = {
 	answerControls: AnswerControlId[];
 	/** Surface that presents the prompt when it differs from the answer surface. */
 	promptRepresentation?: Representation;
+	/** Dictation answer mode: written surface or tapped onsets. */
+	answerMode?: DictationAnswerMode;
+	/** Dictation timing: live while the prompt plays or from memory after it. */
+	timing?: DictationTiming;
 	/** Optional message key overriding the generated statement prompt. */
 	promptKey?: string;
 	discriminate?: DiscriminateTemplateOptions;
@@ -130,7 +145,30 @@ function predicateMatchesKind(kind: GeneratorKind, predicate: DiscriminatePredic
 }
 
 function isDictationKind(kind: GeneratorKind): boolean {
-	return kind === 'note-dictation' || kind === 'written-rhythm-dictation';
+	return (
+		kind === 'note-dictation' ||
+		kind === 'written-rhythm-dictation' ||
+		kind === 'tapped-rhythm-dictation'
+	);
+}
+
+function isRhythmDictationKind(kind: GeneratorKind): boolean {
+	return kind === 'written-rhythm-dictation' || kind === 'tapped-rhythm-dictation';
+}
+
+function templateDictationAnswerMode(
+	template: Pick<QuestionTemplate, 'generator' | 'answerControls' | 'answerMode'>
+): DictationAnswerMode | undefined {
+	if (template.answerMode !== undefined) {
+		return isDictationAnswerMode(template.answerMode) ? template.answerMode : undefined;
+	}
+	const controls = Array.isArray(template.answerControls) ? template.answerControls : [];
+	if (controls.includes('tapped-rhythm-dictation')) return 'tapped';
+	if (controls.includes('written-rhythm-dictation')) return 'written';
+	const kind = isProducerKind(template.generator) ? template.generator.kind : undefined;
+	if (kind === 'tapped-rhythm-dictation') return 'tapped';
+	if (kind === 'written-rhythm-dictation' || kind === 'note-dictation') return 'written';
+	return undefined;
 }
 
 function isComparableKind(kind: GeneratorKind): boolean {
@@ -156,6 +194,7 @@ function objectMetric(object: MusicalObject): number {
 		case 'note-dictation':
 			return object.notes[0]?.midi ?? 0;
 		case 'written-rhythm-dictation':
+		case 'tapped-rhythm-dictation':
 			return object.beats;
 	}
 }
@@ -227,7 +266,9 @@ function validateTemplateAnswerControls(
 			);
 			continue;
 		}
-		if (allowedControls && !allowedControls.includes(control)) {
+		const crossRhythmControl =
+			generator?.kind === 'written-rhythm-dictation' && control === 'tapped-rhythm-dictation';
+		if (allowedControls && !allowedControls.includes(control) && !crossRhythmControl) {
 			issues.push(
 				issue(
 					'incompatible-answer-control',
@@ -375,14 +416,86 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			);
 		}
 	}
-	if (isProducerKind(template.generator) && isDictationKind(template.generator.kind)) {
+	const isDictationTemplate =
+		isProducerKind(template.generator) && isDictationKind(template.generator.kind);
+	const resolvedAnswerMode = isDictationTemplate
+		? templateDictationAnswerMode(template)
+		: undefined;
+	if (isDictationTemplate && template.generator) {
+		const kind = template.generator.kind;
+		const isNote = kind === 'note-dictation';
+		const effectiveAnswerMode: DictationAnswerMode =
+			resolvedAnswerMode ?? (kind === 'tapped-rhythm-dictation' ? 'tapped' : 'written');
 		const label =
-			template.generator.kind === 'note-dictation' ? 'Note dictation' : 'Written rhythm dictation';
+			effectiveAnswerMode === 'tapped'
+				? 'Tapped rhythm dictation'
+				: isNote
+					? 'Note dictation'
+					: 'Written rhythm dictation';
+		if (template.answerMode !== undefined && !isDictationAnswerMode(template.answerMode)) {
+			issues.push(
+				issue(
+					'invalid-dictation-answer-mode',
+					`Unknown dictation answer mode ${String(template.answerMode)}`,
+					'answerMode'
+				)
+			);
+		}
+		if (template.timing !== undefined && !isDictationTiming(template.timing)) {
+			issues.push(
+				issue(
+					'invalid-dictation-timing',
+					`Unknown dictation timing ${String(template.timing)}`,
+					'timing'
+				)
+			);
+		}
+		const effectiveTiming: DictationTiming = isDictationTiming(template.timing)
+			? template.timing
+			: 'live';
+		if (isNote && effectiveAnswerMode !== 'written') {
+			issues.push(
+				issue(
+					'incoherent-classification',
+					'Note dictation only supports written answer mode',
+					'answerMode'
+				)
+			);
+		}
+		const controls = Array.isArray(template.answerControls) ? template.answerControls : [];
+		if (isRhythmDictationKind(kind)) {
+			if (
+				effectiveAnswerMode === 'tapped' &&
+				controls.includes('written-rhythm-dictation') &&
+				!controls.includes('tapped-rhythm-dictation')
+			) {
+				issues.push(
+					issue(
+						'incoherent-classification',
+						'Tapped rhythm dictation requires the tapped-rhythm-dictation Answer control',
+						'answerControls'
+					)
+				);
+			}
+			if (
+				effectiveAnswerMode === 'written' &&
+				controls.includes('tapped-rhythm-dictation') &&
+				!controls.includes('written-rhythm-dictation')
+			) {
+				issues.push(
+					issue(
+						'incoherent-classification',
+						'Written rhythm dictation requires the written-rhythm-dictation Answer control',
+						'answerControls'
+					)
+				);
+			}
+		}
 		if (template.promptRepresentation === undefined) {
 			issues.push(
 				issue(
 					'missing-prompt-representation',
-					`${label} templates must declare an audio prompt representation`,
+					`${label} templates must declare a prompt representation`,
 					'promptRepresentation'
 				)
 			);
@@ -394,12 +507,33 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 					'promptRepresentation'
 				)
 			);
-		} else if (normalizeRepresentation(template.promptRepresentation) !== 'audio') {
+		} else {
+			const normalizedPrompt = normalizeRepresentation(template.promptRepresentation);
+			if (normalizedPrompt !== 'audio') {
+				if (effectiveTiming === 'memory') {
+					issues.push(
+						issue(
+							'memory-requires-audio',
+							'Memory dictation timing requires an audio prompt representation',
+							'timing'
+						)
+					);
+				}
+				issues.push(
+					issue(
+						'incompatible-prompt-representation',
+						`${label} must use the audio prompt representation`,
+						'promptRepresentation'
+					)
+				);
+			}
+		}
+		if (isRhythmDictationKind(kind) && effectiveTiming === 'memory') {
 			issues.push(
 				issue(
-					'incompatible-prompt-representation',
-					`${label} must use the audio prompt representation`,
-					'promptRepresentation'
+					'unsupported-dictation-timing',
+					'Memory dictation timing is not supported in this slice',
+					'timing'
 				)
 			);
 		}
@@ -419,10 +553,15 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 			);
 		}
 		if (isQuestionDifficulty(template.difficulty)) {
-			const constraintIssues =
-				template.generator.kind === 'note-dictation'
-					? validateNoteDictationDifficultyConstraints(
-							template.generator.constraints,
+			const constraintIssues = isNote
+				? validateNoteDictationDifficultyConstraints(
+						template.generator.constraints as NoteDictationGeneratorConstraints | undefined,
+						template.difficulty
+					)
+				: effectiveAnswerMode === 'tapped'
+					? validateTappedRhythmDictationDifficultyConstraints(
+							template.generator.constraints as
+								TappedRhythmDictationGeneratorConstraints | undefined,
 							template.difficulty
 						)
 					: validateWrittenRhythmDictationDifficultyConstraints(
@@ -452,6 +591,26 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 					'unexpected-prompt-representation',
 					'Only dictation templates may declare a distinct prompt representation',
 					'promptRepresentation'
+				)
+			);
+		}
+	}
+	if (!isDictationTemplate) {
+		if (template.answerMode !== undefined) {
+			issues.push(
+				issue(
+					'unexpected-dictation-axis',
+					'Only dictation templates may declare an answer mode',
+					'answerMode'
+				)
+			);
+		}
+		if (template.timing !== undefined) {
+			issues.push(
+				issue(
+					'unexpected-dictation-axis',
+					'Only dictation templates may declare a timing',
+					'timing'
 				)
 			);
 		}
@@ -513,18 +672,23 @@ export function validateQuestionTemplate(template: QuestionTemplate): Validation
 				);
 			}
 		}
-		if (
-			isProducerKind(template.generator) &&
-			isDictationKind(template.generator.kind) &&
-			!(normalizedRepresentations.length === 1 && normalizedRepresentations[0] === 'piano-roll')
-		) {
-			issues.push(
-				issue(
-					'invalid-representation-combination',
-					`${template.generator.kind === 'note-dictation' ? 'Note' : 'Written rhythm'} dictation answers use the piano-roll representation only`,
-					'representations'
-				)
-			);
+		if (isProducerKind(template.generator) && isDictationKind(template.generator.kind)) {
+			const tapped = resolvedAnswerMode === 'tapped';
+			const expectedRepresentation = tapped ? 'audio' : 'piano-roll';
+			if (!(
+				normalizedRepresentations.length === 1 &&
+				normalizedRepresentations[0] === expectedRepresentation
+			)) {
+				issues.push(
+					issue(
+						'invalid-representation-combination',
+						tapped
+							? 'Tapped rhythm dictation answers use the audio representation only in this slice'
+							: `${template.generator.kind === 'note-dictation' ? 'Note' : 'Written rhythm'} dictation answers use the piano-roll representation only`,
+						'representations'
+					)
+				);
+			}
 		}
 		const coherent = coherentRepresentations({
 			perception: template.perception,
@@ -737,6 +901,7 @@ function fixPresentedObject(
 		case 'note-dictation':
 			return object;
 		case 'written-rhythm-dictation':
+		case 'tapped-rhythm-dictation':
 			return object;
 	}
 }
@@ -744,7 +909,8 @@ function fixPresentedObject(
 function buildFixedAnswer(
 	object: MusicalObject,
 	format: QuestionFormat,
-	objects: readonly MusicalObject[]
+	objects: readonly MusicalObject[],
+	dictationOptions: { answerMode?: DictationAnswerMode; timing?: DictationTiming } = {}
 ): FixedAnswer {
 	const presented = format === 'fix' ? fixPresentedObject(object, objects) : object;
 	const hasAccidental = objects.some((candidate) => {
@@ -837,7 +1003,31 @@ function buildFixedAnswer(
 				},
 				optionsCount: undefined
 			};
-		case 'written-rhythm-dictation': {
+		case 'written-rhythm-dictation':
+		case 'tapped-rhythm-dictation': {
+			const tapped =
+				dictationOptions.answerMode === 'tapped' || object.kind === 'tapped-rhythm-dictation';
+			if (tapped) {
+				const onsets = rhythmOnsetsFromValues(object.values);
+				return {
+					expectedAnswer: {
+						type: 'tapped-rhythm-dictation',
+						value: onsets
+					},
+					parameters: {
+						kind: 'tapped-rhythm-dictation',
+						beats: object.beats,
+						tempoBpm: TAPPED_RHYTHM_DICTATION_TEMPO,
+						toleranceBeats: TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS,
+						valueCount: object.values.length,
+						onsetCount: onsets.length,
+						answerMode: 'tapped',
+						timing: dictationOptions.timing ?? 'live',
+						presentedObject: format === 'fix' ? presented : undefined
+					},
+					optionsCount: undefined
+				};
+			}
 			let start = 0;
 			const events = object.values.map((value) => {
 				const duration = rhythmValueBeats(value);
@@ -854,6 +1044,7 @@ function buildFixedAnswer(
 					kind: 'written-rhythm-dictation',
 					beats: object.beats,
 					tempoBpm: WRITTEN_RHYTHM_DICTATION_TEMPO,
+					answerMode: 'written',
 					valueCount: object.values.length,
 					presentedObject: format === 'fix' ? presented : undefined
 				},
@@ -926,7 +1117,9 @@ function instantiateWithRandom(
 	const controls = template.answerControls.filter(
 		(control) =>
 			isAnswerControlId(control) &&
-			allowedControls.includes(control) &&
+			(allowedControls.includes(control) ||
+				(template.generator.kind === 'written-rhythm-dictation' &&
+					control === 'tapped-rhythm-dictation')) &&
 			answerControlSupportsFormat(control, template.generator.kind, template.format) &&
 			isAnswerControlCompatible(control, representation)
 	);
@@ -944,7 +1137,15 @@ function instantiateWithRandom(
 							random
 						)
 					]
-				: enumerateGeneratorObjects(template.generator);
+				: template.generator.kind === 'tapped-rhythm-dictation'
+					? [
+							generateTappedRhythmDictationObject(
+								template.generator.constraints,
+								template.difficulty,
+								random
+							)
+						]
+					: enumerateGeneratorObjects(template.generator);
 
 	let object: MusicalObject;
 	let candidates: MusicalObject[] | undefined;
@@ -983,8 +1184,21 @@ function instantiateWithRandom(
 		object = objects[Math.floor(random() * objects.length)]!;
 	}
 
+	const dictationAnswerMode = isDictationKind(template.generator.kind)
+		? templateDictationAnswerMode(template)
+		: undefined;
+	const effectiveAnswerMode: DictationAnswerMode | undefined =
+		dictationAnswerMode ??
+		(template.generator.kind === 'tapped-rhythm-dictation' ? 'tapped' : undefined);
+	const effectiveTiming: DictationTiming | undefined = isDictationTiming(template.timing)
+		? template.timing
+		: undefined;
+	const typeObject: GeneratorKind =
+		template.generator.kind === 'written-rhythm-dictation' && effectiveAnswerMode === 'tapped'
+			? 'tapped-rhythm-dictation'
+			: template.generator.kind;
 	const typeLabel: QuestionTypeLabel = {
-		object: template.generator.kind,
+		object: typeObject,
 		perception: template.perception,
 		production: template.production,
 		format: template.format
@@ -1004,7 +1218,10 @@ function instantiateWithRandom(
 			}))
 		};
 	} else {
-		const fixed = buildFixedAnswer(object, template.format, objects);
+		const fixed = buildFixedAnswer(object, template.format, objects, {
+			answerMode: effectiveAnswerMode,
+			timing: effectiveTiming
+		});
 		if (
 			fixed.optionsCount !== undefined &&
 			fixed.optionsCount < 2 &&
@@ -1028,7 +1245,10 @@ function instantiateWithRandom(
 			parameters.startOctave = profile.startOctave;
 			parameters.octaves = profile.octaves;
 		}
-		if (template.generator.kind === 'written-rhythm-dictation') {
+		if (
+			template.generator.kind === 'written-rhythm-dictation' ||
+			template.generator.kind === 'tapped-rhythm-dictation'
+		) {
 			const profile = resolveWrittenRhythmDictationProfile(
 				template.generator.constraints,
 				template.difficulty
@@ -1040,12 +1260,15 @@ function instantiateWithRandom(
 		delete parameters.presentedObject;
 	}
 
+	const effectiveTapped = effectiveAnswerMode === 'tapped';
 	const generatedPromptKey =
 		template.generator.kind === 'note-dictation'
 			? 'generated_prompt_note_dictation'
-			: template.generator.kind === 'written-rhythm-dictation'
-				? 'generated_prompt_written_rhythm_dictation'
-				: `generated_prompt_${template.format}`;
+			: effectiveTapped
+				? 'generated_prompt_tapped_rhythm_dictation'
+				: template.generator.kind === 'written-rhythm-dictation'
+					? 'generated_prompt_written_rhythm_dictation'
+					: `generated_prompt_${template.format}`;
 	const id = questionIdFor(template, object, candidates, representation, answerControl);
 	const question: Question = {
 		id,
@@ -1060,6 +1283,10 @@ function instantiateWithRandom(
 		representations: [representation],
 		...(template.promptRepresentation
 			? { promptRepresentation: normalizeRepresentation(template.promptRepresentation) }
+			: {}),
+		...(effectiveAnswerMode ? { answerMode: effectiveAnswerMode } : {}),
+		...(isRhythmDictationKind(template.generator.kind)
+			? { timing: effectiveTiming ?? 'live' }
 			: {}),
 		...(answerControl ? { answerControl } : {}),
 		difficulty: template.difficulty,

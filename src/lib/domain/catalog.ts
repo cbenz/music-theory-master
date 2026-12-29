@@ -62,6 +62,20 @@ export type QuestionFormat = (typeof QUESTION_FORMATS)[number];
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
 export type QuestionDifficulty = (typeof DIFFICULTIES)[number];
 
+export const DICTATION_ANSWER_MODES = ['written', 'tapped'] as const;
+export type DictationAnswerMode = (typeof DICTATION_ANSWER_MODES)[number];
+
+export const DICTATION_TIMINGS = ['live', 'memory'] as const;
+export type DictationTiming = (typeof DICTATION_TIMINGS)[number];
+
+export function isDictationAnswerMode(value: unknown): value is DictationAnswerMode {
+	return typeof value === 'string' && (DICTATION_ANSWER_MODES as readonly string[]).includes(value);
+}
+
+export function isDictationTiming(value: unknown): value is DictationTiming {
+	return typeof value === 'string' && (DICTATION_TIMINGS as readonly string[]).includes(value);
+}
+
 export type QuestionTypeLabel = {
 	object: GeneratorKind;
 	perception: Perception;
@@ -111,6 +125,8 @@ export type Question = {
 	expectedAnswer: Answer;
 	representations: Representation[];
 	promptRepresentation?: Representation;
+	answerMode?: DictationAnswerMode;
+	timing?: DictationTiming;
 	answerControl?: AnswerControlId;
 	difficulty?: QuestionDifficulty;
 	typeLabel?: QuestionTypeLabel;

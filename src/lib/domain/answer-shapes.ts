@@ -232,6 +232,50 @@ function validateWrittenRhythmDictationAnswerShape(
 	return issues;
 }
 
+function validateTappedRhythmDictationAnswerShape(
+	question: Question,
+	path: string
+): ValidationIssue[] {
+	const issues: ValidationIssue[] = [];
+	const generated = question.generated?.object;
+	if (
+		generated &&
+		generated.kind !== 'tapped-rhythm-dictation' &&
+		generated.kind !== 'written-rhythm-dictation'
+	) {
+		return [
+			issue(
+				'incompatible-answer-control',
+				`Answer control tapped-rhythm-dictation does not apply to ${generated.kind} objects`,
+				`${path}.answerControl`
+			)
+		];
+	}
+	const expected = question.expectedAnswer;
+	const value = expected?.type === 'tapped-rhythm-dictation' ? expected.value : undefined;
+	const shapeValid =
+		expected?.type === 'tapped-rhythm-dictation' &&
+		Array.isArray(value) &&
+		value.length >= 2 &&
+		value.every(
+			(item, index) =>
+				typeof item === 'number' &&
+				Number.isFinite(item) &&
+				item >= 0 &&
+				(index === 0 ? item === 0 : item > (value[index - 1] as number))
+		);
+	if (!shapeValid) {
+		issues.push(
+			issue(
+				'invalid-dictation-answer',
+				'Question expected answer shape does not match tapped-rhythm-dictation',
+				`${path}.expectedAnswer`
+			)
+		);
+	}
+	return issues;
+}
+
 function validateBuilderAnswerShape(
 	control: BuilderAnswerControlId,
 	question: Question,
@@ -352,9 +396,11 @@ export function validateQuestionAnswerShape(
 		);
 	} else if (isDictationAnswerControl(control)) {
 		issues.push(
-			...(control === 'written-rhythm-dictation'
-				? validateWrittenRhythmDictationAnswerShape(question as Question, path)
-				: validateNoteDictationAnswerShape(question as Question, path))
+			...(control === 'tapped-rhythm-dictation'
+				? validateTappedRhythmDictationAnswerShape(question as Question, path)
+				: control === 'written-rhythm-dictation'
+					? validateWrittenRhythmDictationAnswerShape(question as Question, path)
+					: validateNoteDictationAnswerShape(question as Question, path))
 		);
 	} else if (control === 'choice-selector') {
 		issues.push(...validateChoiceSelectorShape(question as Question, path));
@@ -459,6 +505,11 @@ export function answerControlSupportsFormat(
 		case 'note-dictation':
 			return format === 'construct' && control === 'note-dictation';
 		case 'written-rhythm-dictation':
-			return format === 'construct' && control === 'written-rhythm-dictation';
+			return (
+				format === 'construct' &&
+				(control === 'written-rhythm-dictation' || control === 'tapped-rhythm-dictation')
+			);
+		case 'tapped-rhythm-dictation':
+			return format === 'construct' && control === 'tapped-rhythm-dictation';
 	}
 }

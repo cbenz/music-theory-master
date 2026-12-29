@@ -28,6 +28,7 @@ import type { Chord } from './chords';
 import type { ValidationIssue } from './types';
 import {
 	generateNoteDictationObject,
+	generateTappedRhythmDictationObject,
 	generateWrittenRhythmDictationObject,
 	validateWrittenRhythmDictationConstraints
 } from './dictation';
@@ -40,7 +41,8 @@ export const GENERATOR_KINDS = [
 	'duration',
 	'frequency',
 	'note-dictation',
-	'written-rhythm-dictation'
+	'written-rhythm-dictation',
+	'tapped-rhythm-dictation'
 ] as const;
 export type GeneratorKind = (typeof GENERATOR_KINDS)[number];
 
@@ -93,6 +95,8 @@ export type WrittenRhythmDictationGeneratorConstraints = {
 	values?: RhythmNoteValue[];
 };
 
+export type TappedRhythmDictationGeneratorConstraints = WrittenRhythmDictationGeneratorConstraints;
+
 export type GeneratorSpec =
 	| { kind: 'note'; constraints?: NoteGeneratorConstraints }
 	| { kind: 'interval'; constraints?: IntervalGeneratorConstraints }
@@ -100,7 +104,8 @@ export type GeneratorSpec =
 	| { kind: 'duration'; constraints?: DurationGeneratorConstraints }
 	| { kind: 'frequency'; constraints?: FrequencyGeneratorConstraints }
 	| { kind: 'note-dictation'; constraints?: NoteDictationGeneratorConstraints }
-	| { kind: 'written-rhythm-dictation'; constraints?: WrittenRhythmDictationGeneratorConstraints };
+	| { kind: 'written-rhythm-dictation'; constraints?: WrittenRhythmDictationGeneratorConstraints }
+	| { kind: 'tapped-rhythm-dictation'; constraints?: TappedRhythmDictationGeneratorConstraints };
 
 export type NoteMusicalObject = {
 	kind: 'note';
@@ -151,6 +156,13 @@ export type WrittenRhythmDictationMusicalObject = {
 	beats: number;
 };
 
+export type TappedRhythmDictationMusicalObject = {
+	kind: 'tapped-rhythm-dictation';
+	id: string;
+	values: RhythmValueSpec[];
+	beats: number;
+};
+
 export type MusicalObject =
 	| NoteMusicalObject
 	| IntervalMusicalObject
@@ -158,7 +170,8 @@ export type MusicalObject =
 	| DurationMusicalObject
 	| FrequencyMusicalObject
 	| NoteDictationMusicalObject
-	| WrittenRhythmDictationMusicalObject;
+	| WrittenRhythmDictationMusicalObject
+	| TappedRhythmDictationMusicalObject;
 
 export type GeneratedQuestionMetadata = {
 	templateId: string;
@@ -854,9 +867,16 @@ export function validateGenerator(generator: GeneratorSpec): ValidationIssue[] {
 		case 'written-rhythm-dictation':
 			validateWrittenRhythmDictationConstraints(generator.constraints ?? {}, 'constraints', issues);
 			break;
+		case 'tapped-rhythm-dictation':
+			validateWrittenRhythmDictationConstraints(generator.constraints ?? {}, 'constraints', issues);
+			break;
 	}
 	if (issues.length > 0) return issues;
-	if (generator.kind === 'note-dictation' || generator.kind === 'written-rhythm-dictation')
+	if (
+		generator.kind === 'note-dictation' ||
+		generator.kind === 'written-rhythm-dictation' ||
+		generator.kind === 'tapped-rhythm-dictation'
+	)
 		return issues;
 	if (enumerateGeneratorObjects(generator).length === 0) {
 		issues.push(
@@ -889,6 +909,10 @@ export function enumerateGeneratorObjects(generator: GeneratorSpec): MusicalObje
 			return [
 				generateWrittenRhythmDictationObject(generator.constraints, 'medium', createSeededRandom(0))
 			];
+		case 'tapped-rhythm-dictation':
+			return [
+				generateTappedRhythmDictationObject(generator.constraints, 'medium', createSeededRandom(0))
+			];
 	}
 }
 
@@ -907,6 +931,7 @@ export function musicalObjectKey(object: MusicalObject): string {
 		case 'note-dictation':
 			return object.notes.map((note) => note.id).join(' ');
 		case 'written-rhythm-dictation':
+		case 'tapped-rhythm-dictation':
 			return object.values.map((value) => rhythmValueId(value)).join(' ');
 	}
 }
@@ -926,6 +951,7 @@ export function musicalObjectDisplay(object: MusicalObject): string {
 		case 'note-dictation':
 			return object.notes.map((note) => note.id).join(' ');
 		case 'written-rhythm-dictation':
+		case 'tapped-rhythm-dictation':
 			return object.values.map((value) => rhythmValueId(value)).join(' ');
 	}
 }

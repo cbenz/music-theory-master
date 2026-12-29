@@ -76,6 +76,12 @@ export function questionKind(question: Question): string {
 		return 'note-dictation';
 	}
 	if (
+		control === 'tapped-rhythm-dictation' ||
+		question.expectedAnswer.type === 'tapped-rhythm-dictation'
+	) {
+		return 'tapped-rhythm-dictation';
+	}
+	if (
 		control === 'written-rhythm-dictation' ||
 		question.expectedAnswer.type === 'written-rhythm-dictation'
 	) {

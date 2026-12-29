@@ -106,6 +106,7 @@ function generatorConstraintDetails(generator: GeneratorSpec): string[] {
 		}
 		case 'note-dictation':
 		case 'written-rhythm-dictation':
+		case 'tapped-rhythm-dictation':
 			return [];
 	}
 }

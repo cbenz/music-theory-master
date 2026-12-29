@@ -74,6 +74,8 @@ function inferQuestionObjectKind(question: Question): GeneratorKind | undefined 
 			return 'note-dictation';
 		case 'written-rhythm-dictation':
 			return 'written-rhythm-dictation';
+		case 'tapped-rhythm-dictation':
+			return 'tapped-rhythm-dictation';
 		default:
 			return undefined;
 	}

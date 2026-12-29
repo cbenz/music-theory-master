@@ -8,6 +8,8 @@
 	import NoteDictationAnswer from './NoteDictationAnswer.svelte';
 	import WrittenRhythmDictationPrompt from './WrittenRhythmDictationPrompt.svelte';
 	import WrittenRhythmDictationAnswer from './WrittenRhythmDictationAnswer.svelte';
+	import TappedRhythmDictationPrompt from './TappedRhythmDictationPrompt.svelte';
+	import TappedRhythmDictationAnswer from './TappedRhythmDictationAnswer.svelte';
 	import QuizFeedback from './QuizFeedback.svelte';
 	import { resolveAnswerButtonTone, type AnswerButtonTone } from './answer-button-tone.ts';
 	import NoteSelector from './NoteSelector.svelte';
@@ -350,6 +352,10 @@
 		<div class="mt-4">
 			<WrittenRhythmDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
 		</div>
+	{:else if kind === 'tapped-rhythm-dictation'}
+		<div class="mt-4">
+			<TappedRhythmDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
+		</div>
 	{:else if kind !== 'auditory-comparison' && kind !== 'visual-comparison' && kind !== 'note-construction'}
 		<div class="mt-4">
 			<PromptFigure
@@ -410,6 +416,16 @@
 				<WrittenRhythmDictationAnswer
 					{question}
 					questionAnswer={questionState.answer}
+					disabled={answerDisabled}
+					showCorrection={showCorrectAnswer}
+					{testIdPrefix}
+					onAnswer={(value) => answer(value)}
+				/>
+			{:else if control === 'tapped-rhythm-dictation' || kind === 'tapped-rhythm-dictation'}
+				<TappedRhythmDictationAnswer
+					{question}
+					questionAnswer={questionState.answer}
+					evaluation={questionState.evaluation}
 					disabled={answerDisabled}
 					showCorrection={showCorrectAnswer}
 					{testIdPrefix}

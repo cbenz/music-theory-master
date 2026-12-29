@@ -7,9 +7,12 @@ import {
 	type RhythmNoteValue,
 	type RhythmValueSpec
 } from './rhythm';
+import { evaluateTappingHit, type RhythmTappingAttempt } from './rhythm-tapping';
 import type {
 	NoteDictationGeneratorConstraints,
 	NoteDictationMusicalObject,
+	TappedRhythmDictationGeneratorConstraints,
+	TappedRhythmDictationMusicalObject,
 	WrittenRhythmDictationGeneratorConstraints,
 	WrittenRhythmDictationMusicalObject
 } from './object-generators';
@@ -343,15 +346,11 @@ function resolveWrittenRhythmValues(
 	return [...new Set(values)];
 }
 
-/**
- * Generates one deterministic rhythm made only of quarter and half values
- * whose durations sum exactly to the difficulty beat budget.
- */
-export function generateWrittenRhythmDictationObject(
+function generateSingleRhythmDictationValues(
 	constraints: WrittenRhythmDictationGeneratorConstraints | undefined,
 	difficulty: QuestionDifficulty,
 	random: SeededRandom
-): WrittenRhythmDictationMusicalObject {
+): { values: RhythmValueSpec[]; beats: number } {
 	const { beats } = resolveWrittenRhythmDictationProfile(constraints, difficulty);
 	const allowed = resolveWrittenRhythmValues(constraints);
 	const values: RhythmValueSpec[] = [];
@@ -370,12 +369,50 @@ export function generateWrittenRhythmDictationObject(
 		values.push(spec);
 		remaining -= duration;
 	}
+	return { values, beats };
+}
+
+/**
+ * Generates one deterministic rhythm made only of quarter and half values
+ * whose durations sum exactly to the difficulty beat budget.
+ */
+export function generateWrittenRhythmDictationObject(
+	constraints: WrittenRhythmDictationGeneratorConstraints | undefined,
+	difficulty: QuestionDifficulty,
+	random: SeededRandom
+): WrittenRhythmDictationMusicalObject {
+	const { values, beats } = generateSingleRhythmDictationValues(constraints, difficulty, random);
 	return {
 		kind: 'written-rhythm-dictation',
 		id: values.map((value) => rhythmValueId(value)).join(' '),
 		values,
 		beats
 	};
+}
+
+/**
+ * Generates the tapped rhythm dictation prompt from the same single-rhythm
+ * generator as written rhythm dictation.
+ */
+export function generateTappedRhythmDictationObject(
+	constraints: TappedRhythmDictationGeneratorConstraints | undefined,
+	difficulty: QuestionDifficulty,
+	random: SeededRandom
+): TappedRhythmDictationMusicalObject {
+	const { values, beats } = generateSingleRhythmDictationValues(constraints, difficulty, random);
+	return {
+		kind: 'tapped-rhythm-dictation',
+		id: values.map((value) => rhythmValueId(value)).join(' '),
+		values,
+		beats
+	};
+}
+
+export function validateTappedRhythmDictationDifficultyConstraints(
+	constraints: TappedRhythmDictationGeneratorConstraints | undefined,
+	difficulty: QuestionDifficulty
+): ValidationIssue[] {
+	return validateWrittenRhythmDictationDifficultyConstraints(constraints, difficulty);
 }
 
 export function validateWrittenRhythmDictationConstraints(
@@ -555,5 +592,251 @@ export function evaluateWrittenRhythmDictation(
 		status: correct ? 'correct' : 'incorrect',
 		correct,
 		parts: [{ id: 'rhythm', correct }]
+	};
+}
+
+export const TAPPED_RHYTHM_DICTATION_TEMPO = 80;
+export const TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS = 0.25;
+export const TAPPED_RHYTHM_DICTATION_COUNT_IN_BEATS = 4;
+
+export function rhythmOnsetsFromValues(values: readonly RhythmValueSpec[]): number[] {
+	let start = 0;
+	const onsets: number[] = [];
+	for (const value of values) {
+		onsets.push(start);
+		start += rhythmValueBeats(value);
+	}
+	return onsets;
+}
+
+export function tappedRhythmDictationValues(
+	question: Pick<Question, 'expectedAnswer' | 'generated'>
+): RhythmValueSpec[] {
+	const object = question.generated?.object;
+	if (object?.kind === 'tapped-rhythm-dictation' || object?.kind === 'written-rhythm-dictation') {
+		return [...object.values];
+	}
+	return [];
+}
+
+export function tappedRhythmDictationExpectedOnsets(
+	question: Pick<Question, 'expectedAnswer' | 'generated'>
+): number[] {
+	const value = question.expectedAnswer.value;
+	if (Array.isArray(value)) {
+		const onsets: number[] = [];
+		let valid = value.length > 0;
+		for (const item of value) {
+			if (typeof item !== 'number' || !Number.isFinite(item)) {
+				valid = false;
+				break;
+			}
+			onsets.push(item);
+		}
+		if (valid) return onsets.sort((left, right) => left - right);
+	}
+	return rhythmOnsetsFromValues(tappedRhythmDictationValues(question));
+}
+
+export function tappedRhythmDictationExpectedBeats(
+	question: Pick<Question, 'expectedAnswer' | 'generated' | 'parameters'>
+): number {
+	const object = question.generated?.object;
+	if (object?.kind === 'tapped-rhythm-dictation' || object?.kind === 'written-rhythm-dictation') {
+		return object.beats;
+	}
+	const beats = question.parameters?.beats;
+	if (typeof beats === 'number' && Number.isFinite(beats) && beats > 0) return beats;
+	const onsets = tappedRhythmDictationExpectedOnsets(question);
+	return onsets.length > 0 ? Math.max(...onsets) : 0;
+}
+
+function tapBeatFromValue(value: unknown): number | undefined {
+	if (typeof value === 'number' && Number.isFinite(value)) return value;
+	const record = recordValue(value);
+	if (!record) return undefined;
+	for (const field of ['beat', 'time', 'onset', 'beatBeats'] as const) {
+		const candidate = record[field];
+		if (typeof candidate === 'number' && Number.isFinite(candidate)) return candidate;
+	}
+	return undefined;
+}
+
+export function tappedRhythmDictationTapsFromAnswer(answer: unknown): number[] | undefined {
+	const record = recordValue(answer);
+	const items = Array.isArray(answer)
+		? answer
+		: record && Array.isArray(record.taps)
+			? record.taps
+			: undefined;
+	if (!items || items.length === 0) return undefined;
+	const taps: number[] = [];
+	for (const item of items) {
+		const beat = tapBeatFromValue(item);
+		if (beat === undefined) return undefined;
+		taps.push(beat);
+	}
+	return taps;
+}
+
+export type TappedRhythmDictationTapStatus = 'hit' | 'early' | 'late' | 'out';
+
+export type TappedRhythmDictationTapDetail = {
+	beat: number;
+	target: number | null;
+	errorBeats: number | null;
+	errorMs: number | null;
+	status: TappedRhythmDictationTapStatus;
+	score: number;
+	extra: boolean;
+};
+
+export type TappedRhythmDictationEvaluation = {
+	status: 'unanswered' | 'correct' | 'incorrect';
+	correct: boolean | null;
+	parts: Array<{ id: string; correct: boolean }>;
+	attempts: RhythmTappingAttempt[];
+	extraTaps: number[];
+	tapDetails: TappedRhythmDictationTapDetail[];
+	onsets: number[];
+	score: number;
+};
+
+function emptyTappedEvaluation(onsets: readonly number[]): TappedRhythmDictationEvaluation {
+	return {
+		status: 'unanswered',
+		correct: null,
+		parts: [],
+		attempts: onsets.map((target) => ({
+			target,
+			tap: null,
+			errorBeats: null,
+			errorMs: null,
+			score: 0,
+			status: 'pending' as const
+		})),
+		extraTaps: [],
+		tapDetails: [],
+		onsets: [...onsets],
+		score: 0
+	};
+}
+
+/**
+ * Matches recorded taps to expected rhythm onsets. Onsets are the targets, not
+ * every beat. A tap belongs to the nearest unmatched onset within the normal
+ * tolerance; any other tap is extra. Success is binary: every onset must be
+ * tapped within tolerance and there must be no extra tap.
+ */
+export function evaluateTappedRhythmDictation(
+	question: Pick<Question, 'expectedAnswer' | 'generated' | 'parameters'>,
+	answer: unknown
+): TappedRhythmDictationEvaluation {
+	const onsets = tappedRhythmDictationExpectedOnsets(question);
+	const taps = tappedRhythmDictationTapsFromAnswer(answer);
+	if (!taps) return emptyTappedEvaluation(onsets);
+	const tempoBpm = TAPPED_RHYTHM_DICTATION_TEMPO;
+	const toleranceBeats = TAPPED_RHYTHM_DICTATION_TOLERANCE_BEATS;
+	const sortedTaps = [...taps].sort((left, right) => left - right);
+	const assigned = new Map<number, number>();
+	const extraTaps: number[] = [];
+	const tapDetails: TappedRhythmDictationTapDetail[] = [];
+
+	for (const tap of sortedTaps) {
+		let nearestIndex = -1;
+		let nearestDistance = Number.POSITIVE_INFINITY;
+		for (const [index, onset] of onsets.entries()) {
+			const distance = Math.abs(tap - onset);
+			if (distance < nearestDistance) {
+				nearestDistance = distance;
+				nearestIndex = index;
+			}
+		}
+		const target = nearestIndex >= 0 ? onsets[nearestIndex] : null;
+		const within = target !== null && nearestDistance <= toleranceBeats + RHYTHM_EPSILON;
+		const alreadyAssigned = nearestIndex >= 0 && assigned.has(nearestIndex);
+		if (!within || alreadyAssigned) {
+			const errorBeats = target !== null ? Math.round((tap - target) * 1e9) / 1e9 : null;
+			const errorMs =
+				errorBeats !== null ? Math.round(((errorBeats * 60000) / tempoBpm) * 1000) / 1000 : null;
+			extraTaps.push(tap);
+			tapDetails.push({
+				beat: tap,
+				target,
+				errorBeats,
+				errorMs,
+				status: 'out',
+				score: 0,
+				extra: true
+			});
+			continue;
+		}
+		assigned.set(nearestIndex, tap);
+		const hit = evaluateTappingHit({
+			targetBeats: target,
+			tapBeats: tap,
+			toleranceBeats,
+			tempoBpm
+		});
+		tapDetails.push({
+			beat: tap,
+			target,
+			errorBeats: hit.errorBeats,
+			errorMs: hit.errorMs,
+			status: hit.status,
+			score: hit.score,
+			extra: false
+		});
+	}
+
+	const attempts: RhythmTappingAttempt[] = onsets.map((target, index) => {
+		const tap = assigned.get(index);
+		if (tap === undefined) {
+			return {
+				target,
+				tap: null,
+				errorBeats: null,
+				errorMs: null,
+				score: 0,
+				status: 'missed' as const
+			};
+		}
+		const hit = evaluateTappingHit({
+			targetBeats: target,
+			tapBeats: tap,
+			toleranceBeats,
+			tempoBpm
+		});
+		return {
+			target,
+			tap,
+			errorBeats: hit.errorBeats,
+			errorMs: hit.errorMs,
+			score: hit.score,
+			status: hit.status === 'out' ? ('missed' as const) : hit.status
+		};
+	});
+
+	const allOnsetsHit = attempts.every(
+		(attempt) => attempt.status === 'hit' || attempt.status === 'early' || attempt.status === 'late'
+	);
+	const noExtraTaps = extraTaps.length === 0;
+	const correct = allOnsetsHit && noExtraTaps;
+	const score =
+		attempts.length === 0
+			? 0
+			: Math.round(attempts.reduce((sum, attempt) => sum + attempt.score, 0) / attempts.length);
+	return {
+		status: correct ? 'correct' : 'incorrect',
+		correct,
+		parts: [
+			{ id: 'onsets', correct: allOnsetsHit },
+			{ id: 'extra-taps', correct: noExtraTaps }
+		],
+		attempts,
+		extraTaps,
+		tapDetails,
+		onsets,
+		score
 	};
 }

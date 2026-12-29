@@ -26,6 +26,11 @@ describe('GeneratedQuestionPreview', () => {
 		);
 		expect(rhythmDictationCards).toHaveLength(3);
 		expect(labels.some((label) => label.includes('Written rhythm dictation'))).toBe(true);
+		const tappedDictationCards = cards.filter((card) =>
+			(card.getAttribute('data-question-id') ?? '').includes('preview-tapped-rhythm-dictation')
+		);
+		expect(tappedDictationCards).toHaveLength(3);
+		expect(labels.some((label) => label.includes('Tapped rhythm dictation'))).toBe(true);
 	});
 
 	it('advances the seed deterministically when regenerating', async () => {

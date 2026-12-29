@@ -140,6 +140,20 @@
 			representations: ['piano-roll'],
 			answerControls: ['written-rhythm-dictation'],
 			promptRepresentation: 'audio'
+		})),
+		...(['easy', 'medium', 'hard'] as const).map((difficulty): QuestionTemplate => ({
+			id: `preview-tapped-rhythm-dictation-${difficulty}`,
+			topicId: 'custom',
+			generator: { kind: 'tapped-rhythm-dictation' },
+			format: 'construct',
+			perception: 'hear',
+			production: 'play',
+			difficulty,
+			representations: ['audio'],
+			answerControls: ['tapped-rhythm-dictation'],
+			promptRepresentation: 'audio',
+			answerMode: 'tapped',
+			timing: 'live'
 		}))
 	];
 

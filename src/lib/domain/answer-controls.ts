@@ -12,7 +12,8 @@ export type AnswerControlId =
 	| 'choice-selector'
 	| 'number-input'
 	| 'note-dictation'
-	| 'written-rhythm-dictation';
+	| 'written-rhythm-dictation'
+	| 'tapped-rhythm-dictation';
 export type AnswerControlFamily = 'selector' | 'builder' | 'choice' | 'number' | 'dictation';
 export type AnswerControlSelection = 'single' | 'multi';
 
@@ -44,7 +45,8 @@ export const PROMPT_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
 
 export const DICTATION_ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
 	'note-dictation',
-	'written-rhythm-dictation'
+	'written-rhythm-dictation',
+	'tapped-rhythm-dictation'
 ];
 
 export const ANSWER_CONTROL_IDS: readonly AnswerControlId[] = [
@@ -151,6 +153,14 @@ export const ANSWER_CONTROL_REGISTRY: Record<AnswerControlId, AnswerControlDefin
 		selection: 'multi',
 		representations: ['piano-roll'],
 		messageKey: 'answer_control_written_rhythm_dictation'
+	},
+	'tapped-rhythm-dictation': {
+		id: 'tapped-rhythm-dictation',
+		family: 'dictation',
+		generatorKind: 'tapped-rhythm-dictation',
+		selection: 'multi',
+		representations: ['audio'],
+		messageKey: 'answer_control_tapped_rhythm_dictation'
 	}
 };
 

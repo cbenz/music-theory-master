@@ -203,6 +203,8 @@ function answerControlsFor(generator: GeneratorSpec, format: QuestionFormat): An
 			return ['note-dictation'];
 		case 'written-rhythm-dictation':
 			return ['written-rhythm-dictation'];
+		case 'tapped-rhythm-dictation':
+			return ['tapped-rhythm-dictation'];
 	}
 }
 
@@ -318,7 +320,13 @@ function buildCandidateTemplates(
 							...(generator.kind === 'note-dictation' ||
 							generator.kind === 'written-rhythm-dictation'
 								? { promptRepresentation: 'audio' as const }
-								: {}),
+								: generator.kind === 'tapped-rhythm-dictation'
+									? {
+											promptRepresentation: 'audio' as const,
+											answerMode: 'tapped' as const,
+											timing: 'live' as const
+										}
+									: {}),
 							...(format === 'discriminate' ? { discriminate: { candidateCount: 3 } } : {})
 						};
 						const templateIssues = validateQuestionTemplate(template);
