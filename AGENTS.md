@@ -14,7 +14,7 @@ Single-context layout: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/a
 
 ### UI components
 
-`src/lib/components/ui/` holds unmodified `shadcn-svelte` components. Treat those files as upstream and keep them unchanged so `pnpm dlx shadcn-svelte@latest add -o <component>` can reinstall them cleanly; `components.json` maps the CLI imports to `#lib`, and `.prettierignore` and ESLint leave `ui/` untouched. Put project behaviour in a wrapper or at the call site outside `ui/` (props, classes, or a dedicated component such as `NativeRangeSlider.svelte`). If a shadcn component itself seems to need a change, raise it before editing it.
+`src/lib/components/ui/` holds unmodified `shadcn-svelte` components. Treat those files as upstream and keep them unchanged so `pnpm dlx shadcn-svelte@latest add -o <component>` can reinstall them cleanly; `components.json` maps the CLI imports to `#lib`, and `.prettierignore` and ESLint leave `ui/` untouched. The pre-commit hook refuses staged changes under `ui/`; for an intentional shadcn CLI reinstall or upgrade, commit with `--no-verify`. Put project behaviour in a wrapper or at the call site outside `ui/` (props, classes, or a dedicated component such as `NativeRangeSlider.svelte`). If a shadcn component itself seems to need a change, raise it before editing it.
 
 Before introducing any new UI component, check whether `shadcn-svelte` or `shadcn-svelte-extras` already provides it. Add it through the CLI when it does. If neither has it, look for a shadcn-svelte community registry component before building one.
 

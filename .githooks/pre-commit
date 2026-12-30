@@ -1,6 +1,14 @@
 #!/bin/sh
 set -e
 
+ui_files=$(git diff --cached --name-only --no-renames | grep -E '^src/lib/components/ui/' || true)
+if [ -n "$ui_files" ]; then
+	echo "Refusing to commit changes to src/lib/components/ui/ (vendored shadcn-svelte components):" >&2
+	printf '%s\n' "$ui_files" >&2
+	echo "Keep ui/ unmodified; put project behaviour in a wrapper outside ui/. For an intentional shadcn CLI update, commit with --no-verify." >&2
+	exit 1
+fi
+
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
 
 if [ -n "$staged" ]; then
