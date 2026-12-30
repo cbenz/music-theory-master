@@ -23,9 +23,19 @@ fi
 
 node scripts/check-vocabulary.mjs
 
-# Paraglide and SvelteKit generation only need to run when their inputs change.
+# Paraglide and SvelteKit generation run when their inputs change or when a fresh worktree has no generated output yet.
+needs_i18n=false
+needs_sync=false
+[ -f src/lib/paraglide/messages.js ] || needs_i18n=true
+[ -d .svelte-kit ] || needs_sync=true
 if [ -n "$staged" ] && printf '%s\n' "$staged" | grep -qE '(^|/)(messages/.*\.json|project\.inlang/.*|svelte\.config\.[a-z]+|vite\.config\.ts)$'; then
+	needs_i18n=true
+	needs_sync=true
+fi
+if [ "$needs_i18n" = true ]; then
 	pnpm run i18n:compile
+fi
+if [ "$needs_sync" = true ]; then
 	pnpm exec svelte-kit sync
 fi
 pnpm exec svelte-check --tsconfig ./tsconfig.json --fail-on-warnings
