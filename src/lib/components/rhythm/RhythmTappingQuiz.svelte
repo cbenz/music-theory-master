@@ -353,7 +353,7 @@
 	</div>
 
 	<div class="grid gap-4 lg:grid-cols-[19rem_1fr]">
-		<Card.Root>
+		<Card.Root class="gap-0 py-0">
 			<Card.Header class="p-4 pb-2">
 				<Card.Title class="text-base">
 					{m.rhythm_tapping_pad_title({
@@ -426,7 +426,7 @@
 			</Card.Content>
 		</Card.Root>
 
-		<Card.Root>
+		<Card.Root class="gap-0 py-0">
 			<Card.Header class="p-4 pb-2">
 				<Card.Title class="text-base">{m.rhythm_tapping_curve_title()}</Card.Title>
 				<Card.Description>

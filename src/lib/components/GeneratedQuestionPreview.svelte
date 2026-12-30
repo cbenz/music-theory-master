@@ -258,7 +258,11 @@
 	}
 </script>
 
-<Card.Root data-testid="bench-generated-questions" data-expanded={expanded ? 'true' : 'false'}>
+<Card.Root
+	class="gap-0 py-0"
+	data-testid="bench-generated-questions"
+	data-expanded={expanded ? 'true' : 'false'}
+>
 	<Card.Header class="flex flex-col gap-1 px-4 py-4">
 		<h2 class="text-lg leading-snug font-semibold">
 			{#if showToggle}

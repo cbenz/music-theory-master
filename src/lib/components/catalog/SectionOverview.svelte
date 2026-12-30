@@ -80,7 +80,7 @@
 		<ul class="space-y-1.5" data-testid="section-child-sections">
 			{#each childSections as child (child.id)}
 				<li>
-					<Card.Root>
+					<Card.Root class="gap-0 py-0">
 						<Card.Header class="flex-row items-center justify-between gap-2 px-4 py-3">
 							<Card.Title class="text-base">
 								<a

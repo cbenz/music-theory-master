@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { buttonVariants } from '#lib/components/button-variants.ts';
+	import { Button, type ButtonProps } from '#lib/components/ui/button/index.ts';
 	import { cn } from '#lib/utils.ts';
 	import { answerButtonToneClass, type AnswerButtonTone } from './answer-button-tone.ts';
 
@@ -18,15 +18,15 @@
 	} = $props();
 </script>
 
-<button
+<Button
+	variant="outline"
 	{type}
 	class={cn(
-		buttonVariants({ variant: 'outline' }),
 		'h-10 min-w-11 rounded-lg border px-3 text-base leading-none font-semibold transition-colors',
 		answerButtonToneClass(tone),
 		className
 	)}
-	{...rest}
+	{...rest as ButtonProps}
 >
 	{@render children?.()}
-</button>
+</Button>

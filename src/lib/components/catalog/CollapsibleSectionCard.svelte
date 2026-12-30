@@ -31,7 +31,7 @@
 	<Card.Root
 		id={`section-${sectionId}`}
 		class={[
-			'cursor-default',
+			'cursor-default gap-0 py-0',
 			depth > 0 ? 'border-border/70 bg-muted/20 shadow-none' : '',
 			highlighted ? 'border-amber-500/70 ring-1 ring-amber-500/40' : ''
 		].join(' ')}
