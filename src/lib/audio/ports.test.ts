@@ -69,6 +69,22 @@ describe('AudioPort fake', () => {
 		expect(audio.pendingPlaybacks).toHaveLength(0);
 		expect(audio.calls[0]?.method).toBe('playFrequencyHz');
 	});
+
+	it('stops a pending playback, records the stop and settles its completion', async () => {
+		const audio = createFakeAudioPort();
+		const playback = audio.playPitchSequence([{ frequencyHz: 440, midi: 69 }]);
+		let completed = false;
+		void playback.completed.then(() => {
+			completed = true;
+		});
+		expect(audio.pendingPlaybacks).toHaveLength(1);
+
+		playback.stop();
+		await Promise.resolve();
+		expect(completed).toBe(true);
+		expect(audio.pendingPlaybacks).toHaveLength(0);
+		expect(audio.calls.at(-1)).toEqual({ method: 'stop', args: ['playPitchSequence'] });
+	});
 });
 
 describe('browser AudioPort', () => {

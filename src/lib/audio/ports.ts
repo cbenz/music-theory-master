@@ -9,6 +9,8 @@ export type { ContinuousTone } from './note-player.ts';
 export type Playback = {
 	readonly played: boolean;
 	readonly completed: Promise<void>;
+	/** Cuts the sounds if they are still playing and settles completion. */
+	stop(): void;
 };
 
 export type RhythmPatternPlayback = Playback & {

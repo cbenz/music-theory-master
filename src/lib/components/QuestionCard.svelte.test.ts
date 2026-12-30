@@ -524,7 +524,7 @@ describe('QuestionCard', () => {
 	});
 
 	it('does not unlock an auditory comparison answer when playback fails', async () => {
-		audio.playPitchSequence = () => ({ played: false, completed: Promise.resolve() });
+		audio.playPitchSequence = () => ({ played: false, completed: Promise.resolve(), stop() {} });
 		const question = auditoryQuestion('first');
 		const onAnswer = vi.fn();
 		render(QuestionCard, {

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { Play } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { noteDictationPitchesForPrompt, type Question } from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { playNoteDictationSequence } from './note-dictation-playback.ts';
 
 	let {
 		question,
@@ -15,16 +15,9 @@
 		onAudioConsumed?: () => void;
 	} = $props();
 
-	const audio = getAudioPort();
-
 	function playMelody() {
 		const pitches = noteDictationPitchesForPrompt(question);
-		if (pitches.length === 0) return;
-		const playback = audio.playPitchSequence(pitches);
-		if (!playback.played) return;
-		void playback.completed.then(() => {
-			onAudioConsumed?.();
-		});
+		playNoteDictationSequence(pitches, onAudioConsumed);
 	}
 </script>
 

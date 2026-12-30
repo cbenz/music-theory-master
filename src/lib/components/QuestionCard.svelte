@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Play } from '@lucide/svelte';
 	import AnswerButton from './AnswerButton.svelte';
 	import AuditoryComparisonPrompt from './AuditoryComparisonPrompt.svelte';
 	import VisualComparisonPrompt from './VisualComparisonPrompt.svelte';
@@ -14,6 +15,7 @@
 	import LongRhythmDictationAnswer from './LongRhythmDictationAnswer.svelte';
 	import QuizFeedback from './QuizFeedback.svelte';
 	import { resolveAnswerButtonTone, type AnswerButtonTone } from './answer-button-tone.ts';
+	import { playNoteDictationSequence } from './note-dictation-playback.ts';
 	import NoteSelector from './NoteSelector.svelte';
 	import IntervalSelector from './IntervalSelector.svelte';
 	import ChordSelector from './ChordSelector.svelte';
@@ -27,6 +29,8 @@
 		isBuilderAnswerControl,
 		isChordType,
 		isNoteName,
+		noteDictationPitchesForPrompt,
+		noteDictationSequenceFromAnswer,
 		parseChordSelection,
 		parseIntervalSelection,
 		parseNoteSelection,
@@ -42,7 +46,8 @@
 		type ParsedIntervalSelection,
 		type Question,
 		type QuizQuestionState,
-		type RhythmTimbreId
+		type RhythmTimbreId,
+		spelledNoteFromId
 	} from '#lib/domain/index.ts';
 	import {
 		hintText as formatHintText,
@@ -189,6 +194,13 @@
 	const expectedNoteSetIds = $derived(
 		Array.isArray(question.expectedAnswer.value) ? question.expectedAnswer.value.map(String) : []
 	);
+	const noteDictationAnswerPitches = $derived.by(() => {
+		const ids = noteDictationSequenceFromAnswer(questionState.answer) ?? [];
+		return ids.flatMap((id) => {
+			const note = spelledNoteFromId(id);
+			return note ? [{ frequencyHz: note.frequencyHz, midi: note.midi }] : [];
+		});
+	});
 	const showCorrectAnswer = $derived(mode === 'quiz' && isIncorrect);
 	const audioOnly = $derived(questionUsesAudioPrompt(question));
 	let consumedQuestionId = $state<string | null>(null);
@@ -255,6 +267,14 @@
 
 	function markAudioConsumed() {
 		consumedQuestionId = question.id;
+	}
+
+	function replayNoteDictationPrompt() {
+		playNoteDictationSequence(noteDictationPitchesForPrompt(question));
+	}
+
+	function replayNoteDictationAnswer() {
+		playNoteDictationSequence(noteDictationAnswerPitches);
 	}
 
 	function choiceLabel(option: { id: string; text?: string; messageKey?: string }): string {
@@ -328,6 +348,29 @@
 		return formatHintText(question.hint);
 	}
 </script>
+
+{#snippet noteDictationReplayActions()}
+	<Button
+		variant="outline"
+		size="sm"
+		{disabled}
+		onclick={replayNoteDictationPrompt}
+		data-testid={`${testIdPrefix}-note-dictation-replay-expected`}
+	>
+		<Play class="h-4 w-4" aria-hidden="true" />
+		{m.dictation_play_melody()}
+	</Button>
+	<Button
+		variant="outline"
+		size="sm"
+		disabled={disabled || noteDictationAnswerPitches.length === 0}
+		onclick={replayNoteDictationAnswer}
+		data-testid={`${testIdPrefix}-note-dictation-replay-answer`}
+	>
+		<Play class="h-4 w-4" aria-hidden="true" />
+		{m.dictation_answer_replay_label()}
+	</Button>
+{/snippet}
 
 <Card.Root
 	class={framed ? 'p-5' : 'border-0 bg-transparent p-0 shadow-none ring-0'}
@@ -617,7 +660,13 @@
 			</p>
 		{/if}
 		{#if isCorrect || isIncorrect}
-			<QuizFeedback correct={isCorrect} {mode} {expectedAnswerText} {firstAttemptWrong} />
+			<QuizFeedback
+				correct={isCorrect}
+				{mode}
+				{expectedAnswerText}
+				{firstAttemptWrong}
+				actions={kind === 'note-dictation' && isIncorrect ? noteDictationReplayActions : undefined}
+			/>
 		{/if}
 	</Card.Root>
 {/if}

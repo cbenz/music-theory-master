@@ -1,4 +1,4 @@
-import { tryPlaySampledPiano, tryStartSampledPiano } from './sampled-piano.ts';
+import { tryStartSampledPiano } from './sampled-piano.ts';
 
 let sharedContext: AudioContext | null = null;
 
@@ -80,24 +80,85 @@ function midiToFrequency(midi: number): number {
 	return 440 * 2 ** ((midi - 69) / 12);
 }
 
+type ScheduledVoice = {
+	stop: () => void;
+};
+
+function scheduleOscillatorVoice(
+	context: AudioContext,
+	options: {
+		frequencyHz: number;
+		start: number;
+		duration: number;
+		volume?: number;
+		waveform?: OscillatorWaveform;
+	}
+): ScheduledVoice | null {
+	const { frequencyHz, start, duration } = options;
+	const volume = options.volume ?? 0.16;
+	try {
+		const oscillator = context.createOscillator();
+		const gain = context.createGain();
+		oscillator.type = options.waveform ?? 'sine';
+		oscillator.frequency.value = frequencyHz;
+		gain.gain.setValueAtTime(0.0001, start);
+		gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+		gain.gain.setValueAtTime(volume, start + Math.max(0.03, duration - 0.05));
+		gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+		oscillator.connect(gain);
+		gain.connect(context.destination);
+		oscillator.start(start);
+		oscillator.stop(start + duration + 0.02);
+		oscillator.onended = () => {
+			oscillator.disconnect();
+			gain.disconnect();
+		};
+		let stopped = false;
+		return {
+			stop() {
+				if (stopped) return;
+				stopped = true;
+				const now = context.currentTime;
+				try {
+					gain.gain.cancelScheduledValues(now);
+					gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+					gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+					oscillator.stop(now + 0.03);
+				} catch {
+					// the voice may already have stopped
+				}
+			}
+		};
+	} catch {
+		return null;
+	}
+}
+
+function schedulePitchVoice(
+	context: AudioContext,
+	pitch: { frequencyHz: number; midi?: number },
+	options: { duration?: number; startDelay?: number; volume?: number } = {}
+): ScheduledVoice | null {
+	const midi = pitch.midi ?? frequencyToMidi(pitch.frequencyHz);
+	const duration = options.duration ?? 0.55;
+	const start = context.currentTime + (options.startDelay ?? 0.04);
+	const sampled = tryStartSampledPiano(context, midi, { duration, time: start });
+	if (sampled) return { stop: () => sampled.stop?.() };
+	return scheduleOscillatorVoice(context, {
+		frequencyHz: pitch.frequencyHz,
+		start,
+		duration,
+		volume: options.volume
+	});
+}
+
 function playPitch(
 	pitch: { frequencyHz: number; midi?: number },
 	options: { duration?: number; startDelay?: number; volume?: number } = {}
 ): boolean {
 	const context = getSharedAudioContext();
 	if (!context) return false;
-	const midi = pitch.midi ?? frequencyToMidi(pitch.frequencyHz);
-	const duration = options.duration ?? 0.55;
-	const startDelay = options.startDelay ?? 0.04;
-	if (
-		tryPlaySampledPiano(context, midi, {
-			duration,
-			time: context.currentTime + startDelay
-		})
-	) {
-		return true;
-	}
-	return playFrequencyHz(pitch.frequencyHz, { duration, startDelay, volume: options.volume });
+	return schedulePitchVoice(context, pitch, options) !== null;
 }
 
 export type HeldNote = {
@@ -172,16 +233,37 @@ export function playFrequencySequence(frequencies: number[]): boolean {
 	return played;
 }
 
-export function playPitchSequence(pitches: Array<{ frequencyHz: number; midi?: number }>): boolean {
-	let played = false;
+export type PitchSequenceHandle = {
+	played: boolean;
+	stop: () => void;
+};
+
+export function startPitchSequence(
+	pitches: Array<{ frequencyHz: number; midi?: number }>
+): PitchSequenceHandle {
+	const context = getSharedAudioContext();
+	if (!context) return { played: false, stop: () => {} };
+	const voices: ScheduledVoice[] = [];
 	pitches.forEach((pitch, index) => {
-		played =
-			playPitch(pitch, {
-				duration: 0.55,
-				startDelay: 0.05 + index * 0.7
-			}) || played;
+		const voice = schedulePitchVoice(context, pitch, {
+			duration: 0.55,
+			startDelay: 0.05 + index * 0.7
+		});
+		if (voice) voices.push(voice);
 	});
-	return played;
+	let stopped = false;
+	return {
+		played: voices.length > 0,
+		stop() {
+			if (stopped) return;
+			stopped = true;
+			for (const voice of voices) voice.stop();
+		}
+	};
+}
+
+export function playPitchSequence(pitches: Array<{ frequencyHz: number; midi?: number }>): boolean {
+	return startPitchSequence(pitches).played;
 }
 
 export function playChordNotes(notes: Array<{ frequencyHz: number; midi?: number }>): boolean {

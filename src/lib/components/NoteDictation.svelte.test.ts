@@ -5,6 +5,8 @@ import {
 	evaluateAnswer,
 	generateQuestions,
 	noteDictationExpectedIds,
+	noteDictationPitchesForPrompt,
+	spelledNoteFromId,
 	type Question,
 	type QuizQuestionState
 } from '#lib/domain/index.ts';
@@ -134,6 +136,7 @@ describe('Note dictation end-to-end', () => {
 
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
 		expect(audio.calls.filter((call) => call.method === 'playPitchSequence')).toHaveLength(1);
+		expect(audio.pendingPlaybacks).toHaveLength(1);
 		const pitches = audio.calls.find((call) => call.method === 'playPitchSequence')
 			?.args[0] as Array<{ midi: number }>;
 		expect(pitches).toHaveLength(expected.length);
@@ -143,6 +146,8 @@ describe('Note dictation end-to-end', () => {
 
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
 		expect(audio.calls.filter((call) => call.method === 'playPitchSequence')).toHaveLength(2);
+		expect(audio.pendingPlaybacks).toHaveLength(1);
+		expect(audio.calls.filter((call) => call.method === 'stop')).toHaveLength(1);
 		audio.completeLast();
 		await waitFor(() =>
 			expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
@@ -243,5 +248,43 @@ describe('Note dictation end-to-end', () => {
 		expect(onAnswer).toHaveBeenCalledTimes(1);
 		const retried = onAnswer.mock.calls[0]?.[0] as string[];
 		expect(retried).toHaveLength(wrong.length);
+	});
+
+	it('replays the expected melody and the learner answer next to the incorrect feedback without overlap', async () => {
+		const question = noteDictationQuestion();
+		const expected = noteDictationExpectedIds(question);
+		const wrong = [expected[0], ...expected.slice(1).reverse()];
+		render(QuestionCard, {
+			question,
+			questionState: wrongFirstAttemptState(question, wrong),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+
+		const feedback = screen.getByTestId('quiz-feedback');
+		expect(feedback.getAttribute('data-correct')).toBe('false');
+		const expectedButton = screen.getByTestId('quiz-note-dictation-replay-expected');
+		const answerButton = screen.getByTestId('quiz-note-dictation-replay-answer');
+		expect(feedback.contains(expectedButton)).toBe(true);
+		expect(feedback.contains(answerButton)).toBe(true);
+
+		await fireEvent.click(expectedButton);
+		const expectedPitches = noteDictationPitchesForPrompt(question).map((pitch) => pitch.midi);
+		const plays = audio.calls.filter((call) => call.method === 'playPitchSequence');
+		expect(plays).toHaveLength(1);
+		expect((plays[0]?.args[0] as Array<{ midi: number }>).map((pitch) => pitch.midi)).toEqual(
+			expectedPitches
+		);
+		expect(audio.pendingPlaybacks).toHaveLength(1);
+
+		await fireEvent.click(answerButton);
+		expect(audio.pendingPlaybacks).toHaveLength(1);
+		expect(audio.calls.filter((call) => call.method === 'stop')).toHaveLength(1);
+		const allPlays = audio.calls.filter((call) => call.method === 'playPitchSequence');
+		expect(allPlays).toHaveLength(2);
+		const answerMidis = (allPlays[1]?.args[0] as Array<{ midi: number }>).map(
+			(pitch) => pitch.midi
+		);
+		expect(answerMidis).toEqual(wrong.map((id) => spelledNoteFromId(id)?.midi));
 	});
 });

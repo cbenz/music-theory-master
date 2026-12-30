@@ -9,7 +9,7 @@ import {
 	playFrequencyHz,
 	playFrequencySequence,
 	playNoteInfo,
-	playPitchSequence,
+	startPitchSequence,
 	playSeparateClicks,
 	scheduleOscillatorTone as scheduleBrowserOscillatorTone,
 	startContinuousTone as startBrowserContinuousTone,
@@ -22,14 +22,38 @@ import {
 	playRhythmTick
 } from './rhythm-player.ts';
 
-function playbackAfter(clock: ClockPort, played: boolean, durationMs: number): Playback {
-	if (!played || durationMs <= 0) {
-		return { played, completed: Promise.resolve() };
-	}
+function playbackAfter(
+	clock: ClockPort,
+	played: boolean,
+	durationMs: number,
+	stopAudio?: () => void
+): Playback {
+	let resolveCompleted: () => void = () => {};
 	const completed = new Promise<void>((resolve) => {
-		clock.setTimeout(resolve, durationMs);
+		resolveCompleted = resolve;
 	});
-	return { played, completed };
+	let finished = false;
+	let timeout: number | null = null;
+	const finish = () => {
+		if (finished) return;
+		finished = true;
+		if (timeout !== null) clock.clearTimeout(timeout);
+		resolveCompleted();
+	};
+	if (!played || durationMs <= 0) {
+		finish();
+	} else {
+		timeout = clock.setTimeout(finish, durationMs);
+	}
+	return {
+		played,
+		completed,
+		stop() {
+			if (finished) return;
+			stopAudio?.();
+			finish();
+		}
+	};
 }
 
 const PERCUSSION_DURATION_MS: Record<RhythmTimbreId, number> = {
@@ -77,9 +101,9 @@ export function createBrowserAudioPort(clock: ClockPort = browserClock): AudioPo
 			return playbackAfter(clock, played, durationMs);
 		},
 		playPitchSequence(pitches) {
-			const played = playPitchSequence(pitches);
+			const sequence = startPitchSequence(pitches);
 			const durationMs = pitches.length === 0 ? 0 : 50 + (pitches.length - 1) * 700 + 550;
-			return playbackAfter(clock, played, durationMs);
+			return playbackAfter(clock, sequence.played, durationMs, sequence.stop);
 		},
 		playChordNotes(notes) {
 			const played = playChordNotes(notes);
@@ -100,7 +124,7 @@ export function createBrowserAudioPort(clock: ClockPort = browserClock): AudioPo
 		playRhythmPattern(values, tempoBpm, options) {
 			const result = playRhythmPattern(values, tempoBpm, options);
 			if (!result) {
-				return { played: false, durationSeconds: null, completed: Promise.resolve() };
+				return { played: false, durationSeconds: null, completed: Promise.resolve(), stop() {} };
 			}
 			const playback = playbackAfter(clock, true, result.durationSeconds * 1000);
 			return { ...playback, durationSeconds: result.durationSeconds };

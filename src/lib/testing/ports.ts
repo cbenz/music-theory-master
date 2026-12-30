@@ -140,17 +140,32 @@ export function createFakeAudioPort(options: FakeAudioPortOptions = {}): FakeAud
 		const completed = new Promise<void>((resolve) => {
 			resolvePromise = resolve;
 		});
-		const pending: PendingPlayback = { method, resolve: resolvePromise, completed };
+		let pending: PendingPlayback | null = null;
+		const finish = () => {
+			if (!pending) return;
+			pendingPlaybacks = pendingPlaybacks.filter((item) => item !== pending);
+			const resolve = resolvePromise;
+			pending = null;
+			resolve();
+		};
+		pending = { method, resolve: finish, completed };
 		if (options.autoComplete) {
-			pending.resolve();
+			finish();
 		} else {
 			pendingPlaybacks = [...pendingPlaybacks, pending];
 		}
-		return { played: true, completed };
+		return {
+			played: true,
+			completed,
+			stop() {
+				if (!pending) return;
+				record('stop', [method]);
+				finish();
+			}
+		};
 	}
 
 	function completePlayback(pending: PendingPlayback): void {
-		pendingPlaybacks = pendingPlaybacks.filter((item) => item !== pending);
 		pending.resolve();
 	}
 
