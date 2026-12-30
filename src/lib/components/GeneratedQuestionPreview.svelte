@@ -259,121 +259,124 @@
 </script>
 
 <Card.Root data-testid="bench-generated-questions" data-expanded={expanded ? 'true' : 'false'}>
-	<Card.Header class="flex flex-col gap-1">
-		<h2 class="text-lg leading-snug font-semibold">
-			{#if showToggle}
-				<button
-					type="button"
-					class="flex min-w-0 items-center gap-2 rounded text-left"
-					aria-expanded={expanded}
-					data-testid="bench-generated-questions-toggle"
-					onclick={onToggle}
-				>
-					<ChevronRight
-						class={[
-							'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200',
-							expanded ? 'rotate-90' : ''
-						]}
-						aria-hidden="true"
-					/>
-					<span class="min-w-0 break-words">{m.bench_generated_questions_title()}</span>
-				</button>
-			{:else}
-				{m.bench_generated_questions_title()}
-			{/if}
-		</h2>
-		<Card.Description class="text-sm text-muted-foreground">
-			{m.bench_generated_questions_description()}
-		</Card.Description>
-	</Card.Header>
-
-	<div
-		class={[
-			'grid transition-[grid-template-rows] duration-200 ease-out',
-			expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-		]}
-		aria-hidden={!expanded}
-		inert={!expanded}
-	>
-		<Card.Content class="flex flex-col gap-4 overflow-hidden">
-			<div class="flex flex-wrap items-center gap-2">
-				<span class="text-sm text-muted-foreground">
-					{m.preview_seed()}:
-					<span class="font-medium text-foreground" data-testid="preview-seed-value">{seed}</span>
-				</span>
-				<Button
-					variant="outline"
-					size="sm"
-					onclick={() => (seed += 1)}
-					data-testid="preview-regenerate"
-				>
-					{m.preview_regenerate()}
-				</Button>
-			</div>
-
-			<div class="flex flex-col divide-y" data-testid="generated-questions-preview">
-				{#each questions as question (question.id)}
-					<article
-						class="flex flex-col gap-2 py-3 text-sm first:pt-0 last:pb-0"
-						data-testid="generated-question-card"
-						data-question-id={question.id}
-						data-prompt-representation={question.promptRepresentation ?? ''}
-						data-prompt-audio={question.promptAudio === undefined
-							? ''
-							: String(question.promptAudio)}
-						data-timing={question.timing ?? ''}
+	<div class={expanded ? 'flex flex-col gap-(--card-spacing)' : 'flex flex-col'}>
+		<Card.Header class="flex flex-col gap-1">
+			<h2 class="text-lg leading-snug font-semibold">
+				{#if showToggle}
+					<button
+						type="button"
+						class="flex min-w-0 items-center gap-2 rounded text-left"
+						aria-expanded={expanded}
+						data-testid="bench-generated-questions-toggle"
+						onclick={onToggle}
 					>
-						<div class="flex flex-wrap items-center justify-between gap-2">
-							<span
-								class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium"
-								data-testid="generated-question-type-label"
-							>
-								{questionTypeLabel(question)}
-							</span>
-							{#if question.difficulty}
-								<span class="text-xs text-muted-foreground">
-									{m.preview_difficulty()}: {difficultyLabel(question.difficulty)}
+						<ChevronRight
+							class={[
+								'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200',
+								expanded ? 'rotate-90' : ''
+							]}
+							aria-hidden="true"
+						/>
+						<span class="min-w-0 break-words">{m.bench_generated_questions_title()}</span>
+					</button>
+				{:else}
+					{m.bench_generated_questions_title()}
+				{/if}
+			</h2>
+			<Card.Description class="text-sm text-muted-foreground">
+				{m.bench_generated_questions_description()}
+			</Card.Description>
+		</Card.Header>
+
+		<div
+			class={[
+				'grid transition-[grid-template-rows] duration-200 ease-out',
+				expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+			]}
+			aria-hidden={!expanded}
+			inert={!expanded}
+		>
+			<Card.Content class="flex flex-col gap-4 overflow-hidden">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="text-sm text-muted-foreground">
+						{m.preview_seed()}:
+						<span class="font-medium text-foreground" data-testid="preview-seed-value">{seed}</span>
+					</span>
+					<Button
+						variant="outline"
+						size="sm"
+						onclick={() => (seed += 1)}
+						data-testid="preview-regenerate"
+					>
+						{m.preview_regenerate()}
+					</Button>
+				</div>
+
+				<div class="flex flex-col divide-y" data-testid="generated-questions-preview">
+					{#each questions as question (question.id)}
+						<article
+							class="flex flex-col gap-2 py-3 text-sm first:pt-0 last:pb-0"
+							data-testid="generated-question-card"
+							data-question-id={question.id}
+							data-prompt-representation={question.promptRepresentation ?? ''}
+							data-prompt-audio={question.promptAudio === undefined
+								? ''
+								: String(question.promptAudio)}
+							data-timing={question.timing ?? ''}
+						>
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<span
+									class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium"
+									data-testid="generated-question-type-label"
+								>
+									{questionTypeLabel(question)}
 								</span>
-							{/if}
-						</div>
-						<p class="font-medium">{questionText(question)}</p>
-						<dl class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
-							<dt class="text-muted-foreground">{m.preview_representation()}</dt>
-							<dd>
-								{question.representations
-									.map((representation) => representationLabel(representation))
-									.join(', ')}
-							</dd>
-							{#if question.answerControl}
-								<dt class="text-muted-foreground">{m.preview_answer_control()}</dt>
+								{#if question.difficulty}
+									<span class="text-xs text-muted-foreground">
+										{m.preview_difficulty()}: {difficultyLabel(question.difficulty)}
+									</span>
+								{/if}
+							</div>
+							<p class="font-medium">{questionText(question)}</p>
+							<dl class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
+								<dt class="text-muted-foreground">{m.preview_representation()}</dt>
 								<dd>
-									{messageTextWith(getAnswerControlDefinition(question.answerControl).messageKey) ??
-										question.answerControl}
+									{question.representations
+										.map((representation) => representationLabel(representation))
+										.join(', ')}
 								</dd>
-							{/if}
-							{#if question.timing}
-								<dt class="text-muted-foreground">{m.preview_timing()}</dt>
-								<dd data-testid="generated-question-timing">
-									{question.timing === 'memory'
-										? m.dictation_timing_memory()
-										: m.dictation_timing_live()}
-								</dd>
-							{/if}
-							<dt class="text-muted-foreground">{m.preview_expected_answer()}</dt>
-							<dd>{expectedAnswerText(question)}</dd>
-							{#if question.generated?.predicate}
-								<dt class="text-muted-foreground">{m.preview_candidates()}</dt>
-								<dd>
-									{discriminatePredicateLabel(question.generated.predicate)}:
-									{(question.generated.candidates ?? [])
-										.map((candidate) => musicalObjectDisplay(candidate))
-										.join(' · ')}
-								</dd>
-							{/if}
-						</dl>
-					</article>
-				{/each}
-			</div>
-		</Card.Content>
+								{#if question.answerControl}
+									<dt class="text-muted-foreground">{m.preview_answer_control()}</dt>
+									<dd>
+										{messageTextWith(
+											getAnswerControlDefinition(question.answerControl).messageKey
+										) ?? question.answerControl}
+									</dd>
+								{/if}
+								{#if question.timing}
+									<dt class="text-muted-foreground">{m.preview_timing()}</dt>
+									<dd data-testid="generated-question-timing">
+										{question.timing === 'memory'
+											? m.dictation_timing_memory()
+											: m.dictation_timing_live()}
+									</dd>
+								{/if}
+								<dt class="text-muted-foreground">{m.preview_expected_answer()}</dt>
+								<dd>{expectedAnswerText(question)}</dd>
+								{#if question.generated?.predicate}
+									<dt class="text-muted-foreground">{m.preview_candidates()}</dt>
+									<dd>
+										{discriminatePredicateLabel(question.generated.predicate)}:
+										{(question.generated.candidates ?? [])
+											.map((candidate) => musicalObjectDisplay(candidate))
+											.join(' · ')}
+									</dd>
+								{/if}
+							</dl>
+						</article>
+					{/each}
+				</div>
+			</Card.Content>
+		</div>
 	</div>
 </Card.Root>

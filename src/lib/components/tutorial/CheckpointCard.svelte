@@ -79,7 +79,7 @@
 			? 'overflow-hidden shadow-sm'
 			: 'overflow-hidden border-dashed bg-muted/30 text-muted-foreground shadow-none'}
 	>
-		<Card.Header class="gap-1 p-4">
+		<Card.Header>
 			<h2 class="text-base leading-snug font-semibold">{m.tutorial_mini_quiz_heading()}</h2>
 			<div class="text-xs text-muted-foreground" data-testid="step-checkpoint-status">
 				{#if !revealed}
@@ -100,7 +100,7 @@
 			</div>
 		</Card.Header>
 		{#if revealed}
-			<Card.Content class="border-t p-4">
+			<Card.Content class="border-t pt-(--card-spacing)">
 				<div class="quiz-reveal flex flex-col gap-4" data-testid="step-checkpoint-content">
 					<fieldset
 						class="flex flex-col gap-2"

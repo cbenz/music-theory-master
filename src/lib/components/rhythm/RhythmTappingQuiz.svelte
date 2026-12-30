@@ -354,7 +354,7 @@
 
 	<div class="grid gap-4 lg:grid-cols-[19rem_1fr]">
 		<Card.Root>
-			<Card.Header class="p-4 pb-2">
+			<Card.Header>
 				<Card.Title class="text-base">
 					{m.rhythm_tapping_pad_title({
 						index: displayedRunNumber,
@@ -365,7 +365,7 @@
 					{m.rhythm_tapping_pad_description()}
 				</Card.Description>
 			</Card.Header>
-			<Card.Content class="space-y-3 p-4 pt-2">
+			<Card.Content class="space-y-3">
 				<button
 					type="button"
 					class="flex min-h-36 w-full touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl border-2 border-primary/40 bg-primary/10 px-3 py-5 text-center transition-transform select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98]"
@@ -427,13 +427,13 @@
 		</Card.Root>
 
 		<Card.Root>
-			<Card.Header class="p-4 pb-2">
+			<Card.Header>
 				<Card.Title class="text-base">{m.rhythm_tapping_curve_title()}</Card.Title>
 				<Card.Description>
 					{m.rhythm_tapping_curve_description()}
 				</Card.Description>
 			</Card.Header>
-			<Card.Content class="space-y-4 p-4 pt-2">
+			<Card.Content class="space-y-4">
 				<RhythmTappingCurve
 					attempts={engine.attempts}
 					extraTaps={engine.extraTaps}

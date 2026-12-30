@@ -2,7 +2,6 @@
 	import { untrack } from 'svelte';
 	import { RefreshCw, RotateCcw } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import * as Card from '#lib/components/card/index.ts';
 	import QuestionCard from './QuestionCard.svelte';
 	import {
 		evaluateAnswer,
@@ -91,8 +90,8 @@
 	}
 </script>
 
-<Card.Root
-	class="gap-3 p-4"
+<article
+	class="flex flex-col gap-3"
 	data-testid={testId}
 	data-preview-card="true"
 	data-question-id={currentQuestion.id}
@@ -155,4 +154,4 @@
 			onAnswer={answer}
 		/>
 	{/key}
-</Card.Root>
+</article>

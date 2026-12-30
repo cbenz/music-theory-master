@@ -372,11 +372,11 @@
 		</div>
 	</div>
 	{#if kind === 'note-dictation'}
-		<div class="mt-4">
+		<div>
 			<NoteDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
 		</div>
 	{:else if kind === 'written-rhythm-dictation'}
-		<div class="mt-4">
+		<div>
 			<WrittenRhythmDictationPrompt
 				{question}
 				{disabled}
@@ -388,7 +388,7 @@
 			/>
 		</div>
 	{:else if kind === 'tapped-rhythm-dictation'}
-		<div class="mt-4">
+		<div>
 			<TappedRhythmDictationPrompt
 				{question}
 				{disabled}
@@ -397,7 +397,7 @@
 			/>
 		</div>
 	{:else if kind === 'long-rhythm-dictation'}
-		<div class="mt-4">
+		<div>
 			<LongRhythmDictationPrompt
 				{question}
 				{disabled}
@@ -407,7 +407,7 @@
 			/>
 		</div>
 	{:else if kind !== 'auditory-comparison' && kind !== 'visual-comparison' && kind !== 'note-construction'}
-		<div class="mt-4">
+		<div>
 			<PromptFigure
 				{question}
 				{noteNaming}
@@ -453,7 +453,7 @@
 		class={framed ? 'p-5' : 'border-0 bg-transparent p-0 shadow-none ring-0'}
 		data-testid="response-card"
 	>
-		<h3 class="mb-3 text-sm font-semibold">{m.quiz_your_answer()}</h3>
+		<h3 class="text-sm font-semibold">{m.quiz_your_answer()}</h3>
 		{#key question.id}
 			{#if control === 'note-dictation' || kind === 'note-dictation'}
 				<NoteDictationAnswer

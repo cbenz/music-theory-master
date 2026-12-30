@@ -125,11 +125,7 @@
 			</div>
 		</div>
 
-		<Button
-			size="lg"
-			class="h-16 min-w-40 rounded-full px-8 text-base shadow-md active:scale-[0.98]"
-			onclick={tap}
-		>
+		<Button size="lg" class="h-16 min-w-40 rounded-full px-8 text-base shadow-md" onclick={tap}>
 			{m.tap_button()}
 		</Button>
 	</div>

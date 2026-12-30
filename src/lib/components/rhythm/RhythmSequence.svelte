@@ -168,7 +168,6 @@
 		<Button
 			variant="outline"
 			size="sm"
-			class="active:scale-[0.98] active:bg-accent"
 			disabled={!canPlay}
 			aria-pressed={playing}
 			onclick={toggle}

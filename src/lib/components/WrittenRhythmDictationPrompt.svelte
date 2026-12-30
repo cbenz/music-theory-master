@@ -60,7 +60,6 @@
 		<Button
 			variant="outline"
 			size="sm"
-			class="active:scale-[0.98] active:bg-accent"
 			{disabled}
 			onclick={playRhythm}
 			data-testid="written-rhythm-dictation-play"

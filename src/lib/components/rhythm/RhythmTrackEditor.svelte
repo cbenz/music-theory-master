@@ -179,7 +179,7 @@
 					<Button
 						size="sm"
 						variant="outline"
-						class="touch-manipulation select-none active:scale-95"
+						class="touch-manipulation select-none"
 						aria-label={m.rhythm_tracks_tap_aria({ label: row.label, key: row.keyLabel })}
 						onpointerdown={() => onTap(row.track.id)}
 						data-testid={`rhythm-track-${row.index}-tap`}

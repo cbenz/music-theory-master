@@ -7,11 +7,15 @@
 	let {
 		ref = $bindable(null),
 		class: className,
+		size = 'default',
 		children,
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & { children?: Snippet } = $props();
+	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
+		size?: 'default' | 'sm';
+		children?: Snippet;
+	} = $props();
 </script>
 
-<UiCard bind:ref class={cn('gap-0 border py-0 shadow-sm ring-0', className)} {...restProps}>
+<UiCard bind:ref {size} class={cn('border shadow-sm ring-0', className)} {...restProps}>
 	{@render children?.()}
 </UiCard>

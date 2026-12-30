@@ -28,21 +28,15 @@
 	}
 </script>
 
-<div
-	class="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/40 p-4"
-	data-testid="note-dictation-prompt"
->
-	<div class="flex justify-center">
-		<Button
-			variant="outline"
-			size="sm"
-			class="active:scale-[0.98] active:bg-accent"
-			{disabled}
-			onclick={playMelody}
-			data-testid="note-dictation-play"
-		>
-			<Play class="h-4 w-4" aria-hidden="true" />
-			{m.dictation_play_melody()}
-		</Button>
-	</div>
+<div class="flex justify-center" data-testid="note-dictation-prompt">
+	<Button
+		variant="outline"
+		size="sm"
+		{disabled}
+		onclick={playMelody}
+		data-testid="note-dictation-play"
+	>
+		<Play class="h-4 w-4" aria-hidden="true" />
+		{m.dictation_play_melody()}
+	</Button>
 </div>
