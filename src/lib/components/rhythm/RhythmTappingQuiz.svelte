@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Card from '#lib/components/card/index.ts';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
 	import Slider from '#lib/components/NativeRangeSlider.svelte';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
@@ -353,7 +353,7 @@
 	</div>
 
 	<div class="grid gap-4 lg:grid-cols-[19rem_1fr]">
-		<Card.Root class="gap-0 py-0">
+		<Card.Root>
 			<Card.Header class="p-4 pb-2">
 				<Card.Title class="text-base">
 					{m.rhythm_tapping_pad_title({
@@ -426,7 +426,7 @@
 			</Card.Content>
 		</Card.Root>
 
-		<Card.Root class="gap-0 py-0">
+		<Card.Root>
 			<Card.Header class="p-4 pb-2">
 				<Card.Title class="text-base">{m.rhythm_tapping_curve_title()}</Card.Title>
 				<Card.Description>

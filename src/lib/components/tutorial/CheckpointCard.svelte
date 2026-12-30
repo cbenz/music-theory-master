@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Card from '#lib/components/card/index.ts';
 	import HelpPopover from '#lib/components/HelpPopover.svelte';
 	import {
 		answerButtonToneClass,
@@ -76,8 +76,8 @@
 <div class="min-w-0" data-testid="step-checkpoint-card" data-revealed={revealed}>
 	<Card.Root
 		class={revealed
-			? 'gap-0 overflow-hidden py-0 shadow-sm'
-			: 'gap-0 overflow-hidden border-dashed bg-muted/30 py-0 text-muted-foreground shadow-none'}
+			? 'overflow-hidden shadow-sm'
+			: 'overflow-hidden border-dashed bg-muted/30 text-muted-foreground shadow-none'}
 	>
 		<Card.Header class="gap-1 p-4">
 			<h2 class="text-base leading-snug font-semibold">{m.tutorial_mini_quiz_heading()}</h2>

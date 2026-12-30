@@ -150,7 +150,7 @@
 					class={[
 						'flex min-w-16 flex-col items-center gap-0.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
 						activeIds.has(note.id) ? 'border-primary bg-primary/10' : 'border-border bg-card',
-						canSelect ? 'cursor-pointer hover:bg-accent/60' : 'cursor-default'
+						canSelect ? 'hover:bg-accent/60' : ''
 					]}
 					aria-pressed={activeIds.has(note.id)}
 					disabled={disabled || !canSelect}
@@ -185,7 +185,7 @@
 					class={[
 						'rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
 						activeIds.has(note.id) ? 'border-primary bg-primary/10' : 'border-border bg-card',
-						canSelect ? 'cursor-pointer hover:bg-accent/60' : 'cursor-default'
+						canSelect ? 'hover:bg-accent/60' : ''
 					]}
 					aria-pressed={activeIds.has(note.id)}
 					disabled={disabled || !canSelect}

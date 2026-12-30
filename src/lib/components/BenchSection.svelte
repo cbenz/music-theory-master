@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ChevronRight } from '@lucide/svelte';
-	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Card from '#lib/components/card/index.ts';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -20,12 +20,8 @@
 	} = $props();
 </script>
 
-<Card.Root
-	class="flex flex-col gap-0 py-0"
-	data-testid={id}
-	data-expanded={expanded ? 'true' : 'false'}
->
-	<Card.Header class="flex-row flex-wrap items-center gap-2 space-y-0 px-4 py-3">
+<Card.Root class="flex flex-col" data-testid={id} data-expanded={expanded ? 'true' : 'false'}>
+	<Card.Header class="flex-row flex-wrap items-center gap-2">
 		<div class="flex min-w-0 flex-1 items-center gap-2">
 			<h2 class="min-w-0 text-lg leading-snug font-semibold">
 				<button
@@ -59,7 +55,7 @@
 		inert={!expanded}
 	>
 		<div class="overflow-hidden">
-			<Card.Content class="flex flex-col gap-4 px-4 pt-0 pb-4">
+			<Card.Content class="flex flex-col gap-4">
 				{@render children?.()}
 			</Card.Content>
 		</div>

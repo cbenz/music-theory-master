@@ -36,7 +36,7 @@
 		<Button
 			variant="outline"
 			size="sm"
-			class="cursor-pointer active:scale-[0.98] active:bg-accent"
+			class="active:scale-[0.98] active:bg-accent"
 			{disabled}
 			onclick={playMelody}
 			data-testid="note-dictation-play"

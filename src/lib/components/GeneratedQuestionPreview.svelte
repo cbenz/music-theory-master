@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ChevronRight } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Card from '#lib/components/card/index.ts';
 	import {
 		generateQuestions,
 		getAnswerControlDefinition,
@@ -258,12 +258,8 @@
 	}
 </script>
 
-<Card.Root
-	class="gap-0 py-0"
-	data-testid="bench-generated-questions"
-	data-expanded={expanded ? 'true' : 'false'}
->
-	<Card.Header class="flex flex-col gap-1 px-4 py-4">
+<Card.Root data-testid="bench-generated-questions" data-expanded={expanded ? 'true' : 'false'}>
+	<Card.Header class="flex flex-col gap-1">
 		<h2 class="text-lg leading-snug font-semibold">
 			{#if showToggle}
 				<button
@@ -299,7 +295,7 @@
 		aria-hidden={!expanded}
 		inert={!expanded}
 	>
-		<Card.Content class="flex flex-col gap-4 overflow-hidden px-4 pt-0 pb-4">
+		<Card.Content class="flex flex-col gap-4 overflow-hidden">
 			<div class="flex flex-wrap items-center gap-2">
 				<span class="text-sm text-muted-foreground">
 					{m.preview_seed()}:

@@ -58,7 +58,7 @@
 				data-testid={`${itemTestIdPrefix}-item`}
 			>
 				<summary
-					class="flex cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1"
+					class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
 					data-testid={`${itemTestIdPrefix}-summary`}
 				>
 					<span class="min-w-0 flex-1">{questionText(result.question)}</span>

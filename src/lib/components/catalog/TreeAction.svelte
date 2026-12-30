@@ -52,7 +52,7 @@
 					href={disabled ? undefined : href}
 					class={cn(
 						buttonVariants({ variant, size: 'sm' }),
-						'h-7 cursor-pointer px-2.5 text-xs no-underline',
+						'h-7 px-2.5 text-xs no-underline',
 						className
 					)}
 					aria-label={ariaLabel}

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Card from '#lib/components/card/index.ts';
 	import {
 		contentCatalog,
 		createDefaultUserData,
@@ -80,8 +80,8 @@
 		<ul class="space-y-1.5" data-testid="section-child-sections">
 			{#each childSections as child (child.id)}
 				<li>
-					<Card.Root class="gap-0 py-0">
-						<Card.Header class="flex-row items-center justify-between gap-2 px-4 py-3">
+					<Card.Root>
+						<Card.Header class="flex-row items-center justify-between gap-2">
 							<Card.Title class="text-base">
 								<a
 									href={resolve('/sections/[sectionId]', { sectionId: child.id })}

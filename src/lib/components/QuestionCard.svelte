@@ -20,6 +20,7 @@
 	import NumberInput from './NumberInput.svelte';
 	import PromptFigure from './PromptFigure.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/card/index.ts';
 	import HelpPopover from './HelpPopover.svelte';
 	import {
 		questionUsesAudioPrompt,
@@ -72,6 +73,7 @@
 		disabled = false,
 		testIdPrefix = 'quiz',
 		mode = 'quiz',
+		framed = true,
 		onHintOpenChange,
 		onAnswer
 	}: {
@@ -86,6 +88,8 @@
 		testIdPrefix?: string;
 		/** Quiz answers can be passed after a wrong attempt; the tutorial mini-quiz asks to retry. */
 		mode?: 'quiz' | 'mini-quiz';
+		/** Render the card without its own border and padding when a parent card already frames it. */
+		framed?: boolean;
 		onHintOpenChange?: (open: boolean) => void;
 		onAnswer: (answer: unknown) => void;
 	} = $props();
@@ -325,8 +329,8 @@
 	}
 </script>
 
-<div
-	class="rounded-xl border bg-card p-5 shadow-sm"
+<Card.Root
+	class={framed ? 'p-5' : 'border-0 bg-transparent p-0 shadow-none ring-0'}
 	data-testid="question-card"
 	data-question-id={question.id}
 >
@@ -414,7 +418,7 @@
 			/>
 		</div>
 	{/if}
-</div>
+</Card.Root>
 
 {#if kind === 'auditory-comparison'}
 	<AuditoryComparisonPrompt
@@ -445,7 +449,10 @@
 		onAnswer={(value) => answer(value)}
 	/>
 {:else}
-	<div class="rounded-xl border bg-card p-5 shadow-sm" data-testid="response-card">
+	<Card.Root
+		class={framed ? 'p-5' : 'border-0 bg-transparent p-0 shadow-none ring-0'}
+		data-testid="response-card"
+	>
 		<h3 class="mb-3 text-sm font-semibold">{m.quiz_your_answer()}</h3>
 		{#key question.id}
 			{#if control === 'note-dictation' || kind === 'note-dictation'}
@@ -612,5 +619,5 @@
 		{#if isCorrect || isIncorrect}
 			<QuizFeedback correct={isCorrect} {mode} {expectedAnswerText} {firstAttemptWrong} />
 		{/if}
-	</div>
+	</Card.Root>
 {/if}

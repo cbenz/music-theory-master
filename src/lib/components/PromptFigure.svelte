@@ -117,7 +117,7 @@
 				<Button
 					variant="outline"
 					size="sm"
-					class="cursor-pointer active:scale-[0.98] active:bg-accent"
+					class="active:scale-[0.98] active:bg-accent"
 					onclick={() => playPromptNote(index)}
 					aria-label={m.quiz_play_note({ note: promptNoteLabel(note.id, noteNaming) })}
 					data-testid={`prompt-audio-note-${index}`}
@@ -130,7 +130,7 @@
 		<Button
 			variant="outline"
 			size="sm"
-			class="cursor-pointer active:scale-[0.98] active:bg-accent"
+			class="active:scale-[0.98] active:bg-accent"
 			onclick={playPrompt}
 			data-testid="prompt-audio-play"
 		>
@@ -253,7 +253,7 @@
 			<Button
 				variant="outline"
 				size="sm"
-				class="cursor-pointer active:scale-[0.98] active:bg-accent"
+				class="active:scale-[0.98] active:bg-accent"
 				onclick={playPrompt}
 				data-testid="quiz-play-prompt"
 			>
