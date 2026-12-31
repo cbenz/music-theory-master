@@ -1,9 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { installBrowserAudioPort } from '#lib/audio/browser-audio.ts';
+	import { configureMetronomePreferences } from '#lib/audio/metronome.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { getDueReviewItems } from '#lib/domain/index.ts';
+	import {
+		getDueReviewItems,
+		resolveMetronomeSound,
+		resolveMetronomeVolume
+	} from '#lib/domain/index.ts';
 	import TopBar from '#lib/components/navigation/TopBar.svelte';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 	import { registerServiceWorker } from '#lib/pwa.ts';
@@ -18,6 +23,14 @@
 		document.documentElement.lang = getLocale();
 		void userDataStore.init();
 		registerServiceWorker();
+	});
+
+	$effect(() => {
+		const settings = userDataStore.data?.settings;
+		configureMetronomePreferences({
+			sound: resolveMetronomeSound(settings),
+			volume: resolveMetronomeVolume(settings)
+		});
 	});
 
 	const dueReviewCount = $derived(

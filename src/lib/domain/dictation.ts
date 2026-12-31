@@ -33,6 +33,8 @@ export type NoteDictationProfile = {
 	startOctave: number;
 };
 
+export const NOTE_DICTATION_TEMPO = 80;
+
 export const NOTE_DICTATION_DIFFICULTY_PROFILES: Record<QuestionDifficulty, NoteDictationProfile> =
 	{
 		easy: { minNotes: 4, maxNotes: 6, octaves: 1, maxJumpDegrees: 2, startOctave: 4 },

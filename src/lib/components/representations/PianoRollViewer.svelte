@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Trash2 } from '@lucide/svelte';
+	import { Play, Square, Trash2 } from '@lucide/svelte';
 	import { onDestroy } from 'svelte';
 	import NoteName from '#lib/components/NoteName.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -46,6 +46,10 @@
 		selectable = true,
 		editable = false,
 		createOnPlainClick = false,
+		playbackEventIds = [],
+		playheadTime = null,
+		showPlayButton = false,
+		playbackPlaying = false,
 		allowResize = true,
 		allowMove = true,
 		allowBoxSelect = false,
@@ -64,6 +68,7 @@
 		onEventClick,
 		onResizePointerDown,
 		onDeleteSelected,
+		onTogglePlayback,
 		onEventSelectionChange,
 		onEventUpdate,
 		onEventDelete,
@@ -97,6 +102,12 @@
 		editable?: boolean;
 		/** Create an event on a plain click or drag in the background instead of requiring Ctrl/Cmd. */
 		createOnPlainClick?: boolean;
+		/** Note event ids currently sounding during answer playback. */
+		playbackEventIds?: readonly string[];
+		/** Playhead position in the active time unit, or null when stopped. */
+		playheadTime?: number | null;
+		showPlayButton?: boolean;
+		playbackPlaying?: boolean;
 		allowResize?: boolean;
 		allowMove?: boolean;
 		/** Allow selecting multiple items by dragging a rectangle over the background. */
@@ -127,6 +138,7 @@
 			lane: HTMLElement
 		) => void;
 		onDeleteSelected?: () => void;
+		onTogglePlayback?: () => void;
 		onEventSelectionChange?: (eventIds: readonly string[], options?: SelectionOptions) => void;
 		onEventUpdate?: (event: PianoRollEvent) => void;
 		onEventDelete?: (event: PianoRollEvent) => void;
@@ -171,6 +183,7 @@
 	);
 	const timelineWidth = $derived(Math.max(0, contentTimelineTotal * PIXELS_PER_UNIT));
 	const selectedEventIdSet = $derived(new Set(selectedEventIds));
+	const playbackEventIdSet = $derived(new Set(playbackEventIds));
 	const highlightedEventIdSet = $derived(new Set(highlightedEventIds));
 	const selectedIdSet = $derived(new Set(selectedIds));
 	const selectedMidiSet = $derived(
@@ -247,6 +260,10 @@
 
 	function isEventHighlighted(event: PianoRollEvent): boolean {
 		return highlightedEventIdSet.has(event.id);
+	}
+
+	function isEventPlaying(event: PianoRollEvent): boolean {
+		return playbackEventIdSet.has(event.id);
 	}
 
 	function isEventOverlapping(event: PianoRollEvent): boolean {
@@ -665,9 +682,30 @@
 	bind:this={containerElement}
 >
 	{#if isTimeline}
-		{#if editable && !disabled}
-			<div class="flex h-10 shrink-0 justify-end sm:h-9" data-testid={`${containerTestId}-toolbar`}>
-				{#if showDeleteButton}
+		{#if (editable && !disabled) || showPlayButton}
+			<div
+				class="flex h-10 shrink-0 justify-end gap-1 sm:h-9"
+				data-testid={`${containerTestId}-toolbar`}
+			>
+				{#if showPlayButton}
+					<Button
+						variant="outline"
+						size="icon"
+						class="h-10 w-10 sm:h-9 sm:w-9"
+						aria-label={playbackPlaying ? m.piano_roll_stop_playback() : m.piano_roll_play_answer()}
+						title={playbackPlaying ? m.piano_roll_stop_playback() : m.piano_roll_play_answer()}
+						aria-pressed={playbackPlaying}
+						onclick={() => onTogglePlayback?.()}
+						data-testid={`${containerTestId}-play`}
+					>
+						{#if playbackPlaying}
+							<Square class="h-4 w-4" aria-hidden="true" />
+						{:else}
+							<Play class="h-4 w-4" aria-hidden="true" />
+						{/if}
+					</Button>
+				{/if}
+				{#if showDeleteButton && editable && !disabled}
 					<Button
 						variant="outline"
 						size="icon"
@@ -718,7 +756,7 @@
 					data-testid={`${containerTestId}-rows`}
 					onpointerdown={handleRowsPointerDown}
 				>
-					{#each pitchRows as row (row.key)}
+					{#each pitchRows as row, rowIndex (row.key)}
 						<div
 							class={[
 								'flex h-10 items-center gap-2 rounded px-2 sm:h-7',
@@ -749,7 +787,10 @@
 								aria-label={row.note
 									? formatNoteName(row.note.id, noteNaming)
 									: m.piano_roll_rhythm_row()}
-								class="relative h-10 flex-1 touch-pan-y overflow-hidden rounded-sm border border-border bg-card sm:h-5"
+								class={[
+									'relative h-10 flex-1 touch-pan-y overflow-hidden rounded-sm border border-border bg-card sm:h-5',
+									editable && createOnPlainClick && !disabled ? 'cursor-pointer' : ''
+								]}
 								data-piano-roll-lane={row.key}
 								data-testid={`${containerTestId}-lane-${row.key}`}
 								onpointerdown={(event) => handleLanePointerDown(row.key, event)}
@@ -762,9 +803,11 @@
 										class={[
 											focusedEventId === event.id ? 'roll-bar-focused' : '',
 											'group absolute top-0 bottom-0 min-w-2 touch-none rounded-sm border px-1 text-xs leading-none transition-colors focus:outline-none',
-											isEventOverlapping(event)
-												? 'border-destructive bg-destructive/15 text-destructive'
-												: 'border-primary/60 bg-primary/15 text-foreground',
+											isEventPlaying(event)
+												? 'border-violet-600 bg-violet-500/25 text-violet-950 dark:text-violet-50'
+												: isEventOverlapping(event)
+													? 'border-destructive bg-destructive/15 text-destructive'
+													: 'border-primary/60 bg-primary/15 text-foreground',
 											event.id === '__draft__' ? 'border-dashed opacity-80' : '',
 											isEventSelected(event) ? 'roll-bar-selected' : '',
 											isEventHighlighted(event) ? 'roll-bar-highlighted' : '',
@@ -787,6 +830,7 @@
 										data-highlighted={isEventHighlighted(event) ? 'true' : undefined}
 										data-readonly={event.readonly ? 'true' : undefined}
 										data-overlap={isEventOverlapping(event) ? 'true' : undefined}
+										data-playing={isEventPlaying(event) ? 'true' : undefined}
 										data-draft={event.id === '__draft__' ? 'true' : undefined}
 										{disabled}
 										onpointerdown={(pointer) => handleEventPointerDown(event, row.key, pointer)}
@@ -835,6 +879,15 @@
 										data-duration={event.duration}
 									></div>
 								{/each}
+								{#if playheadTime !== null && playheadTime >= 0}
+									<div
+										aria-hidden="true"
+										class="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-violet-600"
+										style={`left: calc(${(playheadTime / contentTimelineTotal) * 100}% - 1px)`}
+										data-testid={rowIndex === 0 ? `${containerTestId}-playhead` : undefined}
+										data-playhead="true"
+									></div>
+								{/if}
 							</div>
 						</div>
 					{/each}

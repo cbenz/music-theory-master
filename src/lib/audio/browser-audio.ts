@@ -1,9 +1,17 @@
 import type { RhythmTimbreId } from '#lib/domain/index.ts';
 import { browserClock, getClockPort, type ClockPort } from './clock.ts';
-import type { AudioPort, NotePitch, Playback } from './ports.ts';
+import type {
+	AudioPort,
+	MetronomeClickOptions,
+	NotePitch,
+	Playback,
+	TimedNoteEvent,
+	TimedNotesOptions,
+	TimedNotesPlayback
+} from './ports.ts';
 import { configurePorts } from './ports.ts';
+import { getSharedAudioContext, prepareSharedAudioContext } from './audio-context.ts';
 import {
-	getSharedAudioContext,
 	playChordNotes,
 	playComparePitch,
 	playFrequencyHz,
@@ -13,14 +21,12 @@ import {
 	playSeparateClicks,
 	scheduleOscillatorTone as scheduleBrowserOscillatorTone,
 	startContinuousTone as startBrowserContinuousTone,
-	startHeldNote
+	startHeldNote,
+	startTimedPitchEvents
 } from './note-player.ts';
-import {
-	playMetronomeClick,
-	playRhythmPattern,
-	playRhythmPercussion,
-	playRhythmTick
-} from './rhythm-player.ts';
+import { playMetronomeTick } from './metronome.ts';
+import { playRhythmPattern, playRhythmPercussion, playRhythmTick } from './rhythm-player.ts';
+import { whenSampledPianoReady } from './sampled-piano.ts';
 
 function playbackAfter(
 	clock: ClockPort,
@@ -56,6 +62,81 @@ function playbackAfter(
 	};
 }
 
+const SAMPLE_READY_TIMEOUT_MS = 3000;
+
+async function preparePlaybackContext(waitForSamples = true): Promise<AudioContext | null> {
+	const context = await prepareSharedAudioContext();
+	if (!context) return null;
+	if (waitForSamples) {
+		let timeoutId: ReturnType<typeof setTimeout> | null = null;
+		try {
+			await Promise.race([
+				whenSampledPianoReady(context),
+				new Promise<boolean>((resolve) => {
+					timeoutId = setTimeout(() => resolve(false), SAMPLE_READY_TIMEOUT_MS);
+				})
+			]);
+		} finally {
+			if (timeoutId !== null) clearTimeout(timeoutId);
+		}
+	}
+	return context;
+}
+
+/**
+ * Schedules browser playback after the shared AudioContext is resumed and the
+ * sampled piano has finished loading, so the first play uses the same timbre
+ * and clock without scheduling notes into a suspended context.
+ */
+function preparedPlayback(
+	clock: ClockPort,
+	schedule: (context: AudioContext) => { durationMs: number; stop?: () => void } | null,
+	waitForSamples = true
+): Playback {
+	if (!getSharedAudioContext()) {
+		return { played: false, completed: Promise.resolve(), stop() {} };
+	}
+	let stopped = false;
+	let finished = false;
+	let stopAudio: (() => void) | undefined;
+	let timeout: number | null = null;
+	let resolveCompleted: () => void = () => {};
+	const completed = new Promise<void>((resolve) => {
+		resolveCompleted = resolve;
+	});
+	const finish = () => {
+		if (finished) return;
+		finished = true;
+		if (timeout !== null) clock.clearTimeout(timeout);
+		resolveCompleted();
+	};
+	void preparePlaybackContext(waitForSamples).then((context) => {
+		if (stopped) return;
+		const scheduled = context ? schedule(context) : null;
+		if (!scheduled) {
+			finish();
+			return;
+		}
+		stopAudio = scheduled.stop;
+		if (scheduled.durationMs <= 0) {
+			finish();
+			return;
+		}
+		timeout = clock.setTimeout(finish, scheduled.durationMs);
+	});
+	return {
+		played: true,
+		completed,
+		stop() {
+			if (finished) return;
+			stopped = true;
+			if (timeout !== null) clock.clearTimeout(timeout);
+			stopAudio?.();
+			finish();
+		}
+	};
+}
+
 const PERCUSSION_DURATION_MS: Record<RhythmTimbreId, number> = {
 	wood: 55,
 	bell: 350,
@@ -72,8 +153,10 @@ export function createBrowserAudioPort(clock: ClockPort = browserClock): AudioPo
 	const heldNotes = new Map<string, () => void>();
 	return {
 		playNote(note) {
-			const played = playNoteInfo(note);
-			return playbackAfter(clock, played, 590);
+			return preparedPlayback(clock, () => {
+				const played = playNoteInfo(note);
+				return played ? { durationMs: 590 } : null;
+			});
 		},
 		pressNote(note) {
 			const key = noteKey(note);
@@ -90,36 +173,69 @@ export function createBrowserAudioPort(clock: ClockPort = browserClock): AudioPo
 			release();
 		},
 		playFrequencyHz(frequencyHz, options = {}) {
-			const played = playFrequencyHz(frequencyHz, options);
 			const duration = options.duration ?? 0.55;
 			const startDelay = options.startDelay ?? 0.04;
-			return playbackAfter(clock, played, (duration + startDelay) * 1000);
+			return preparedPlayback(clock, () => {
+				const played = playFrequencyHz(frequencyHz, options);
+				return played ? { durationMs: (duration + startDelay) * 1000 } : null;
+			});
 		},
 		playFrequencySequence(frequencies) {
-			const played = playFrequencySequence(frequencies);
 			const durationMs = frequencies.length === 0 ? 0 : 50 + (frequencies.length - 1) * 700 + 550;
-			return playbackAfter(clock, played, durationMs);
+			return preparedPlayback(clock, () => {
+				const played = playFrequencySequence(frequencies);
+				return played ? { durationMs } : null;
+			});
 		},
 		playPitchSequence(pitches) {
-			const sequence = startPitchSequence(pitches);
 			const durationMs = pitches.length === 0 ? 0 : 50 + (pitches.length - 1) * 700 + 550;
-			return playbackAfter(clock, sequence.played, durationMs, sequence.stop);
+			return preparedPlayback(clock, () => {
+				const sequence = startPitchSequence(pitches);
+				return sequence.played ? { durationMs, stop: sequence.stop } : null;
+			});
+		},
+		playTimedNotes(
+			events: readonly TimedNoteEvent[],
+			options: TimedNotesOptions
+		): TimedNotesPlayback {
+			const secondsPerBeat = 60 / Math.max(1, options.tempoBpm);
+			const durationSeconds = Math.max(0, options.beats * secondsPerBeat);
+			const playback = preparedPlayback(clock, (context) => {
+				const sequence = startTimedPitchEvents(context, events, options);
+				return sequence.played
+					? {
+							durationMs: (0.05 + sequence.durationSeconds) * 1000,
+							stop: sequence.stop
+						}
+					: null;
+			});
+			return { ...playback, durationSeconds };
 		},
 		playChordNotes(notes) {
-			const played = playChordNotes(notes);
-			return playbackAfter(clock, played, notes.length === 0 ? 0 : 940);
+			return preparedPlayback(clock, () => {
+				const played = playChordNotes(notes);
+				return played ? { durationMs: notes.length === 0 ? 0 : 940 } : null;
+			});
 		},
 		playComparePitch(payload) {
-			const played = playComparePitch(payload);
-			return playbackAfter(clock, played, 1300);
+			return preparedPlayback(clock, () => {
+				const played = playComparePitch(payload);
+				return played ? { durationMs: 1300 } : null;
+			});
 		},
 		playSeparateClicks(plan) {
-			const played = playSeparateClicks(plan);
 			const durationMs = plan.reduce(
 				(max, click) => Math.max(max, click.atMs + click.durationMs + 30),
 				0
 			);
-			return playbackAfter(clock, played, durationMs);
+			return preparedPlayback(
+				clock,
+				() => {
+					const played = playSeparateClicks(plan);
+					return played ? { durationMs } : null;
+				},
+				false
+			);
 		},
 		playRhythmPattern(values, tempoBpm, options) {
 			const result = playRhythmPattern(values, tempoBpm, options);
@@ -129,9 +245,15 @@ export function createBrowserAudioPort(clock: ClockPort = browserClock): AudioPo
 			const playback = playbackAfter(clock, true, result.durationSeconds * 1000);
 			return { ...playback, durationSeconds: result.durationSeconds };
 		},
-		playMetronomeClick(accent = false) {
-			const played = playMetronomeClick(accent);
-			return playbackAfter(clock, played, 60);
+		playMetronomeClick(accent = false, options?: MetronomeClickOptions) {
+			return preparedPlayback(
+				clock,
+				() => {
+					const played = playMetronomeTick({ accent, ...options });
+					return played ? { durationMs: 60 } : null;
+				},
+				false
+			);
 		},
 		playRhythmPercussion(timbre, volume = 1) {
 			const played = playRhythmPercussion(timbre, volume);

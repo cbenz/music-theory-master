@@ -24,6 +24,8 @@ import {
 	saveUserData,
 	setHideStaff as setHideStaffInData,
 	setKeyboardNoteNames as setKeyboardNoteNamesInData,
+	setMetronomeSound as setMetronomeSoundInData,
+	setMetronomeVolume as setMetronomeVolumeInData,
 	setNoteNaming as setNoteNamingInData,
 	setTopicStatus as setTopicStatusInData,
 	setMiniQuizAnswer as setMiniQuizAnswerInData,
@@ -34,6 +36,7 @@ import {
 	visitRepresentationCollectionStep as visitRepresentationCollectionStepInData,
 	visitTutorialStep as visitTutorialStepInData,
 	type Locale,
+	type MetronomeSoundId,
 	type NoteNaming,
 	type PersistenceAdapter,
 	type RhythmTappingSessionInput,
@@ -275,6 +278,20 @@ class UserDataStore {
 		await this.init();
 		if (!this.data) return;
 		this.data = setKeyboardNoteNamesInData(this.data, keyboardNoteNames);
+		await this.#persist();
+	}
+
+	async setMetronomeSound(metronomeSound: MetronomeSoundId): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = setMetronomeSoundInData(this.data, metronomeSound);
+		await this.#persist();
+	}
+
+	async setMetronomeVolume(metronomeVolume: number): Promise<void> {
+		await this.init();
+		if (!this.data) return;
+		this.data = setMetronomeVolumeInData(this.data, metronomeVolume);
 		await this.#persist();
 	}
 

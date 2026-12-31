@@ -4,6 +4,7 @@ import { clone, emptyTopicProgress } from './shared';
 import { findExplore } from './catalog';
 import type {
 	Locale,
+	MetronomeSoundId,
 	NoteNaming,
 	ProgressStatus,
 	QuestionSrsState,
@@ -38,6 +39,15 @@ export function setNoteNaming(data: UserData, noteNaming: NoteNaming): UserData 
 
 export function setKeyboardNoteNames(data: UserData, keyboardNoteNames: boolean): UserData {
 	return { ...clone(data), settings: { ...clone(data.settings), keyboardNoteNames } };
+}
+
+export function setMetronomeSound(data: UserData, metronomeSound: MetronomeSoundId): UserData {
+	return { ...clone(data), settings: { ...clone(data.settings), metronomeSound } };
+}
+
+export function setMetronomeVolume(data: UserData, metronomeVolume: number): UserData {
+	const clamped = Math.min(100, Math.max(0, Math.round(metronomeVolume)));
+	return { ...clone(data), settings: { ...clone(data.settings), metronomeVolume: clamped } };
 }
 
 export function getTopicProgress(data: UserData, topicId: string): TopicProgressState | undefined {

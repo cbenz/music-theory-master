@@ -29,6 +29,7 @@
 		isBuilderAnswerControl,
 		isChordType,
 		isNoteName,
+		noteDictationExpectedBeats,
 		noteDictationPitchesForPrompt,
 		noteDictationSequenceFromAnswer,
 		parseChordSelection,
@@ -270,11 +271,19 @@
 	}
 
 	function replayNoteDictationPrompt() {
-		playNoteDictationSequence(noteDictationPitchesForPrompt(question));
+		playNoteDictationSequence({
+			pitches: noteDictationPitchesForPrompt(question),
+			beats: noteDictationExpectedBeats(question),
+			metronome: true
+		});
 	}
 
 	function replayNoteDictationAnswer() {
-		playNoteDictationSequence(noteDictationAnswerPitches);
+		playNoteDictationSequence({
+			pitches: noteDictationAnswerPitches,
+			beats: noteDictationExpectedBeats(question),
+			metronome: true
+		});
 	}
 
 	function choiceLabel(option: { id: string; text?: string; messageKey?: string }): string {

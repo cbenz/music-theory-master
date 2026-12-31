@@ -290,6 +290,7 @@ describe('PianoRoll editing', () => {
 			onEventCreate
 		});
 		const lane = screen.getByTestId('piano-roll-lane-C4');
+		expect(lane.className).toContain('cursor-pointer');
 		mockRect(lane, { width: 400 });
 		firePointer(lane, 'pointerdown', { clientX: 200, clientY: 10 });
 		firePointer(window, 'pointerup', { clientX: 200, clientY: 10 });
@@ -314,6 +315,7 @@ describe('PianoRoll editing', () => {
 			onEventCreate
 		});
 		const lane = screen.getByTestId('piano-roll-lane-C4');
+		expect(lane.className).not.toContain('cursor-pointer');
 		mockRect(lane, { width: 400 });
 		firePointer(lane, 'pointerdown', { clientX: 200, clientY: 10 });
 		firePointer(window, 'pointerup', { clientX: 200, clientY: 10 });

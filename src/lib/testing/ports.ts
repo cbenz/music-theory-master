@@ -4,7 +4,8 @@ import type {
 	AudioPort,
 	ContinuousTone,
 	Playback,
-	RhythmPatternPlayback
+	RhythmPatternPlayback,
+	TimedNotesPlayback
 } from '#lib/audio/ports.ts';
 
 type ScheduledTimeout = {
@@ -215,6 +216,11 @@ export function createFakeAudioPort(options: FakeAudioPortOptions = {}): FakeAud
 		playPitchSequence(pitches) {
 			return deferPlayback('playPitchSequence', [pitches]);
 		},
+		playTimedNotes(events, timedOptions): TimedNotesPlayback {
+			const playback = deferPlayback('playTimedNotes', [events, timedOptions]);
+			const durationSeconds = timedOptions.beats * (60 / Math.max(1, timedOptions.tempoBpm));
+			return { ...playback, durationSeconds };
+		},
 		playChordNotes(notes) {
 			return deferPlayback('playChordNotes', [notes]);
 		},
@@ -229,8 +235,11 @@ export function createFakeAudioPort(options: FakeAudioPortOptions = {}): FakeAud
 			const durationSeconds = getRhythmPatternDurationSeconds([...values], tempoBpm);
 			return { ...playback, durationSeconds };
 		},
-		playMetronomeClick(accent = false) {
-			return deferPlayback('playMetronomeClick', [accent]);
+		playMetronomeClick(accent = false, clickOptions = undefined) {
+			return deferPlayback('playMetronomeClick', [
+				accent,
+				...(clickOptions === undefined ? [] : [clickOptions])
+			]);
 		},
 		playRhythmPercussion(timbre, volume = 1) {
 			return deferPlayback('playRhythmPercussion', [timbre, volume]);

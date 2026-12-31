@@ -10,6 +10,7 @@
 
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { getAudioPort, getClockPort, type Playback } from '#lib/audio/ports.ts';
 	import type { NoteNaming } from '#lib/domain/index.ts';
 	import type {
 		PianoRollEvent,
@@ -38,6 +39,11 @@
 		selectable = true,
 		editable = false,
 		createOnPlainClick = false,
+		allowPlayback = false,
+		enableMetronome = false,
+		playSelectedNotes = false,
+		playAddedNotes = false,
+		playbackTempoBpm = 80,
 		allowResize = true,
 		allowMove = true,
 		allowBoxSelect = false,
@@ -81,6 +87,16 @@
 		editable?: boolean;
 		/** Create an event on a plain click or drag in the background instead of requiring Ctrl/Cmd. */
 		createOnPlainClick?: boolean;
+		/** Show a toolbar play control and allow playback of the written notes. */
+		allowPlayback?: boolean;
+		/** Play metronome ticks under the written notes during playback. */
+		enableMetronome?: boolean;
+		/** Play an event's pitch whenever it is selected or clicked. */
+		playSelectedNotes?: boolean;
+		/** Play a newly added event's pitch on creation. */
+		playAddedNotes?: boolean;
+		/** Tempo used by the written-notes playback, in beats per minute. */
+		playbackTempoBpm?: number;
 		/** Allow resizing events from their handles or with Shift+arrows; when false, drawn events keep `defaultDuration`. */
 		allowResize?: boolean;
 		/** Allow moving events by dragging or with arrow keys. */
@@ -155,6 +171,93 @@
 	const contentTimelineTotal = $derived(Math.max(safeTimelineTotal, defaultTimelineDuration));
 	const resolvedSnapStep = $derived(snapStep ?? defaultSnapStep(timeScale, beatsPerBar));
 	const defaultNote = $derived(displayedNotes[0] ?? notes[0] ?? null);
+	let playbackPlaying = $state(false);
+	let playbackPlayhead = $state<number | null>(null);
+	let playbackHandle: Playback | null = null;
+	let playbackRaf: number | null = null;
+	let justCreatedEventId: string | null = null;
+
+	const beatsPerUnit = $derived(timeScale === 'bars' ? Math.max(1, beatsPerBar) : 1);
+	const playingEventIds = $derived.by(() => {
+		if (!playbackPlaying || playbackPlayhead === null) return [];
+		return renderedEvents
+			.filter(
+				(event) =>
+					playbackPlayhead !== null &&
+					playbackPlayhead >= event.start - 1e-6 &&
+					playbackPlayhead < event.start + event.duration - 1e-6
+			)
+			.map((event) => event.id);
+	});
+
+	function playEventNote(event: PianoRollEvent) {
+		if (disabled) return;
+		getAudioPort().playNote({ frequencyHz: event.note.frequencyHz, midi: event.note.midi });
+	}
+
+	function finishPlayback() {
+		if (playbackRaf !== null) {
+			getClockPort().cancelAnimationFrame(playbackRaf);
+			playbackRaf = null;
+		}
+		playbackHandle = null;
+		playbackPlaying = false;
+		playbackPlayhead = null;
+	}
+
+	function stopPlayback() {
+		const handle = playbackHandle;
+		playbackHandle = null;
+		if (playbackRaf !== null) {
+			getClockPort().cancelAnimationFrame(playbackRaf);
+			playbackRaf = null;
+		}
+		handle?.stop();
+		playbackPlaying = false;
+		playbackPlayhead = null;
+	}
+
+	function togglePlayback() {
+		if (playbackPlaying) {
+			stopPlayback();
+			return;
+		}
+		const eventsForPlayback = [...renderedEvents]
+			.filter((event) => event.id !== '__draft__')
+			.map((event) => ({
+				pitch: { frequencyHz: event.note.frequencyHz, midi: event.note.midi },
+				startBeats: event.start * beatsPerUnit,
+				durationBeats: Math.max(0.25, event.duration) * beatsPerUnit
+			}))
+			.sort((left, right) => left.startBeats - right.startBeats);
+		const handle = getAudioPort().playTimedNotes(eventsForPlayback, {
+			tempoBpm: playbackTempoBpm,
+			beats: safeTimelineTotal * beatsPerUnit,
+			beatsPerBar,
+			metronome: enableMetronome
+		});
+		if (!handle.played) return;
+		playbackHandle = handle;
+		playbackPlaying = true;
+		playbackPlayhead = 0;
+		const clock = getClockPort();
+		const startedAt = clock.now();
+		const durationSeconds = Math.max(handle.durationSeconds, 0.001);
+		const tick = (now: number) => {
+			if (playbackHandle !== handle) return;
+			const ratio = Math.min(1, Math.max(0, (now - startedAt) / 1000 / durationSeconds));
+			playbackPlayhead = ratio * safeTimelineTotal;
+			if (ratio < 1) {
+				playbackRaf = clock.requestAnimationFrame(tick);
+			} else {
+				stopPlayback();
+			}
+		};
+		playbackRaf = clock.requestAnimationFrame(tick);
+		void handle.completed.then(() => {
+			if (playbackHandle === handle) finishPlayback();
+		});
+	}
 
 	const editor = new PianoRollEditor({
 		getLayout: () => ({
@@ -178,14 +281,30 @@
 		getEvents: () => events ?? [],
 		getSelectedEventIds: () => selectedEventIds,
 		getViewport: () => viewportElement,
-		onEventCreate: (event) => onEventCreate?.(event),
+		onEventCreate: (event) => {
+			onEventCreate?.(event);
+			if (playAddedNotes) {
+				justCreatedEventId = event.id;
+				playEventNote(event);
+			}
+		},
 		onEventUpdate: (event) => onEventUpdate?.(event),
 		onEventDelete: (event) => onEventDelete?.(event),
-		onEventSelect: (event, options) =>
-			options?.additive ? onEventSelect?.(event, options) : onEventSelect?.(event)
+		onEventSelect: (event, options) => {
+			if (justCreatedEventId === event.id) {
+				justCreatedEventId = null;
+			} else if (playSelectedNotes) {
+				playEventNote(event);
+			}
+			if (options?.additive) onEventSelect?.(event, options);
+			else onEventSelect?.(event);
+		}
 	});
 
-	onDestroy(() => editor.destroy());
+	onDestroy(() => {
+		editor.destroy();
+		stopPlayback();
+	});
 
 	const displayEvents = $derived.by(() => {
 		let list: readonly PianoRollEvent[] = renderedEvents;
@@ -222,6 +341,11 @@
 	{selectable}
 	{editable}
 	{createOnPlainClick}
+	playbackEventIds={playingEventIds}
+	playheadTime={playbackPlayhead}
+	showPlayButton={allowPlayback && isTimeline}
+	{playbackPlaying}
+	onTogglePlayback={togglePlayback}
 	{allowResize}
 	{allowMove}
 	{allowBoxSelect}

@@ -1,19 +1,8 @@
+import { getSharedAudioContext } from './audio-context.ts';
+import { scheduleMetronomeTick } from './metronome.ts';
 import { tryStartSampledPiano } from './sampled-piano.ts';
 
-let sharedContext: AudioContext | null = null;
-
-export function getSharedAudioContext(): AudioContext | null {
-	if (typeof window === 'undefined') return null;
-	if (!sharedContext) {
-		const AudioContextConstructor =
-			window.AudioContext ??
-			(window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-		if (!AudioContextConstructor) return null;
-		sharedContext = new AudioContextConstructor();
-	}
-	if (sharedContext.state === 'suspended') void sharedContext.resume();
-	return sharedContext;
-}
+export { getSharedAudioContext };
 
 export type OscillatorWaveform = OscillatorType;
 
@@ -137,11 +126,11 @@ function scheduleOscillatorVoice(
 function schedulePitchVoice(
 	context: AudioContext,
 	pitch: { frequencyHz: number; midi?: number },
-	options: { duration?: number; startDelay?: number; volume?: number } = {}
+	options: { duration?: number; startDelay?: number; startTime?: number; volume?: number } = {}
 ): ScheduledVoice | null {
 	const midi = pitch.midi ?? frequencyToMidi(pitch.frequencyHz);
 	const duration = options.duration ?? 0.55;
-	const start = context.currentTime + (options.startDelay ?? 0.04);
+	const start = options.startTime ?? context.currentTime + (options.startDelay ?? 0.04);
 	const sampled = tryStartSampledPiano(context, midi, { duration, time: start });
 	if (sampled) return { stop: () => sampled.stop?.() };
 	return scheduleOscillatorVoice(context, {
@@ -254,6 +243,61 @@ export function startPitchSequence(
 	let stopped = false;
 	return {
 		played: voices.length > 0,
+		stop() {
+			if (stopped) return;
+			stopped = true;
+			for (const voice of voices) voice.stop();
+		}
+	};
+}
+
+export type TimedPitchEvent = {
+	pitch: { frequencyHz: number; midi?: number };
+	startBeats: number;
+	durationBeats: number;
+};
+
+export type TimedPitchSequenceOptions = {
+	tempoBpm: number;
+	beats: number;
+	beatsPerBar?: number;
+	metronome?: boolean;
+};
+
+export type TimedPitchSequenceHandle = {
+	played: boolean;
+	durationSeconds: number;
+	stop: () => void;
+};
+
+export function startTimedPitchEvents(
+	context: AudioContext,
+	events: readonly TimedPitchEvent[],
+	options: TimedPitchSequenceOptions
+): TimedPitchSequenceHandle {
+	const secondsPerBeat = 60 / Math.max(1, options.tempoBpm);
+	const startTime = context.currentTime + 0.05;
+	const voices: ScheduledVoice[] = [];
+	for (const event of events) {
+		const start = startTime + Math.max(0, event.startBeats) * secondsPerBeat;
+		const duration = Math.max(0.08, event.durationBeats * secondsPerBeat);
+		const voice = schedulePitchVoice(context, event.pitch, { startTime: start, duration });
+		if (voice) voices.push(voice);
+	}
+	if (options.metronome) {
+		const beatCount = Math.max(0, Math.ceil(options.beats - 1e-6));
+		const beatsPerBar = Math.max(1, Math.trunc(options.beatsPerBar ?? 4));
+		for (let beat = 0; beat < beatCount; beat += 1) {
+			scheduleMetronomeTick(context, {
+				accent: beat % beatsPerBar === 0,
+				startTime: startTime + beat * secondsPerBeat
+			});
+		}
+	}
+	let stopped = false;
+	return {
+		played: voices.length > 0,
+		durationSeconds: Math.max(0, options.beats * secondsPerBeat),
 		stop() {
 			if (stopped) return;
 			stopped = true;

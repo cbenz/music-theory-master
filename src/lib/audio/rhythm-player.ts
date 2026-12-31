@@ -4,7 +4,7 @@ import {
 	type RhythmTimbreId,
 	type RhythmValueSpec
 } from '#lib/domain/index.ts';
-import { getSharedAudioContext } from './note-player.ts';
+import { getSharedAudioContext } from './audio-context.ts';
 
 export type EnvelopeFreeToneOptions = {
 	frequencyHz: number;
@@ -90,23 +90,6 @@ export function playRhythmPattern(
 		return { durationSeconds };
 	} catch {
 		return null;
-	}
-}
-
-export function playMetronomeClick(accent = false): boolean {
-	const context = getSharedAudioContext();
-	if (!context) return false;
-	try {
-		scheduleEnvelopeFreeTone(context, {
-			frequencyHz: accent ? 880 : 440,
-			start: context.currentTime + 0.01,
-			duration: 0.05,
-			volume: accent ? 0.18 : 0.12,
-			waveform: 'square'
-		});
-		return true;
-	} catch {
-		return false;
 	}
 }
 

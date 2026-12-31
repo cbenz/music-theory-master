@@ -23,6 +23,7 @@ let instrument: SampledPianoInstrument | null = null;
 let instrumentReady = false;
 let instrumentLoading = false;
 let instrumentFailed = false;
+let readyPromise: Promise<boolean> | null = null;
 
 function defaultLoader(context: AudioContext): SampledPianoInstrument {
 	// Keep smplr's concrete types inside this adapter: the rest of the app only
@@ -37,26 +38,31 @@ export function configureSampledPianoLoader(loader: SampledPianoLoader | null = 
 	instrumentReady = false;
 	instrumentLoading = false;
 	instrumentFailed = false;
+	readyPromise = null;
 }
 
 export function resetSampledPiano(): void {
 	configureSampledPianoLoader(customLoader);
 }
 
-function ensureInstrument(context: AudioContext): void {
-	if (instrument || instrumentLoading || instrumentFailed) return;
+function ensureInstrument(context: AudioContext): Promise<boolean> {
+	if (instrumentReady && instrument) return Promise.resolve(true);
+	if (instrumentFailed) return Promise.resolve(false);
+	if (instrumentLoading && readyPromise) return readyPromise;
 	instrumentLoading = true;
 	try {
 		const loader = customLoader ?? defaultLoader;
 		const next = loader(context);
 		instrument = next;
-		Promise.resolve(next.ready)
+		readyPromise = Promise.resolve(next.ready)
 			.then(() => {
 				instrumentReady = true;
+				return true;
 			})
 			.catch(() => {
 				instrumentFailed = true;
 				instrument = null;
+				return false;
 			})
 			.finally(() => {
 				instrumentLoading = false;
@@ -64,7 +70,21 @@ function ensureInstrument(context: AudioContext): void {
 	} catch {
 		instrumentFailed = true;
 		instrumentLoading = false;
+		readyPromise = Promise.resolve(false);
 	}
+	return readyPromise;
+}
+
+/** Starts loading the sampled piano ahead of the first playback. */
+export function preloadSampledPiano(context: AudioContext | null | undefined): void {
+	if (!context) return;
+	void ensureInstrument(context);
+}
+
+/** Resolves once the sampled piano is playable, or false when loading fails. */
+export function whenSampledPianoReady(context: AudioContext | null | undefined): Promise<boolean> {
+	if (!context) return Promise.resolve(false);
+	return ensureInstrument(context);
 }
 
 /**
@@ -79,7 +99,7 @@ export function tryPlaySampledPiano(
 ): boolean {
 	if (!context) return false;
 	if (!instrumentReady) {
-		ensureInstrument(context);
+		void ensureInstrument(context);
 		return false;
 	}
 	if (!instrument) return false;
@@ -112,7 +132,7 @@ export function tryStartSampledPiano(
 ): SampledPianoHandle | null {
 	if (!context) return null;
 	if (!instrumentReady) {
-		ensureInstrument(context);
+		void ensureInstrument(context);
 		return null;
 	}
 	if (!instrument) return null;

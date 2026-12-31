@@ -1,5 +1,9 @@
 import type { AudioPort, ClockPort } from '#lib/audio/ports.ts';
-import type { RhythmTimbreId, RhythmValueSpec } from '#lib/domain/index.ts';
+import {
+	metronomeBeatIsAccented,
+	type RhythmTimbreId,
+	type RhythmValueSpec
+} from '#lib/domain/index.ts';
 
 /** Shared metronome, timer and replay wiring for rhythm dictation prompts. */
 export class RhythmPromptPlayback {
@@ -16,13 +20,14 @@ export class RhythmPromptPlayback {
 		this.timers = [];
 	}
 
-	private scheduleMetronomeTimeouts(beats: number, tempoBpm: number): void {
+	private scheduleMetronomeTimeouts(beats: number, tempoBpm: number, beatsPerBar = 4): void {
 		if (!this.metronome) return;
 		const beatMs = 60000 / tempoBpm;
 		const roundedBeats = Math.max(1, Math.round(beats));
 		for (let beat = 1; beat < roundedBeats; beat += 1) {
+			const accent = metronomeBeatIsAccented(beat, beatsPerBar);
 			this.timers.push(
-				this.clock.setTimeout(() => this.audio.playMetronomeClick(false), beat * beatMs)
+				this.clock.setTimeout(() => this.audio.playMetronomeClick(accent), beat * beatMs)
 			);
 		}
 	}
@@ -32,6 +37,7 @@ export class RhythmPromptPlayback {
 		options: {
 			tempoBpm: number;
 			beats: number;
+			beatsPerBar?: number;
 			timbre?: RhythmTimbreId;
 			onConsumed?: () => void;
 		}
@@ -44,7 +50,7 @@ export class RhythmPromptPlayback {
 			options.tempoBpm,
 			options.timbre ? { timbre: options.timbre } : undefined
 		);
-		this.scheduleMetronomeTimeouts(options.beats, options.tempoBpm);
+		this.scheduleMetronomeTimeouts(options.beats, options.tempoBpm, options.beatsPerBar);
 		if (!playback.played) {
 			this.clearTimers();
 			return;

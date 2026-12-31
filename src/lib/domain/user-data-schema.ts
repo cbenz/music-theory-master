@@ -714,6 +714,22 @@ function normalizeUserData(document: JsonRecord): UserData {
 		) {
 			invalid('settings.keyboardNoteNames', 'must be a boolean');
 		}
+		if (
+			document.settings.metronomeSound !== undefined &&
+			document.settings.metronomeSound !== 'click' &&
+			document.settings.metronomeSound !== 'wood'
+		) {
+			invalid('settings.metronomeSound', 'must be click or wood');
+		}
+		if (
+			document.settings.metronomeVolume !== undefined &&
+			(typeof document.settings.metronomeVolume !== 'number' ||
+				!Number.isFinite(document.settings.metronomeVolume) ||
+				document.settings.metronomeVolume < 0 ||
+				document.settings.metronomeVolume > 100)
+		) {
+			invalid('settings.metronomeVolume', 'must be a number between 0 and 100');
+		}
 	}
 	if (document.topicProgress !== undefined) validateTopicProgress(document.topicProgress);
 	if (document.sectionQuizProgress !== undefined) {
@@ -736,7 +752,16 @@ function normalizeUserData(document: JsonRecord): UserData {
 					? 'solfege'
 					: 'letters',
 		keyboardNoteNames:
-			typeof rawSettings.keyboardNoteNames === 'boolean' ? rawSettings.keyboardNoteNames : true
+			typeof rawSettings.keyboardNoteNames === 'boolean' ? rawSettings.keyboardNoteNames : true,
+		...(rawSettings.metronomeSound === 'click' || rawSettings.metronomeSound === 'wood'
+			? { metronomeSound: rawSettings.metronomeSound }
+			: {}),
+		...(typeof rawSettings.metronomeVolume === 'number' &&
+		Number.isFinite(rawSettings.metronomeVolume) &&
+		rawSettings.metronomeVolume >= 0 &&
+		rawSettings.metronomeVolume <= 100
+			? { metronomeVolume: Math.round(rawSettings.metronomeVolume) }
+			: {})
 	};
 
 	return clone({

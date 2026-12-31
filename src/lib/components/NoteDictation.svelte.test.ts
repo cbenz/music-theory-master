@@ -14,10 +14,12 @@ import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
 import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
 
 let audio: FakeAudioPort;
+let clock: ReturnType<typeof createFakeClock>;
 
 beforeEach(() => {
 	audio = createFakeAudioPort();
-	configurePorts({ audio, clock: createFakeClock(0) });
+	clock = createFakeClock(0);
+	configurePorts({ audio, clock });
 });
 
 afterEach(() => {
@@ -134,18 +136,28 @@ describe('Note dictation end-to-end', () => {
 			'true'
 		);
 
+		expect(screen.getByTestId('note-dictation-metronome').getAttribute('aria-pressed')).toBe(
+			'true'
+		);
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
-		expect(audio.calls.filter((call) => call.method === 'playPitchSequence')).toHaveLength(1);
+		expect(audio.calls.filter((call) => call.method === 'playTimedNotes')).toHaveLength(1);
 		expect(audio.pendingPlaybacks).toHaveLength(1);
-		const pitches = audio.calls.find((call) => call.method === 'playPitchSequence')
-			?.args[0] as Array<{ midi: number }>;
-		expect(pitches).toHaveLength(expected.length);
+		const timedCall = audio.calls.find((call) => call.method === 'playTimedNotes');
+		const events = timedCall?.args[0] as Array<{ pitch: { midi: number } }>;
+		expect(events.map((event) => event.pitch.midi)).toEqual(
+			noteDictationPitchesForPrompt(question).map((pitch) => pitch.midi)
+		);
+		expect(timedCall?.args[1]).toMatchObject({
+			tempoBpm: 80,
+			beats: expected.length,
+			metronome: true
+		});
 		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
 			'true'
 		);
 
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
-		expect(audio.calls.filter((call) => call.method === 'playPitchSequence')).toHaveLength(2);
+		expect(audio.calls.filter((call) => call.method === 'playTimedNotes')).toHaveLength(2);
 		expect(audio.pendingPlaybacks).toHaveLength(1);
 		expect(audio.calls.filter((call) => call.method === 'stop')).toHaveLength(1);
 		audio.completeLast();
@@ -157,7 +169,11 @@ describe('Note dictation end-to-end', () => {
 		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
 
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
-		expect(audio.calls.filter((call) => call.method === 'playPitchSequence')).toHaveLength(3);
+		expect(audio.calls.filter((call) => call.method === 'playTimedNotes')).toHaveLength(3);
+		await fireEvent.click(screen.getByTestId('note-dictation-metronome'));
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		const lastCall = audio.calls.filter((call) => call.method === 'playTimedNotes').at(-1);
+		expect(lastCall?.args[1]).toMatchObject({ metronome: false });
 	});
 
 	it('renders the first note readonly, lets the learner add and remove notes, and keeps one-beat durations without resize', async () => {
@@ -200,14 +216,19 @@ describe('Note dictation end-to-end', () => {
 		expect(screen.queryByTestId('quiz-note-dictation-cell-event-1-resize-right')).toBeNull();
 
 		await fireEvent.click(added);
+		expect(
+			audio.calls.some(
+				(call) => call.method === 'playNote' && (call.args[0] as { midi?: number }).midi === 64
+			)
+		).toBe(true);
 		await fireEvent.click(screen.getByTestId('quiz-note-dictation-roll-delete'));
 		await waitFor(() =>
 			expect(screen.queryByTestId('quiz-note-dictation-cell-event-1')).toBeNull()
 		);
 		expect(screen.getByTestId('quiz-note-dictation-cell-given-first')).toBeTruthy();
 
-		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 350, clientY: 10 }));
-		window.dispatchEvent(pointerEvent('pointerup', { clientX: 350, clientY: 10 }));
+		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 350, clientY: 10, ctrlKey: true }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 350, clientY: 10, ctrlKey: true }));
 		await waitFor(() =>
 			expect(screen.getByTestId<HTMLButtonElement>('quiz-note-dictation-validate').disabled).toBe(
 				false
@@ -291,6 +312,53 @@ describe('Note dictation end-to-end', () => {
 		expect(retried).toHaveLength(wrong.length);
 	});
 
+	it('plays the written answer from the piano-roll toolbar with metronome, purple events and a moving playhead', async () => {
+		const question = noteDictationQuestion();
+		const beats = Number(question.parameters?.beats);
+		const onAnswer = vi.fn();
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer
+		});
+		await unlockPrompt();
+
+		const roll = screen.getByTestId('quiz-note-dictation-roll');
+		const play = screen.getByTestId('quiz-note-dictation-roll-play');
+		expect(play.getAttribute('aria-label')).toBe('Play written notes');
+		await fireEvent.click(play);
+
+		const playbackCall = audio.calls.find((call) => call.method === 'playTimedNotes');
+		expect(playbackCall).toBeTruthy();
+		const events = playbackCall?.args[0] as Array<{
+			pitch: { midi: number };
+			startBeats: number;
+			durationBeats: number;
+		}>;
+		expect(events.map((event) => event.startBeats)).toEqual([0, 1, 2, 3]);
+		expect(playbackCall?.args[1]).toMatchObject({
+			tempoBpm: 80,
+			beats,
+			metronome: true
+		});
+		expect(screen.getByTestId('quiz-note-dictation-roll-playhead')).toBeTruthy();
+
+		clock.advance(400);
+		await waitFor(() =>
+			expect(screen.getByTestId('quiz-note-dictation-roll-playhead').style.left).not.toBe(
+				'calc(0% - 1px)'
+			)
+		);
+		expect(
+			screen.getByTestId('quiz-note-dictation-cell-given-first').getAttribute('data-playing')
+		).toBe('true');
+		expect(roll.getAttribute('data-duration')).toBe(String(beats));
+
+		await fireEvent.click(play);
+		expect(audio.calls.some((call) => call.method === 'stop')).toBe(true);
+	});
+
 	it('replays the expected melody and the learner answer next to the incorrect feedback without overlap', async () => {
 		const question = noteDictationQuestion();
 		const expected = noteDictationExpectedIds(question);
@@ -311,20 +379,19 @@ describe('Note dictation end-to-end', () => {
 
 		await fireEvent.click(expectedButton);
 		const expectedPitches = noteDictationPitchesForPrompt(question).map((pitch) => pitch.midi);
-		const plays = audio.calls.filter((call) => call.method === 'playPitchSequence');
+		const plays = audio.calls.filter((call) => call.method === 'playTimedNotes');
 		expect(plays).toHaveLength(1);
-		expect((plays[0]?.args[0] as Array<{ midi: number }>).map((pitch) => pitch.midi)).toEqual(
-			expectedPitches
-		);
+		const expectedEvents = plays[0]?.args[0] as Array<{ pitch: { midi: number } }>;
+		expect(expectedEvents.map((event) => event.pitch.midi)).toEqual(expectedPitches);
 		expect(audio.pendingPlaybacks).toHaveLength(1);
 
 		await fireEvent.click(answerButton);
 		expect(audio.pendingPlaybacks).toHaveLength(1);
 		expect(audio.calls.filter((call) => call.method === 'stop')).toHaveLength(1);
-		const allPlays = audio.calls.filter((call) => call.method === 'playPitchSequence');
+		const allPlays = audio.calls.filter((call) => call.method === 'playTimedNotes');
 		expect(allPlays).toHaveLength(2);
-		const answerMidis = (allPlays[1]?.args[0] as Array<{ midi: number }>).map(
-			(pitch) => pitch.midi
+		const answerMidis = (allPlays[1]?.args[0] as Array<{ pitch: { midi: number } }>).map(
+			(event) => event.pitch.midi
 		);
 		expect(answerMidis).toEqual(wrong.map((id) => spelledNoteFromId(id)?.midi));
 	});

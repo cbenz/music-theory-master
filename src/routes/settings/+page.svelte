@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import { Play } from '@lucide/svelte';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import HelpPopover from '#lib/components/HelpPopover.svelte';
@@ -12,20 +13,27 @@
 	import { Separator } from '#lib/components/ui/separator/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
+		METRONOME_SOUND_IDS,
+		resolveMetronomeSound,
+		resolveMetronomeVolumePercent,
 		resolveNoteNaming,
 		exportUserData,
 		notesInOctave,
 		UserDataImportError,
+		type MetronomeSoundId,
 		type NoteNaming
 	} from '#lib/domain/index.ts';
-	import { getClockPort } from '#lib/audio/ports.ts';
+	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
+	import Slider from '#lib/components/NativeRangeSlider.svelte';
 	import { userDataStore } from '#lib/state/user-data.svelte.ts';
 
 	type Feedback = { kind: 'success' | 'error'; message: string };
 
+	const audio = getAudioPort();
 	const clock = getClockPort();
 	let feedback = $state<Feedback | null>(null);
 	let importing = $state(false);
+	let previewTimers: number[] = [];
 
 	const loading = $derived(!userDataStore.ready || !userDataStore.data);
 	const settings = $derived(
@@ -40,10 +48,21 @@
 			? m.settings_note_naming_solfege()
 			: m.settings_note_naming_letters()
 	);
+	const metronomeSound = $derived(resolveMetronomeSound(settings));
+	const metronomeVolume = $derived(resolveMetronomeVolumePercent(settings));
 
 	onMount(() => {
 		void userDataStore.init();
 	});
+
+	onDestroy(() => {
+		clearPreviewTimers();
+	});
+
+	function clearPreviewTimers() {
+		for (const timer of previewTimers) clock.clearTimeout(timer);
+		previewTimers = [];
+	}
 
 	function chooseNoteNaming(noteNaming: NoteNaming) {
 		void userDataStore.setNoteNaming(noteNaming);
@@ -55,6 +74,26 @@
 
 	function toggleKeyboardNoteNames(checked: boolean) {
 		void userDataStore.setKeyboardNoteNames(checked);
+	}
+
+	function chooseMetronomeSound(sound: MetronomeSoundId) {
+		void userDataStore.setMetronomeSound(sound);
+	}
+
+	function chooseMetronomeVolume(volume: number) {
+		void userDataStore.setMetronomeVolume(volume);
+	}
+
+	function previewMetronome() {
+		clearPreviewTimers();
+		const options = { sound: metronomeSound, volume: metronomeVolume / 100 };
+		const playBeat = (beat: number) => {
+			audio.playMetronomeClick(beat === 0, options);
+			if (beat < 3) {
+				previewTimers.push(clock.setTimeout(() => playBeat(beat + 1), 400));
+			}
+		};
+		playBeat(0);
 	}
 
 	function exportData() {
@@ -186,6 +225,74 @@
 					onCheckedChange={toggleHideStaff}
 					data-testid="hide-staff-toggle"
 				/>
+			</div>
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root id="metronome" data-testid="settings-metronome-section">
+		<Card.Header>
+			<Card.Title>{m.settings_metronome_title()}</Card.Title>
+			<Card.Description>{m.settings_metronome_description()}</Card.Description>
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-5">
+			<div class="flex flex-col gap-2">
+				<span class="text-sm font-medium">{m.settings_metronome_sound_label()}</span>
+				<ButtonGroup.Root
+					orientation="vertical"
+					class="w-full sm:w-fit"
+					aria-label={m.settings_metronome_sound_label()}
+					data-testid="metronome-sound-group"
+				>
+					{#each METRONOME_SOUND_IDS as sound (sound)}
+						<Button
+							variant={metronomeSound === sound ? 'default' : 'outline'}
+							size="sm"
+							class="justify-start sm:w-64"
+							aria-pressed={metronomeSound === sound}
+							onclick={() => chooseMetronomeSound(sound)}
+							data-testid={`metronome-sound-${sound}`}
+						>
+							{sound === 'click'
+								? m.settings_metronome_sound_click()
+								: m.settings_metronome_sound_wood()}
+						</Button>
+					{/each}
+				</ButtonGroup.Root>
+			</div>
+			<div class="flex flex-col gap-2">
+				<div class="flex items-center justify-between gap-3">
+					<label for="metronome-volume" class="text-sm font-medium">
+						{m.settings_metronome_volume_label()}
+					</label>
+					<output
+						class="text-sm text-muted-foreground tabular-nums"
+						data-testid="metronome-volume-value"
+					>
+						{m.settings_metronome_volume_value({ volume: metronomeVolume })}
+					</output>
+				</div>
+				<Slider
+					id="metronome-volume"
+					min={0}
+					max={100}
+					step={5}
+					value={metronomeVolume}
+					oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+						chooseMetronomeVolume(Number(event.currentTarget.value))}
+					aria-label={m.settings_metronome_volume_label()}
+					data-testid="metronome-volume"
+				/>
+			</div>
+			<div>
+				<Button
+					variant="outline"
+					size="sm"
+					onclick={previewMetronome}
+					data-testid="metronome-preview"
+				>
+					<Play class="h-4 w-4" aria-hidden="true" />
+					{m.settings_metronome_preview()}
+				</Button>
 			</div>
 		</Card.Content>
 	</Card.Root>

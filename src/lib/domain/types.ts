@@ -137,10 +137,15 @@ export type ReviewItem = {
 
 export type NoteNaming = 'letters' | 'solfege';
 
+export type MetronomeSoundId = 'click' | 'wood';
+
 export type UserSettings = {
 	hideStaff: boolean;
 	noteNaming: NoteNaming;
 	keyboardNoteNames: boolean;
+	metronomeSound?: MetronomeSoundId;
+	/** Metronome volume percentage, 0–100. Defaults to 80 when absent. */
+	metronomeVolume?: number;
 };
 
 export type TutorialProgressState = {

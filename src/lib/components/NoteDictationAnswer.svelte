@@ -209,6 +209,10 @@
 			selectable={!disabled}
 			editable={!disabled}
 			createOnPlainClick
+			allowPlayback
+			enableMetronome
+			playSelectedNotes
+			playAddedNotes
 			allowResize={false}
 			allowMove={!disabled}
 			defaultDuration={1}

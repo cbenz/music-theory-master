@@ -1,10 +1,12 @@
 import type { RhythmTimbreId, RhythmValueSpec } from '#lib/domain/index.ts';
 import { configureClockPort, resetClockPort, type ClockPort } from './clock.ts';
 import type { ContinuousTone, OscillatorWaveform } from './note-player.ts';
+import type { MetronomeClickOptions } from './metronome.ts';
 
 export { browserClock, getClockPort } from './clock.ts';
 export type { ClockPort } from './clock.ts';
 export type { ContinuousTone } from './note-player.ts';
+export type { MetronomeClickOptions } from './metronome.ts';
 
 export type Playback = {
 	readonly played: boolean;
@@ -15,6 +17,26 @@ export type Playback = {
 
 export type RhythmPatternPlayback = Playback & {
 	readonly durationSeconds: number | null;
+};
+
+export type TimedNoteEvent = {
+	pitch: NotePitch;
+	/** Start position in beats from the beginning of the timeline. */
+	startBeats: number;
+	/** Duration in beats. */
+	durationBeats: number;
+};
+
+export type TimedNotesOptions = {
+	tempoBpm: number;
+	/** Total timeline length in beats, including trailing rests. */
+	beats: number;
+	beatsPerBar?: number;
+	metronome?: boolean;
+};
+
+export type TimedNotesPlayback = Playback & {
+	readonly durationSeconds: number;
 };
 
 export type RhythmPatternOptions = {
@@ -55,6 +77,7 @@ export type AudioPort = {
 	playFrequencyHz(frequencyHz: number, options?: FrequencyPlaybackOptions): Playback;
 	playFrequencySequence(frequencies: number[]): Playback;
 	playPitchSequence(pitches: NotePitch[]): Playback;
+	playTimedNotes(events: readonly TimedNoteEvent[], options: TimedNotesOptions): TimedNotesPlayback;
 	playChordNotes(notes: NotePitch[]): Playback;
 	playComparePitch(payload: { firstFrequencyHz: number; secondFrequencyHz: number }): Playback;
 	playSeparateClicks(plan: ReadonlyArray<ClickPlanEntry>): Playback;
@@ -63,7 +86,7 @@ export type AudioPort = {
 		tempoBpm: number,
 		options?: RhythmPatternOptions
 	): RhythmPatternPlayback;
-	playMetronomeClick(accent?: boolean): Playback;
+	playMetronomeClick(accent?: boolean, options?: MetronomeClickOptions): Playback;
 	playRhythmPercussion(timbre: RhythmTimbreId, volume?: number): Playback;
 	playRhythmTick(accent?: boolean): Playback;
 	getAudioContext(): AudioContext | null;
