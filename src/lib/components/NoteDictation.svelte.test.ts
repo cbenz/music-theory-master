@@ -31,7 +31,7 @@ function noteDictationQuestion(): Question {
 		{
 			id: 'tpl-test-note-dictation',
 			topicId: 'custom',
-			generator: { kind: 'note-dictation' },
+			generator: { kind: 'note-dictation', constraints: { beats: 4 } },
 			format: 'construct',
 			perception: 'hear',
 			production: 'play',
@@ -282,7 +282,9 @@ describe('Note dictation end-to-end', () => {
 	it('shows the expected sequence read-only after a wrong first attempt and keeps retry possible', async () => {
 		const question = noteDictationQuestion();
 		const expected = noteDictationExpectedIds(question);
-		const wrong = [expected[0], ...expected.slice(1).reverse()];
+		const wrong = expected.map((id, index) =>
+			index === expected.length - 1 ? (id === 'C4' ? 'D4' : 'C4') : id
+		);
 		const onAnswer = vi.fn();
 		render(QuestionCard, {
 			question,
@@ -362,7 +364,9 @@ describe('Note dictation end-to-end', () => {
 	it('replays the expected melody and the learner answer next to the incorrect feedback without overlap', async () => {
 		const question = noteDictationQuestion();
 		const expected = noteDictationExpectedIds(question);
-		const wrong = [expected[0], ...expected.slice(1).reverse()];
+		const wrong = expected.map((id, index) =>
+			index === expected.length - 1 ? (id === 'C4' ? 'D4' : 'C4') : id
+		);
 		render(QuestionCard, {
 			question,
 			questionState: wrongFirstAttemptState(question, wrong),

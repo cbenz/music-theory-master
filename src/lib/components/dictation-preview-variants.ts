@@ -25,7 +25,7 @@ export interface DictationPreviewVariant {
 	id: string;
 	group: DictationPreviewGroup;
 	question: Question;
-	regenerate: (previous: Question) => Question;
+	regenerate: (previous: Question, options?: { beats?: number }) => Question;
 }
 
 function dictationTemplate(
@@ -90,6 +90,20 @@ function questionFrom(template: QuestionTemplate, seed = 3): Question {
 	return generateQuestions(template, { seed, count: 1 })[0];
 }
 
+function withNoteDictationBeats(
+	template: QuestionTemplate,
+	beats: number | undefined
+): QuestionTemplate {
+	if (beats === undefined || template.generator.kind !== 'note-dictation') return template;
+	return {
+		...template,
+		generator: {
+			kind: 'note-dictation',
+			constraints: { ...(template.generator.constraints ?? {}), beats }
+		}
+	};
+}
+
 function makeVariant(
 	id: string,
 	group: DictationPreviewGroup,
@@ -97,17 +111,21 @@ function makeVariant(
 	options: { crossing?: boolean; seed?: number } = {}
 ): DictationPreviewVariant {
 	const crossing = options.crossing === true;
-	const generate = (seed: number): Question =>
-		crossing ? questionWithCrossing(template, seed) : questionFrom(template, seed);
+	const generate = (seed: number, beats?: number): Question => {
+		const activeTemplate = withNoteDictationBeats(template, beats);
+		return crossing
+			? questionWithCrossing(activeTemplate, seed)
+			: questionFrom(activeTemplate, seed);
+	};
 	const question = generate(options.seed ?? (crossing ? 1 : 3));
 	return {
 		id,
 		group,
 		question,
-		regenerate(previous: Question): Question {
-			let next = generate(randomSeed());
+		regenerate(previous: Question, regenerateOptions = {}): Question {
+			let next = generate(randomSeed(), regenerateOptions.beats);
 			for (let attempt = 0; attempt < 32 && next.id === previous.id; attempt += 1) {
-				next = generate(randomSeed());
+				next = generate(randomSeed(), regenerateOptions.beats);
 			}
 			return next;
 		}

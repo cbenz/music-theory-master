@@ -73,6 +73,22 @@ describe('DictationPreview', () => {
 		);
 	});
 
+	it('lets the bench toolbar choose the number of beats for a note dictation', async () => {
+		render(DictationPreview, { props: { group: 'note' } });
+		const card = screen.getByTestId('bench-dictation-note-audio');
+		const initialQuestionId = card.getAttribute('data-question-id');
+		const select = screen.getByTestId('bench-dictation-note-audio-beats');
+		expect(select.querySelectorAll('option')).toHaveLength(4);
+		await fireEvent.change(select, { target: { value: '8' } });
+
+		expect(card.getAttribute('data-question-id')).not.toBe(initialQuestionId);
+		expect(
+			screen
+				.getByTestId('bench-dictation-note-audio-note-dictation-roll')
+				.getAttribute('data-duration')
+		).toBe('8');
+	});
+
 	it('regenerates a preview question and clears its feedback from the bench toolbar', async () => {
 		render(DictationPreview, { props: { group: 'note' } });
 		const card = screen.getByTestId('bench-dictation-note-audio');

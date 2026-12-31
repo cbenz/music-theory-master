@@ -39,9 +39,9 @@ function noteDictationTemplate(
 }
 
 const EXPECTED_DIFFICULTY = {
-	easy: { minNotes: 4, maxNotes: 6, octaves: 1, maxJump: 2 },
-	medium: { minNotes: 7, maxNotes: 8, octaves: 1, maxJump: 4 },
-	hard: { minNotes: 9, maxNotes: 10, octaves: 2, maxJump: 7 }
+	easy: { beats: [2, 4], octaves: 1, maxJump: 2 },
+	medium: { beats: [4, 8], octaves: 1, maxJump: 4 },
+	hard: { beats: [8, 16], octaves: 2, maxJump: 7 }
 } as const;
 
 const NATURAL_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
@@ -73,8 +73,7 @@ describe('note dictation generator', () => {
 				expect(first).toBeDefined();
 				expect(JSON.stringify(first)).toBe(JSON.stringify(second));
 				const ids = notesOf(first);
-				expect(ids.length).toBeGreaterThanOrEqual(expected.minNotes);
-				expect(ids.length).toBeLessThanOrEqual(expected.maxNotes);
+				expect(expected.beats).toContain(ids.length);
 				const object = first.generated?.object;
 				expect(object?.kind).toBe('note-dictation');
 				if (object?.kind === 'note-dictation') {
@@ -104,7 +103,7 @@ describe('note dictation generator', () => {
 					}
 					expect(sameDirectionRun).toBeLessThanOrEqual(2);
 				}
-				expect([...melodyDirections].sort()).toEqual([-1, 1]);
+				if (ids.length >= 3) expect([...melodyDirections].sort()).toEqual([-1, 1]);
 			}
 			expect(seenDirections.size).toBeGreaterThan(0);
 		}
@@ -235,7 +234,12 @@ describe('note dictation Question evaluation and Quiz/SRS lifecycle', () => {
 	});
 
 	it('evaluates only the ordered pitched sequence and ignores positions and durations', () => {
-		const question = instantiateQuestion(noteDictationTemplate('easy'), { seed: 8 });
+		const question = instantiateQuestion(
+			noteDictationTemplate('easy', {
+				generator: { kind: 'note-dictation', constraints: { beats: 4 } }
+			}),
+			{ seed: 8 }
+		);
 		const expected = question.expectedAnswer.value as string[];
 		expect(evaluateAnswer(question, expected).status).toBe('correct');
 		expect(evaluateAnswer(question, [...expected].reverse()).status).toBe('incorrect');
@@ -259,7 +263,12 @@ describe('note dictation Question evaluation and Quiz/SRS lifecycle', () => {
 	});
 
 	it('integrates with the Quiz lifecycle, retry and SRS review recording', () => {
-		const questions = generateQuestions(noteDictationTemplate('easy'), { seed: 12, count: 2 });
+		const questions = generateQuestions(
+			noteDictationTemplate('easy', {
+				generator: { kind: 'note-dictation', constraints: { beats: 4 } }
+			}),
+			{ seed: 12, count: 2 }
+		);
 		const activity = {
 			id: 'activity-dictation',
 			topicId: 'note-names',

@@ -786,14 +786,15 @@ function validateNoteDictationConstraints(
 	if (
 		constraints.beats !== undefined &&
 		(typeof constraints.beats !== 'number' ||
-			!Number.isInteger(constraints.beats) ||
-			constraints.beats < 2 ||
-			constraints.beats > 64)
+			(constraints.beats !== 2 &&
+				constraints.beats !== 4 &&
+				constraints.beats !== 8 &&
+				constraints.beats !== 16))
 	) {
 		issues.push(
 			issue(
 				'invalid-dictation-beats',
-				'Note dictation beats must be an integer between 2 and 64',
+				'Note dictation beats must be 2, 4, 8 or 16',
 				`${path}.beats`
 			)
 		);

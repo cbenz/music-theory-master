@@ -2,9 +2,12 @@
 	import { untrack } from 'svelte';
 	import { RefreshCw, RotateCcw } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
 	import QuestionCard from './QuestionCard.svelte';
 	import {
 		evaluateAnswer,
+		NOTE_DICTATION_BEAT_COUNTS,
+		noteDictationExpectedBeats,
 		noteDictationExpectedIds,
 		tappedRhythmDictationExpectedOnsets,
 		writtenRhythmDictationExpectedEvents,
@@ -19,7 +22,7 @@
 		testId
 	}: {
 		question: Question;
-		regenerate: (previous: Question) => Question;
+		regenerate: (previous: Question, options?: { beats?: number }) => Question;
 		testId: string;
 	} = $props();
 
@@ -35,6 +38,11 @@
 	}
 
 	let currentQuestion = $state<Question>(untrack(() => question));
+	let selectedBeats = $state<number | null>(null);
+	const isNoteDictation = $derived(currentQuestion.expectedAnswer.type === 'note-dictation');
+	const noteDictationBeats = $derived(
+		isNoteDictation ? (selectedBeats ?? noteDictationExpectedBeats(currentQuestion)) : 0
+	);
 	let questionState = $state<QuizQuestionState>(untrack(() => emptyState(currentQuestion)));
 	let instance = $state(0);
 
@@ -85,7 +93,16 @@
 	}
 
 	function regenerateQuestion(): void {
-		currentQuestion = regenerate(currentQuestion);
+		currentQuestion = regenerate(
+			currentQuestion,
+			selectedBeats === null ? undefined : { beats: selectedBeats }
+		);
+		resetState(currentQuestion);
+	}
+
+	function chooseNoteDictationBeats(beats: number): void {
+		selectedBeats = beats;
+		currentQuestion = regenerate(currentQuestion, { beats });
 		resetState(currentQuestion);
 	}
 </script>
@@ -113,6 +130,22 @@
 			{currentQuestion.generated?.templateId ?? currentQuestion.id}
 		</span>
 		<div class="flex flex-wrap items-center gap-1">
+			{#if isNoteDictation}
+				<NativeSelect
+					class="h-7 text-xs"
+					value={String(noteDictationBeats)}
+					aria-label={m.bench_note_dictation_beats()}
+					data-testid={`${testId}-beats`}
+					onchange={(event: Event & { currentTarget: HTMLSelectElement }) =>
+						chooseNoteDictationBeats(Number(event.currentTarget.value))}
+				>
+					{#each NOTE_DICTATION_BEAT_COUNTS as beats (beats)}
+						<option value={String(beats)}>
+							{m.rhythm_beats_value({ beats })}
+						</option>
+					{/each}
+				</NativeSelect>
+			{/if}
 			<Button
 				variant="ghost"
 				size="icon-sm"

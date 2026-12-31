@@ -28,18 +28,41 @@ import type { ValidationIssue } from './types';
 export type NoteDictationProfile = {
 	minNotes: number;
 	maxNotes: number;
+	beatChoices: readonly number[];
 	octaves: number;
 	maxJumpDegrees: number;
 	startOctave: number;
 };
 
 export const NOTE_DICTATION_TEMPO = 80;
+export const NOTE_DICTATION_BEAT_COUNTS = [2, 4, 8, 16] as const;
 
 export const NOTE_DICTATION_DIFFICULTY_PROFILES: Record<QuestionDifficulty, NoteDictationProfile> =
 	{
-		easy: { minNotes: 4, maxNotes: 6, octaves: 1, maxJumpDegrees: 2, startOctave: 4 },
-		medium: { minNotes: 7, maxNotes: 8, octaves: 1, maxJumpDegrees: 4, startOctave: 4 },
-		hard: { minNotes: 9, maxNotes: 10, octaves: 2, maxJumpDegrees: 7, startOctave: 4 }
+		easy: {
+			minNotes: 4,
+			maxNotes: 6,
+			beatChoices: [2, 4],
+			octaves: 1,
+			maxJumpDegrees: 2,
+			startOctave: 4
+		},
+		medium: {
+			minNotes: 7,
+			maxNotes: 8,
+			beatChoices: [4, 8],
+			octaves: 1,
+			maxJumpDegrees: 4,
+			startOctave: 4
+		},
+		hard: {
+			minNotes: 9,
+			maxNotes: 10,
+			beatChoices: [8, 16],
+			octaves: 2,
+			maxJumpDegrees: 7,
+			startOctave: 4
+		}
 	};
 
 export function noteDictationProfile(difficulty: QuestionDifficulty): NoteDictationProfile {
@@ -74,6 +97,7 @@ export function resolveNoteDictationProfile(
 	return {
 		minNotes: Math.min(minNotes, maxNotes),
 		maxNotes: Math.max(minNotes, maxNotes),
+		beatChoices: base.beatChoices,
 		octaves,
 		maxJumpDegrees,
 		startOctave
@@ -105,8 +129,15 @@ export function generateNoteDictationObject(
 		constraints.beats > 0
 			? constraints.beats
 			: undefined;
-	const count =
+	const hasExplicitNoteCount =
+		constraints?.minNotes !== undefined || constraints?.maxNotes !== undefined;
+	const chosenBeats =
 		configuredBeats ??
+		(hasExplicitNoteCount
+			? undefined
+			: profile.beatChoices[Math.floor(random() * profile.beatChoices.length)]);
+	const count =
+		chosenBeats ??
 		profile.minNotes + Math.floor(random() * (profile.maxNotes - profile.minNotes + 1));
 	const registerStart = profile.startOctave * 7;
 	const registerEnd = registerStart + profile.octaves * 7 - 1;
