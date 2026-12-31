@@ -171,6 +171,9 @@ describe('Note dictation end-to-end', () => {
 			onAnswer
 		});
 		await unlockPrompt();
+		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-duration')).toBe(
+			String(question.parameters?.beats)
+		);
 
 		const firstCell = screen.getByTestId('quiz-note-dictation-cell-given-first');
 		expect(firstCell.getAttribute('data-note-id')).toBe(expected[0]);
@@ -184,8 +187,8 @@ describe('Note dictation end-to-end', () => {
 
 		const lane = screen.getByTestId('quiz-note-dictation-roll-lane-E4');
 		mockRect(lane, { width: 800, height: 32 });
-		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 250, clientY: 10, ctrlKey: true }));
-		window.dispatchEvent(pointerEvent('pointerup', { clientX: 250, clientY: 10, ctrlKey: true }));
+		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 250, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 250, clientY: 10 }));
 
 		await waitFor(() =>
 			expect(screen.getByTestId('quiz-note-dictation-cell-event-1')).toBeTruthy()
@@ -203,8 +206,8 @@ describe('Note dictation end-to-end', () => {
 		);
 		expect(screen.getByTestId('quiz-note-dictation-cell-given-first')).toBeTruthy();
 
-		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 350, clientY: 10, ctrlKey: true }));
-		window.dispatchEvent(pointerEvent('pointerup', { clientX: 350, clientY: 10, ctrlKey: true }));
+		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 350, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 350, clientY: 10 }));
 		await waitFor(() =>
 			expect(screen.getByTestId<HTMLButtonElement>('quiz-note-dictation-validate').disabled).toBe(
 				false
@@ -215,6 +218,44 @@ describe('Note dictation end-to-end', () => {
 
 		await fireEvent.click(screen.getByTestId('quiz-note-dictation-cell-given-first'));
 		expect(screen.queryByTestId('quiz-note-dictation-roll-delete')).toBeNull();
+	});
+
+	it('calibrates the answer piano roll to an explicit eight-beat question and creates notes on plain clicks', async () => {
+		const [question] = generateQuestions(
+			{
+				id: 'tpl-test-note-dictation-eight',
+				topicId: 'custom',
+				generator: { kind: 'note-dictation', constraints: { beats: 8 } },
+				format: 'construct',
+				perception: 'hear',
+				production: 'play',
+				difficulty: 'medium',
+				representations: ['piano-roll'],
+				answerControls: ['note-dictation'],
+				promptRepresentation: 'audio'
+			},
+			{ seed: 5, count: 1 }
+		);
+		if (!question) throw new Error('expected note dictation question');
+		expect(noteDictationExpectedIds(question)).toHaveLength(8);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		await unlockPrompt();
+
+		const roll = screen.getByTestId('quiz-note-dictation-roll');
+		expect(roll.getAttribute('data-duration')).toBe('8');
+		expect(roll.getAttribute('data-create-on-plain-click')).toBe('true');
+		const lane = screen.getByTestId('quiz-note-dictation-roll-lane-E4');
+		mockRect(lane, { width: 800, height: 32 });
+		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 450, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 450, clientY: 10 }));
+		await waitFor(() =>
+			expect(screen.getByTestId(/^quiz-note-dictation-cell-event-\d+$/)).toBeTruthy()
+		);
 	});
 
 	it('shows the expected sequence read-only after a wrong first attempt and keeps retry possible', async () => {

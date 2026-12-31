@@ -48,6 +48,7 @@ export type PianoRollEditorLayout = {
 	allowMove: boolean;
 	allowResize: boolean;
 	editable: boolean;
+	createOnPlainClick: boolean;
 	selectable: boolean;
 	disabled: boolean;
 	mode: PianoRollMode;
@@ -245,7 +246,7 @@ export class PianoRollEditor {
 		const layout = this.config.getLayout();
 		if (layout.disabled || !layout.editable) return;
 		const isModified = 'ctrlKey' in pointer && (pointer.ctrlKey || pointer.metaKey);
-		if (!isModified) return;
+		if (!layout.createOnPlainClick && !isModified) return;
 		const row = layout.pitchRows.find((candidate) => candidate.key === rowKey);
 		const note = row?.note ?? layout.defaultNote;
 		if (!note) return;

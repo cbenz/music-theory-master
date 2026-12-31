@@ -1089,6 +1089,7 @@ function buildFixedAnswer(
 				},
 				parameters: {
 					kind: 'note-dictation',
+					beats: object.beats,
 					noteCount: object.notes.length,
 					presentedObject: format === 'fix' ? presented : undefined
 				},

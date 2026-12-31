@@ -4,7 +4,7 @@ _Status: accepted. Amends ADR 0012 (Question generation from Generators and Ques
 
 Dictations are ordinary generated **Questions** whose expected answer is a sequence and whose Answer control either writes **Note events** on the **Piano roll** or taps **Onsets**. The **Prompt representation** (`audio`, staff, piano roll) and the **Answer mode** (`written`, `tapped`) are orthogonal axes; a visual prompt may be accompanied by audio, and tapped dictation adds **Live timing** and **Memory timing**, with memory requiring audio. A **Segmented rhythm dictation** is one Question generated as a single continuous rhythm spanning several **Measures**, split into **Segments** for display and answer; values may cross internal measure barlines with a **Tie** on the staff, but never cross a **Segment** boundary, and each **Measure** is evaluated separately. Written rhythm answers on the **Piano roll** use beats without barlines or ties.
 
-On the question prompt, replay is whole-sequence only: per-note playback is withheld because it would reveal the dictation targets, which amends ADR 0012's rule that multi-note prompts offer per-note playback.
+On the question prompt, replay is whole-sequence only: per-note playback is withheld because it would reveal the dictation targets, which amends ADR 0012's rule that multi-note prompts offer per-note playback. A note dictation Question is calibrated to a beat length (one melody note per beat), and its answer piano roll offers that same number of beats.
 
 ## Considered options
 

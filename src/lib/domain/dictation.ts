@@ -97,7 +97,15 @@ export function generateNoteDictationObject(
 	random: SeededRandom
 ): NoteDictationMusicalObject {
 	const profile = resolveNoteDictationProfile(constraints, difficulty);
-	const count = profile.minNotes + Math.floor(random() * (profile.maxNotes - profile.minNotes + 1));
+	const configuredBeats =
+		typeof constraints?.beats === 'number' &&
+		Number.isInteger(constraints.beats) &&
+		constraints.beats > 0
+			? constraints.beats
+			: undefined;
+	const count =
+		configuredBeats ??
+		profile.minNotes + Math.floor(random() * (profile.maxNotes - profile.minNotes + 1));
 	const registerStart = profile.startOctave * 7;
 	const registerEnd = registerStart + profile.octaves * 7 - 1;
 	let index = registerStart + Math.floor(random() * (registerEnd - registerStart + 1));
@@ -150,7 +158,8 @@ export function generateNoteDictationObject(
 	return {
 		kind: 'note-dictation',
 		id: notes.map((note) => note.id).join(' '),
-		notes
+		notes,
+		beats: count
 	};
 }
 
@@ -210,6 +219,17 @@ export function noteDictationPromptNotes(
 	return noteDictationExpectedIds(question)
 		.map((id) => spelledNoteFromId(id))
 		.filter((note): note is SpelledNote => note !== undefined);
+}
+
+export function noteDictationExpectedBeats(
+	question: Pick<Question, 'expectedAnswer' | 'generated' | 'parameters'>
+): number {
+	const object = question.generated?.object;
+	if (object?.kind === 'note-dictation' && object.beats > 0) return object.beats;
+	const beats = question.parameters?.beats;
+	if (typeof beats === 'number' && Number.isInteger(beats) && beats > 0) return beats;
+	const expected = noteDictationExpectedIds(question).length;
+	return expected > 0 ? expected : 8;
 }
 
 function recordValue(value: unknown): Record<string, unknown> | undefined {

@@ -7,6 +7,7 @@
 		NOTE_NAMES,
 		createSpelledNote,
 		noteDictationAnswerItems,
+		noteDictationExpectedBeats,
 		noteDictationExpectedIds,
 		noteDictationSequenceFromAnswer,
 		spelledNoteFromId,
@@ -126,7 +127,7 @@
 		selectedEventIds = [];
 	});
 
-	const timelineDuration = $derived(Math.max(8, expectedIds.length));
+	const timelineDuration = $derived(noteDictationExpectedBeats(question));
 
 	function handleEventCreate(event: PianoRollEvent) {
 		if (disabled) return;
@@ -207,6 +208,7 @@
 			{disabled}
 			selectable={!disabled}
 			editable={!disabled}
+			createOnPlainClick
 			allowResize={false}
 			allowMove={!disabled}
 			defaultDuration={1}

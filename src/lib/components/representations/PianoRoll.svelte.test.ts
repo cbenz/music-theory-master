@@ -276,6 +276,51 @@ describe('PianoRoll editing', () => {
 		expect(created?.duration).toBeCloseTo(1.44);
 	});
 
+	it('creates an event on a plain click when createOnPlainClick is enabled', () => {
+		const onEventCreate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'base', note: note('G4'), start: 0, duration: 4 }],
+			displayedNoteIds: ['C4', 'G4'],
+			editable: true,
+			createOnPlainClick: true,
+			snapStep: 1,
+			defaultDuration: 1,
+			duration: 4,
+			onEventCreate
+		});
+		const lane = screen.getByTestId('piano-roll-lane-C4');
+		mockRect(lane, { width: 400 });
+		firePointer(lane, 'pointerdown', { clientX: 200, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 200, clientY: 10 });
+
+		expect(onEventCreate).toHaveBeenCalledTimes(1);
+		const created = onEventCreate.mock.calls[0]?.[0] as PianoRollEvent | undefined;
+		expect(created?.note.id).toBe('C4');
+		expect(created?.start).toBe(2);
+		expect(created?.duration).toBe(1);
+	});
+
+	it('keeps requiring Ctrl for a plain click by default', () => {
+		const onEventCreate = vi.fn();
+		renderRoll({
+			notes: octave,
+			events: [{ id: 'base', note: note('G4'), start: 0, duration: 4 }],
+			displayedNoteIds: ['C4', 'G4'],
+			editable: true,
+			snapStep: 1,
+			defaultDuration: 1,
+			duration: 4,
+			onEventCreate
+		});
+		const lane = screen.getByTestId('piano-roll-lane-C4');
+		mockRect(lane, { width: 400 });
+		firePointer(lane, 'pointerdown', { clientX: 200, clientY: 10 });
+		firePointer(window, 'pointerup', { clientX: 200, clientY: 10 });
+
+		expect(onEventCreate).not.toHaveBeenCalled();
+	});
+
 	it('does not draw when editable is false', () => {
 		const onEventCreate = vi.fn();
 		renderRoll({

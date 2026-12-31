@@ -37,6 +37,7 @@
 		disabled = false,
 		selectable = true,
 		editable = false,
+		createOnPlainClick = false,
 		allowResize = true,
 		allowMove = true,
 		allowBoxSelect = false,
@@ -78,6 +79,8 @@
 		disabled?: boolean;
 		selectable?: boolean;
 		editable?: boolean;
+		/** Create an event on a plain click or drag in the background instead of requiring Ctrl/Cmd. */
+		createOnPlainClick?: boolean;
 		/** Allow resizing events from their handles or with Shift+arrows; when false, drawn events keep `defaultDuration`. */
 		allowResize?: boolean;
 		/** Allow moving events by dragging or with arrow keys. */
@@ -165,6 +168,7 @@
 			allowMove,
 			allowResize,
 			editable,
+			createOnPlainClick,
 			selectable,
 			disabled,
 			mode,
@@ -217,6 +221,7 @@
 	{disabled}
 	{selectable}
 	{editable}
+	{createOnPlainClick}
 	{allowResize}
 	{allowMove}
 	{allowBoxSelect}

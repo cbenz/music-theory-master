@@ -75,6 +75,12 @@ describe('note dictation generator', () => {
 				const ids = notesOf(first);
 				expect(ids.length).toBeGreaterThanOrEqual(expected.minNotes);
 				expect(ids.length).toBeLessThanOrEqual(expected.maxNotes);
+				const object = first.generated?.object;
+				expect(object?.kind).toBe('note-dictation');
+				if (object?.kind === 'note-dictation') {
+					expect(object.beats).toBe(ids.length);
+				}
+				expect(first.parameters?.beats).toBe(ids.length);
 				for (const id of ids) {
 					expect(id).toMatch(/^[A-G]\d+$/);
 					const octave = Number(/(\d+)$/.exec(id)?.[1]);
@@ -117,6 +123,21 @@ describe('note dictation generator', () => {
 			const ids = notesOf(question);
 			expect(ids).toHaveLength(4);
 			expect(new Set(ids).size).toBe(1);
+			expect(question.parameters?.beats).toBe(4);
+		}
+	});
+
+	it('calibrates an explicit beats constraint and generates the melody across those beats', () => {
+		const template = noteDictationTemplate('easy', {
+			id: 'tpl-note-dictation-beats',
+			generator: { kind: 'note-dictation', constraints: { beats: 8 } }
+		});
+		for (let seed = 0; seed < 6; seed += 1) {
+			const question = instantiateQuestion(template, { seed });
+			expect(notesOf(question)).toHaveLength(8);
+			expect(question.parameters?.beats).toBe(8);
+			const object = question.generated?.object;
+			if (object?.kind === 'note-dictation') expect(object.beats).toBe(8);
 		}
 	});
 });
@@ -182,6 +203,16 @@ describe('note dictation template validation', () => {
 				generator: { kind: 'note-dictation', constraints: { minNotes: 6, maxNotes: 4 } }
 			})
 		).toContain('invalid-dictation-range');
+		expect(
+			codesFor({
+				generator: { kind: 'note-dictation', constraints: { beats: 1 } }
+			})
+		).toContain('invalid-dictation-beats');
+		expect(
+			codesFor({
+				generator: { kind: 'note-dictation', constraints: { beats: 8.5 } }
+			})
+		).toContain('invalid-dictation-beats');
 	});
 });
 

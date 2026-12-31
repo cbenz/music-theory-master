@@ -45,6 +45,7 @@
 		disabled = false,
 		selectable = true,
 		editable = false,
+		createOnPlainClick = false,
 		allowResize = true,
 		allowMove = true,
 		allowBoxSelect = false,
@@ -94,6 +95,8 @@
 		disabled?: boolean;
 		selectable?: boolean;
 		editable?: boolean;
+		/** Create an event on a plain click or drag in the background instead of requiring Ctrl/Cmd. */
+		createOnPlainClick?: boolean;
 		allowResize?: boolean;
 		allowMove?: boolean;
 		/** Allow selecting multiple items by dragging a rectangle over the background. */
@@ -419,7 +422,7 @@
 		if (target?.closest('button, [data-event-id], [data-note-id]')) return;
 		focusContainer();
 		const modified = event.ctrlKey || event.metaKey;
-		if (modified && editable && isTimeline) {
+		if ((createOnPlainClick || modified) && editable && isTimeline) {
 			const eventTarget = event.target;
 			const lane =
 				eventTarget instanceof Element
@@ -573,7 +576,7 @@
 		event.stopPropagation();
 		focusContainer();
 		const modified = event.ctrlKey || event.metaKey;
-		if (modified && editable && !canBoxSelect) {
+		if ((createOnPlainClick || modified) && editable && (createOnPlainClick || !canBoxSelect)) {
 			const lane = laneFor(event.currentTarget);
 			if (!lane) return;
 			capturePointer(event);
@@ -650,6 +653,7 @@
 	data-duration={safeTimelineTotal}
 	data-selectable={selectable ? 'true' : 'false'}
 	data-editable={editable ? 'true' : 'false'}
+	data-create-on-plain-click={createOnPlainClick ? 'true' : 'false'}
 	data-disabled={disabled ? 'true' : 'false'}
 	data-timeline={isTimeline ? 'true' : 'false'}
 	data-event-list={isEventList ? 'true' : 'false'}

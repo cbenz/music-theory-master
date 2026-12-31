@@ -75,6 +75,34 @@ function wrongEvents(expected: WrittenRhythmDictationEvent[]): WrittenRhythmDict
 	);
 }
 
+function mockRect(element: Element, rect: { width: number; height?: number }) {
+	element.getBoundingClientRect = () => ({
+		left: 0,
+		top: 0,
+		width: rect.width,
+		height: rect.height ?? 32,
+		right: rect.width,
+		bottom: rect.height ?? 32,
+		x: 0,
+		y: 0,
+		toJSON: () => ({})
+	});
+}
+
+function pointerEvent(type: string, init: { clientX: number; clientY: number }) {
+	const event = new MouseEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		clientX: init.clientX,
+		clientY: init.clientY,
+		button: 0,
+		buttons: 1
+	});
+	Object.defineProperty(event, 'pointerId', { value: 9 });
+	Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+	return event;
+}
+
 function addExpectedValues(expected: WrittenRhythmDictationEvent[]) {
 	return async () => {
 		for (const event of expected.slice(1)) {
@@ -264,6 +292,31 @@ describe('Written rhythm dictation end-to-end', () => {
 		await fireEvent.click(screen.getByTestId('quiz-written-rhythm-dictation-add-quarter'));
 		const refilled = screen.getByTestId('quiz-written-rhythm-dictation-cell-value-2');
 		expect(refilled.getAttribute('data-start')).toBe(String(firstStart + 1));
+	});
+
+	it('creates a rhythm value on a plain click in the dictation roll', async () => {
+		const question = writtenRhythmQuestion();
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		await unlockPrompt();
+
+		const roll = screen.getByTestId('quiz-written-rhythm-dictation-roll');
+		const totalBeats = Number(roll.getAttribute('data-duration'));
+		expect(roll.getAttribute('data-create-on-plain-click')).toBe('true');
+		const lane = screen.getByTestId('quiz-written-rhythm-dictation-roll-lane-rhythm');
+		mockRect(lane, { width: 400 });
+		const clientX = ((totalBeats - 0.5) / totalBeats) * 400;
+		lane.dispatchEvent(pointerEvent('pointerdown', { clientX, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX, clientY: 10 }));
+		await waitFor(() =>
+			expect(screen.getByTestId('quiz-written-rhythm-dictation-cell-value-1')).toBeTruthy()
+		);
+		const created = screen.getByTestId('quiz-written-rhythm-dictation-cell-value-1');
+		expect(Number(created.getAttribute('data-start'))).toBe(totalBeats - 1);
 	});
 
 	it('replays the current answer as a rhythm player', async () => {

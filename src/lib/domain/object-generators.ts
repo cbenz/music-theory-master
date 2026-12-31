@@ -99,6 +99,7 @@ export type FrequencyGeneratorConstraints = {
 };
 
 export type NoteDictationGeneratorConstraints = {
+	beats?: number;
 	minNotes?: number;
 	maxNotes?: number;
 	octaves?: number;
@@ -169,6 +170,7 @@ export type NoteDictationMusicalObject = {
 	kind: 'note-dictation';
 	id: string;
 	notes: SpelledNote[];
+	beats: number;
 };
 
 export type WrittenRhythmDictationMusicalObject = {
@@ -781,6 +783,21 @@ function validateNoteDictationConstraints(
 	path: string,
 	issues: ValidationIssue[]
 ): void {
+	if (
+		constraints.beats !== undefined &&
+		(typeof constraints.beats !== 'number' ||
+			!Number.isInteger(constraints.beats) ||
+			constraints.beats < 2 ||
+			constraints.beats > 64)
+	) {
+		issues.push(
+			issue(
+				'invalid-dictation-beats',
+				'Note dictation beats must be an integer between 2 and 64',
+				`${path}.beats`
+			)
+		);
+	}
 	for (const field of ['minNotes', 'maxNotes'] as const) {
 		const value = constraints[field];
 		if (

@@ -265,6 +265,7 @@
 			timeScale="beats"
 			selectable={!disabled}
 			editable={!disabled}
+			createOnPlainClick
 			allowResize={!disabled}
 			allowMove={false}
 			defaultDuration={1}
