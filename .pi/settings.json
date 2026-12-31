@@ -1,0 +1,6 @@
+{
+	"skills": [
+		"~/.agents/skills/shadcn/SKILL.md",
+		"-~/.agents/skills/shadcn/SKILL.md"
+	]
+}
