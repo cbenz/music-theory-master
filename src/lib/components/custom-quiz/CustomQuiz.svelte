@@ -12,6 +12,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
 		CANONICAL_REPRESENTATIONS,
 		CHORD_ROOTS,
@@ -664,15 +665,18 @@
 										{/each}
 									</div>
 									{#if dictationPromptRepresentation !== 'audio'}
-										<Button
-											variant={config.promptAudio === true ? 'default' : 'outline'}
-											size="sm"
-											aria-pressed={config.promptAudio === true}
-											onclick={() => setDictationPromptAudio(config.promptAudio !== true)}
-											data-testid="custom-quiz-dictation-prompt-audio-toggle"
+										<label
+											for="custom-quiz-dictation-prompt-audio-switch"
+											class="flex items-center gap-2"
 										>
-											{m.dictation_prompt_audio()}
-										</Button>
+											<Switch
+												id="custom-quiz-dictation-prompt-audio-switch"
+												checked={config.promptAudio === true}
+												onCheckedChange={(checked: boolean) => setDictationPromptAudio(checked)}
+												data-testid="custom-quiz-dictation-prompt-audio-toggle"
+											/>
+											<span>{m.dictation_prompt_audio()}</span>
+										</label>
 									{/if}
 									<span class="text-xs text-muted-foreground">
 										{m.custom_quiz_constraint_dictation_timing()}

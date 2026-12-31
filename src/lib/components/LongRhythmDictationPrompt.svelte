@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { Play } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import StaffNotation from './representations/StaffNotation.svelte';
@@ -150,15 +151,18 @@
 					<Play class="h-4 w-4" aria-hidden="true" />
 					{m.dictation_play_rhythm()}
 				</Button>
-				<Button
-					variant={playback.metronome ? 'default' : 'outline'}
-					size="sm"
-					aria-pressed={playback.metronome}
-					onclick={() => playback.toggleMetronome()}
-					data-testid="long-rhythm-dictation-metronome"
+				<label
+					for="long-rhythm-dictation-metronome-switch"
+					class="flex items-center gap-2 text-sm font-medium"
 				>
-					{m.dictation_metronome()}
-				</Button>
+					<Switch
+						id="long-rhythm-dictation-metronome-switch"
+						checked={playback.metronome}
+						onCheckedChange={(checked: boolean) => (playback.metronome = checked)}
+						data-testid="long-rhythm-dictation-metronome"
+					/>
+					<span>{m.dictation_metronome()}</span>
+				</label>
 			</div>
 		{/if}
 	{/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Play } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
 		noteDictationExpectedBeats,
 		noteDictationPitchesForPrompt,
@@ -42,13 +43,12 @@
 		<Play class="h-4 w-4" aria-hidden="true" />
 		{m.dictation_play_melody()}
 	</Button>
-	<Button
-		variant={metronome ? 'default' : 'outline'}
-		size="sm"
-		aria-pressed={metronome}
-		onclick={() => (metronome = !metronome)}
-		data-testid="note-dictation-metronome"
-	>
-		{m.dictation_metronome()}
-	</Button>
+	<label for="note-dictation-metronome-switch" class="flex items-center gap-2 text-sm font-medium">
+		<Switch
+			id="note-dictation-metronome-switch"
+			bind:checked={metronome}
+			data-testid="note-dictation-metronome"
+		/>
+		<span>{m.dictation_metronome()}</span>
+	</label>
 </div>

@@ -83,8 +83,8 @@ describe('notes components', () => {
 		render(FrequencyNoteSlider);
 		expect(screen.getByTestId('frequency-note-hz').textContent).toBe('440 Hz');
 		expect(screen.getByTestId('frequency-note-name').textContent).toBe('A4');
-		expect(screen.getByTestId('frequency-note-snap-toggle').getAttribute('aria-pressed')).toBe(
-			'true'
+		expect(screen.getByTestId('frequency-note-snap-toggle').getAttribute('data-state')).toBe(
+			'checked'
 		);
 
 		await fireEvent.click(screen.getByTestId('frequency-note-snap-toggle'));
@@ -111,8 +111,8 @@ describe('notes components', () => {
 		expect(screen.getByTestId('note-frequency-button-A4').textContent).toContain('Hz');
 
 		await fireEvent.click(screen.getByTestId('note-frequency-hz-toggle'));
-		expect(screen.getByTestId('note-frequency-hz-toggle').getAttribute('aria-pressed')).toBe(
-			'false'
+		expect(screen.getByTestId('note-frequency-hz-toggle').getAttribute('data-state')).toBe(
+			'unchecked'
 		);
 		expect(screen.getByTestId('note-frequency-button-A4').textContent).not.toContain('Hz');
 

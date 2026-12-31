@@ -136,8 +136,8 @@ describe('Note dictation end-to-end', () => {
 			'true'
 		);
 
-		expect(screen.getByTestId('note-dictation-metronome').getAttribute('aria-pressed')).toBe(
-			'true'
+		expect(screen.getByTestId('note-dictation-metronome').getAttribute('data-state')).toBe(
+			'checked'
 		);
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
 		expect(audio.calls.filter((call) => call.method === 'playTimedNotes')).toHaveLength(1);

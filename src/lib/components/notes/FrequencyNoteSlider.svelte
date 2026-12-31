@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import Slider from '#lib/components/NativeRangeSlider.svelte';
 	import {
 		clampFrequencyToRange,
@@ -82,15 +83,17 @@
 				</div>
 			</div>
 			<div class="flex flex-wrap items-center gap-2">
-				<Button
-					variant={snapped ? 'default' : 'outline'}
-					size="sm"
-					aria-pressed={snapped}
-					onclick={toggleSnapping}
-					data-testid="frequency-note-snap-toggle"
-				>
-					{m.notes_snap_toggle()}
-				</Button>
+				<label for="frequency-note-snap-switch" class="flex items-center gap-2 text-sm font-medium">
+					<Switch
+						id="frequency-note-snap-switch"
+						checked={snapped}
+						onCheckedChange={(checked: boolean) => {
+							if (checked !== snapped) toggleSnapping();
+						}}
+						data-testid="frequency-note-snap-toggle"
+					/>
+					<span>{m.notes_snap_toggle()}</span>
+				</label>
 				<Button variant="outline" size="sm" onclick={play} data-testid="frequency-note-play">
 					{m.notes_play()}
 				</Button>

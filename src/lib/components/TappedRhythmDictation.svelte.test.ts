@@ -113,7 +113,7 @@ describe('Tapped rhythm dictation audio live', () => {
 		expect(screen.getByTestId('tapped-rhythm-dictation-prompt')).toBeTruthy();
 		expect(screen.getByTestId('tapped-rhythm-dictation-play')).toBeTruthy();
 		const metronome = screen.getByTestId('tapped-rhythm-dictation-metronome');
-		expect(metronome.getAttribute('aria-pressed')).toBe('true');
+		expect(metronome.getAttribute('data-state')).toBe('checked');
 		expect(screen.queryByTestId('synchronized-representations')).toBeNull();
 		expect(screen.getByTestId('quiz-audio-gate')).toBeTruthy();
 		expect(
@@ -129,7 +129,7 @@ describe('Tapped rhythm dictation audio live', () => {
 		expect(clock.pendingTimeouts).toBeGreaterThan(0);
 
 		await fireEvent.click(screen.getByTestId('tapped-rhythm-dictation-metronome'));
-		expect(metronome.getAttribute('aria-pressed')).toBe('false');
+		expect(metronome.getAttribute('data-state')).toBe('unchecked');
 		const clickCalls = audio.calls.filter((call) => call.method === 'playMetronomeClick').length;
 		await fireEvent.click(screen.getByTestId('tapped-rhythm-dictation-play'));
 		rhythmCalls = audio.calls.filter((call) => call.method === 'playRhythmPattern');

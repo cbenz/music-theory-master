@@ -2,7 +2,7 @@
 	import NoteName from '#lib/components/NoteName.svelte';
 	import { untrack } from 'svelte';
 	import { getAudioPort } from '#lib/audio/ports.ts';
-	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
 		formatFrequencyHz,
 		noteFrequencyHz,
@@ -55,15 +55,14 @@
 				</span>
 			{/if}
 		</div>
-		<Button
-			variant={showHz ? 'default' : 'outline'}
-			size="sm"
-			aria-pressed={showHz}
-			onclick={() => (showHz = !showHz)}
-			data-testid="note-frequency-hz-toggle"
-		>
-			{m.notes_show_hz()}
-		</Button>
+		<label for="note-frequency-hz-switch" class="flex items-center gap-2 text-sm font-medium">
+			<Switch
+				id="note-frequency-hz-switch"
+				bind:checked={showHz}
+				data-testid="note-frequency-hz-toggle"
+			/>
+			<span>{m.notes_show_hz()}</span>
+		</label>
 	</div>
 
 	<div class="flex flex-wrap gap-2" role="group" aria-label={m.notes_frequency_note_hz_label()}>
