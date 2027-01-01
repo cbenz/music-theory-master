@@ -937,7 +937,6 @@
 		staffMode = 'pitched';
 	}
 
-	let noteNamePlayable = $state(false);
 	let noteNameNaming = $state<NoteNaming>('letters');
 
 	const GENERATOR_BOOLEAN_PROPERTIES = [
@@ -1366,75 +1365,6 @@
 			data-testid="bench-panel-representations"
 		>
 			{#if activeTab === 'representations'}
-				<BenchSection
-					id="bench-note-name"
-					title={m.bench_note_name_title()}
-					expanded={expanded['bench-note-name']}
-					onToggle={() => toggleSection('bench-note-name')}
-				>
-					<div class="flex flex-col gap-2" data-testid="bench-note-name-live">
-						<h3 class="text-sm font-medium text-muted-foreground">
-							{m.bench_variant_interactive()}
-						</h3>
-						<div class="flex flex-wrap items-center gap-2 text-sm">
-							{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
-								<NoteName {note} naming={noteNameNaming} playable={noteNamePlayable} />
-							{/each}
-						</div>
-					</div>
-					<div class="flex flex-col gap-2" data-testid="bench-note-name-props">
-						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
-						<div class="flex flex-wrap items-center gap-2">
-							<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.noteNaming}</code>
-							<Tabs.Root
-								value={noteNameNaming}
-								onValueChange={(value: string) => {
-									if (value === 'letters' || value === 'solfege') noteNameNaming = value;
-								}}
-							>
-								<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
-									<Tabs.Trigger value="letters" data-testid="bench-note-name-naming-letters">
-										{m.bench_letters()}
-									</Tabs.Trigger>
-									<Tabs.Trigger value="solfege" data-testid="bench-note-name-naming-solfege">
-										{m.bench_solfege()}
-									</Tabs.Trigger>
-								</Tabs.List>
-							</Tabs.Root>
-							<label
-								for="bench-note-name-playable-switch"
-								class="flex items-center gap-1.5 text-xs font-medium"
-							>
-								<Switch
-									id="bench-note-name-playable-switch"
-									bind:checked={noteNamePlayable}
-									data-testid="bench-note-name-playable-switch"
-								/>
-								<span>{BENCH_PROPS.playable}</span>
-							</label>
-						</div>
-					</div>
-					<div class="flex flex-col gap-3" data-testid="bench-note-name-examples">
-						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
-						<div class="flex flex-col gap-2" data-testid="bench-note-name-letters">
-							<span class="text-xs text-muted-foreground">{m.bench_letters()}</span>
-							<div class="flex flex-wrap items-center gap-2 text-sm">
-								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
-									<NoteName {note} naming="letters" playable={noteNamePlayable} />
-								{/each}
-							</div>
-						</div>
-						<div class="flex flex-col gap-2" data-testid="bench-note-name-solfege">
-							<span class="text-xs text-muted-foreground">{m.bench_solfege()}</span>
-							<div class="flex flex-wrap items-center gap-2 text-sm">
-								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
-									<NoteName {note} naming="solfege" playable={noteNamePlayable} />
-								{/each}
-							</div>
-						</div>
-					</div>
-				</BenchSection>
-
 				<BenchSection
 					id="bench-keyboard"
 					title={m.bench_keyboard_title()}
@@ -2542,6 +2472,64 @@
 			data-testid="bench-panel-design-system"
 		>
 			{#if activeTab === 'design-system'}
+				<BenchSection
+					id="bench-note-name"
+					title={m.bench_note_name_title()}
+					expanded={expanded['bench-note-name']}
+					onToggle={() => toggleSection('bench-note-name')}
+				>
+					<div class="flex flex-col gap-2" data-testid="bench-note-name-live">
+						<h3 class="text-sm font-medium text-muted-foreground">
+							{m.bench_variant_interactive()}
+						</h3>
+						<div class="flex flex-wrap items-center gap-2 text-sm">
+							{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
+								<NoteName {note} naming={noteNameNaming} />
+							{/each}
+						</div>
+					</div>
+					<div class="flex flex-col gap-2" data-testid="bench-note-name-props">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_props_title()}</h3>
+						<div class="flex flex-wrap items-center gap-2">
+							<code class="font-mono text-xs text-muted-foreground">{BENCH_PROPS.noteNaming}</code>
+							<Tabs.Root
+								value={noteNameNaming}
+								onValueChange={(value: string) => {
+									if (value === 'letters' || value === 'solfege') noteNameNaming = value;
+								}}
+							>
+								<Tabs.List aria-label={BENCH_PROPS.noteNaming}>
+									<Tabs.Trigger value="letters" data-testid="bench-note-name-naming-letters">
+										{m.bench_letters()}
+									</Tabs.Trigger>
+									<Tabs.Trigger value="solfege" data-testid="bench-note-name-naming-solfege">
+										{m.bench_solfege()}
+									</Tabs.Trigger>
+								</Tabs.List>
+							</Tabs.Root>
+						</div>
+					</div>
+					<div class="flex flex-col gap-3" data-testid="bench-note-name-examples">
+						<h3 class="text-sm font-medium text-muted-foreground">{m.bench_examples_title()}</h3>
+						<div class="flex flex-col gap-2" data-testid="bench-note-name-letters">
+							<span class="text-xs text-muted-foreground">{m.bench_letters()}</span>
+							<div class="flex flex-wrap items-center gap-2 text-sm">
+								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
+									<NoteName {note} naming="letters" />
+								{/each}
+							</div>
+						</div>
+						<div class="flex flex-col gap-2" data-testid="bench-note-name-solfege">
+							<span class="text-xs text-muted-foreground">{m.bench_solfege()}</span>
+							<div class="flex flex-wrap items-center gap-2 text-sm">
+								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
+									<NoteName {note} naming="solfege" />
+								{/each}
+							</div>
+						</div>
+					</div>
+				</BenchSection>
+
 				<BenchSection
 					id="bench-answer-buttons"
 					title={m.bench_answer_buttons_title()}

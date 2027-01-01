@@ -62,40 +62,6 @@ afterEach(() => {
 });
 
 describe('NoteName', () => {
-	it('plays the note through the audio port when playable', async () => {
-		render(NoteName, { note: 'C#4', naming: 'letters', playable: true });
-		const playable = document.querySelector<HTMLButtonElement>('[data-note-name="C#4"]')!;
-		expect(playable.tagName).toBe('BUTTON');
-		expect(playable.getAttribute('data-playable')).toBe('true');
-		await fireEvent.click(playable);
-		expect(audio.calls).toContainEqual({
-			method: 'playNote',
-			args: [expect.objectContaining({ midi: 61 })]
-		});
-		await fireEvent.click(playable);
-		expect(audio.calls.filter((call) => call.method === 'playNote')).toHaveLength(2);
-	});
-
-	it('defaults a pitch-class note without octave to the fourth octave, and stays inert unless playable', async () => {
-		render(NoteName, { note: 'C', playable: true });
-		const playable = document.querySelector<HTMLButtonElement>('[data-note-name="C"]')!;
-		await fireEvent.click(playable);
-		expect(audio.calls).toContainEqual({
-			method: 'playNote',
-			args: [expect.objectContaining({ midi: 60 })]
-		});
-
-		document.body.innerHTML = '';
-		audio.calls.length = 0;
-		render(NoteName, { note: 'C4' });
-		const passive = document.querySelector<HTMLButtonElement>('[data-note-name="C4"]')!;
-		expect(passive.tagName).toBe('BUTTON');
-		expect(passive.getAttribute('data-playable')).toBe('false');
-		expect(passive.disabled).toBe(true);
-		await fireEvent.click(passive);
-		expect(audio.calls.filter((call) => call.method === 'playNote')).toHaveLength(0);
-	});
-
 	it('renders note parts in separate spans with the canonical text content', () => {
 		const { unmount } = render(NoteName, { note: 'C#4', naming: 'letters' });
 		const root = document.querySelector('[data-note-name="C#4"]')!;
@@ -1053,9 +1019,10 @@ describe('VisualBench', () => {
 		]) {
 			expect(screen.getByTestId(testId)).toBeTruthy();
 		}
-		for (const testId of ['bench-note-name', 'bench-keyboard', 'bench-piano-roll', 'bench-staff']) {
+		for (const testId of ['bench-keyboard', 'bench-piano-roll', 'bench-staff']) {
 			expect(screen.getByTestId(testId)).toBeTruthy();
 		}
+		expect(screen.queryByTestId('bench-note-name')).toBeNull();
 		expect(screen.queryByTestId('bench-note-selector')).toBeNull();
 
 		await fireEvent.click(screen.getByTestId('bench-tab-selectors'));
@@ -1069,6 +1036,7 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-chord-builder')).toBeTruthy();
 
 		await fireEvent.click(screen.getByTestId('bench-tab-design-system'));
+		expect(screen.getByTestId('bench-note-name')).toBeTruthy();
 		expect(screen.getByTestId('bench-answer-buttons')).toBeTruthy();
 		expect(screen.getByTestId('bench-answer-button-correct')).toBeTruthy();
 		expect(screen.getByTestId('bench-answer-button-incorrect')).toBeTruthy();
@@ -1100,28 +1068,6 @@ describe('VisualBench', () => {
 		expect(screen.getByTestId('bench-keyboard-example-highlightedIds')).toBeTruthy();
 		expect(screen.getByTestId('bench-keyboard-example-disabledIds')).toBeTruthy();
 		expect(screen.getByTestId('bench-keyboard-example-passive')).toBeTruthy();
-	});
-
-	it('plays a Note name from the bench when its playable switch is on', async () => {
-		render(VisualBench);
-		const live = screen.getByTestId('bench-note-name-live');
-		const placeholder = live.querySelector<HTMLButtonElement>('[data-note-name="C#4"]')!;
-		expect(placeholder.tagName).toBe('BUTTON');
-		expect(placeholder.getAttribute('data-playable')).toBe('false');
-		expect(placeholder.disabled).toBe(true);
-		const toggle = screen.getByTestId('bench-note-name-playable-switch');
-		expect(toggle.getAttribute('data-state')).toBe('unchecked');
-		await fireEvent.click(toggle);
-		expect(toggle.getAttribute('data-state')).toBe('checked');
-		const button = live.querySelector<HTMLButtonElement>('[data-note-name="C#4"]')!;
-		expect(button.tagName).toBe('BUTTON');
-		expect(button.getAttribute('data-playable')).toBe('true');
-		expect(button.disabled).toBe(false);
-		await fireEvent.click(button);
-		expect(audio.calls).toContainEqual({
-			method: 'playNote',
-			args: [expect.objectContaining({ midi: 61 })]
-		});
 	});
 
 	it('collapses every card with open all and close all, and composes keyboard states from the toolbar', async () => {
