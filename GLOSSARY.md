@@ -118,25 +118,19 @@ _Former name_: Note grid.
 A mode of a pitch-bearing Representation where pitch is ignored: the piano roll collapses to a single row and the staff to a single line without a clef. Notes remain selectable and editable; sound is supplied outside the Representation, for example as a percussion timbre or a reference note.
 
 **Audition**:
-Hearing a note as its key or notehead is pressed on a **Representation**, for example to explore a keyboard before answering. The gesture belongs to the learner; it becomes a **Production** response only when an activity evaluates it.
+Hearing a note when its key or notehead is activated on a **Representation**, for example to explore a keyboard before answering. It applies to the piano keyboard, the piano roll and the staff. The gesture belongs to the learner; it becomes a **Production** response only when an activity evaluates it.
 
 **Playback**:
 Listening to a sequence of **Note events** read from a **Representation**, with sounding notes marked and, where the geometry permits, a moving playhead. Timing belongs to whoever operates playback, not to the Representation; a **Tutorial** may play a sequence at its own tempo.
 
 **Pressed**:
-The transient state of a key or note while it sounds, whether from an **Audition** or a **Playback**. Distinct from selected and highlighted, which persist after the gesture.
+The transient state of a key or note while it sounds or is held down, whether from an **Audition**, a **Playback**, or a controller such as a **Tutorial** playing the keyboard. Distinct from selected and highlighted, which persist after the gesture.
 
-**Audition**:
-Hearing a note when its key or notehead is activated on a **Representation**, for example to explore a keyboard before answering. It applies to the piano keyboard, the piano roll and the staff. The gesture belongs to the learner; it becomes a **Production** response only when an activity evaluates it.
+**Metronome**:
+A regular beat marker sounding during a **Playback** or a dictation prompt, with a distinct accent on the first beat of each **Measure**.
 
 **Playable**:
 A capability of a **Representation** whose keys can be pressed and held, emitting press and release intents and showing their pressed state. The piano keyboard is playable; the piano roll and the staff offer **Audition** only.
-
-**Pressed**:
-The transient state of a key while it is held down, by a learner's gesture or by a controller such as a **Tutorial** playing the keyboard. Distinct from selected and highlighted, which persist after the gesture.
-
-**Playback**:
-Listening to a sequence of **Note events** read from a **Representation**, with sounding notes marked and, where the geometry permits, a moving playhead. Timing belongs to whoever operates playback, not to the Representation; a **Tutorial** may play a sequence at its own tempo.
 
 **Representation lesson**:
 A **Step** or block of a **Tutorial** that teaches how to read or manipulate one **Representation** for a given notion. It is tagged by that Representation and appears both in its Topic's Tutorial and in the virtual tutorial of that Representation.
@@ -174,7 +168,7 @@ The instant at which a note begins, independent of its duration. In a rhythm, th
 _Avoid_: Attack, beat.
 
 **Note dictation**:
-A **Dictation** in which the learner hears a melody and writes its successive pitches on the **Piano roll**; only the ordered pitches, including octave, are evaluated.
+A **Dictation** in which the learner hears a melody and writes its successive pitches on the **Piano roll**, one note per beat over a fixed number of beats; only the ordered pitches, including octave, are evaluated.
 
 **Written rhythm dictation**:
 A **Dictation** in which the learner hears a rhythm and draws its values on the **Piano roll** in **Rhythm mode**.
