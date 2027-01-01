@@ -51,12 +51,9 @@
 
 {#if playable}
 	<Button
-		variant="link"
+		variant="outline"
 		size="sm"
-		class={[
-			'note-name h-auto cursor-pointer items-baseline gap-0 rounded-sm bg-transparent p-0 text-[length:inherit] whitespace-nowrap text-inherit underline-offset-2 hover:underline active:translate-y-0',
-			className
-		]}
+		class={['note-name', className]}
 		data-note-name={note}
 		data-playable="true"
 		onclick={play}
