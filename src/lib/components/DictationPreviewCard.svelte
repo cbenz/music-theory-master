@@ -41,6 +41,7 @@
 	let currentQuestion = $state<Question>(untrack(() => question));
 	let selectedBeats = $state<number | null>(null);
 	let playClickedNotes = $state(true);
+	let noteDictationMetronome = $state(true);
 	const isNoteDictation = $derived(currentQuestion.expectedAnswer.type === 'note-dictation');
 	const noteDictationBeats = $derived(
 		isNoteDictation ? (selectedBeats ?? noteDictationExpectedBeats(currentQuestion)) : 0
@@ -152,6 +153,17 @@
 					/>
 					<span>{m.bench_note_dictation_play_notes()}</span>
 				</label>
+				<label
+					for={`${testId}-metronome-switch`}
+					class="flex items-center gap-1.5 text-xs font-medium"
+				>
+					<Switch
+						id={`${testId}-metronome-switch`}
+						bind:checked={noteDictationMetronome}
+						data-testid={`${testId}-metronome`}
+					/>
+					<span>{m.dictation_metronome()}</span>
+				</label>
 			{/if}
 			<Button
 				variant="ghost"
@@ -190,6 +202,7 @@
 			{questionState}
 			noteNaming="letters"
 			playNoteDictationNotes={playClickedNotes}
+			{noteDictationMetronome}
 			testIdPrefix={testId}
 			framed={false}
 			onAnswer={answer}

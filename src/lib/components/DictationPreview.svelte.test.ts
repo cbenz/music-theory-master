@@ -122,6 +122,23 @@ describe('DictationPreview', () => {
 		).toBeNull();
 	});
 
+	it('lets the bench toolbar toggle the note dictation metronome', async () => {
+		render(DictationPreview, { props: { group: 'note' } });
+		const toggle = screen.getByTestId('bench-dictation-note-audio-metronome');
+		expect(toggle.getAttribute('data-state')).toBe('checked');
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(
+			audio.calls.filter((call) => call.method === 'playTimedNotes').at(-1)?.args[1]
+		).toMatchObject({ metronome: true });
+
+		await fireEvent.click(toggle);
+		expect(toggle.getAttribute('data-state')).toBe('unchecked');
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(
+			audio.calls.filter((call) => call.method === 'playTimedNotes').at(-1)?.args[1]
+		).toMatchObject({ metronome: false });
+	});
+
 	it('regenerates a preview question and clears its feedback from the bench toolbar', async () => {
 		render(DictationPreview, { props: { group: 'note' } });
 		const card = screen.getByTestId('bench-dictation-note-audio');

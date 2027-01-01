@@ -143,9 +143,6 @@ describe('Note dictation end-to-end', () => {
 			`${expected.length * 48}px`
 		);
 
-		expect(screen.getByTestId('note-dictation-metronome').getAttribute('data-state')).toBe(
-			'checked'
-		);
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
 		expect(audio.calls.filter((call) => call.method === 'playTimedNotes')).toHaveLength(1);
 		expect(audio.pendingPlaybacks).toHaveLength(1);
@@ -176,10 +173,7 @@ describe('Note dictation end-to-end', () => {
 
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
 		expect(audio.calls.filter((call) => call.method === 'playTimedNotes')).toHaveLength(3);
-		await fireEvent.click(screen.getByTestId('note-dictation-metronome'));
-		await fireEvent.click(screen.getByTestId('note-dictation-play'));
-		const lastCall = audio.calls.filter((call) => call.method === 'playTimedNotes').at(-1);
-		expect(lastCall?.args[1]).toMatchObject({ metronome: false });
+		expect(screen.queryByTestId('note-dictation-metronome')).toBeNull();
 	});
 
 	it('stops prompt playback from the stop button and restarts cleanly on the next play', async () => {

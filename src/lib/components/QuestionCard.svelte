@@ -73,6 +73,7 @@
 		testIdPrefix = 'quiz',
 		mode = 'quiz',
 		playNoteDictationNotes = true,
+		noteDictationMetronome = true,
 		framed = true,
 		onHintOpenChange,
 		onAnswer
@@ -90,6 +91,8 @@
 		mode?: 'quiz' | 'mini-quiz';
 		/** Play clicked and newly added note dictation notes aloud. */
 		playNoteDictationNotes?: boolean;
+		/** Play the metronome during note dictation prompt playback. */
+		noteDictationMetronome?: boolean;
 		/** Render the card without its own border and padding when a parent card already frames it. */
 		framed?: boolean;
 		onHintOpenChange?: (open: boolean) => void;
@@ -369,7 +372,12 @@
 	</div>
 	{#if kind === 'note-dictation'}
 		<div>
-			<NoteDictationPrompt {question} {disabled} onAudioConsumed={markAudioConsumed} />
+			<NoteDictationPrompt
+				{question}
+				{disabled}
+				metronome={noteDictationMetronome}
+				onAudioConsumed={markAudioConsumed}
+			/>
 		</div>
 	{:else if kind === 'written-rhythm-dictation'}
 		<div>
