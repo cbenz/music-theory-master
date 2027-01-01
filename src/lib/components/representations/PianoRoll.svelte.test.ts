@@ -142,25 +142,29 @@ describe('PianoRollViewer', () => {
 		expect(screen.getByTestId('piano-roll-cell-b').getAttribute('data-overlap')).toBeNull();
 	});
 
-	it('exposes pointer and keyboard intents as callbacks without owning state', async () => {
+	it('exposes raw pointer and keyboard intents as callbacks without owning state', async () => {
 		const onEventClick = vi.fn();
-		const onEventUpdate = vi.fn();
+		const onKeyDown = vi.fn();
 		const events = [{ id: 'c4', note: note('C4'), start: 0, duration: 2 }];
 		renderViewer({
 			notes: octave,
 			events,
 			timelineTotal: 4,
-			snapStep: 0.25,
 			selectable: true,
 			editable: true,
 			selectedEventIds: ['c4'],
 			onEventClick,
-			onEventUpdate
+			onKeyDown
 		});
 		const root = screen.getByTestId('piano-roll');
 		root.focus();
 		await fireEvent.keyDown(root, { key: 'ArrowRight', ctrlKey: true });
-		expect(onEventUpdate).toHaveBeenCalledWith(expect.objectContaining({ id: 'c4', start: 0.25 }));
+		expect(onKeyDown).toHaveBeenCalledTimes(1);
+		await fireEvent.click(screen.getByTestId('piano-roll-cell-c4'), { shiftKey: true });
+		expect(onEventClick).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'c4' }),
+			expect.objectContaining({ shiftKey: true })
+		);
 	});
 });
 
@@ -472,14 +476,15 @@ describe('PianoRoll editing', () => {
 				{ id: 'e1', note: note('C4'), start: 1, duration: 1 },
 				{ id: 'e2', note: note('G4'), start: 1.5, duration: 1 }
 			],
+			selectedEventIds: ['e1'],
 			editable: true,
 			snapStep: 0.25,
 			duration: 4,
 			onEventUpdate
 		});
 		const bar = screen.getByTestId('piano-roll-cell-e1');
-		await fireEvent.keyDown(bar, { key: 'ArrowRight' });
-		await fireEvent.keyDown(bar, { key: 'ArrowRight', shiftKey: true });
+		await fireEvent.keyDown(bar, { key: 'ArrowRight', ctrlKey: true });
+		await fireEvent.keyDown(bar, { key: 'ArrowRight', ctrlKey: true, shiftKey: true });
 		expect(onEventUpdate).not.toHaveBeenCalled();
 	});
 

@@ -134,6 +134,7 @@
 		class?: string;
 	} = $props();
 
+	let containerElement = $state<HTMLElement | null>(null);
 	let viewportElement = $state<HTMLElement | null>(null);
 	let rowsElement = $state<HTMLElement | null>(null);
 
@@ -287,11 +288,19 @@
 			disabled,
 			mode,
 			defaultNote,
-			explicitDuration: explicitDuration !== undefined
+			explicitDuration: explicitDuration !== undefined,
+			surface: isTimeline ? 'timeline' : isEventList ? 'event-list' : 'pitch-picker',
+			allowBoxSelect
 		}),
 		getEvents: () => events ?? [],
+		getNotes: () => notes,
 		getSelectedEventIds: () => selectedEventIds,
+		getSelectedNoteIds: () => selectedIds,
 		getViewport: () => viewportElement,
+		getContainer: () => containerElement,
+		getOnEventSelectionChange: () => onEventSelectionChange,
+		getOnSelectionChange: () => onSelectionChange,
+		getOnNoteSelect: () => onNoteSelect,
 		onEventCreate: (event) => {
 			onEventCreate?.(event);
 			if (playAddedNotes) {
@@ -365,7 +374,6 @@
 	onTogglePlayback={togglePlayback}
 	{allowResize}
 	{allowMove}
-	{allowBoxSelect}
 	{showNoteNames}
 	{noteNaming}
 	{timeScale}
@@ -375,19 +383,25 @@
 	{testIdPrefix}
 	{containerTestId}
 	{showDeleteButton}
-	snapStep={resolvedSnapStep}
+	focusedEventId={editor.focusedEventId}
+	marquee={editor.marquee}
+	bind:containerElement
 	bind:viewportElement
 	bind:rowsElement
 	onLanePointerDown={(rowKey: string, pointer: PointerEvent, lane: HTMLElement) =>
-		editor.beginDraw(rowKey, pointer, lane)}
+		editor.handleLanePointerDown(rowKey, pointer, lane)}
+	onRowsPointerDown={(pointer: PointerEvent) => editor.handleRowsPointerDown(pointer)}
 	onEventPointerDown={(
 		event: PianoRollEvent,
 		pointer: PointerEvent,
 		rowKey: string,
 		lane: HTMLElement
 	) => editor.beginMove(event, rowKey, pointer, lane)}
-	onEventClick={(event: PianoRollEvent, options?: SelectionOptions) =>
-		editor.handleEventClick(event, options)}
+	onEventClick={(event: PianoRollEvent, clickEvent: MouseEvent) =>
+		editor.handleEventClick(event, clickEvent)}
+	onNoteClick={(note: RepresentationNote, clickEvent: MouseEvent) =>
+		editor.handleNoteClick(note, clickEvent)}
+	onKeyDown={(event: KeyboardEvent) => editor.handleKeyDown(event)}
 	onResizePointerDown={(
 		event: PianoRollEvent,
 		side: 'left' | 'right',
@@ -395,11 +409,5 @@
 		lane: HTMLElement
 	) => editor.beginResize(event, side, pointer, lane)}
 	onDeleteSelected={() => editor.deleteSelected(selectedEventIds)}
-	onEventUpdate={(event: PianoRollEvent) => onEventUpdate?.(event)}
-	onEventDelete={(event: PianoRollEvent) => onEventDelete?.(event)}
-	{onEventSelectionChange}
-	onNoteSelect={(note: RepresentationNote, options?: SelectionOptions) =>
-		options?.additive ? onNoteSelect?.(note, options) : onNoteSelect?.(note)}
-	{onSelectionChange}
 	class={className}
 />
