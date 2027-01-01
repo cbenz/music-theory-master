@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getAudioPort } from '#lib/audio/ports.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import {
 		createSpelledNote,
 		noteNameParts,
@@ -49,10 +50,11 @@
 </script>
 
 {#if playable}
-	<button
-		type="button"
+	<Button
+		variant="link"
+		size="sm"
 		class={[
-			'note-name inline-flex cursor-pointer items-baseline rounded-sm bg-transparent p-0 whitespace-nowrap text-inherit underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+			'note-name h-auto cursor-pointer items-baseline gap-0 rounded-sm bg-transparent p-0 text-[length:inherit] whitespace-nowrap text-inherit underline-offset-2 hover:underline active:translate-y-0',
 			className
 		]}
 		data-note-name={note}
@@ -67,7 +69,7 @@
 			</span>{/if}{#if parts.octave}<span class="note-name-octave" data-note-part="octave">
 				{parts.octave}
 			</span>{/if}
-	</button>
+	</Button>
 {:else}
 	<span
 		class={['note-name inline-flex items-baseline whitespace-nowrap', className]}
