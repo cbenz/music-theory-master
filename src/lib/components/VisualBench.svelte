@@ -1378,9 +1378,7 @@
 						</h3>
 						<div class="flex flex-wrap items-center gap-2 text-sm">
 							{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
-								<span class={noteNamePlayable ? 'contents' : 'rounded-md border bg-card px-2 py-1'}>
-									<NoteName {note} naming={noteNameNaming} playable={noteNamePlayable} />
-								</span>
+								<NoteName {note} naming={noteNameNaming} playable={noteNamePlayable} />
 							{/each}
 						</div>
 					</div>
@@ -1422,11 +1420,7 @@
 							<span class="text-xs text-muted-foreground">{m.bench_letters()}</span>
 							<div class="flex flex-wrap items-center gap-2 text-sm">
 								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
-									<span
-										class={noteNamePlayable ? 'contents' : 'rounded-md border bg-card px-2 py-1'}
-									>
-										<NoteName {note} naming="letters" playable={noteNamePlayable} />
-									</span>
+									<NoteName {note} naming="letters" playable={noteNamePlayable} />
 								{/each}
 							</div>
 						</div>
@@ -1434,11 +1428,7 @@
 							<span class="text-xs text-muted-foreground">{m.bench_solfege()}</span>
 							<div class="flex flex-wrap items-center gap-2 text-sm">
 								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
-									<span
-										class={noteNamePlayable ? 'contents' : 'rounded-md border bg-card px-2 py-1'}
-									>
-										<NoteName {note} naming="solfege" playable={noteNamePlayable} />
-									</span>
+									<NoteName {note} naming="solfege" playable={noteNamePlayable} />
 								{/each}
 							</div>
 						</div>

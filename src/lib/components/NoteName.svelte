@@ -49,40 +49,24 @@
 	}
 </script>
 
-{#if playable}
-	<Button
-		variant="outline"
-		size="sm"
-		class={['note-name', className]}
-		data-note-name={note}
-		data-playable="true"
-		onclick={play}
-	>
-		<span data-note-part="base">{parts.base}</span>{#if parts.accidental}<span
-				class="note-name-accidental"
-				data-note-part="accidental"
-			>
-				{parts.accidental}
-			</span>{/if}{#if parts.octave}<span class="note-name-octave" data-note-part="octave">
-				{parts.octave}
-			</span>{/if}
-	</Button>
-{:else}
-	<span
-		class={['note-name inline-flex items-baseline whitespace-nowrap', className]}
-		data-note-name={note}
-		data-playable="false"
-	>
-		<span data-note-part="base">{parts.base}</span>{#if parts.accidental}<span
-				class="note-name-accidental"
-				data-note-part="accidental"
-			>
-				{parts.accidental}
-			</span>{/if}{#if parts.octave}<span class="note-name-octave" data-note-part="octave">
-				{parts.octave}
-			</span>{/if}
-	</span>
-{/if}
+<Button
+	variant="outline"
+	size="sm"
+	disabled={!playable}
+	class={['note-name disabled:opacity-100', className]}
+	data-note-name={note}
+	data-playable={playable ? 'true' : 'false'}
+	onclick={play}
+>
+	<span data-note-part="base">{parts.base}</span>{#if parts.accidental}<span
+			class="note-name-accidental"
+			data-note-part="accidental"
+		>
+			{parts.accidental}
+		</span>{/if}{#if parts.octave}<span class="note-name-octave" data-note-part="octave">
+			{parts.octave}
+		</span>{/if}
+</Button>
 
 <style>
 	.note-name-accidental {

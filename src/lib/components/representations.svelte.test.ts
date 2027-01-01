@@ -88,9 +88,10 @@ describe('NoteName', () => {
 		document.body.innerHTML = '';
 		audio.calls.length = 0;
 		render(NoteName, { note: 'C4' });
-		const passive = document.querySelector('[data-note-name="C4"]')!;
-		expect(passive.tagName).toBe('SPAN');
+		const passive = document.querySelector<HTMLButtonElement>('[data-note-name="C4"]')!;
+		expect(passive.tagName).toBe('BUTTON');
 		expect(passive.getAttribute('data-playable')).toBe('false');
+		expect(passive.disabled).toBe(true);
 		await fireEvent.click(passive);
 		expect(audio.calls.filter((call) => call.method === 'playNote')).toHaveLength(0);
 	});
@@ -1104,14 +1105,18 @@ describe('VisualBench', () => {
 	it('plays a Note name from the bench when its playable switch is on', async () => {
 		render(VisualBench);
 		const live = screen.getByTestId('bench-note-name-live');
-		const placeholder = live.querySelector('[data-note-name="C#4"]')!;
-		expect(placeholder.tagName).toBe('SPAN');
+		const placeholder = live.querySelector<HTMLButtonElement>('[data-note-name="C#4"]')!;
+		expect(placeholder.tagName).toBe('BUTTON');
+		expect(placeholder.getAttribute('data-playable')).toBe('false');
+		expect(placeholder.disabled).toBe(true);
 		const toggle = screen.getByTestId('bench-note-name-playable-switch');
 		expect(toggle.getAttribute('data-state')).toBe('unchecked');
 		await fireEvent.click(toggle);
 		expect(toggle.getAttribute('data-state')).toBe('checked');
 		const button = live.querySelector<HTMLButtonElement>('[data-note-name="C#4"]')!;
 		expect(button.tagName).toBe('BUTTON');
+		expect(button.getAttribute('data-playable')).toBe('true');
+		expect(button.disabled).toBe(false);
 		await fireEvent.click(button);
 		expect(audio.calls).toContainEqual({
 			method: 'playNote',
