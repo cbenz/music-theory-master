@@ -117,7 +117,7 @@ async function unlockPrompt() {
 }
 
 describe('Note dictation end-to-end', () => {
-	it('replays the audio prompt in full without per-note buttons and gates the answer until first playback completes', async () => {
+	it('replays the audio prompt in full without per-note buttons and keeps the answer editable before listening', async () => {
 		const question = noteDictationQuestion();
 		const expected = noteDictationExpectedIds(question);
 		render(QuestionCard, {
@@ -133,7 +133,7 @@ describe('Note dictation end-to-end', () => {
 		expect(screen.queryByTestId('prompt-audio-note-0')).toBeNull();
 		expect(screen.queryByTestId('synchronized-representations')).toBeNull();
 		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
-			'true'
+			'false'
 		);
 		const rulerTicks = screen
 			.getByTestId('quiz-note-dictation-roll')
@@ -160,7 +160,7 @@ describe('Note dictation end-to-end', () => {
 			metronome: true
 		});
 		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
-			'true'
+			'false'
 		);
 
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
@@ -223,7 +223,9 @@ describe('Note dictation end-to-end', () => {
 			noteNaming: 'letters',
 			onAnswer
 		});
-		await unlockPrompt();
+		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
+			'false'
+		);
 		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-duration')).toBe(
 			String(question.parameters?.beats)
 		);
@@ -424,15 +426,15 @@ describe('Note dictation end-to-end', () => {
 			beats,
 			metronome: true
 		});
-		expect(screen.getByTestId('quiz-note-dictation-roll-playhead')).toBeTruthy();
-		expect(screen.getByTestId('quiz-note-dictation-roll-playhead').className).not.toContain(
-			'dashed'
-		);
+		const playhead = screen.getByTestId('quiz-note-dictation-roll-playhead');
+		expect(playhead.className).toContain('bg-violet-600');
+		expect(playhead.className).not.toContain('dashed');
+		const initialPlayheadLeft = playhead.style.left;
 
 		clock.advance(400);
 		await waitFor(() =>
 			expect(screen.getByTestId('quiz-note-dictation-roll-playhead').style.left).not.toBe(
-				'calc(0% - 1px)'
+				initialPlayheadLeft
 			)
 		);
 		expect(

@@ -219,7 +219,8 @@
 			questionState.attempts === 0 &&
 			questionState.evaluation.status === 'unanswered'
 	);
-	const answerDisabled = $derived(disabled || isCorrect || audioGated);
+	const audioGateApplies = $derived(audioGated && kind !== 'note-dictation');
+	const answerDisabled = $derived(disabled || isCorrect || audioGateApplies);
 
 	const selectedNote = $derived.by(() => {
 		const answer = questionState.answer;
@@ -454,7 +455,7 @@
 					{question}
 					questionAnswer={questionState.answer}
 					{noteNaming}
-					disabled={disabled || audioGated}
+					disabled={disabled || audioGateApplies}
 					showCorrection={showCorrectAnswer}
 					validated={isCorrect || isIncorrect}
 					incorrect={isIncorrect}

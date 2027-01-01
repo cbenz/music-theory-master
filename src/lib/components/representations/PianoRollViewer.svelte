@@ -742,7 +742,7 @@
 			data-testid={`${containerTestId}-viewport`}
 		>
 			<div
-				class="flex flex-col gap-1"
+				class="relative flex flex-col gap-1"
 				style={`min-width: ${timelineWidth}px`}
 				data-testid={`${containerTestId}-timeline`}
 			>
@@ -773,7 +773,7 @@
 					data-testid={`${containerTestId}-rows`}
 					onpointerdown={handleRowsPointerDown}
 				>
-					{#each pitchRows as row, rowIndex (row.key)}
+					{#each pitchRows as row (row.key)}
 						<div
 							class={[
 								'flex h-10 items-center gap-2 rounded px-2 sm:h-7',
@@ -937,19 +937,19 @@
 										></div>
 									{/if}
 								{/each}
-								{#if playheadTime !== null && playheadTime >= 0}
-									<div
-										aria-hidden="true"
-										class="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-violet-600"
-										style={`left: calc(${(playheadTime / contentTimelineTotal) * 100}% - 1px)`}
-										data-testid={rowIndex === 0 ? `${containerTestId}-playhead` : undefined}
-										data-playhead="true"
-									></div>
-								{/if}
 							</div>
 						</div>
 					{/each}
 				</div>
+				{#if playheadTime !== null && playheadTime >= 0}
+					<div
+						aria-hidden="true"
+						class="pointer-events-none absolute top-7 bottom-0 z-30 w-0.5 bg-violet-600"
+						style={`left: calc(${isRhythm ? '0.5rem' : '3.5rem'} + (100% - ${isRhythm ? '1rem' : '4rem'}) * ${playheadTime / contentTimelineTotal})`}
+						data-testid={`${containerTestId}-playhead`}
+						data-playhead="true"
+					></div>
+				{/if}
 			</div>
 		</div>
 	{:else if isEventList}
