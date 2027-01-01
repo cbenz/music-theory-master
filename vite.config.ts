@@ -81,6 +81,10 @@ export default defineConfig(({ command }) => ({
 		}),
 		svelteTesting()
 	],
+	// NO_HMR=1 pnpm dev stops auto-reloads; refresh the page to pick up changes.
+	server: {
+		hmr: process.env.NO_HMR ? false : undefined
+	},
 	test: {
 		expect: { requireAssertions: true },
 		// Keep one Vitest run from saturating a 4-vCPU machine when two worktrees test at once.
