@@ -10,7 +10,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	{ ignores: ['static/**', '.pi/**', 'src/lib/components/ui/**'] },
+	{ ignores: ['static/**', '.pi/**', 'prototype/**', 'src/lib/components/ui/**'] },
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
 	svelte.configs.recommended,

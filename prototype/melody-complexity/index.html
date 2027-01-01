@@ -1,0 +1,1896 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Prototype — Melody difficulty terrain</title>
+		<style>
+			:root {
+				--bg: #f5f2ea;
+				--panel: #fffdf8;
+				--ink: #1f1d19;
+				--muted: #6d675c;
+				--line: #ded8cb;
+				--accent: #2e6f5e;
+				--accent-soft: #e3f0eb;
+				--warn: #a4462f;
+				--warn-soft: #f7e7e2;
+				--mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--ink);
+				font-family:
+					system-ui,
+					-apple-system,
+					'Segoe UI',
+					sans-serif;
+				line-height: 1.45;
+			}
+			header,
+			main {
+				max-width: 1120px;
+				margin: 0 auto;
+				padding: 0 20px;
+			}
+			header {
+				padding-top: 30px;
+				padding-bottom: 18px;
+			}
+			.kicker {
+				margin: 0 0 8px;
+				font-size: 0.78rem;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--accent);
+				font-weight: 700;
+			}
+			h1 {
+				margin: 0 0 10px;
+				font-size: clamp(1.7rem, 4vw, 2.4rem);
+				line-height: 1.12;
+				letter-spacing: -0.02em;
+			}
+			.lede {
+				margin: 0;
+				max-width: 78ch;
+				color: var(--muted);
+			}
+			main {
+				display: grid;
+				gap: 16px;
+				padding-bottom: 48px;
+			}
+			.panel {
+				background: var(--panel);
+				border: 1px solid var(--line);
+				border-radius: 14px;
+				padding: 18px 20px;
+			}
+			h2 {
+				margin: 0 0 12px;
+				font-size: 1.08rem;
+				letter-spacing: -0.01em;
+			}
+			h2 .small {
+				font-weight: 400;
+				color: var(--muted);
+				font-size: 0.88rem;
+			}
+			.controls {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 14px 18px;
+				align-items: end;
+			}
+			label.field {
+				display: grid;
+				gap: 4px;
+				font-size: 0.8rem;
+				color: var(--muted);
+				font-weight: 600;
+			}
+			select,
+			input[type='number'] {
+				font: inherit;
+				color: var(--ink);
+				background: #fff;
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				padding: 6px 8px;
+				min-height: 36px;
+			}
+			input[type='number'] {
+				width: 88px;
+			}
+			input[type='range'] {
+				accent-color: var(--accent);
+				min-height: 36px;
+				width: 190px;
+			}
+			output {
+				font-family: var(--mono);
+				font-weight: 700;
+				color: var(--ink);
+			}
+			button {
+				font: inherit;
+				font-weight: 600;
+				border: 1px solid var(--line);
+				background: #fff;
+				color: var(--ink);
+				border-radius: 8px;
+				padding: 7px 11px;
+				min-height: 36px;
+				cursor: pointer;
+			}
+			button:hover {
+				border-color: var(--accent);
+				color: var(--accent);
+			}
+			button.primary {
+				background: var(--accent);
+				border-color: var(--accent);
+				color: #fff;
+			}
+			button.primary:hover {
+				background: #245b4d;
+				color: #fff;
+			}
+			button:disabled {
+				opacity: 0.45;
+				cursor: not-allowed;
+			}
+			.muted {
+				color: var(--muted);
+			}
+			.mono {
+				font-family: var(--mono);
+			}
+			.cards {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+				gap: 12px;
+			}
+			.card {
+				border: 1px solid var(--line);
+				border-radius: 12px;
+				padding: 12px;
+				background: #fff;
+				display: grid;
+				gap: 8px;
+				min-width: 0;
+			}
+			.card-head {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				gap: 8px;
+			}
+			.card-title {
+				font-weight: 700;
+			}
+			.score-badge {
+				font-family: var(--mono);
+				font-weight: 700;
+				color: var(--accent);
+				white-space: nowrap;
+			}
+			.card svg {
+				width: 100%;
+				height: auto;
+				display: block;
+				background: #fbfaf5;
+				border-radius: 8px;
+				border: 1px solid #ece7dc;
+			}
+			.tags {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 5px;
+			}
+			.tag {
+				font-size: 0.72rem;
+				background: var(--accent-soft);
+				color: #245b4d;
+				border-radius: 999px;
+				padding: 2px 8px;
+			}
+			.note-pills {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 4px;
+				font-family: var(--mono);
+				font-size: 0.78rem;
+			}
+			.note-pill {
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				padding: 1px 6px;
+				background: #fbfaf5;
+				white-space: nowrap;
+			}
+			.note-pill small {
+				color: var(--muted);
+				margin-left: 3px;
+			}
+			.card-foot {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 8px;
+				font-size: 0.78rem;
+				color: var(--muted);
+			}
+			.curve-wrap {
+				display: grid;
+				grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
+				gap: 18px;
+				align-items: start;
+			}
+			@media (max-width: 760px) {
+				.curve-wrap {
+					grid-template-columns: 1fr;
+				}
+			}
+			.curve-wrap svg {
+				width: 100%;
+				height: auto;
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				background: #fff;
+			}
+			table {
+				border-collapse: collapse;
+				width: 100%;
+				font-size: 0.82rem;
+			}
+			th,
+			td {
+				border: 1px solid var(--line);
+				padding: 5px 7px;
+				text-align: left;
+				vertical-align: top;
+			}
+			th {
+				background: #f7f4ec;
+				font-size: 0.75rem;
+				color: var(--muted);
+			}
+			.table-scroll {
+				overflow-x: auto;
+			}
+			td.pass {
+				background: var(--accent-soft);
+				color: #1f5949;
+				font-weight: 700;
+			}
+			td.fail {
+				background: var(--warn-soft);
+				color: var(--warn);
+				font-weight: 700;
+			}
+			tr.in-scale td:first-child {
+				font-weight: 700;
+			}
+			tr.dim td {
+				color: var(--muted);
+			}
+			td.active-policy,
+			th.active-policy {
+				background: var(--accent-soft);
+			}
+			.roll-wrap {
+				overflow-x: auto;
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				background: #fff;
+				padding: 8px;
+			}
+			.roll {
+				display: grid;
+				gap: 1px;
+				min-width: 620px;
+			}
+			.roll-row {
+				display: grid;
+				grid-template-columns: 132px minmax(420px, 1fr);
+				gap: 6px;
+				align-items: stretch;
+				min-height: 22px;
+			}
+			.roll-label {
+				font-family: var(--mono);
+				font-size: 0.74rem;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 4px;
+				padding: 1px 6px;
+				border-radius: 4px;
+				background: #f7f4ec;
+				color: var(--muted);
+			}
+			.roll-row.in-scale .roll-label {
+				background: var(--accent-soft);
+				color: #1f5949;
+				font-weight: 700;
+			}
+			.roll-row.in-scale .roll-label .row-id {
+				color: #2e6f5e;
+				font-weight: 400;
+			}
+			.roll-row .row-id {
+				font-size: 0.66rem;
+				opacity: 0.8;
+			}
+			.roll-track {
+				display: grid;
+				grid-template-columns: repeat(var(--beats), minmax(26px, 1fr));
+				background:
+					repeating-linear-gradient(
+						to right,
+						transparent 0,
+						transparent calc(100% / var(--beats) - 1px),
+						#ece7dc calc(100% / var(--beats) - 1px),
+						#ece7dc calc(100% / var(--beats))
+					);
+				border-left: 1px solid #ece7dc;
+				border-right: 1px solid #ece7dc;
+				border-radius: 4px;
+			}
+			.roll-row.in-scale .roll-track {
+				background-color: #f4faf7;
+			}
+			.roll-cell {
+				min-height: 22px;
+				border-bottom: 1px solid #f0ece3;
+				position: relative;
+			}
+			.roll-note {
+				background: var(--accent);
+				color: #fff;
+				margin: 2px;
+				border-radius: 4px;
+				font-family: var(--mono);
+				font-size: 0.7rem;
+				font-weight: 700;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 18px;
+				white-space: nowrap;
+				overflow: hidden;
+				padding: 0 2px;
+			}
+			.roll-note.black-note {
+				background: #1f4c41;
+			}
+			.legend {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 10px 16px;
+				font-size: 0.78rem;
+				color: var(--muted);
+				margin-top: 8px;
+			}
+			.legend strong {
+				color: var(--ink);
+			}
+			.bar-row {
+				display: grid;
+				grid-template-columns: 128px minmax(90px, 1fr) 56px;
+				gap: 8px;
+				align-items: center;
+				font-size: 0.8rem;
+				margin: 4px 0;
+			}
+			.bar-track {
+				background: #f0ece3;
+				border-radius: 4px;
+				height: 12px;
+				overflow: hidden;
+			}
+			.bar-fill {
+				height: 100%;
+				background: var(--accent);
+			}
+			.bar-fill.negative {
+				background: var(--warn);
+			}
+			.grid-2 {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+				gap: 18px;
+				align-items: start;
+			}
+			.callout {
+				border-left: 3px solid var(--accent);
+				background: var(--accent-soft);
+				padding: 10px 12px;
+				border-radius: 0 8px 8px 0;
+				font-size: 0.86rem;
+			}
+			.callout.warn {
+				border-left-color: var(--warn);
+				background: var(--warn-soft);
+			}
+			ul.plain {
+				margin: 6px 0 0;
+				padding-left: 18px;
+				font-size: 0.85rem;
+			}
+			.sr-only {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip: rect(0 0 0 0);
+				white-space: nowrap;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<p class="kicker">Throwaway prototype · note dictation · not wired to production</p>
+			<h1>Melody difficulty as a terrain</h1>
+			<p class="lede">
+				<strong>Question:</strong> how should note dictation melodies become harder beyond getting
+				longer? This prototype scores a melody by its contour — plateaus of repeated notes, slopes
+				of stepwise moves, steep leaps, mountains and valleys, total ambitus and chromatic notes —
+				then generates melodies at a requested height on that terrain.
+			</p>
+		</header>
+		<main>
+			<section class="panel" aria-labelledby="controls-title">
+				<h2 id="controls-title">Terrain settings</h2>
+				<div class="controls">
+					<label class="field">
+						Pitch world
+						<select id="mode">
+							<option value="scale">Random scale (12 chromatic rows)</option>
+							<option value="natural">Natural notes in C major (7 rows)</option>
+						</select>
+					</label>
+					<label class="field">
+						Display spelling
+						<select id="policy">
+							<option value="key">Key-aware (recommended display)</option>
+							<option value="sharp">Sharps only</option>
+							<option value="flat">Flats only</option>
+						</select>
+					</label>
+					<label class="field">
+						Length
+						<select id="length">
+							<option value="auto">Auto (follows target)</option>
+							<option value="4">Fixed 4 beats</option>
+							<option value="8">Fixed 8 beats</option>
+							<option value="16">Fixed 16 beats</option>
+						</select>
+					</label>
+					<label class="field">
+						Register
+						<select id="octaves">
+							<option value="1">1 octave (12 chromatic notes)</option>
+							<option value="2">2 octaves (24 chromatic notes)</option>
+						</select>
+					</label>
+					<label class="field">
+						Target difficulty <output id="target-out" for="target">50</output>
+						<input id="target" type="range" min="0" max="100" step="5" value="50" />
+					</label>
+					<label class="field">
+						Melody seed
+						<input id="melody-seed" type="number" value="7" min="1" step="1" />
+					</label>
+					<label class="field">
+						Scale seed
+						<input id="scale-seed" type="number" value="3" min="1" step="1" />
+					</label>
+					<button id="new-melody" type="button">New melody seed</button>
+					<button id="new-scale" type="button">New scale seed</button>
+					<button id="stop-audio" type="button" disabled>Stop playback</button>
+				</div>
+				<p class="muted" id="settings-note" style="margin: 12px 0 0; font-size: 0.84rem"></p>
+			</section>
+
+			<section class="panel" aria-labelledby="curve-title">
+				<h2 id="curve-title">
+					Difficulty curve <span class="small">target height vs measured score</span>
+				</h2>
+				<div class="curve-wrap">
+					<div id="curve"></div>
+					<div id="curve-side"></div>
+				</div>
+			</section>
+
+			<section class="panel" aria-labelledby="cards-title">
+				<h2 id="cards-title">
+					Melodies across the terrain
+					<span class="small">same seed and scale, five target heights</span>
+				</h2>
+				<div id="cards" class="cards"></div>
+			</section>
+
+			<section class="panel" aria-labelledby="roll-title">
+				<h2 id="roll-title">
+					Piano roll <span class="small" id="roll-subtitle"></span>
+				</h2>
+				<div id="focus-summary" class="tags" style="margin-bottom: 10px"></div>
+				<div class="roll-wrap" id="roll"></div>
+				<div class="legend" id="roll-legend"></div>
+			</section>
+
+			<section class="panel" aria-labelledby="scale-title">
+				<h2 id="scale-title">Drawn scale and enharmonic spelling</h2>
+				<div class="grid-2">
+					<div>
+						<div id="scale-info"></div>
+						<div id="spelling-table" class="table-scroll" style="margin-top: 12px"></div>
+					</div>
+					<div id="eval-demo"></div>
+				</div>
+			</section>
+
+			<section class="panel" aria-labelledby="breakdown-title">
+				<h2 id="breakdown-title">
+					Focus melody difficulty breakdown <span class="small" id="breakdown-score"></span>
+				</h2>
+				<div class="grid-2">
+					<div id="breakdown"></div>
+					<div id="breakdown-features"></div>
+				</div>
+			</section>
+		</main>
+
+		<script id="terrain-module">
+			/* Prototype-only melody difficulty and generation logic. See REPORT.md. */
+(function (root, factory) {
+	const api = factory();
+	if (typeof module === 'object' && module.exports) module.exports = api;
+	else root.MelodyTerrain = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+	const LETTER_SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+	const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+	const BLACK_PCS = [1, 3, 6, 8, 10];
+	const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+	const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+	const NATURAL_PCS = [0, 2, 4, 5, 7, 9, 11];
+
+	const KEY_SIGNATURES = [
+		{ name: 'C', fifths: 0 },
+		{ name: 'G', fifths: 1 },
+		{ name: 'D', fifths: 2 },
+		{ name: 'A', fifths: 3 },
+		{ name: 'E', fifths: 4 },
+		{ name: 'B', fifths: 5 },
+		{ name: 'F#', fifths: 6 },
+		{ name: 'Db', fifths: -5 },
+		{ name: 'Ab', fifths: -4 },
+		{ name: 'Eb', fifths: -3 },
+		{ name: 'Bb', fifths: -2 },
+		{ name: 'F', fifths: -1 }
+	];
+
+	const MAJOR_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
+	const SHARP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
+	const FLAT_ORDER = ['B', 'E', 'A', 'D', 'G', 'C', 'F'];
+
+	const MODES = [
+		{ name: 'major', tonicDegree: 0, intervals: [0, 2, 4, 5, 7, 9, 11] },
+		{ name: 'dorian', tonicDegree: 1, intervals: [0, 2, 3, 5, 7, 9, 10] },
+		{ name: 'phrygian', tonicDegree: 2, intervals: [0, 1, 3, 5, 7, 8, 10] },
+		{ name: 'lydian', tonicDegree: 3, intervals: [0, 2, 4, 6, 7, 9, 11] },
+		{ name: 'mixolydian', tonicDegree: 4, intervals: [0, 2, 4, 5, 7, 9, 10] },
+		{ name: 'aeolian', tonicDegree: 5, intervals: [0, 2, 3, 5, 7, 8, 10] }
+	];
+
+	function clamp(value, low, high) {
+		return Math.max(low, Math.min(high, value));
+	}
+
+	function lerp(a, b, t) {
+		return a + (b - a) * t;
+	}
+
+	function createRng(seed) {
+		let state = (Number(seed) >>> 0) || 1;
+		return function rng() {
+			state += 0x6d2b79f5;
+			let t = state;
+			t = Math.imul(t ^ (t >>> 15), t | 1);
+			t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+	}
+
+	function parsePitchName(name) {
+		const match = /^([A-G])(#*|b*)$/.exec(name);
+		if (!match) return undefined;
+		const letter = match[1];
+		const suffix = match[2];
+		const accidental = suffix.startsWith('#')
+			? suffix.length
+			: suffix.startsWith('b')
+				? -suffix.length
+				: 0;
+		return { letter, accidental };
+	}
+
+	function buildKeySpelling(key) {
+		const accidentals = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
+		if (key.fifths > 0) {
+			for (const letter of SHARP_ORDER.slice(0, key.fifths)) accidentals[letter] += 1;
+		} else if (key.fifths < 0) {
+			for (const letter of FLAT_ORDER.slice(0, -key.fifths)) accidentals[letter] -= 1;
+		}
+		const diatonic = new Array(12);
+		for (const letter of LETTERS) {
+			const pc = (((LETTER_SEMITONES[letter] + accidentals[letter]) % 12) + 12) % 12;
+			const suffix = accidentals[letter] > 0 ? '#' : accidentals[letter] < 0 ? 'b' : '';
+			diatonic[pc] = `${letter}${suffix}`;
+		}
+		const full = [];
+		for (let pc = 0; pc < 12; pc += 1) {
+			if (diatonic[pc]) full[pc] = diatonic[pc];
+			else full[pc] = key.fifths < 0 ? FLAT_NAMES[pc] : SHARP_NAMES[pc];
+		}
+		return { diatonic, full };
+	}
+
+	function createScale(options) {
+		const key = KEY_SIGNATURES[options.keyIndex ?? 0];
+		const mode = MODES[options.modeIndex ?? 0];
+		const startOctave = options.startOctave ?? 4;
+		const octaves = Math.max(1, options.octaves ?? 1);
+		const keySpelling = buildKeySpelling(key);
+		const majorTonicLetter = key.name[0];
+		const majorTonicAccidental = key.name.length > 1 ? (key.name[1] === '#' ? 1 : -1) : 0;
+		const majorTonicPc =
+			(((LETTER_SEMITONES[majorTonicLetter] + majorTonicAccidental) % 12) + 12) % 12;
+		const tonicPc =
+			(((majorTonicPc + MAJOR_OFFSETS[mode.tonicDegree]) % 12) + 12) % 12;
+		const degrees = mode.intervals.map((interval, index) => {
+			const pc = (((tonicPc + interval) % 12) + 12) % 12;
+			return { degree: index + 1, pc, name: keySpelling.full[pc] };
+		});
+		const scalePcs = degrees.map((entry) => entry.pc);
+		const stablePcs = [degrees[0].pc, degrees[2].pc, degrees[4].pc];
+		const lowMidi = 12 * (startOctave + 1);
+		const highMidi = lowMidi + octaves * 12 - 1;
+		const notes = [];
+		for (let midi = lowMidi; midi <= highMidi; midi += 1) {
+			const pc = midi % 12;
+			if (scalePcs.includes(pc)) {
+				const degree = degrees.find((entry) => entry.pc === pc);
+				notes.push({ midi, pc, degree: degree ? degree.degree : undefined });
+			}
+		}
+		return {
+			keyName: key.name,
+			fifths: key.fifths,
+			modeName: mode.name,
+			tonicPc,
+			tonicName: keySpelling.full[tonicPc],
+			degrees,
+			scalePcs,
+			stablePcs,
+			keySpelling: keySpelling.full,
+			diatonicSpelling: keySpelling.diatonic,
+			startOctave,
+			octaves,
+			lowMidi,
+			highMidi,
+			notes
+		};
+	}
+
+	function drawScale(rng, options) {
+		const keyIndex = Math.floor(rng() * KEY_SIGNATURES.length);
+		const modeIndex = Math.floor(rng() * MODES.length);
+		return createScale({ ...options, keyIndex, modeIndex });
+	}
+
+	function midiInfo(midi, policy, scale) {
+		const pc = ((midi % 12) + 12) % 12;
+		let name;
+		if (policy === 'sharp') name = SHARP_NAMES[pc];
+		else if (policy === 'flat') name = FLAT_NAMES[pc];
+		else name = scale.keySpelling[pc];
+		const parsed = parsePitchName(name);
+		const octave = Math.round((midi - LETTER_SEMITONES[parsed.letter] - parsed.accidental) / 12 - 1);
+		return {
+			midi,
+			pc,
+			pitchClass: pc,
+			name,
+			letter: parsed.letter,
+			accidental: parsed.accidental,
+			octave,
+			id: `${name}${octave}`,
+			isBlack: BLACK_PCS.includes(pc),
+			inScale: scale.scalePcs.includes(pc)
+		};
+	}
+
+	function parseSpelledId(value) {
+		if (typeof value !== 'string') return undefined;
+		const match = /^([A-G])(#*|b*)(-?\d+)$/.exec(value.trim());
+		if (!match) return undefined;
+		const letter = match[1];
+		const suffix = match[2];
+		const accidental = suffix.startsWith('#')
+			? suffix.length
+			: suffix.startsWith('b')
+				? -suffix.length
+				: 0;
+		const octave = Number(match[3]);
+		if (!Number.isInteger(octave)) return undefined;
+		const midi = 12 * (octave + 1) + LETTER_SEMITONES[letter] + accidental;
+		return {
+			id: `${letter}${suffix}${octave}`,
+			midi,
+			pc: ((midi % 12) + 12) % 12,
+			octave
+		};
+	}
+
+	function intervalCost(delta) {
+		if (delta === 0) return 0;
+		if (delta <= 2) return 0.12;
+		if (delta <= 4) return 0.38;
+		if (delta <= 6) return 0.62;
+		if (delta <= 7) return 0.72;
+		if (delta <= 9) return 0.88;
+		return 1;
+	}
+
+	function computeFeatures(notes, scale, beats) {
+		const midis = notes.map((note) => note.midi);
+		const pcs = midis.map((midi) => ((midi % 12) + 12) % 12);
+		const transitions = Math.max(1, midis.length - 1);
+		const deltas = [];
+		for (let index = 1; index < midis.length; index += 1) {
+			deltas.push(midis[index] - midis[index - 1]);
+		}
+		let repeats = 0;
+		let leaps = 0;
+		let conjunct = 0;
+		let intervalCostSum = 0;
+		let leapWeightSum = 0;
+		let blackKeys = 0;
+		let outOfScale = 0;
+		let maxLeap = 0;
+		for (const delta of deltas) {
+			const size = Math.abs(delta);
+			if (size === 0) repeats += 1;
+			else if (size <= 2) conjunct += 1;
+			if (size > 2) {
+				leaps += 1;
+				leapWeightSum += size / 12;
+			}
+			maxLeap = Math.max(maxLeap, size);
+			intervalCostSum += intervalCost(size);
+		}
+		for (const pc of pcs) {
+			if (BLACK_PCS.includes(pc)) blackKeys += 1;
+			if (!scale.scalePcs.includes(pc)) outOfScale += 1;
+		}
+		const directions = [];
+		let lastDir = 0;
+		let run = 0;
+		let maxRun = 0;
+		for (const delta of deltas) {
+			if (delta === 0) continue;
+			const dir = Math.sign(delta);
+			directions.push(dir);
+			if (dir === lastDir) run += 1;
+			else {
+				lastDir = dir;
+				run = 1;
+			}
+			maxRun = Math.max(maxRun, run);
+		}
+		let turns = 0;
+		for (let index = 1; index < directions.length; index += 1) {
+			if (directions[index] !== directions[index - 1]) turns += 1;
+		}
+		const moveCount = Math.max(1, directions.length);
+		const rangeSemitones = midis.length > 0 ? Math.max(...midis) - Math.min(...midis) : 0;
+		const registerSpan = scale.octaves * 12 - 1;
+		return {
+			notes: midis.length,
+			beats,
+			transitions: deltas.length,
+			repeats,
+			repeatRatio: repeats / transitions,
+			leaps,
+			leapRatio: leaps / transitions,
+			conjunct,
+			conjunctRatio: conjunct / transitions,
+			meanInterval: deltas.reduce((sum, delta) => sum + Math.abs(delta), 0) / transitions,
+			meanIntervalCost: intervalCostSum / transitions,
+			leapWeight: leapWeightSum / transitions,
+			maxLeap,
+			ambitus: rangeSemitones,
+			nonzeroMoves: directions.length,
+			turns,
+			turnRatio: turns / Math.max(1, moveCount - 1),
+			maxRun,
+			blackKeys,
+			blackKeyRatio: blackKeys / Math.max(1, pcs.length),
+			outOfScale,
+			outOfScaleRatio: outOfScale / Math.max(1, pcs.length),
+			registerSpan
+		};
+	}
+
+	function scoreFeatures(features) {
+		const lengthScore = clamp((features.beats - 2) / 14, 0, 1);
+		const intervalScore = clamp(features.meanIntervalCost / 0.45, 0, 1);
+		const leapScore = clamp(features.leapWeight / 0.2, 0, 1);
+		const ambitusScore = clamp(
+			(features.ambitus - 2) / Math.max(1, features.registerSpan - 2),
+			0,
+			1
+		);
+		const turnScore = clamp(features.turnRatio / 0.45, 0, 1);
+		const chromaticScore = clamp(features.blackKeyRatio + 2 * features.outOfScaleRatio, 0, 1);
+		const repeatEase = clamp(features.repeatRatio / 0.5, 0, 1);
+		const weights = {
+			length: 0.18,
+			interval: 0.24,
+			leaps: 0.14,
+			ambitus: 0.16,
+			turns: 0.14,
+			chromatic: 0.14
+		};
+		const normalized = {
+			length: lengthScore,
+			interval: intervalScore,
+			leaps: leapScore,
+			ambitus: ambitusScore,
+			turns: turnScore,
+			chromatic: chromaticScore,
+			repeatEase
+		};
+		let total = 0;
+		const breakdown = [];
+		for (const key of Object.keys(weights)) {
+			const points = weights[key] * normalized[key] * 100;
+			total += points;
+			breakdown.push({
+				key,
+				raw: features[key === 'leaps' ? 'leapWeight' : key === 'length' ? 'beats' : key],
+				normalized: normalized[key],
+				weight: weights[key],
+				points
+			});
+		}
+		const repeatPenalty = repeatEase * 5;
+		total -= repeatPenalty;
+		breakdown.push({
+			key: 'repeatEase',
+			raw: features.repeatRatio,
+			normalized: repeatEase,
+			weight: -0.05,
+			points: -repeatPenalty
+		});
+		return {
+			score: Math.round(clamp(total, 0, 100) * 10) / 10,
+			normalized,
+			breakdown
+		};
+	}
+
+	function difficultyOf(notes, scale, beats) {
+		const features = computeFeatures(notes, scale, beats);
+		const scored = scoreFeatures(features);
+		return { features, ...scored };
+	}
+
+	function describeShapes(notes) {
+		const tags = [];
+		const deltas = [];
+		for (let index = 1; index < notes.length; index += 1) {
+			deltas.push(notes[index].midi - notes[index - 1].midi);
+		}
+		let index = 0;
+		while (index < deltas.length) {
+			const delta = deltas[index];
+			if (delta === 0) {
+				let end = index;
+				while (end + 1 < deltas.length && deltas[end + 1] === 0) end += 1;
+				tags.push(`plateau (${end - index + 2} same notes)`);
+				index = end + 1;
+				continue;
+			}
+			const dir = Math.sign(delta);
+			let end = index;
+			let total = Math.abs(delta);
+			let count = 1;
+			while (
+				end + 1 < deltas.length &&
+				Math.sign(deltas[end + 1]) === dir &&
+				deltas[end + 1] !== 0
+			) {
+				end += 1;
+				total += Math.abs(deltas[end]);
+				count += 1;
+			}
+			if (count >= 2) {
+				const average = total / count;
+				const steepness = average > 4 ? 'steep' : average > 2 ? 'moderate' : 'gentle';
+				tags.push(
+					`${steepness} slope ${dir > 0 ? 'up' : 'down'} (${count} steps, avg ${average.toFixed(1)} st)`
+				);
+			} else if (Math.abs(delta) >= 7) {
+				tags.push(`${dir > 0 ? 'upward' : 'downward'} leap (${Math.abs(delta)} st)`);
+			} else if (Math.abs(delta) >= 3) {
+				tags.push(`${dir > 0 ? 'rise' : 'fall'} by ${Math.abs(delta)} st`);
+			}
+			index = end + 1;
+		}
+		for (let cursor = 1; cursor < notes.length - 1; cursor += 1) {
+			const before = notes[cursor].midi - notes[cursor - 1].midi;
+			const after = notes[cursor + 1].midi - notes[cursor].midi;
+			if (before > 0 && after < 0) tags.push('peak');
+			if (before < 0 && after > 0) tags.push('valley');
+		}
+		return [...new Set(tags)];
+	}
+
+	function decorateMelody(melody, policy) {
+		return {
+			...melody,
+			notes: melody.notes.map((note) => ({
+				...note,
+				...midiInfo(note.midi, policy, melody.scale)
+			}))
+		};
+	}
+
+	function targetParameters(target, octaves) {
+		const t = clamp(target / 100, 0, 1);
+		return {
+			maxLeap: Math.max(2, Math.round(2 + 9 * t)),
+			maxAmbitus: Math.max(3, Math.round(3 + (octaves * 12 - 4) * t)),
+			pRepeat: lerp(0.28, 0.05, t),
+			pContinue: lerp(0.62, 0.42, t),
+			maxRun: t < 0.35 ? 3 : t < 0.7 ? 4 : 5
+		};
+	}
+
+	function chooseStartNote(scale, rng) {
+		const candidates = scale.notes.filter((note) => scale.stablePcs.includes(note.pc));
+		const center = (scale.lowMidi + scale.highMidi) / 2;
+		const sorted = [...candidates].sort(
+			(a, b) => Math.abs(a.midi - center) - Math.abs(b.midi - center)
+		);
+		const pool = sorted.length > 1 && rng() < 0.6 ? sorted.slice(0, 2) : sorted;
+		return pool[Math.floor(rng() * pool.length)] ?? scale.notes[0];
+	}
+
+	function pickNextNote(context) {
+		const { scale, params, notes, rng, isLast } = context;
+		const current = notes[notes.length - 1];
+		const prev = notes.length >= 2 ? notes[notes.length - 2] : undefined;
+		const lastDelta = prev ? current.midi - prev.midi : 0;
+		const prevDelta = notes.length >= 3 ? prev.midi - notes[notes.length - 3].midi : 0;
+		let lastDir = 0;
+		let run = 0;
+		for (let index = notes.length - 1; index >= 1; index -= 1) {
+			const delta = notes[index].midi - notes[index - 1].midi;
+			if (delta === 0) continue;
+			const dir = Math.sign(delta);
+			if (lastDir === 0) {
+				lastDir = dir;
+				run = 1;
+			} else if (dir === lastDir) {
+				run += 1;
+			} else break;
+		}
+		let repeatRun = 1;
+		for (let index = notes.length - 1; index >= 1; index -= 1) {
+			if (notes[index].midi === notes[index - 1].midi) repeatRun += 1;
+			else break;
+		}
+		const currentMin = Math.min(...notes.map((note) => note.midi));
+		const currentMax = Math.max(...notes.map((note) => note.midi));
+		const candidates = [];
+		for (const note of scale.notes) {
+			const delta = note.midi - current.midi;
+			const size = Math.abs(delta);
+			if (size > params.maxLeap) continue;
+			if (delta === 0 && repeatRun >= 2) continue;
+			const nextMin = Math.min(currentMin, note.midi);
+			const nextMax = Math.max(currentMax, note.midi);
+			if (nextMax - nextMin > params.maxAmbitus) continue;
+			// Leap recovery: a wide leap must be followed by a small step in the opposite direction.
+			if (Math.abs(lastDelta) >= 7) {
+				if (!(delta !== 0 && Math.sign(delta) === -Math.sign(lastDelta) && size <= 2)) continue;
+			} else if (Math.abs(lastDelta) >= 4) {
+				if (!(delta !== 0 && Math.sign(delta) === -Math.sign(lastDelta) && size <= 3)) continue;
+			}
+			if (Math.abs(prevDelta) >= 4 && lastDelta !== 0 && Math.sign(lastDelta) === Math.sign(prevDelta)) {
+				// Two wide moves in the same direction are not allowed; the check above only
+				// guards the recovery step, this keeps the previous leap from being repeated.
+				continue;
+			}
+			if (delta !== 0) {
+				const dir = Math.sign(delta);
+				if (dir === lastDir && run >= params.maxRun) continue;
+			}
+			if (isLast) {
+				if (!scale.stablePcs.includes(note.pc)) continue;
+				if (size > 2) continue;
+			}
+			let weight;
+			if (delta === 0) {
+				weight = params.pRepeat * 2.5;
+			} else if (size <= 2) {
+				weight = lerp(1, 0.55, clamp(context.target / 100, 0, 1));
+			} else if (size <= 4) {
+				weight = lerp(0.08, 0.4, clamp(context.target / 100, 0, 1));
+			} else if (size <= 7) {
+				weight =
+					context.target < 18
+						? 0.005
+						: lerp(0.02, 0.35, clamp((context.target - 18) / 82, 0, 1));
+			} else {
+				weight =
+					context.target < 55
+						? 0
+						: lerp(0.02, 0.22, clamp((context.target - 55) / 45, 0, 1));
+			}
+			if (weight <= 0) continue;
+			if (delta !== 0 && lastDir !== 0) {
+				const dir = Math.sign(delta);
+				weight *= dir === lastDir ? params.pContinue * 1.5 : (1 - params.pContinue) * 1.5;
+			}
+			candidates.push({ note, weight });
+		}
+		if (candidates.length === 0) return undefined;
+		const total = candidates.reduce((sum, entry) => sum + entry.weight, 0);
+		let roll = rng() * total;
+		for (const entry of candidates) {
+			roll -= entry.weight;
+			if (roll <= 0) return entry.note;
+		}
+		return candidates[candidates.length - 1].note;
+	}
+
+	function generateCandidate(scale, options, rng) {
+		const { target, beats } = options;
+		const params = targetParameters(target, scale.octaves);
+		const start = chooseStartNote(scale, rng);
+		const notes = [start];
+		while (notes.length < beats) {
+			const isLast = notes.length === beats - 1;
+			const next = pickNextNote({
+				scale,
+				params,
+				notes,
+				rng,
+				isLast,
+				target
+			});
+			if (!next) return undefined;
+			notes.push(next);
+		}
+		return notes;
+	}
+
+	function validateRealism(melody) {
+		const issues = [];
+		const notes = melody.notes;
+		const scale = melody.scale;
+		if (notes.length !== melody.beats) issues.push('note count does not match beats');
+		if (melody.beats < 2 || melody.beats > 16) issues.push('length outside 2-16 beats');
+		for (const note of notes) {
+			if (note.midi < scale.lowMidi || note.midi > scale.highMidi)
+				issues.push('note outside register');
+			if (!scale.scalePcs.includes(note.pc))
+				issues.push(`note outside scale: ${note.midi}`);
+			if (melody.mode === 'natural' && BLACK_PCS.includes(note.pc))
+				issues.push('accidental in natural-note mode');
+		}
+		let repeatRun = 1;
+		let lastDir = 0;
+		let run = 0;
+		let prevDelta = 0;
+		const directionSet = new Set();
+		for (let index = 1; index < notes.length; index += 1) {
+			const delta = notes[index].midi - notes[index - 1].midi;
+			const size = Math.abs(delta);
+			if (size > 12) issues.push(`leap wider than an octave: ${size} st`);
+			if (index >= 2) {
+				if (Math.abs(prevDelta) >= 7) {
+					if (!(delta !== 0 && Math.sign(delta) === -Math.sign(prevDelta) && size <= 2))
+						issues.push('missing step recovery after wide leap');
+				} else if (Math.abs(prevDelta) >= 4) {
+					if (!(delta !== 0 && Math.sign(delta) === -Math.sign(prevDelta) && size <= 3))
+						issues.push('missing recovery after leap');
+				}
+			}
+			if (delta === 0) {
+				repeatRun += 1;
+				if (repeatRun > 2) issues.push('plateau longer than two notes');
+			} else {
+				repeatRun = 1;
+				const dir = Math.sign(delta);
+				directionSet.add(dir);
+				if (dir === lastDir) run += 1;
+				else {
+					lastDir = dir;
+					run = 1;
+				}
+				if (run > 5) issues.push('directional run longer than five moves');
+			}
+			prevDelta = delta;
+		}
+		if (notes.length >= 6 && directionSet.size < 2)
+			issues.push('contour has no change of direction');
+		if (notes.length > 0 && !scale.stablePcs.includes(notes[0].pc))
+			issues.push('start note not on a stable degree');
+		if (notes.length > 0 && !scale.stablePcs.includes(notes[notes.length - 1].pc))
+			issues.push('end note not on a stable degree');
+		return [...new Set(issues)];
+	}
+
+	function autoBeats(target) {
+		if (target < 18) return 4;
+		if (target < 62) return 8;
+		return 16;
+	}
+
+	function generateMelody(options) {
+		const opts = options || {};
+		const seed = Number(opts.seed ?? 1) | 0;
+		const target = clamp(Number(opts.target ?? 50), 0, 100);
+		const mode = opts.mode === 'scale' ? 'scale' : 'natural';
+		const octaves = Math.max(1, Math.min(2, Math.trunc(opts.octaves ?? 1)));
+		const startOctave = opts.startOctave ?? 4;
+		const policy = opts.policy ?? 'key';
+		const fixedBeats = opts.beats !== undefined ? Math.trunc(opts.beats) : undefined;
+		const beats = fixedBeats !== undefined ? fixedBeats : autoBeats(target);
+
+		const scaleRng = createRng((seed * 2654435761) ^ 0x9e3779b9);
+		let scale;
+		let keyIndex;
+		let modeIndex;
+		let scaleSeed;
+		if (mode === 'natural') {
+			keyIndex = 0;
+			modeIndex = 0;
+			scaleSeed = 0;
+			scale = createScale({ keyIndex, modeIndex, octaves, startOctave });
+		} else if (opts.scaleConfig) {
+			keyIndex = opts.scaleConfig.keyIndex;
+			modeIndex = opts.scaleConfig.modeIndex;
+			scale = createScale({ keyIndex, modeIndex, octaves, startOctave });
+			scaleSeed = opts.scaleSeed ?? 0;
+		} else {
+			scaleSeed = opts.scaleSeed ?? seed;
+			const rng = createRng(scaleSeed);
+			keyIndex = Math.floor(rng() * KEY_SIGNATURES.length);
+			modeIndex = Math.floor(rng() * MODES.length);
+			scale = createScale({ keyIndex, modeIndex, octaves, startOctave });
+		}
+
+		const attempts = opts.attempts ?? 64;
+		const candidates = [];
+		for (let attempt = 0; attempt < attempts; attempt += 1) {
+			const rng = createRng((seed * 2246822519 + attempt * 3266489917 + 0x12345) >>> 0);
+			const notes = generateCandidate(scale, { target, beats }, rng);
+			if (!notes) continue;
+			const base = {
+				id: `melody-${mode}-${seed}-${target}-${beats}-${attempt}`,
+				seed,
+				target,
+				mode,
+				beats,
+				scale,
+				keyIndex,
+				modeIndex,
+				scaleSeed,
+				scaleConfig: { keyIndex, modeIndex },
+				notes: notes.map((note, index) => ({
+					...note,
+					start: index,
+					duration: 1
+				})),
+				difficulty: undefined,
+				shapes: [],
+				realismIssues: []
+			};
+			const difficulty = difficultyOf(base.notes, scale, beats);
+			base.difficulty = difficulty;
+			base.shapes = describeShapes(base.notes);
+			base.realismIssues = validateRealism(base);
+			if (base.realismIssues.length > 0) continue;
+			base.notes = base.notes.map((note) => ({
+				...note,
+				...midiInfo(note.midi, policy, scale)
+			}));
+			candidates.push(base);
+		}
+		if (candidates.length === 0) {
+			throw new Error(
+				`Could not generate a realistic melody for target=${target}, beats=${beats}`
+			);
+		}
+		let best = candidates[0];
+		let bestDistance = Math.abs(best.difficulty.score - target);
+		for (const candidate of candidates) {
+			const distance = Math.abs(candidate.difficulty.score - target);
+			if (distance < bestDistance - 1e-9) {
+				best = candidate;
+				bestDistance = distance;
+			}
+			if (bestDistance <= 1.5) break;
+		}
+		return best;
+	}
+
+	function buildPianoRollRows(options) {
+		const { scale, mode, policy, octaves = scale.octaves, startOctave = scale.startOctave } =
+			options;
+		const rows = [];
+		for (let octave = startOctave; octave < startOctave + octaves; octave += 1) {
+			for (let pc = 0; pc < 12; pc += 1) {
+				if (mode === 'natural' && !NATURAL_PCS.includes(pc)) continue;
+				const midi = 12 * (octave + 1) + pc;
+				const info = midiInfo(midi, policy, scale);
+				rows.push({
+					...info,
+					key: `${midi}`,
+					rowId: `row-${midi}`
+				});
+			}
+		}
+		return rows.sort((left, right) => right.midi - left.midi);
+	}
+
+	function answerFromMelody(melody, policy) {
+		const decorated = decorateMelody(melody, policy);
+		return decorated.notes.map((note) => ({
+			id: note.id,
+			midi: note.midi,
+			pitchClass: note.pc,
+			octave: note.octave,
+			name: note.name
+		}));
+	}
+
+	function respellAnswer(melody, policy) {
+		return melody.notes.map((note) => {
+			const info = midiInfo(note.midi, policy, melody.scale);
+			return {
+				id: info.id,
+				midi: note.midi,
+				pitchClass: note.pc,
+				octave: info.octave,
+				name: info.name
+			};
+		});
+	}
+
+	function parseAnswerItem(item) {
+		if (typeof item === 'string') return parseSpelledId(item);
+		if (!item || typeof item !== 'object') return undefined;
+		if (typeof item.id === 'string') {
+			const parsed = parseSpelledId(item.id);
+			if (parsed) return parsed;
+		}
+		if (typeof item.midi === 'number' && Number.isFinite(item.midi)) {
+			const midi = Math.round(item.midi);
+			return {
+				id: `${midi}`,
+				midi,
+				pc: ((midi % 12) + 12) % 12,
+				octave: Math.floor(midi / 12) - 1
+			};
+		}
+		if (
+			typeof item.name === 'string' &&
+			typeof item.octave === 'number' &&
+			Number.isInteger(item.octave)
+		) {
+			return parseSpelledId(`${item.name}${item.octave}`);
+		}
+		return undefined;
+	}
+
+	function evaluateAnswer(expected, answer, options) {
+		const strategy = (options && options.strategy) || 'pitch';
+		const expectedItems = expected.map((note) =>
+			typeof note === 'object' ? parseAnswerItem(note) : parseSpelledId(note)
+		);
+		const answerItems = Array.isArray(answer) ? answer.map(parseAnswerItem) : [];
+		if (!Array.isArray(answer) || answer.length === 0) {
+			return {
+				status: 'unanswered',
+				correct: null,
+				strategy,
+				expected,
+				answer: [],
+				reason: 'empty answer'
+			};
+		}
+		if (answerItems.some((item) => !item)) {
+			return {
+				status: 'unanswered',
+				correct: null,
+				strategy,
+				expected,
+				answer,
+				reason: 'answer contains an unreadable note'
+			};
+		}
+		const expectedIds = expectedItems.map((item) => item && item.id);
+		const answerIds = answerItems.map((item) => item.id);
+		const expectedMidis = expectedItems.map((item) => item && item.midi);
+		const answerMidis = answerItems.map((item) => item.midi);
+		const expectedPcs = expectedItems.map((item) => item && item.pc);
+		const answerPcs = answerItems.map((item) => item.pc);
+		const sameLength = expectedItems.length === answerItems.length;
+		let correct;
+		let reason;
+		if (strategy === 'spelling') {
+			correct = sameLength && expectedIds.every((id, index) => answerIds[index] === id);
+			reason = correct
+				? 'same spelling and octave for every note'
+				: 'spelling or octave differs from the expected note id';
+		} else if (strategy === 'pitch') {
+			correct = sameLength && expectedMidis.every((midi, index) => answerMidis[index] === midi);
+			reason = correct
+				? 'same sounding pitch and octave for every note'
+				: 'sounding pitch or octave differs';
+		} else {
+			correct = sameLength && expectedPcs.every((pc, index) => answerPcs[index] === pc);
+			reason = correct
+				? 'same pitch class for every note, octave ignored'
+				: 'pitch class differs';
+		}
+		return {
+			status: correct ? 'correct' : 'incorrect',
+			correct,
+			strategy,
+			expected,
+			answer,
+			reason
+		};
+	}
+
+	function describeScale(scale) {
+		return {
+			label: `${scale.tonicName} ${scale.modeName}`,
+			keyName: scale.keyName,
+			modeName: scale.modeName,
+			tonicName: scale.tonicName,
+			degrees: scale.degrees.map((degree) => `${degree.degree}:${degree.name}`),
+			scalePcs: scale.scalePcs,
+			fifths: scale.fifths
+		};
+	}
+
+	return {
+		KEY_SIGNATURES,
+		MODES,
+		SHARP_NAMES,
+		FLAT_NAMES,
+		LETTERS,
+		NATURAL_PCS,
+		createScale,
+		drawScale,
+		midiInfo,
+		parseSpelledId,
+		computeFeatures,
+		scoreFeatures,
+		difficultyOf,
+		describeShapes,
+		decorateMelody,
+		targetParameters,
+		validateRealism,
+		generateMelody,
+		buildPianoRollRows,
+		answerFromMelody,
+		respellAnswer,
+		evaluateAnswer,
+		describeScale,
+		autoBeats,
+		createRng
+	};
+});
+
+		</script>
+		<script id="demo-shell">
+			(function () {
+				const T = window.MelodyTerrain;
+				const $ = (id) => document.getElementById(id);
+				const state = {
+					mode: 'scale',
+					policy: 'key',
+					length: 'auto',
+					octaves: 1,
+					target: 50,
+					melodySeed: 7,
+					scaleSeed: 3
+				};
+				const CARD_TARGETS = [10, 30, 50, 70, 90];
+				const CURVE_TARGETS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+				let activeAudio = [];
+
+				function escapeHtml(value) {
+					return String(value)
+						.replace(/&/g, '&amp;')
+						.replace(/</g, '&lt;')
+						.replace(/>/g, '&gt;')
+						.replace(/"/g, '&quot;');
+				}
+
+				function optionsFor(target) {
+					return {
+						target,
+						seed: state.melodySeed,
+						scaleSeed: state.scaleSeed,
+						mode: state.mode,
+						policy: state.policy,
+						octaves: state.octaves,
+						beats: state.length === 'auto' ? undefined : Number(state.length)
+					};
+				}
+
+				function safeGenerate(target) {
+					try {
+						return T.generateMelody(optionsFor(target));
+					} catch (error) {
+						return { error: String(error.message || error) };
+					}
+				}
+
+				function stopAudio() {
+					for (const node of activeAudio) {
+						try {
+							node.stop();
+						} catch (_) {}
+					}
+					activeAudio = [];
+					$('stop-audio').disabled = true;
+				}
+
+				function playMelody(melody) {
+					const AudioCtor = window.AudioContext || window.webkitAudioContext;
+					if (!AudioCtor) return;
+					stopAudio();
+					const context = new AudioCtor();
+					const beatSeconds = 60 / 80;
+					const startAt = context.currentTime + 0.06;
+					melody.notes.forEach((note, index) => {
+						const oscillator = context.createOscillator();
+						const gain = context.createGain();
+						oscillator.type = 'triangle';
+						oscillator.frequency.value = 440 * 2 ** ((note.midi - 69) / 12);
+						const begin = startAt + index * beatSeconds;
+						gain.gain.setValueAtTime(0.0001, begin);
+						gain.gain.exponentialRampToValueAtTime(0.18, begin + 0.02);
+						gain.gain.exponentialRampToValueAtTime(0.0001, begin + beatSeconds * 0.72);
+						oscillator.connect(gain).connect(context.destination);
+						oscillator.start(begin);
+						oscillator.stop(begin + beatSeconds * 0.75);
+						activeAudio.push(oscillator);
+					});
+					$('stop-audio').disabled = false;
+					const total = melody.notes.length * beatSeconds + 0.2;
+					setTimeout(() => {
+						if (context.state !== 'closed') context.close();
+					}, total * 1000 + 200);
+				}
+
+				function contourSvg(melody) {
+					const width = 280;
+					const height = 118;
+					const pad = { left: 10, right: 10, top: 12, bottom: 14 };
+					const mids = melody.notes.map((note) => note.midi);
+					const minMidi = Math.min(...mids);
+					const maxMidi = Math.max(...mids);
+					const span = Math.max(2, maxMidi - minMidi + 2);
+					const low = minMidi - 1;
+					const xFor = (index) =>
+						pad.left +
+						(index * (width - pad.left - pad.right)) / Math.max(1, melody.notes.length - 1);
+					const yFor = (midi) =>
+						pad.top + ((maxMidi + 1 - midi) / span) * (height - pad.top - pad.bottom);
+					const points = melody.notes.map((note, index) => [xFor(index), yFor(note.midi)]);
+					const line = points.map((point) => point.join(',')).join(' ');
+					const area = `${pad.left},${height - pad.bottom} ${line} ${width - pad.right},${height - pad.bottom}`;
+					const dots = melody.notes
+						.map((note, index) => {
+							const [x, y] = points[index];
+							const fill = note.isBlack ? '#1f4c41' : '#2e6f5e';
+							return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.1" fill="${fill}" />`;
+						})
+						.join('');
+					return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Melody contour across ${melody.beats} beats">${area ? `<polygon points="${area}" fill="#e3f0eb" opacity="0.75" />` : ''}<polyline points="${line}" fill="none" stroke="#2e6f5e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />${dots}</svg>`;
+				}
+
+				function notePills(melody) {
+					return melody.notes
+						.map((note, index) => {
+							const delta = index === 0 ? 'start' : (() => {
+								const diff = note.midi - melody.notes[index - 1].midi;
+								return diff === 0 ? '0' : (diff > 0 ? '+' : '') + diff;
+							})();
+							return `<span class="note-pill">${escapeHtml(note.id)}<small>${delta}</small></span>`;
+						})
+						.join('');
+				}
+
+				function renderCard(melody, target) {
+					if (melody.error) {
+						return `<article class="card"><div class="card-title">Target ${target}</div><p class="muted">${escapeHtml(melody.error)}</p></article>`;
+					}
+					const f = melody.difficulty.features;
+					const tags = melody.shapes
+						.slice(0, 4)
+						.map((shape) => `<span class="tag">${escapeHtml(shape)}</span>`)
+						.join('');
+					const scaleLabel = T.describeScale(melody.scale).label;
+					return `<article class="card">
+						<div class="card-head">
+							<div>
+								<div class="card-title">Target ${target}</div>
+								<div class="muted" style="font-size: 0.76rem">${melody.beats} beats · ${escapeHtml(scaleLabel)} · ${melody.notes.length} notes</div>
+							</div>
+							<div class="score-badge">measured ${melody.difficulty.score.toFixed(1)}</div>
+						</div>
+						${contourSvg(melody)}
+						<div class="tags">${tags}</div>
+						<div class="note-pills">${notePills(melody)}</div>
+						<div class="card-foot">
+							<span>mean ${f.meanInterval.toFixed(1)} st · leaps ${f.leaps} · ambitus ${f.ambitus} · turns ${f.turns} · black keys ${f.blackKeys}</span>
+							<button type="button" class="primary play-btn" data-target="${target}">Play</button>
+						</div>
+					</article>`;
+				}
+
+				function renderCurve(curve) {
+					const width = 560;
+					const height = 260;
+					const pad = { left: 42, right: 18, top: 18, bottom: 34 };
+					const xFor = (value) =>
+						pad.left + (value / 100) * (width - pad.left - pad.right);
+					const yFor = (value) =>
+						pad.top + (1 - value / 100) * (height - pad.top - pad.bottom);
+					const grid = [0, 20, 40, 60, 80, 100]
+						.map((tick) => {
+							const y = yFor(tick);
+							const x = xFor(tick);
+							return `<line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" stroke="#ece7dc" stroke-width="1" />
+								<text x="${pad.left - 8}" y="${y + 3}" text-anchor="end" font-size="10" fill="#6d675c">${tick}</text>
+								<text x="${x}" y="${height - pad.bottom + 16}" text-anchor="middle" font-size="10" fill="#6d675c">${tick}</text>`;
+						})
+						.join('');
+					const refLine = `<line x1="${xFor(0)}" y1="${yFor(0)}" x2="${xFor(100)}" y2="${yFor(100)}" stroke="#b8b0a0" stroke-width="1.5" stroke-dasharray="5 5" />`;
+					const valid = curve.filter((entry) => !entry.error);
+					const line = valid
+						.map((entry) => `${xFor(entry.target).toFixed(1)},${yFor(entry.score).toFixed(1)}`)
+						.join(' ');
+					const dots = valid
+						.map(
+							(entry) =>
+								`<circle cx="${xFor(entry.target).toFixed(1)}" cy="${yFor(entry.score).toFixed(1)}" r="4" fill="#2e6f5e" />`
+						)
+						.join('');
+					const errorNote = curve.find((entry) => entry.error);
+					const chart = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Target difficulty versus measured difficulty curve">${grid}${refLine}<polyline points="${line}" fill="none" stroke="#2e6f5e" stroke-width="2.5" stroke-linejoin="round" />${dots}<text x="${width / 2}" y="${height - 4}" text-anchor="middle" font-size="11" fill="#6d675c">target difficulty</text><text x="12" y="${height / 2}" text-anchor="middle" font-size="11" fill="#6d675c" transform="rotate(-90 12 ${height / 2})">measured score</text></svg>`;
+					const rows = curve
+						.map((entry) =>
+							entry.error
+								? `<tr><td>${entry.target}</td><td colspan="2">${escapeHtml(entry.error)}</td></tr>`
+								: `<tr><td>${entry.target}</td><td class="mono">${entry.score.toFixed(1)}</td><td class="mono">${(entry.score - entry.target).toFixed(1)}</td></tr>`
+						)
+						.join('');
+					const avgError =
+						valid.length > 0
+							? valid.reduce((sum, entry) => sum + Math.abs(entry.score - entry.target), 0) /
+								valid.length
+							: 0;
+					const span = valid.length > 0
+						? `${Math.min(...valid.map((e) => e.score)).toFixed(1)} → ${Math.max(...valid.map((e) => e.score)).toFixed(1)}`
+						: 'n/a';
+					$('curve').innerHTML = chart;
+					$('curve-side').innerHTML = `
+						<div class="callout">
+							<strong>Observed span:</strong> ${span} points over targets 0–100.<br />
+							<strong>Average tracking error:</strong> ${avgError.toFixed(1)} points.<br />
+							<strong>Dashed line:</strong> perfect one-to-one tracking.
+						</div>
+						${
+							state.mode === 'natural'
+								? '<div class="callout warn" style="margin-top: 10px">Natural-note mode has no black keys, so its chromatic component stays at zero; this is why the measured curve falls below the diagonal at the top end.</div>'
+								: '<div class="callout" style="margin-top: 10px">A random scale with black keys can climb higher on the same metric. With a fixed length, the curve flattens once interval, leap and ambitus terms saturate.</div>'
+						}
+						${errorNote ? `<div class="callout warn" style="margin-top: 10px">Generation error: ${escapeHtml(errorNote.error)}</div>` : ''}
+						<div class="table-scroll" style="margin-top: 10px">
+							<table>
+								<thead><tr><th>Target</th><th>Measured</th><th>Diff</th></tr></thead>
+								<tbody>${rows}</tbody>
+							</table>
+						</div>`;
+				}
+
+				function renderRoll(focus) {
+					if (focus.error) {
+						$('roll').innerHTML = `<p class="muted">${escapeHtml(focus.error)}</p>`;
+						return;
+					}
+					const rows = T.buildPianoRollRows({
+						scale: focus.scale,
+						mode: focus.mode,
+						policy: state.policy,
+						octaves: state.octaves,
+						startOctave: 4
+					});
+					const maxBeat = focus.beats;
+					const notesByRow = new Map();
+					for (const note of focus.notes) {
+						const list = notesByRow.get(note.midi) || [];
+						list.push(note);
+						notesByRow.set(note.midi, list);
+					}
+					const html = rows
+						.map((row) => {
+							const rowNotes = notesByRow.get(row.midi) || [];
+							const cells = [];
+							for (let beat = 0; beat < maxBeat; beat += 1) {
+								const note = rowNotes.find((candidate) => candidate.start === beat);
+								cells.push(
+									`<div class="roll-cell">${
+										note
+											? `<div class="roll-note ${note.isBlack ? 'black-note' : ''}">${escapeHtml(note.name)}</div>`
+											: ''
+									}</div>`
+								);
+							}
+							return `<div class="roll-row ${row.inScale ? 'in-scale' : ''}">
+								<div class="roll-label">
+									<span>${escapeHtml(row.name)}${row.octave}</span>
+									<span class="row-id">${escapeHtml(row.id)}</span>
+								</div>
+								<div class="roll-track" style="--beats: ${maxBeat}">${cells.join('')}</div>
+							</div>`;
+						})
+						.join('');
+					$('roll').innerHTML = `<div class="roll">${html}</div>`;
+					const scaleLabel = T.describeScale(focus.scale).label;
+					$('roll-subtitle').textContent =
+						focus.mode === 'natural'
+							? `7 natural rows · ${scaleLabel}`
+							: `${rows.length} chromatic rows (12 per octave) · ${scaleLabel}`;
+					$('focus-summary').innerHTML = `
+						<span class="tag">Target ${focus.target} → measured ${focus.difficulty.score.toFixed(1)}</span>
+						<span class="tag">${focus.beats} beats</span>
+						<span class="tag">${escapeHtml(scaleLabel)}</span>
+						<span class="tag">${escapeHtml(T.answerFromMelody(focus, state.policy).map((n) => n.id).join(' '))}</span>`;
+					$('roll-legend').innerHTML = `
+						<span><strong>Scale notes</strong> are highlighted; non-scale chromatic rows stay visible in scale mode.</span>
+						<span><strong>Row id</strong> is the note id produced by the selected spelling policy (${state.policy}).</span>
+						<span>One row per sounding pitch, so a click always yields that row's id.</span>`;
+				}
+
+				function renderScaleAndEnharmony(focus) {
+					if (focus.error) {
+						$('scale-info').innerHTML = `<p class="muted">${escapeHtml(focus.error)}</p>`;
+						return;
+					}
+					const scale = focus.scale;
+					const label = T.describeScale(scale);
+					$('scale-info').innerHTML = `
+						<div class="callout">
+							<strong>${focus.mode === 'natural' ? 'Fixed baseline' : 'Drawn scale'}:</strong>
+							${escapeHtml(label.label)} — key signature ${escapeHtml(scale.keyName)} major
+							(${scale.fifths === 0 ? 'no accidentals' : `${Math.abs(scale.fifths)} ${scale.fifths > 0 ? 'sharp(s)' : 'flat(s)'}`}),
+							tonic ${escapeHtml(scale.tonicName)}.
+						</div>
+						<p style="margin: 8px 0 0; font-size: 0.85rem">
+							Degrees: <span class="mono">${escapeHtml(label.degrees.join(' · '))}</span><br />
+							Stable degrees (start/end): <span class="mono">1, 3, 5</span> —
+							<span class="mono">${escapeHtml(scale.stablePcs.map((pc) => scale.keySpelling[pc]).join(', '))}</span>
+						</p>`;
+
+					const activePolicy = state.policy;
+					const rows = [];
+					for (let pc = 0; pc < 12; pc += 1) {
+						const infoSharp = T.midiInfo(60 + pc, 'sharp', scale);
+						const infoFlat = T.midiInfo(60 + pc, 'flat', scale);
+						const infoKey = T.midiInfo(60 + pc, 'key', scale);
+						const inScale = scale.scalePcs.includes(pc);
+						const active = activePolicy === 'sharp' ? infoSharp : activePolicy === 'flat' ? infoFlat : infoKey;
+						rows.push(`<tr class="${inScale ? 'in-scale' : 'dim'}">
+							<td class="mono">${pc}</td>
+							<td class="mono ${activePolicy === 'sharp' ? 'active-policy' : ''}">${escapeHtml(infoSharp.name)}</td>
+							<td class="mono ${activePolicy === 'flat' ? 'active-policy' : ''}">${escapeHtml(infoFlat.name)}</td>
+							<td class="mono ${activePolicy === 'key' ? 'active-policy' : ''}">${escapeHtml(infoKey.name)}</td>
+							<td>${inScale ? 'scale' : 'chromatic'}</td>
+							<td class="mono">${escapeHtml(active.id)}</td>
+						</tr>`);
+					}
+					$('spelling-table').innerHTML = `<table>
+						<thead><tr><th>pc</th><th>sharp</th><th>flat</th><th>key-aware</th><th>role</th><th>id in octave 4</th></tr></thead>
+						<tbody>${rows.join('')}</tbody>
+					</table>`;
+
+					const expected = T.answerFromMelody(focus, state.policy);
+					const altName = state.policy === 'sharp' ? 'flat' : 'sharp';
+					const respelled = T.respellAnswer(focus, altName);
+					const wrongOctave = expected.map((note, index) =>
+						index === 0
+							? {
+									...note,
+									id: `${note.name}${note.octave + 1}`,
+									midi: note.midi + 12,
+									octave: note.octave + 1
+								}
+							: note
+					);
+					const strategies = ['spelling', 'pitch', 'pitch-class'];
+					const answers = [
+						{ label: 'same spelling as row', answer: expected },
+						{ label: `respelled as ${altName}`, answer: respelled },
+						{ label: 'first note one octave up', answer: wrongOctave }
+					];
+					const body = strategies
+						.map((strategy) => {
+							const cells = answers
+								.map((entry) => {
+									const result = T.evaluateAnswer(expected, entry.answer, { strategy });
+									return `<td class="${result.correct ? 'pass' : 'fail'}">${result.correct ? 'accept' : 'reject'}</td>`;
+								})
+								.join('');
+							return `<tr><th>${strategy}</th>${cells}</tr>`;
+						})
+						.join('');
+					$('eval-demo').innerHTML = `
+						<h3 style="margin: 0 0 8px; font-size: 0.95rem">Answer evaluation trade-offs</h3>
+						<p class="muted" style="margin: 0 0 8px; font-size: 0.83rem">
+							Expected melody (beat 1 may differ in octave): <span class="mono">${escapeHtml(expected.slice(0, 6).map((n) => n.id).join(' '))}${expected.length > 6 ? ' …' : ''}</span>
+						</p>
+						<div class="table-scroll">
+							<table>
+								<thead><tr><th>Evaluation</th>${answers.map((entry) => `<th>${escapeHtml(entry.label)}</th>`).join('')}</tr></thead>
+								<tbody>${body}</tbody>
+							</table>
+						</div>
+						<div class="callout" style="margin-top: 10px">
+							<strong>Recommendation:</strong> display notes with key-aware spelling, but evaluate
+							the answer on sounding pitch and octave (MIDI). Strict spelling rejects a correct
+							enharmonic respelling and couples correctness to the display policy; pitch-class
+							evaluation would accept a wrong octave on the piano roll.
+						</div>`;
+				}
+
+				function renderBreakdown(focus) {
+					if (focus.error) {
+						$('breakdown').innerHTML = `<p class="muted">${escapeHtml(focus.error)}</p>`;
+						return;
+					}
+					const d = focus.difficulty;
+					$('breakdown-score').textContent = `score ${d.score.toFixed(1)} / 100`;
+					const bars = d.breakdown
+						.map((item) => {
+							const width = Math.min(100, Math.abs(item.points));
+							return `<div class="bar-row">
+								<span class="mono">${escapeHtml(item.key)} <small class="muted">w ${item.weight}</small></span>
+								<div class="bar-track"><div class="bar-fill ${item.points < 0 ? 'negative' : ''}" style="width: ${width}%"></div></div>
+								<span class="mono">${item.points.toFixed(1)}</span>
+							</div>`;
+						})
+						.join('');
+					$('breakdown').innerHTML = `${bars}
+						<p class="muted" style="font-size: 0.8rem; margin: 8px 0 0">
+							Points are weight × normalized feature × 100. Plateau repetition subtracts up to 5
+							points. Normalizations: length (beats−2)/14, interval cost mean / 0.45, leap weight /
+							0.20, ambitus / register span, turn ratio / 0.45, chromatic ratio (black keys + 2×out-of-scale).
+						</p>`;
+					const f = d.features;
+					$('breakdown-features').innerHTML = `
+						<table>
+							<thead><tr><th>Feature</th><th>Value</th><th>Read</th></tr></thead>
+							<tbody>
+								<tr><td>Length</td><td class="mono">${f.beats} beats</td><td>${f.notes} notes, one per beat</td></tr>
+								<tr><td>Intervals</td><td class="mono">mean ${f.meanInterval.toFixed(1)} st, max ${f.maxLeap} st</td><td>${f.conjunct} step(s), ${f.leaps} leap(s), ${f.repeats} repeat(s)</td></tr>
+								<tr><td>Conjunct motion</td><td class="mono">${(f.conjunctRatio * 100).toFixed(0)}%</td><td>steps of 1–2 semitones</td></tr>
+								<tr><td>Ambitus</td><td class="mono">${f.ambitus} st</td><td>register span ${f.registerSpan} st</td></tr>
+								<tr><td>Turns / runs</td><td class="mono">${f.turns} turn(s), max run ${f.maxRun}</td><td>turn ratio ${(f.turnRatio * 100).toFixed(0)}%</td></tr>
+								<tr><td>Chromatic keys</td><td class="mono">${f.blackKeys} black-key note(s)</td><td>out of scale: ${f.outOfScale}</td></tr>
+							</tbody>
+						</table>
+						<div class="tags" style="margin-top: 10px">${focus.shapes.map((shape) => `<span class="tag">${escapeHtml(shape)}</span>`).join('')}</div>`;
+				}
+
+				function render() {
+					$('target-out').textContent = String(state.target);
+					$('scale-seed').disabled = state.mode === 'natural';
+					$('new-scale').disabled = state.mode === 'natural';
+					$('settings-note').innerHTML =
+						state.length === 'auto'
+							? `Auto length uses 4 beats below target 18, 8 beats below target 62 and 16 beats above. Natural notes are C major; scale mode draws one key signature and mode from the scale seed.`
+							: `Fixed ${state.length}-beat phrases isolate contour complexity from length.`;
+					const focus = safeGenerate(state.target);
+					const curve = CURVE_TARGETS.map((target) => {
+						const melody = target === state.target ? focus : safeGenerate(target);
+						return melody.error
+							? { target, error: melody.error }
+							: { target, score: melody.difficulty.score };
+					});
+					renderCurve(curve);
+					$('cards').innerHTML = CARD_TARGETS.map((target) => {
+						const melody = target === state.target ? focus : safeGenerate(target);
+						return renderCard(melody, target);
+					}).join('');
+					renderRoll(focus);
+					renderScaleAndEnharmony(focus);
+					renderBreakdown(focus);
+					document.querySelectorAll('.play-btn').forEach((button) => {
+						button.addEventListener('click', () => {
+							const target = Number(button.dataset.target);
+							const melody = target === state.target ? focus : safeGenerate(target);
+							if (!melody.error) playMelody(melody);
+						});
+					});
+				}
+
+				$('mode').addEventListener('change', (event) => {
+					state.mode = event.target.value;
+					render();
+				});
+				$('policy').addEventListener('change', (event) => {
+					state.policy = event.target.value;
+					render();
+				});
+				$('length').addEventListener('change', (event) => {
+					state.length = event.target.value;
+					render();
+				});
+				$('octaves').addEventListener('change', (event) => {
+					state.octaves = Number(event.target.value);
+					render();
+				});
+				$('target').addEventListener('input', (event) => {
+					state.target = Number(event.target.value);
+					render();
+				});
+				$('melody-seed').addEventListener('change', (event) => {
+					state.melodySeed = Math.max(1, Math.trunc(Number(event.target.value) || 1));
+					event.target.value = String(state.melodySeed);
+					render();
+				});
+				$('scale-seed').addEventListener('change', (event) => {
+					state.scaleSeed = Math.max(1, Math.trunc(Number(event.target.value) || 1));
+					event.target.value = String(state.scaleSeed);
+					render();
+				});
+				$('new-melody').addEventListener('click', () => {
+					state.melodySeed += 1;
+					$('melody-seed').value = String(state.melodySeed);
+					render();
+				});
+				$('new-scale').addEventListener('click', () => {
+					state.scaleSeed += 1;
+					$('scale-seed').value = String(state.scaleSeed);
+					render();
+				});
+				$('stop-audio').addEventListener('click', stopAudio);
+
+				render();
+			})();
+		</script>
+	</body>
+</html>

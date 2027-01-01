@@ -23,3 +23,6 @@ static/icons/*.png
 
 # Existing prose documentation
 docs/
+
+# Throwaway prototypes
+prototype/
