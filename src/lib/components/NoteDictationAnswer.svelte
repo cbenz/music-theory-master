@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { getAudioPort } from '#lib/audio/ports.ts';
 	import PianoRoll from './representations/PianoRoll.svelte';
 	import type { PianoRollEvent } from './representations/piano-layout.ts';
 	import {
@@ -24,6 +25,8 @@
 		noteNaming = 'letters',
 		disabled = false,
 		showCorrection = false,
+		validated = false,
+		incorrect = false,
 		playSelectedNotes = true,
 		playAddedNotes = true,
 		testIdPrefix = 'quiz',
@@ -34,6 +37,8 @@
 		noteNaming?: NoteNaming;
 		disabled?: boolean;
 		showCorrection?: boolean;
+		validated?: boolean;
+		incorrect?: boolean;
 		playSelectedNotes?: boolean;
 		playAddedNotes?: boolean;
 		testIdPrefix?: string;
@@ -134,12 +139,12 @@
 	const timelineDuration = $derived(noteDictationExpectedBeats(question));
 
 	function handleEventCreate(event: PianoRollEvent) {
-		if (disabled) return;
+		if (disabled || validated) return;
 		events = [...events, { ...event, duration: 1, readonly: false }];
 	}
 
 	function handleEventUpdate(updated: PianoRollEvent) {
-		if (disabled) return;
+		if (disabled || validated) return;
 		events = events.map((event) => {
 			if (event.id !== updated.id) return event;
 			if (event.readonly) return event;
@@ -148,7 +153,7 @@
 	}
 
 	function handleEventDelete(event: PianoRollEvent) {
-		if (disabled || event.readonly) return;
+		if (disabled || validated || event.readonly) return;
 		events = events.filter((candidate) => candidate.id !== event.id);
 		selectedEventIds = selectedEventIds.filter((id) => id !== event.id);
 	}
@@ -164,7 +169,7 @@
 	}
 
 	function submit() {
-		if (disabled || events.length <= 1) return;
+		if (disabled || validated || events.length <= 1) return;
 		onAnswer(orderedNoteIds());
 	}
 
@@ -183,12 +188,31 @@
 			];
 		})
 	);
+
+	const incorrectEventIds = $derived.by((): string[] => {
+		if (!incorrect) return [];
+		return orderedEvents()
+			.filter((event, index) => expectedIds[index] !== event.note.id)
+			.map((event) => event.id);
+	});
+
+	function playCorrectionEvent(event: PianoRollEvent) {
+		if (disabled || !playSelectedNotes) return;
+		getAudioPort().playNote({ frequencyHz: event.note.frequencyHz, midi: event.note.midi });
+	}
 </script>
 
 <div
-	class="flex flex-col gap-3"
+	class={[
+		'flex flex-col gap-3',
+		incorrect
+			? '-m-3 rounded-lg border border-red-300/60 bg-red-50/60 p-3 dark:border-red-900/50 dark:bg-red-950/30'
+			: ''
+	]}
 	data-testid={`${testIdPrefix}-note-dictation-control`}
 	data-disabled={disabled ? 'true' : 'false'}
+	data-incorrect={incorrect ? 'true' : 'false'}
+	data-validated={validated ? 'true' : 'false'}
 >
 	{#if showCorrection}
 		<div
@@ -208,17 +232,19 @@
 			notes={pianoRollNotes}
 			{events}
 			feedbackEvents={showCorrection ? correctionEvents : []}
+			{incorrectEventIds}
 			{selectedEventIds}
 			{disabled}
 			selectable={!disabled}
-			editable={!disabled}
+			editable={!disabled && !validated}
 			createOnPlainClick
 			allowPlayback
 			enableMetronome
 			{playSelectedNotes}
-			{playAddedNotes}
+			playAddedNotes={playAddedNotes && !validated}
 			allowResize={false}
-			allowMove={!disabled}
+			allowMove={!disabled && !validated}
+			onFeedbackEventClick={playCorrectionEvent}
 			defaultDuration={1}
 			snapStep={1}
 			duration={timelineDuration}
@@ -237,7 +263,7 @@
 	<div class="flex flex-wrap items-center gap-3">
 		<Button
 			size="sm"
-			disabled={disabled || events.length <= 1}
+			disabled={disabled || validated || events.length <= 1}
 			onclick={submit}
 			data-testid={`${testIdPrefix}-note-dictation-validate`}
 		>

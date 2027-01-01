@@ -57,7 +57,7 @@ function unansweredState(question: Question): QuizQuestionState {
 	};
 }
 
-function wrongFirstAttemptState(question: Question, answer: unknown): QuizQuestionState {
+function firstAttemptState(question: Question, answer: unknown): QuizQuestionState {
 	const evaluation = evaluateAnswer(question, answer);
 	return {
 		questionId: question.id,
@@ -279,7 +279,7 @@ describe('Note dictation end-to-end', () => {
 		);
 	});
 
-	it('shows the expected sequence read-only after a wrong first attempt and keeps retry possible', async () => {
+	it('locks notes after a wrong attempt, marks wrong notes and the control red, and plays clicked answer and expected notes', async () => {
 		const question = noteDictationQuestion();
 		const expected = noteDictationExpectedIds(question);
 		const wrong = expected.map((id, index) =>
@@ -288,7 +288,7 @@ describe('Note dictation end-to-end', () => {
 		const onAnswer = vi.fn();
 		render(QuestionCard, {
 			question,
-			questionState: wrongFirstAttemptState(question, wrong),
+			questionState: firstAttemptState(question, wrong),
 			noteNaming: 'letters',
 			onAnswer
 		});
@@ -296,22 +296,65 @@ describe('Note dictation end-to-end', () => {
 		const correction = screen.getByTestId('quiz-note-dictation-correction');
 		expect(correction.textContent).toContain('Expected melody');
 		expect(screen.queryByTestId('quiz-note-dictation-correction-roll')).toBeNull();
+		const control = screen.getByTestId('quiz-note-dictation-control');
+		expect(control.getAttribute('data-incorrect')).toBe('true');
+		expect(control.className).toContain('bg-red-50/60');
 
 		const roll = screen.getByTestId('quiz-note-dictation-roll');
-		expect(roll.getAttribute('data-editable')).toBe('true');
-		const feedbackEvents = roll.querySelectorAll('[data-feedback-event="true"]');
+		expect(roll.getAttribute('data-editable')).toBe('false');
+		const feedbackEvents = Array.from(roll.querySelectorAll('[data-feedback-event="true"]'));
 		expect(feedbackEvents).toHaveLength(expected.length);
-		const orderedFeedback = Array.from(feedbackEvents).sort(
+		for (const event of feedbackEvents) {
+			expect(event.tagName).toBe('BUTTON');
+			expect(event.className).toContain('border-dashed');
+			expect(event.className).toContain('border-muted-foreground/60');
+			expect(event.className).not.toContain('emerald');
+		}
+		const orderedFeedback = feedbackEvents.sort(
 			(left, right) =>
 				Number(left.getAttribute('data-start')) - Number(right.getAttribute('data-start'))
 		);
 		expect(orderedFeedback.map((event) => event.getAttribute('data-note-id'))).toEqual(expected);
+
+		const wrongEvents = Array.from(roll.querySelectorAll('[data-incorrect="true"]'));
+		expect(wrongEvents).toHaveLength(1);
+		const wrongEvent = wrongEvents[0] as HTMLElement;
+		expect(wrongEvent.getAttribute('data-note-id')).toBe(wrong.at(-1));
+		expect(wrongEvent.className).toContain('border-red-600');
+
 		const validate = screen.getByTestId<HTMLButtonElement>('quiz-note-dictation-validate');
-		expect(validate.disabled).toBe(false);
-		await fireEvent.click(validate);
-		expect(onAnswer).toHaveBeenCalledTimes(1);
-		const retried = onAnswer.mock.calls[0]?.[0] as string[];
-		expect(retried).toHaveLength(wrong.length);
+		expect(validate.disabled).toBe(true);
+		const lane = screen.getByTestId('quiz-note-dictation-roll-lane-E4');
+		mockRect(lane, { width: 800, height: 32 });
+		const eventCountBefore = roll.querySelectorAll('[data-event-id]').length;
+		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 450, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 450, clientY: 10 }));
+		await waitFor(() =>
+			expect(roll.querySelectorAll('[data-event-id]').length).toBe(eventCountBefore)
+		);
+		expect(onAnswer).not.toHaveBeenCalled();
+
+		audio.calls.length = 0;
+		await fireEvent.click(wrongEvent);
+		expect(
+			audio.calls.some(
+				(call) =>
+					call.method === 'playNote' &&
+					(call.args[0] as { midi?: number }).midi === spelledNoteFromId(wrong.at(-1) ?? '')?.midi
+			)
+		).toBe(true);
+
+		audio.calls.length = 0;
+		await fireEvent.click(screen.getByTestId('quiz-note-dictation-cell-feedback-expected-0'));
+		expect(
+			audio.calls.some(
+				(call) =>
+					call.method === 'playNote' &&
+					(call.args[0] as { midi?: number }).midi === spelledNoteFromId(expected[0] ?? '')?.midi
+			)
+		).toBe(true);
+		expect(screen.queryByTestId('quiz-note-dictation-replay-expected')).toBeNull();
+		expect(screen.queryByTestId('quiz-note-dictation-replay-answer')).toBeNull();
 	});
 
 	it('plays the written answer from the piano-roll toolbar with metronome, purple events and a moving playhead', async () => {
@@ -361,42 +404,39 @@ describe('Note dictation end-to-end', () => {
 		expect(audio.calls.some((call) => call.method === 'stop')).toBe(true);
 	});
 
-	it('replays the expected melody and the learner answer next to the incorrect feedback without overlap', async () => {
+	it('locks creation after a correct answer while still playing clicked notes', async () => {
 		const question = noteDictationQuestion();
 		const expected = noteDictationExpectedIds(question);
-		const wrong = expected.map((id, index) =>
-			index === expected.length - 1 ? (id === 'C4' ? 'D4' : 'C4') : id
-		);
 		render(QuestionCard, {
 			question,
-			questionState: wrongFirstAttemptState(question, wrong),
+			questionState: firstAttemptState(question, expected),
 			noteNaming: 'letters',
 			onAnswer: vi.fn()
 		});
 
-		const feedback = screen.getByTestId('quiz-feedback');
-		expect(feedback.getAttribute('data-correct')).toBe('false');
-		const expectedButton = screen.getByTestId('quiz-note-dictation-replay-expected');
-		const answerButton = screen.getByTestId('quiz-note-dictation-replay-answer');
-		expect(feedback.contains(expectedButton)).toBe(true);
-		expect(feedback.contains(answerButton)).toBe(true);
-
-		await fireEvent.click(expectedButton);
-		const expectedPitches = noteDictationPitchesForPrompt(question).map((pitch) => pitch.midi);
-		const plays = audio.calls.filter((call) => call.method === 'playTimedNotes');
-		expect(plays).toHaveLength(1);
-		const expectedEvents = plays[0]?.args[0] as Array<{ pitch: { midi: number } }>;
-		expect(expectedEvents.map((event) => event.pitch.midi)).toEqual(expectedPitches);
-		expect(audio.pendingPlaybacks).toHaveLength(1);
-
-		await fireEvent.click(answerButton);
-		expect(audio.pendingPlaybacks).toHaveLength(1);
-		expect(audio.calls.filter((call) => call.method === 'stop')).toHaveLength(1);
-		const allPlays = audio.calls.filter((call) => call.method === 'playTimedNotes');
-		expect(allPlays).toHaveLength(2);
-		const answerMidis = (allPlays[1]?.args[0] as Array<{ pitch: { midi: number } }>).map(
-			(event) => event.pitch.midi
+		const roll = screen.getByTestId('quiz-note-dictation-roll');
+		expect(roll.getAttribute('data-editable')).toBe('false');
+		expect(screen.getByTestId('quiz-note-dictation-control').getAttribute('data-incorrect')).toBe(
+			'false'
 		);
-		expect(answerMidis).toEqual(wrong.map((id) => spelledNoteFromId(id)?.midi));
+		expect(screen.queryByTestId('quiz-note-dictation-correction')).toBeNull();
+		const lane = screen.getByTestId('quiz-note-dictation-roll-lane-E4');
+		mockRect(lane, { width: 800, height: 32 });
+		const eventCountBefore = roll.querySelectorAll('[data-event-id]').length;
+		lane.dispatchEvent(pointerEvent('pointerdown', { clientX: 450, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 450, clientY: 10 }));
+		await waitFor(() =>
+			expect(roll.querySelectorAll('[data-event-id]').length).toBe(eventCountBefore)
+		);
+
+		audio.calls.length = 0;
+		await fireEvent.click(screen.getByTestId('quiz-note-dictation-cell-given-first'));
+		expect(
+			audio.calls.some(
+				(call) =>
+					call.method === 'playNote' &&
+					(call.args[0] as { midi?: number }).midi === spelledNoteFromId(expected[0] ?? '')?.midi
+			)
+		).toBe(true);
 	});
 });

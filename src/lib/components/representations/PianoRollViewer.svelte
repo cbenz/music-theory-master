@@ -33,6 +33,7 @@
 		notes,
 		events = undefined,
 		feedbackEvents = [],
+		incorrectEventIds = [],
 		showTimeline = true,
 		selectedEventIds = [],
 		highlightedEventIds = [],
@@ -69,6 +70,7 @@
 		onResizePointerDown,
 		onDeleteSelected,
 		onTogglePlayback,
+		onFeedbackEventClick,
 		onEventSelectionChange,
 		onEventUpdate,
 		onEventDelete,
@@ -80,8 +82,10 @@
 		notes: readonly RepresentationNote[];
 		/** Pitch-by-time events. When provided, renders the timeline or no-timeline event list; otherwise the no-timeline pitch picker. */
 		events?: readonly PianoRollEvent[];
-		/** Read-only feedback events drawn over the timeline without intercepting interaction. */
+		/** Read-only feedback events drawn over the timeline; interactive when `onFeedbackEventClick` is set. */
 		feedbackEvents?: readonly PianoRollEvent[];
+		/** Answer events to mark as incorrect. */
+		incorrectEventIds?: readonly string[];
 		/** Show the time ruler and time-positioned events; when false, events render as full-width rows. */
 		showTimeline?: boolean;
 		selectedEventIds?: readonly string[];
@@ -139,6 +143,7 @@
 		) => void;
 		onDeleteSelected?: () => void;
 		onTogglePlayback?: () => void;
+		onFeedbackEventClick?: (event: PianoRollEvent) => void;
 		onEventSelectionChange?: (eventIds: readonly string[], options?: SelectionOptions) => void;
 		onEventUpdate?: (event: PianoRollEvent) => void;
 		onEventDelete?: (event: PianoRollEvent) => void;
@@ -184,6 +189,7 @@
 	const timelineWidth = $derived(Math.max(0, contentTimelineTotal * PIXELS_PER_UNIT));
 	const selectedEventIdSet = $derived(new Set(selectedEventIds));
 	const playbackEventIdSet = $derived(new Set(playbackEventIds));
+	const incorrectEventIdSet = $derived(new Set(incorrectEventIds));
 	const highlightedEventIdSet = $derived(new Set(highlightedEventIds));
 	const selectedIdSet = $derived(new Set(selectedIds));
 	const selectedMidiSet = $derived(
@@ -264,6 +270,10 @@
 
 	function isEventPlaying(event: PianoRollEvent): boolean {
 		return playbackEventIdSet.has(event.id);
+	}
+
+	function isEventIncorrect(event: PianoRollEvent): boolean {
+		return incorrectEventIdSet.has(event.id);
 	}
 
 	function isEventOverlapping(event: PianoRollEvent): boolean {
@@ -805,9 +815,11 @@
 											'group absolute top-0 bottom-0 min-w-2 touch-none rounded-sm border px-1 text-xs leading-none transition-colors focus:outline-none',
 											isEventPlaying(event)
 												? 'border-violet-600 bg-violet-500/25 text-violet-950 dark:text-violet-50'
-												: isEventOverlapping(event)
-													? 'border-destructive bg-destructive/15 text-destructive'
-													: 'border-primary/60 bg-primary/15 text-foreground',
+												: isEventIncorrect(event)
+													? 'border-red-600 bg-red-500/20 text-red-900 dark:text-red-100'
+													: isEventOverlapping(event)
+														? 'border-destructive bg-destructive/15 text-destructive'
+														: 'border-primary/60 bg-primary/15 text-foreground',
 											event.id === '__draft__' ? 'border-dashed opacity-80' : '',
 											isEventSelected(event) ? 'roll-bar-selected' : '',
 											isEventHighlighted(event) ? 'roll-bar-highlighted' : '',
@@ -830,6 +842,7 @@
 										data-highlighted={isEventHighlighted(event) ? 'true' : undefined}
 										data-readonly={event.readonly ? 'true' : undefined}
 										data-overlap={isEventOverlapping(event) ? 'true' : undefined}
+										data-incorrect={isEventIncorrect(event) ? 'true' : undefined}
 										data-playing={isEventPlaying(event) ? 'true' : undefined}
 										data-draft={event.id === '__draft__' ? 'true' : undefined}
 										{disabled}
@@ -868,16 +881,32 @@
 									</button>
 								{/each}
 								{#each feedbackForRow(row) as event (event.id)}
-									<div
-										aria-hidden="true"
-										class="pointer-events-none absolute top-0 bottom-0 min-w-2 rounded-sm border-2 border-dashed border-emerald-600 bg-emerald-500/15"
-										style={`left: ${(event.start / contentTimelineTotal) * 100}%; width: ${(event.duration / contentTimelineTotal) * 100}%`}
-										data-testid={`${testIdPrefix}-feedback-${event.id}`}
-										data-feedback-event="true"
-										data-note-id={event.note.id}
-										data-start={event.start}
-										data-duration={event.duration}
-									></div>
+									{#if onFeedbackEventClick}
+										<button
+											type="button"
+											class="absolute top-0 bottom-0 z-10 min-w-2 cursor-pointer rounded-sm border-2 border-dashed border-muted-foreground/60 bg-muted/60 p-0 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+											style={`left: ${(event.start / contentTimelineTotal) * 100}%; width: ${(event.duration / contentTimelineTotal) * 100}%`}
+											aria-label={formatNoteName(event.note.id, noteNaming)}
+											data-testid={`${testIdPrefix}-feedback-${event.id}`}
+											data-feedback-event="true"
+											data-clickable-feedback="true"
+											data-note-id={event.note.id}
+											data-start={event.start}
+											data-duration={event.duration}
+											onclick={() => onFeedbackEventClick(event)}
+										></button>
+									{:else}
+										<div
+											aria-hidden="true"
+											class="pointer-events-none absolute top-0 bottom-0 min-w-2 rounded-sm border-2 border-dashed border-muted-foreground/60 bg-muted/60"
+											style={`left: ${(event.start / contentTimelineTotal) * 100}%; width: ${(event.duration / contentTimelineTotal) * 100}%`}
+											data-testid={`${testIdPrefix}-feedback-${event.id}`}
+											data-feedback-event="true"
+											data-note-id={event.note.id}
+											data-start={event.start}
+											data-duration={event.duration}
+										></div>
+									{/if}
 								{/each}
 								{#if playheadTime !== null && playheadTime >= 0}
 									<div

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { answerFeedbackTextClass } from './answer-button-tone.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -7,14 +6,12 @@
 		correct,
 		mode = 'quiz',
 		expectedAnswerText = null,
-		firstAttemptWrong = false,
-		actions
+		firstAttemptWrong = false
 	}: {
 		correct: boolean;
 		mode?: 'quiz' | 'mini-quiz';
 		expectedAnswerText?: string | null;
 		firstAttemptWrong?: boolean;
-		actions?: Snippet;
 	} = $props();
 </script>
 
@@ -33,7 +30,6 @@
 					? m.quiz_feedback_incorrect()
 					: m.question_feedback_incorrect()}
 		</p>
-		{@render actions?.()}
 	</div>
 	{#if mode === 'mini-quiz' && (!correct || firstAttemptWrong) && expectedAnswerText}
 		<p class="text-foreground" data-testid="quiz-feedback-expected">

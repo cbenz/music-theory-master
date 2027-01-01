@@ -27,6 +27,7 @@
 		notes,
 		events = undefined,
 		feedbackEvents = [],
+		incorrectEventIds = [],
 		showTimeline = true,
 		selectedEventIds = [],
 		highlightedEventIds = [],
@@ -59,6 +60,7 @@
 		onEventUpdate,
 		onEventDelete,
 		onEventSelect,
+		onFeedbackEventClick,
 		onEventSelectionChange,
 		onNoteSelect,
 		onSelectionChange,
@@ -67,8 +69,10 @@
 		notes: readonly RepresentationNote[];
 		/** Pitch-by-time events. When provided, renders the timeline or no-timeline event list; otherwise the no-timeline pitch picker. */
 		events?: readonly PianoRollEvent[];
-		/** Read-only feedback events drawn over the timeline without intercepting interaction. */
+		/** Read-only feedback events drawn over the timeline; interactive when `onFeedbackEventClick` is set. */
 		feedbackEvents?: readonly PianoRollEvent[];
+		/** Answer events to mark as incorrect. */
+		incorrectEventIds?: readonly string[];
 		/** Show the time ruler and time-positioned events; when false, events render as full-width rows. */
 		showTimeline?: boolean;
 		selectedEventIds?: readonly string[];
@@ -118,6 +122,7 @@
 		onEventDelete?: (event: PianoRollEvent) => void;
 		onEventSelect?: (event: PianoRollEvent, options?: SelectionOptions) => void;
 		onEventSelectionChange?: (eventIds: readonly string[], options?: SelectionOptions) => void;
+		onFeedbackEventClick?: (event: PianoRollEvent) => void;
 		onNoteSelect?: (note: RepresentationNote, options?: SelectionOptions) => void;
 		onSelectionChange?: (ids: readonly string[], options?: SelectionOptions) => void;
 		class?: string;
@@ -328,6 +333,8 @@
 	{notes}
 	events={hasEvents ? displayEvents : undefined}
 	{feedbackEvents}
+	{incorrectEventIds}
+	{onFeedbackEventClick}
 	{showTimeline}
 	{selectedEventIds}
 	{highlightedEventIds}
