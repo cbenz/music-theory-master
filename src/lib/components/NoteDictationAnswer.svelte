@@ -29,6 +29,8 @@
 		showCorrection = false,
 		validated = false,
 		incorrect = false,
+		correct = false,
+		promptPlaying = false,
 		playSelectedNotes = true,
 		playAddedNotes = true,
 		testIdPrefix = 'quiz',
@@ -41,6 +43,8 @@
 		showCorrection?: boolean;
 		validated?: boolean;
 		incorrect?: boolean;
+		correct?: boolean;
+		promptPlaying?: boolean;
 		playSelectedNotes?: boolean;
 		playAddedNotes?: boolean;
 		testIdPrefix?: string;
@@ -158,6 +162,7 @@
 	});
 
 	function playEventNote(note: RepresentationNote) {
+		if (promptPlaying) return;
 		getAudioPort().playNote({ frequencyHz: note.frequencyHz, midi: note.midi });
 	}
 
@@ -168,7 +173,27 @@
 
 	function handleEventCreate(event: PianoRollEvent) {
 		if (disabled || validated) return;
-		events = [...events, { ...event, duration: 1, readonly: false }];
+		const existing = events.find(
+			(candidate) => candidate.start === event.start && !candidate.readonly
+		);
+		const readonlyAtSameStart = events.some(
+			(candidate) => candidate.start === event.start && candidate.readonly
+		);
+		if (!existing && readonlyAtSameStart) return;
+		if (existing) {
+			const previousId = existing.id;
+			events = events
+				.filter(
+					(candidate) =>
+						candidate.id === previousId || candidate.start !== event.start || candidate.readonly
+				)
+				.map((candidate) =>
+					candidate.id === previousId ? { ...event, duration: 1, readonly: false } : candidate
+				);
+			selectedEventIds = selectedEventIds.map((id) => (id === previousId ? event.id : id));
+		} else {
+			events = [...events, { ...event, duration: 1, readonly: false }];
+		}
 		if (playAddedNotes) {
 			justCreatedEventId = event.id;
 			playEventNote(event.note);
@@ -191,16 +216,18 @@
 	}
 
 	function handleEventSelect(event: PianoRollEvent, options?: SelectionOptions) {
-		const skipPlayback = justCreatedEventId === event.id;
+		const target = events.find((candidate) => candidate.id === event.id);
+		if (!target) return;
+		const skipPlayback = justCreatedEventId === target.id;
 		if (skipPlayback) justCreatedEventId = null;
 		if (options?.additive) {
-			selectedEventIds = selectedEventIds.includes(event.id)
-				? selectedEventIds.filter((id) => id !== event.id)
-				: [...selectedEventIds, event.id];
+			selectedEventIds = selectedEventIds.includes(target.id)
+				? selectedEventIds.filter((id) => id !== target.id)
+				: [...selectedEventIds, target.id];
 		} else {
-			selectedEventIds = [event.id];
+			selectedEventIds = [target.id];
 		}
-		if (playSelectedNotes && !disabled && !skipPlayback) playEventNote(event.note);
+		if (playSelectedNotes && !disabled && !skipPlayback) playEventNote(target.note);
 	}
 
 	function submit() {
@@ -240,13 +267,16 @@
 <div
 	class={[
 		'flex flex-col gap-3',
-		incorrect
-			? '-m-3 rounded-lg border border-red-300/60 bg-red-50/60 p-3 dark:border-red-900/50 dark:bg-red-950/30'
-			: ''
+		correct
+			? '-m-3 rounded-lg border border-emerald-300/60 bg-emerald-50/60 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30'
+			: incorrect
+				? '-m-3 rounded-lg border border-red-300/60 bg-red-50/60 p-3 dark:border-red-900/50 dark:bg-red-950/30'
+				: ''
 	]}
 	data-testid={`${testIdPrefix}-note-dictation-control`}
 	data-disabled={disabled ? 'true' : 'false'}
 	data-incorrect={incorrect ? 'true' : 'false'}
+	data-correct={correct ? 'true' : 'false'}
 	data-validated={validated ? 'true' : 'false'}
 >
 	{#if showCorrection}

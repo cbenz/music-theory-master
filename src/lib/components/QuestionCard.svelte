@@ -196,6 +196,11 @@
 	const showCorrectAnswer = $derived(mode === 'quiz' && isIncorrect);
 	const audioOnly = $derived(questionUsesAudioPrompt(question));
 	let consumedQuestionId = $state<string | null>(null);
+	let noteDictationPromptPlayingQuestionId = $state<string | null>(null);
+	let noteDictationPromptPlaying = $state(false);
+	const noteDictationPromptIsPlaying = $derived(
+		noteDictationPromptPlayingQuestionId === question.id && noteDictationPromptPlaying
+	);
 	let writtenRhythmTimbre = $state<RhythmTimbreId>(DEFAULT_DICTATION_TIMBRE);
 	const audioConsumed = $derived(consumedQuestionId === question.id);
 	let hiddenPromptQuestionId = $state<string | null>(null);
@@ -260,6 +265,11 @@
 
 	function markAudioConsumed() {
 		consumedQuestionId = question.id;
+	}
+
+	function setNoteDictationPromptPlaying(playing: boolean) {
+		noteDictationPromptPlayingQuestionId = question.id;
+		noteDictationPromptPlaying = playing;
 	}
 
 	function choiceLabel(option: { id: string; text?: string; messageKey?: string }): string {
@@ -377,6 +387,7 @@
 				{disabled}
 				metronome={noteDictationMetronome}
 				onAudioConsumed={markAudioConsumed}
+				onPlayingChange={setNoteDictationPromptPlaying}
 			/>
 		</div>
 	{:else if kind === 'written-rhythm-dictation'}
@@ -467,6 +478,8 @@
 					showCorrection={showCorrectAnswer}
 					validated={isCorrect || isIncorrect}
 					incorrect={isIncorrect}
+					correct={isCorrect}
+					promptPlaying={noteDictationPromptIsPlaying}
 					playSelectedNotes={playNoteDictationNotes}
 					playAddedNotes={playNoteDictationNotes}
 					{testIdPrefix}

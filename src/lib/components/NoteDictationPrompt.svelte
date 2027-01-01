@@ -16,15 +16,22 @@
 		question,
 		disabled = false,
 		metronome = true,
-		onAudioConsumed
+		onAudioConsumed,
+		onPlayingChange
 	}: {
 		question: Question;
 		disabled?: boolean;
 		metronome?: boolean;
 		onAudioConsumed?: () => void;
+		onPlayingChange?: (playing: boolean) => void;
 	} = $props();
 
 	let playing = $state(false);
+
+	function updatePlaying(next: boolean) {
+		playing = next;
+		onPlayingChange?.(next);
+	}
 
 	function playMelody() {
 		const started = playNoteDictationSequence({
@@ -32,16 +39,16 @@
 			beats: noteDictationExpectedBeats(question),
 			metronome,
 			onCompleted: () => {
-				playing = false;
+				updatePlaying(false);
 				onAudioConsumed?.();
 			}
 		});
-		playing = started;
+		updatePlaying(started);
 	}
 
 	function stopMelody() {
 		stopNoteDictationPlayback();
-		playing = false;
+		updatePlaying(false);
 	}
 </script>
 

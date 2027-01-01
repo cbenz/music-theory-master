@@ -331,7 +331,9 @@ describe('Note dictation end-to-end', () => {
 		expect(screen.queryByTestId('quiz-note-dictation-correction-roll')).toBeNull();
 		const control = screen.getByTestId('quiz-note-dictation-control');
 		expect(control.getAttribute('data-incorrect')).toBe('true');
+		expect(control.getAttribute('data-correct')).toBe('false');
 		expect(control.className).toContain('bg-red-50/60');
+		expect(control.className).toContain('dark:bg-red-950/30');
 
 		const roll = screen.getByTestId('quiz-note-dictation-roll');
 		expect(roll.getAttribute('data-editable')).toBe('false');
@@ -452,9 +454,12 @@ describe('Note dictation end-to-end', () => {
 
 		const roll = screen.getByTestId('quiz-note-dictation-roll');
 		expect(roll.getAttribute('data-editable')).toBe('false');
-		expect(screen.getByTestId('quiz-note-dictation-control').getAttribute('data-incorrect')).toBe(
-			'false'
-		);
+		const control = screen.getByTestId('quiz-note-dictation-control');
+		expect(control.getAttribute('data-incorrect')).toBe('false');
+		expect(control.getAttribute('data-correct')).toBe('true');
+		expect(control.className).toContain('bg-emerald-50/60');
+		expect(control.className).toContain('dark:bg-emerald-950/30');
+		expect(control.className).not.toContain('bg-red-50/60');
 		expect(screen.queryByTestId('quiz-note-dictation-correction')).toBeNull();
 		const lane = screen.getByTestId('quiz-note-dictation-roll-lane-E4');
 		mockRect(lane, { width: 800, height: 32 });
@@ -472,6 +477,118 @@ describe('Note dictation end-to-end', () => {
 				(call) =>
 					call.method === 'playNote' &&
 					(call.args[0] as { midi?: number }).midi === spelledNoteFromId(expected[0] ?? '')?.midi
+			)
+		).toBe(true);
+	});
+
+	it('replaces an existing answer note at the same beat and keeps the read-only first note in place', async () => {
+		const question = noteDictationQuestion();
+		const expected = noteDictationExpectedIds(question);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+
+		const roll = screen.getByTestId('quiz-note-dictation-roll');
+		const laneE4 = screen.getByTestId('quiz-note-dictation-roll-lane-E4');
+		const laneF4 = screen.getByTestId('quiz-note-dictation-roll-lane-F4');
+		const laneG4 = screen.getByTestId('quiz-note-dictation-roll-lane-G4');
+		for (const lane of [laneE4, laneF4, laneG4]) mockRect(lane, { width: 800, height: 32 });
+		const eventsAtStart = (start: string) =>
+			Array.from(roll.querySelectorAll('[data-event-id]')).filter(
+				(element) => element.getAttribute('data-start') === start
+			);
+
+		laneE4.dispatchEvent(pointerEvent('pointerdown', { clientX: 250, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 250, clientY: 10 }));
+		await waitFor(() => expect(eventsAtStart('1')).toHaveLength(1));
+		expect(eventsAtStart('1')[0]?.getAttribute('data-note-id')).toBe('E4');
+
+		laneF4.dispatchEvent(pointerEvent('pointerdown', { clientX: 250, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 250, clientY: 10 }));
+		await waitFor(() => expect(eventsAtStart('1')[0]?.getAttribute('data-note-id')).toBe('F4'));
+		expect(eventsAtStart('1')).toHaveLength(1);
+		expect(eventsAtStart('1')[0]?.getAttribute('data-selected')).toBe('true');
+
+		const eventCountBeforeReadonlyClick = roll.querySelectorAll('[data-event-id]').length;
+		const givenId = screen
+			.getByTestId('quiz-note-dictation-cell-given-first')
+			.getAttribute('data-note-id');
+		expect(givenId).toBe(expected[0]);
+		laneG4.dispatchEvent(pointerEvent('pointerdown', { clientX: 0, clientY: 10 }));
+		window.dispatchEvent(pointerEvent('pointerup', { clientX: 0, clientY: 10 }));
+		expect(roll.querySelectorAll('[data-event-id]')).toHaveLength(eventCountBeforeReadonlyClick);
+		const given = screen.getByTestId('quiz-note-dictation-cell-given-first');
+		expect(given.getAttribute('data-note-id')).toBe(expected[0]);
+		expect(given.getAttribute('data-readonly')).toBe('true');
+	});
+
+	it('does not play answer notes while the prompt melody is playing and resumes after completion or stop', async () => {
+		const question = noteDictationQuestion();
+		const expected = noteDictationExpectedIds(question);
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+
+		const cell = () => screen.getByTestId('quiz-note-dictation-cell-given-first');
+		const rowPlay = () => screen.getByTestId('quiz-note-dictation-roll-row-E4-play');
+		const promptPlaybacks = () =>
+			audio.pendingPlaybacks.filter((playback) => playback.method === 'playTimedNotes');
+
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(promptPlaybacks()).toHaveLength(1);
+		audio.calls.length = 0;
+		await fireEvent.click(cell());
+		await fireEvent.click(rowPlay());
+		expect(audio.calls.some((call) => call.method === 'playNote')).toBe(false);
+		expect(audio.calls.some((call) => call.method === 'stop')).toBe(false);
+		expect(promptPlaybacks()).toHaveLength(1);
+
+		await fireEvent.click(screen.getByTestId('note-dictation-stop'));
+		expect(screen.getByTestId<HTMLButtonElement>('note-dictation-stop').disabled).toBe(true);
+		audio.calls.length = 0;
+		await fireEvent.click(cell());
+		expect(
+			audio.calls.some(
+				(call) =>
+					call.method === 'playNote' &&
+					(call.args[0] as { midi?: number }).midi === spelledNoteFromId(expected[0] ?? '')?.midi
+			)
+		).toBe(true);
+
+		audio.calls.length = 0;
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(promptPlaybacks()).toHaveLength(1);
+		await fireEvent.click(cell());
+		await fireEvent.click(rowPlay());
+		expect(audio.calls.some((call) => call.method === 'playNote')).toBe(false);
+		expect(promptPlaybacks()).toHaveLength(1);
+
+		audio.completeLast();
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('note-dictation-stop').disabled).toBe(true)
+		);
+		audio.calls.length = 0;
+		await fireEvent.click(cell());
+		expect(
+			audio.calls.some(
+				(call) =>
+					call.method === 'playNote' &&
+					(call.args[0] as { midi?: number }).midi === spelledNoteFromId(expected[0] ?? '')?.midi
+			)
+		).toBe(true);
+		audio.calls.length = 0;
+		await fireEvent.click(rowPlay());
+		expect(
+			audio.calls.some(
+				(call) =>
+					call.method === 'playNote' &&
+					(call.args[0] as { midi?: number }).midi === spelledNoteFromId('E4')?.midi
 			)
 		).toBe(true);
 	});
