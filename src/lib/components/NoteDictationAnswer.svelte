@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { getAudioPort } from '#lib/audio/ports.ts';
+	import { getAudioPort, getClockPort } from '#lib/audio/ports.ts';
+	import { PianoRollPlayback } from './piano-roll-playback.svelte.ts';
 	import PianoRoll from './representations/PianoRoll.svelte';
-	import type { PianoRollEvent } from './representations/piano-layout.ts';
+	import type { PianoRollEvent, RepresentationNote } from './representations/piano-layout.ts';
 	import {
+		NOTE_DICTATION_TEMPO,
 		NOTE_NAMES,
 		createSpelledNote,
 		noteDictationAnswerItems,
@@ -122,6 +124,7 @@
 	let selectedEventIds = $state<string[]>([]);
 	let syncedQuestionId = untrack(() => question.id);
 	let syncedAnswer = untrack(() => questionAnswer);
+	let justCreatedEventId: string | null = null;
 
 	$effect(() => {
 		const nextQuestionId = question.id;
@@ -138,9 +141,38 @@
 
 	const timelineDuration = $derived(noteDictationExpectedBeats(question));
 
+	const playback = new PianoRollPlayback(getAudioPort(), getClockPort(), {
+		getEvents: () => events,
+		getTimeline: () => ({ total: timelineDuration, beatsPerUnit: 1, beatsPerBar: 4 }),
+		tempoBpm: NOTE_DICTATION_TEMPO,
+		metronome: true
+	});
+	onDestroy(() => playback.destroy());
+
+	const playingEventIds = $derived.by(() => {
+		const head = playback.playhead;
+		if (!playback.playing || head === null) return [];
+		return events
+			.filter((event) => head >= event.start - 1e-6 && head < event.start + event.duration - 1e-6)
+			.map((event) => event.id);
+	});
+
+	function playEventNote(note: RepresentationNote) {
+		getAudioPort().playNote({ frequencyHz: note.frequencyHz, midi: note.midi });
+	}
+
+	function handlePitchRowClick(note: RepresentationNote) {
+		if (disabled || !playSelectedNotes) return;
+		playEventNote(note);
+	}
+
 	function handleEventCreate(event: PianoRollEvent) {
 		if (disabled || validated) return;
 		events = [...events, { ...event, duration: 1, readonly: false }];
+		if (playAddedNotes) {
+			justCreatedEventId = event.id;
+			playEventNote(event.note);
+		}
 	}
 
 	function handleEventUpdate(updated: PianoRollEvent) {
@@ -159,6 +191,8 @@
 	}
 
 	function handleEventSelect(event: PianoRollEvent, options?: SelectionOptions) {
+		const skipPlayback = justCreatedEventId === event.id;
+		if (skipPlayback) justCreatedEventId = null;
 		if (options?.additive) {
 			selectedEventIds = selectedEventIds.includes(event.id)
 				? selectedEventIds.filter((id) => id !== event.id)
@@ -166,6 +200,7 @@
 		} else {
 			selectedEventIds = [event.id];
 		}
+		if (playSelectedNotes && !disabled && !skipPlayback) playEventNote(event.note);
 	}
 
 	function submit() {
@@ -198,7 +233,7 @@
 
 	function playCorrectionEvent(event: PianoRollEvent) {
 		if (disabled || !playSelectedNotes) return;
-		getAudioPort().playNote({ frequencyHz: event.note.frequencyHz, midi: event.note.midi });
+		playEventNote(event.note);
 	}
 </script>
 
@@ -238,10 +273,13 @@
 			selectable={!disabled}
 			editable={!disabled && !validated}
 			createOnPlainClick
-			allowPlayback
-			enableMetronome
-			{playSelectedNotes}
-			playAddedNotes={playAddedNotes && !validated}
+			playback={{
+				playing: playback.playing,
+				playheadTime: playback.playhead,
+				eventIds: playingEventIds,
+				onToggle: () => playback.toggle()
+			}}
+			onPitchRowClick={playSelectedNotes && !disabled ? handlePitchRowClick : undefined}
 			allowResize={false}
 			allowMove={!disabled && !validated}
 			onFeedbackEventClick={playCorrectionEvent}

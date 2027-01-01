@@ -5,7 +5,7 @@ import BenchPianoRollExample from '../BenchPianoRollExample.svelte';
 import PianoRoll from './PianoRoll.svelte';
 import PianoRollViewer from './PianoRollViewer.svelte';
 import type { PianoRollEvent } from './piano-layout.ts';
-import { defaultSnapStep, snapValue } from './PianoRollEditor.svelte.ts';
+import { defaultSnapStep, snapValue } from './PianoRollInteraction.svelte.ts';
 
 const octave = notesInOctave(4);
 const renderRoll = (props: import('svelte').ComponentProps<typeof PianoRoll>) =>
@@ -67,7 +67,7 @@ function firePointer(
 	return event;
 }
 
-describe('PianoRollEditor helpers', () => {
+describe('PianoRollInteraction helpers', () => {
 	it('derives the default snap step from the time scale and snaps values', () => {
 		expect(defaultSnapStep('beats', 4)).toBe(0.25);
 		expect(defaultSnapStep('seconds', 4)).toBe(0.25);

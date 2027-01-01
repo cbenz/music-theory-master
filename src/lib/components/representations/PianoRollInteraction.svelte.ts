@@ -53,7 +53,7 @@ function isMousePointer(pointer: PointerEvent | MouseEvent): boolean {
 	return 'pointerType' in pointer && pointer.pointerType === 'mouse';
 }
 
-export type PianoRollEditorLayout = {
+export type PianoRollInteractionLayout = {
 	pitchRows: readonly PianoRollPitchRow[];
 	timelineTotal: number;
 	displayTotal: number;
@@ -74,8 +74,8 @@ export type PianoRollEditorLayout = {
 	allowBoxSelect: boolean;
 };
 
-export type PianoRollEditorConfig = {
-	getLayout: () => PianoRollEditorLayout;
+export type PianoRollInteractionConfig = {
+	getLayout: () => PianoRollInteractionLayout;
 	getEvents: () => readonly PianoRollEvent[];
 	getNotes: () => readonly RepresentationNote[];
 	getSelectedEventIds?: () => readonly string[];
@@ -173,7 +173,7 @@ function sameEvent(left: PianoRollEvent, right: PianoRollEvent): boolean {
 	);
 }
 
-export class PianoRollEditor {
+export class PianoRollInteraction {
 	draft = $state<PianoRollEvent | null>(null);
 	previewEvent = $state<PianoRollEvent | null>(null);
 	focusedEventId = $state<string | null>(null);
@@ -185,7 +185,7 @@ export class PianoRollEditor {
 	private rafId: number | null = null;
 	private autoScrollDirection = 0;
 
-	constructor(private readonly config: PianoRollEditorConfig) {}
+	constructor(private readonly config: PianoRollInteractionConfig) {}
 
 	destroy() {
 		this.clearGesture();
@@ -195,13 +195,13 @@ export class PianoRollEditor {
 		}
 	}
 
-	private minimumDuration(layout: PianoRollEditorLayout): number {
+	private minimumDuration(layout: PianoRollInteractionLayout): number {
 		return layout.snapStep > 0
 			? layout.snapStep
 			: defaultSnapStep(layout.timeScale, layout.beatsPerBar);
 	}
 
-	private rhythmMaxDuration(layout: PianoRollEditorLayout, start: number): number {
+	private rhythmMaxDuration(layout: PianoRollInteractionLayout, start: number): number {
 		let max = layout.explicitDuration ? Math.max(0, layout.timelineTotal - start) : Infinity;
 		for (const event of this.config.getEvents()) {
 			if (event.start <= start && start < event.start + event.duration) return 0;
@@ -211,7 +211,7 @@ export class PianoRollEditor {
 	}
 
 	private overlapsInRhythm(
-		layout: PianoRollEditorLayout,
+		layout: PianoRollInteractionLayout,
 		candidate: PianoRollEvent,
 		ignoreId?: string
 	): boolean {
@@ -222,7 +222,7 @@ export class PianoRollEditor {
 			.some((event) => event.id !== ignored && eventsOverlap(candidate, event));
 	}
 
-	private defaultDrawDuration(layout: PianoRollEditorLayout, start: number): number {
+	private defaultDrawDuration(layout: PianoRollInteractionLayout, start: number): number {
 		const minimum = this.minimumDuration(layout);
 		const maxDuration = layout.explicitDuration
 			? Math.max(minimum, layout.timelineTotal - start)
@@ -283,7 +283,7 @@ export class PianoRollEditor {
 		this.clearGesture();
 	};
 
-	private boxSelectEnabled(layout: PianoRollEditorLayout): boolean {
+	private boxSelectEnabled(layout: PianoRollInteractionLayout): boolean {
 		return layout.allowBoxSelect && layout.selectable && !layout.disabled;
 	}
 
@@ -469,7 +469,7 @@ export class PianoRollEditor {
 		this.config.getOnSelectionChange?.()?.([]);
 	}
 
-	private keyboardLayout(layout: PianoRollEditorLayout): EventKeyboardLayout {
+	private keyboardLayout(layout: PianoRollInteractionLayout): EventKeyboardLayout {
 		return {
 			items: this.config
 				.getEvents()
@@ -560,7 +560,7 @@ export class PianoRollEditor {
 	}
 
 	private applyKeyboardUpdates(
-		layout: PianoRollEditorLayout,
+		layout: PianoRollInteractionLayout,
 		changes: readonly KeyboardEventChange[]
 	) {
 		const events = this.config.getEvents();
@@ -584,7 +584,7 @@ export class PianoRollEditor {
 	}
 
 	private updatesAvoidRhythmOverlap(
-		layout: PianoRollEditorLayout,
+		layout: PianoRollInteractionLayout,
 		candidates: readonly PianoRollEvent[]
 	): boolean {
 		if (layout.mode !== 'rhythm') return true;
