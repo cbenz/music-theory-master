@@ -71,6 +71,7 @@
 		onDeleteSelected,
 		onTogglePlayback,
 		onFeedbackEventClick,
+		onPitchRowClick,
 		onEventSelectionChange,
 		onEventUpdate,
 		onEventDelete,
@@ -144,6 +145,7 @@
 		onDeleteSelected?: () => void;
 		onTogglePlayback?: () => void;
 		onFeedbackEventClick?: (event: PianoRollEvent) => void;
+		onPitchRowClick?: (note: RepresentationNote) => void;
 		onEventSelectionChange?: (eventIds: readonly string[], options?: SelectionOptions) => void;
 		onEventUpdate?: (event: PianoRollEvent) => void;
 		onEventDelete?: (event: PianoRollEvent) => void;
@@ -694,7 +696,7 @@
 	{#if isTimeline}
 		{#if (editable && !disabled) || showPlayButton}
 			<div
-				class="flex h-10 shrink-0 justify-end gap-1 sm:h-9"
+				class="flex h-10 shrink-0 justify-start gap-1 sm:h-9"
 				data-testid={`${containerTestId}-toolbar`}
 			>
 				{#if showPlayButton}
@@ -778,19 +780,41 @@
 							data-testid={`${containerTestId}-row-${row.key}`}
 						>
 							{#if row.note}
-								<span
-									class={[
-										'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-xs font-semibold',
-										isAccidentalRepresentationNote(row.note)
-											? 'border-foreground bg-foreground text-background'
-											: 'border-border bg-background text-muted-foreground'
-									]}
-								>
-									<NoteName
-										note={showNoteNames ? row.note.name : row.note.id}
-										naming={noteNaming}
-									/>
-								</span>
+								{#if onPitchRowClick}
+									<button
+										type="button"
+										class={[
+											'inline-flex h-5 w-10 shrink-0 cursor-pointer items-center justify-center rounded-sm border text-xs font-semibold hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+											isAccidentalRepresentationNote(row.note)
+												? 'border-foreground bg-foreground text-background'
+												: 'border-border bg-background text-muted-foreground'
+										]}
+										aria-label={formatNoteName(row.note.id, noteNaming)}
+										data-testid={`${containerTestId}-row-${row.key}-play`}
+										onclick={() => {
+											if (row.note) onPitchRowClick(row.note);
+										}}
+									>
+										<NoteName
+											note={showNoteNames ? row.note.name : row.note.id}
+											naming={noteNaming}
+										/>
+									</button>
+								{:else}
+									<span
+										class={[
+											'inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-sm border text-xs font-semibold',
+											isAccidentalRepresentationNote(row.note)
+												? 'border-foreground bg-foreground text-background'
+												: 'border-border bg-background text-muted-foreground'
+										]}
+									>
+										<NoteName
+											note={showNoteNames ? row.note.name : row.note.id}
+											naming={noteNaming}
+										/>
+									</span>
+								{/if}
 							{/if}
 							<div
 								role="group"

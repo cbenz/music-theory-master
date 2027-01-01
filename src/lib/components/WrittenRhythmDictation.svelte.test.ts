@@ -140,7 +140,6 @@ describe('Written rhythm dictation end-to-end', () => {
 		expect(screen.getByTestId('written-rhythm-dictation-play')).toBeTruthy();
 		expect(screen.queryByTestId('written-rhythm-dictation-value-0')).toBeNull();
 		expect(screen.queryByTestId('synchronized-representations')).toBeNull();
-		expect(screen.getByTestId('quiz-audio-gate')).toBeTruthy();
 		expect(
 			screen.getByTestId('quiz-written-rhythm-dictation-roll').getAttribute('data-disabled')
 		).toBe('true');
@@ -167,7 +166,6 @@ describe('Written rhythm dictation end-to-end', () => {
 				screen.getByTestId('quiz-written-rhythm-dictation-roll').getAttribute('data-disabled')
 			).toBe('false')
 		);
-		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
 
 		await fireEvent.click(screen.getByTestId('written-rhythm-dictation-play'));
 		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(3);

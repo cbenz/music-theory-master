@@ -122,15 +122,9 @@
 	data-timing={currentQuestion.timing ?? ''}
 >
 	<header
-		class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed bg-muted/30 px-2 py-1.5"
+		class="flex flex-wrap items-center justify-start gap-2 rounded-md border border-dashed px-2 py-1.5"
 		data-testid={`${testId}-toolbar`}
 	>
-		<span
-			class="min-w-0 font-mono text-xs break-all text-muted-foreground"
-			data-testid="bench-dictation-preview-label"
-		>
-			{currentQuestion.generated?.templateId ?? currentQuestion.id}
-		</span>
 		<div class="flex flex-wrap items-center gap-1">
 			{#if isNoteDictation}
 				<NativeSelect

@@ -335,6 +335,10 @@
 	{feedbackEvents}
 	{incorrectEventIds}
 	{onFeedbackEventClick}
+	onPitchRowClick={playSelectedNotes && !disabled
+		? (note: RepresentationNote) =>
+				getAudioPort().playNote({ frequencyHz: note.frequencyHz, midi: note.midi })
+		: undefined}
 	{showTimeline}
 	{selectedEventIds}
 	{highlightedEventIds}

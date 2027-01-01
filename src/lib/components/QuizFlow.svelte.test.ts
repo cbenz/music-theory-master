@@ -227,7 +227,7 @@ async function completeQuiz(): Promise<void> {
 		if (active.completed) return;
 		const expected = String(active.questions[active.currentIndex]?.expectedAnswer.value);
 		const choice = screen.getByTestId<HTMLButtonElement>(`choice-${expected}`);
-		if (choice.disabled && screen.queryByTestId('quiz-audio-gate')) {
+		if (choice.disabled && screen.queryByTestId('prompt-audio-play')) {
 			await fireEvent.click(screen.getByTestId('prompt-audio-play'));
 			audio.completeLast();
 			await waitFor(() => expect(choice.disabled).toBe(false));

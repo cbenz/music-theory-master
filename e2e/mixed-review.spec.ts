@@ -114,9 +114,10 @@ test.describe('Mixed quiz and due review persistence', () => {
 				}
 				await expect(page.getByTestId('quiz-next')).toBeEnabled();
 			}
-			if ((await page.getByTestId('quiz-audio-gate').count()) > 0) {
+			const correctChoice = page.getByTestId(`choice-${correct}`);
+			if (!(await correctChoice.isEnabled())) {
 				await page.getByTestId('prompt-audio-play').click();
-				await expect(page.getByTestId(`choice-${correct}`)).toBeEnabled();
+				await expect(correctChoice).toBeEnabled();
 			}
 			await page.getByTestId(`choice-${correct}`).click();
 			await expect(page.getByTestId('quiz-next')).toBeEnabled();

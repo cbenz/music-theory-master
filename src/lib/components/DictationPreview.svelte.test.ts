@@ -108,10 +108,18 @@ describe('DictationPreview', () => {
 
 		await fireEvent.click(cell);
 		expect(audio.calls.filter((call) => call.method === 'playNote')).toHaveLength(1);
+		const rowPlay = screen.getByTestId(
+			'bench-dictation-note-audio-note-dictation-roll-row-E4-play'
+		);
+		await fireEvent.click(rowPlay);
+		expect(audio.calls.filter((call) => call.method === 'playNote')).toHaveLength(2);
 		await fireEvent.click(toggle);
 		expect(toggle.getAttribute('data-state')).toBe('unchecked');
 		await fireEvent.click(cell);
-		expect(audio.calls.filter((call) => call.method === 'playNote')).toHaveLength(1);
+		expect(audio.calls.filter((call) => call.method === 'playNote')).toHaveLength(2);
+		expect(
+			screen.queryByTestId('bench-dictation-note-audio-note-dictation-roll-row-E4-play')
+		).toBeNull();
 	});
 
 	it('regenerates a preview question and clears its feedback from the bench toolbar', async () => {
@@ -119,6 +127,7 @@ describe('DictationPreview', () => {
 		const card = screen.getByTestId('bench-dictation-note-audio');
 		const initialQuestionId = card.getAttribute('data-question-id');
 		expect(screen.getByTestId('bench-dictation-note-audio-toolbar')).toBeTruthy();
+		expect(screen.queryByTestId('bench-dictation-preview-label')).toBeNull();
 
 		await fireEvent.click(screen.getByTestId('bench-dictation-note-audio-show-feedback'));
 		await waitFor(() =>

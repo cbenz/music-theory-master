@@ -268,7 +268,7 @@ describe('QuestionCard', () => {
 		});
 	});
 
-	it('shows the readable type label and highlights the expected answer buttons after a wrong quiz attempt', () => {
+	it('highlights the expected answer buttons after a wrong quiz attempt', () => {
 		const question = {
 			...noteQuestion(),
 			typeLabel: {
@@ -285,7 +285,7 @@ describe('QuestionCard', () => {
 			onAnswer: vi.fn()
 		});
 
-		expect(screen.getByTestId('question-type-label').textContent).toContain('Note');
+		expect(screen.queryByTestId('question-type-label')).toBeNull();
 		const feedback = screen.getByTestId('quiz-feedback');
 		expect(feedback.getAttribute('data-correct')).toBe('false');
 		expect(feedback.textContent).toContain('Not quite.');

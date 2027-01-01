@@ -1005,7 +1005,7 @@ describe('NoteSelector', () => {
 });
 
 describe('VisualBench', () => {
-	it('renders seven localized tabs with Representations active by default', async () => {
+	it('renders eight localized tabs with Representations active by default', async () => {
 		render(VisualBench);
 		for (const testId of [
 			'bench-tab-representations',
@@ -1014,7 +1014,8 @@ describe('VisualBench', () => {
 			'bench-tab-design-system',
 			'bench-tab-generators',
 			'bench-tab-answer-controls',
-			'bench-tab-questions'
+			'bench-tab-dictations',
+			'bench-tab-topics'
 		]) {
 			expect(screen.getByTestId(testId)).toBeTruthy();
 		}
@@ -1044,9 +1045,13 @@ describe('VisualBench', () => {
 		await fireEvent.click(screen.getByTestId('bench-tab-answer-controls'));
 		expect(screen.getByTestId('bench-answer-control-matrix')).toBeTruthy();
 
-		await fireEvent.click(screen.getByTestId('bench-tab-questions'));
-		expect(screen.getByTestId('bench-generated-questions')).toBeTruthy();
+		await fireEvent.click(screen.getByTestId('bench-tab-dictations'));
+		expect(screen.getByTestId('bench-dictation-preview-note')).toBeTruthy();
+		expect(screen.queryByTestId('bench-generated-questions')).toBeNull();
+
+		await fireEvent.click(screen.getByTestId('bench-tab-topics'));
 		expect(screen.getByTestId('bench-content-preview')).toBeTruthy();
+		expect(screen.queryByTestId('bench-dictation-preview-note')).toBeNull();
 	});
 
 	it('names Representation Props and Examples blocks', () => {

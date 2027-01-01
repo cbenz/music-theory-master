@@ -222,7 +222,7 @@
 			<p class="font-medium">{m.dictation_correction_label()}</p>
 			<span
 				aria-hidden="true"
-				class="inline-flex h-3 w-5 rounded-sm border-2 border-dashed border-emerald-600 bg-emerald-500/15"
+				class="inline-flex h-3 w-5 rounded-sm border-2 border-dashed border-muted-foreground/60 bg-muted/60"
 			></span>
 		</div>
 	{/if}
@@ -260,9 +260,9 @@
 		/>
 	{/if}
 
-	<div class="flex flex-wrap items-center gap-3">
+	<div class="flex flex-wrap items-center justify-center gap-3">
 		<Button
-			size="sm"
+			size="lg"
 			disabled={disabled || validated || events.length <= 1}
 			onclick={submit}
 			data-testid={`${testIdPrefix}-note-dictation-validate`}

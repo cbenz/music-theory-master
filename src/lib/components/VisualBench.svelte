@@ -14,7 +14,6 @@
 		updateRollEvent
 	} from './bench-piano-roll-events.ts';
 	import BenchSection from './BenchSection.svelte';
-	import GeneratedQuestionPreview from './GeneratedQuestionPreview.svelte';
 	import DictationPreview from './DictationPreview.svelte';
 	import {
 		DICTATION_PREVIEW_GROUPS,
@@ -101,7 +100,6 @@
 		'bench-interval-builder',
 		'bench-chord-builder',
 		'bench-answer-buttons',
-		'bench-generated-questions',
 		'bench-dictation-preview-note',
 		'bench-dictation-preview-written-rhythm',
 		'bench-dictation-preview-tapped-live',
@@ -119,7 +117,8 @@
 		'design-system',
 		'generators',
 		'answer-controls',
-		'questions'
+		'dictations',
+		'topics'
 	] as const;
 	type BenchTabId = (typeof BENCH_TAB_IDS)[number];
 
@@ -137,7 +136,6 @@
 		'bench-interval-builder': true,
 		'bench-chord-builder': true,
 		'bench-answer-buttons': true,
-		'bench-generated-questions': true,
 		'bench-dictation-preview-note': true,
 		'bench-dictation-preview-written-rhythm': true,
 		'bench-dictation-preview-tapped-live': true,
@@ -1353,8 +1351,11 @@
 			>
 				{m.bench_tab_answer_controls()}
 			</Tabs.Trigger>
-			<Tabs.Trigger value="questions" class="flex-none" data-testid="bench-tab-questions">
-				{m.bench_tab_questions()}
+			<Tabs.Trigger value="dictations" class="flex-none" data-testid="bench-tab-dictations">
+				{m.bench_tab_dictations()}
+			</Tabs.Trigger>
+			<Tabs.Trigger value="topics" class="flex-none" data-testid="bench-tab-topics">
+				{m.bench_tab_topics()}
 			</Tabs.Trigger>
 		</Tabs.List>
 
@@ -2702,17 +2703,11 @@
 		</Tabs.Content>
 
 		<Tabs.Content
-			value="questions"
+			value="dictations"
 			class="flex min-w-0 flex-col gap-6"
-			data-testid="bench-panel-questions"
+			data-testid="bench-panel-dictations"
 		>
-			{#if activeTab === 'questions'}
-				<GeneratedQuestionPreview
-					expanded={expanded['bench-generated-questions']}
-					showToggle
-					onToggle={() => toggleSection('bench-generated-questions')}
-				/>
-
+			{#if activeTab === 'dictations'}
 				<div class="flex flex-col gap-1">
 					<h3 class="text-lg leading-snug font-semibold">
 						{m.bench_dictation_preview_title()}
@@ -2731,7 +2726,15 @@
 						<DictationPreview {group} />
 					</BenchSection>
 				{/each}
+			{/if}
+		</Tabs.Content>
 
+		<Tabs.Content
+			value="topics"
+			class="flex min-w-0 flex-col gap-6"
+			data-testid="bench-panel-topics"
+		>
+			{#if activeTab === 'topics'}
 				<BenchSection
 					id="bench-content-preview"
 					title={m.bench_content_preview_title()}

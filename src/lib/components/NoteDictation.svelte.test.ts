@@ -131,7 +131,6 @@ describe('Note dictation end-to-end', () => {
 		expect(screen.getByTestId('note-dictation-play')).toBeTruthy();
 		expect(screen.queryByTestId('prompt-audio-note-0')).toBeNull();
 		expect(screen.queryByTestId('synchronized-representations')).toBeNull();
-		expect(screen.getByTestId('quiz-audio-gate')).toBeTruthy();
 		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
 			'true'
 		);
@@ -166,7 +165,6 @@ describe('Note dictation end-to-end', () => {
 				'false'
 			)
 		);
-		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
 
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
 		expect(audio.calls.filter((call) => call.method === 'playTimedNotes')).toHaveLength(3);
@@ -388,6 +386,9 @@ describe('Note dictation end-to-end', () => {
 			metronome: true
 		});
 		expect(screen.getByTestId('quiz-note-dictation-roll-playhead')).toBeTruthy();
+		expect(screen.getByTestId('quiz-note-dictation-roll-playhead').className).not.toContain(
+			'dashed'
+		);
 
 		clock.advance(400);
 		await waitFor(() =>

@@ -32,7 +32,7 @@
 	}
 </script>
 
-<div class="flex flex-wrap justify-center gap-2" data-testid="note-dictation-prompt">
+<div class="flex flex-wrap justify-center gap-2 p-1" data-testid="note-dictation-prompt">
 	<Button
 		variant="outline"
 		size="sm"

@@ -48,8 +48,7 @@
 		hintText as formatHintText,
 		optionText,
 		questionAnswerLabel,
-		questionText,
-		questionTypeLabel
+		questionText
 	} from '#lib/i18n/labels.ts';
 	import {
 		choiceOptions,
@@ -147,7 +146,6 @@
 	const isCorrect = $derived(evaluation.correct === true);
 	const isIncorrect = $derived(evaluation.correct === false);
 	const firstAttemptWrong = $derived(questionState.firstEvaluation?.correct === false);
-	const typeLabel = $derived(questionTypeLabel(question));
 	type ExpectedNote = { name: NoteName; accidental: number };
 
 	function parseExpectedNote(value: unknown): ExpectedNote | null {
@@ -333,7 +331,7 @@
 </script>
 
 <Card.Root
-	class={framed ? 'p-5' : 'border-0 bg-transparent p-0 shadow-none ring-0'}
+	class={framed ? 'p-5' : 'overflow-visible border-0 bg-transparent p-0 shadow-none ring-0'}
 	data-testid="question-card"
 	data-question-id={question.id}
 >
@@ -341,12 +339,6 @@
 		<div class="min-w-0 flex-1">
 			<div class="flex items-start gap-2">
 				<div class="min-w-0">
-					<p
-						class="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase"
-						data-testid="question-type-label"
-					>
-						{typeLabel}
-					</p>
 					<h2 class="text-xl leading-snug font-semibold tracking-tight" data-testid="quiz-prompt">
 						{questionText(question)}
 					</h2>
@@ -453,10 +445,9 @@
 	/>
 {:else}
 	<Card.Root
-		class={framed ? 'p-5' : 'border-0 bg-transparent p-0 shadow-none ring-0'}
+		class={framed ? 'p-5' : 'overflow-visible border-0 bg-transparent p-0 shadow-none ring-0'}
 		data-testid="response-card"
 	>
-		<h3 class="text-sm font-semibold">{m.quiz_your_answer()}</h3>
 		{#key question.id}
 			{#if control === 'note-dictation' || kind === 'note-dictation'}
 				<NoteDictationAnswer
@@ -618,11 +609,6 @@
 				</div>
 			{/if}
 		{/key}
-		{#if audioGated}
-			<p class="mt-3 text-sm text-muted-foreground" data-testid="quiz-audio-gate">
-				{m.quiz_audio_listen_first()}
-			</p>
-		{/if}
 		{#if isCorrect || isIncorrect}
 			<QuizFeedback correct={isCorrect} {mode} {expectedAnswerText} {firstAttemptWrong} />
 		{/if}

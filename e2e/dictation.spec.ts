@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function openDictationPreview(page: Page) {
 	await page.goto('/bench');
-	await page.getByTestId('bench-tab-questions').click();
+	await page.getByTestId('bench-tab-dictations').click();
 	await expect(page.getByTestId('bench-dictation-preview-note')).toBeVisible();
 }
 

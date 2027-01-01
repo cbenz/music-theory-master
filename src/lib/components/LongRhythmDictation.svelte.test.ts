@@ -180,7 +180,6 @@ describe('Long segmented rhythm dictation staff live', () => {
 		expect(prompt.getAttribute('data-prompt-representation')).toBe('staff');
 		expect(prompt.getAttribute('data-prompt-audio')).toBe('false');
 		expect(screen.queryByTestId('long-rhythm-dictation-play')).toBeNull();
-		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
 		expect(screen.getByTestId<HTMLButtonElement>('quiz-long-rhythm-dictation-start').disabled).toBe(
 			false
 		);
@@ -212,7 +211,6 @@ describe('Long segmented rhythm dictation staff live', () => {
 		expect(
 			screen.getByTestId('long-rhythm-dictation-prompt').getAttribute('data-prompt-audio')
 		).toBe('true');
-		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
 		expect(screen.getByTestId('long-rhythm-dictation-play')).toBeTruthy();
 		await fireEvent.click(screen.getByTestId('long-rhythm-dictation-play'));
 		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(1);
@@ -237,7 +235,6 @@ describe('Long segmented rhythm dictation staff live', () => {
 		expect(screen.getByTestId('quiz-long-rhythm-dictation-status').textContent).toContain(
 			'Countdown'
 		);
-		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
 
 		clock.advance(3100);
 		await waitFor(() =>
@@ -352,7 +349,6 @@ describe('Long segmented rhythm dictation audio live', () => {
 		expect(screen.getByTestId('long-rhythm-dictation-play')).toBeTruthy();
 		const metronome = screen.getByTestId('long-rhythm-dictation-metronome');
 		expect(metronome.getAttribute('data-state')).toBe('checked');
-		expect(screen.getByTestId('quiz-audio-gate')).toBeTruthy();
 		expect(screen.getByTestId<HTMLButtonElement>('quiz-long-rhythm-dictation-start').disabled).toBe(
 			true
 		);
@@ -387,7 +383,6 @@ describe('Long segmented rhythm dictation audio live', () => {
 				screen.getByTestId<HTMLButtonElement>('quiz-long-rhythm-dictation-start').disabled
 			).toBe(false)
 		);
-		expect(screen.queryByTestId('quiz-audio-gate')).toBeNull();
 		await fireEvent.click(screen.getByTestId('long-rhythm-dictation-play'));
 		expect(audio.calls.filter((call) => call.method === 'playRhythmPattern')).toHaveLength(3);
 	});
