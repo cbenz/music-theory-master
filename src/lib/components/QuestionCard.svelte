@@ -79,6 +79,7 @@
 		disabled = false,
 		testIdPrefix = 'quiz',
 		mode = 'quiz',
+		playNoteDictationNotes = true,
 		framed = true,
 		onHintOpenChange,
 		onAnswer
@@ -94,6 +95,8 @@
 		testIdPrefix?: string;
 		/** Quiz answers can be passed after a wrong attempt; the tutorial mini-quiz asks to retry. */
 		mode?: 'quiz' | 'mini-quiz';
+		/** Play clicked and newly added note dictation notes aloud. */
+		playNoteDictationNotes?: boolean;
 		/** Render the card without its own border and padding when a parent card already frames it. */
 		framed?: boolean;
 		onHintOpenChange?: (open: boolean) => void;
@@ -514,6 +517,8 @@
 					{noteNaming}
 					disabled={answerDisabled}
 					showCorrection={showCorrectAnswer}
+					playSelectedNotes={playNoteDictationNotes}
+					playAddedNotes={playNoteDictationNotes}
 					{testIdPrefix}
 					onAnswer={(value) => answer(value)}
 				/>

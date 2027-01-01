@@ -3,6 +3,7 @@
 	import { RefreshCw, RotateCcw } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import QuestionCard from './QuestionCard.svelte';
 	import {
 		evaluateAnswer,
@@ -39,6 +40,7 @@
 
 	let currentQuestion = $state<Question>(untrack(() => question));
 	let selectedBeats = $state<number | null>(null);
+	let playClickedNotes = $state(true);
 	const isNoteDictation = $derived(currentQuestion.expectedAnswer.type === 'note-dictation');
 	const noteDictationBeats = $derived(
 		isNoteDictation ? (selectedBeats ?? noteDictationExpectedBeats(currentQuestion)) : 0
@@ -145,6 +147,17 @@
 						</option>
 					{/each}
 				</NativeSelect>
+				<label
+					for={`${testId}-play-notes-switch`}
+					class="flex items-center gap-1.5 text-xs font-medium"
+				>
+					<Switch
+						id={`${testId}-play-notes-switch`}
+						bind:checked={playClickedNotes}
+						data-testid={`${testId}-play-notes`}
+					/>
+					<span>{m.bench_note_dictation_play_notes()}</span>
+				</label>
 			{/if}
 			<Button
 				variant="ghost"
@@ -182,6 +195,7 @@
 			question={currentQuestion}
 			{questionState}
 			noteNaming="letters"
+			playNoteDictationNotes={playClickedNotes}
 			testIdPrefix={testId}
 			framed={false}
 			onAnswer={answer}

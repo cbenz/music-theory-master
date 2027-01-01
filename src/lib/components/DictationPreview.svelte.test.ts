@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configurePorts, resetPorts } from '#lib/audio/ports.ts';
-import { createFakeAudioPort, createFakeClock } from '#lib/testing/ports.ts';
+import { createFakeAudioPort, createFakeClock, type FakeAudioPort } from '#lib/testing/ports.ts';
 
 vi.mock('#lib/representation/staff-adapter.ts', () => ({
 	renderStaff: vi.fn(() => ({ destroy: () => {} }))
@@ -10,9 +10,12 @@ vi.mock('#lib/representation/staff-adapter.ts', () => ({
 import DictationPreview from './DictationPreview.svelte';
 import { DICTATION_PREVIEW_GROUPS } from './dictation-preview-variants.ts';
 
+let audio: FakeAudioPort;
+
 beforeEach(() => {
+	audio = createFakeAudioPort({ autoComplete: true });
 	configurePorts({
-		audio: createFakeAudioPort({ autoComplete: true }),
+		audio,
 		clock: createFakeClock(0)
 	});
 });
@@ -87,6 +90,28 @@ describe('DictationPreview', () => {
 				.getByTestId('bench-dictation-note-audio-note-dictation-roll')
 				.getAttribute('data-duration')
 		).toBe('8');
+	});
+
+	it('lets the bench toolbar disable playback of clicked note dictation notes', async () => {
+		render(DictationPreview, { props: { group: 'note' } });
+		const toggle = screen.getByTestId('bench-dictation-note-audio-play-notes');
+		expect(toggle.getAttribute('data-state')).toBe('checked');
+		const cell = screen.getByTestId('bench-dictation-note-audio-note-dictation-cell-given-first');
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		await waitFor(() =>
+			expect(
+				screen
+					.getByTestId('bench-dictation-note-audio-note-dictation-roll')
+					.getAttribute('data-disabled')
+			).toBe('false')
+		);
+
+		await fireEvent.click(cell);
+		expect(audio.calls.filter((call) => call.method === 'playNote')).toHaveLength(1);
+		await fireEvent.click(toggle);
+		expect(toggle.getAttribute('data-state')).toBe('unchecked');
+		await fireEvent.click(cell);
+		expect(audio.calls.filter((call) => call.method === 'playNote')).toHaveLength(1);
 	});
 
 	it('regenerates a preview question and clears its feedback from the bench toolbar', async () => {

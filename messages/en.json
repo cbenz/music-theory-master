@@ -2272,5 +2272,6 @@
 	"bench_dictation_preview_description": "Inspect and answer each dictation prompt, answer control and feedback variant.",
 	"bench_dictation_preview_feedback": "Preview feedback",
 	"bench_note_dictation_beats": "Number of beats",
+	"bench_note_dictation_play_notes": "Play clicked notes",
 	"bench_reset_question": "Reset question"
 }

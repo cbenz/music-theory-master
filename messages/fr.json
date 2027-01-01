@@ -2272,5 +2272,6 @@
 	"bench_dictation_preview_description": "Inspectez et répondez à chaque invite, contrôle de réponse et retour de dictée.",
 	"bench_dictation_preview_feedback": "Aperçu du retour",
 	"bench_note_dictation_beats": "Nombre de temps",
+	"bench_note_dictation_play_notes": "Écouter les notes cliquées",
 	"bench_reset_question": "Réinitialiser la question"
 }

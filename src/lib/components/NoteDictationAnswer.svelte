@@ -24,6 +24,8 @@
 		noteNaming = 'letters',
 		disabled = false,
 		showCorrection = false,
+		playSelectedNotes = true,
+		playAddedNotes = true,
 		testIdPrefix = 'quiz',
 		onAnswer
 	}: {
@@ -32,6 +34,8 @@
 		noteNaming?: NoteNaming;
 		disabled?: boolean;
 		showCorrection?: boolean;
+		playSelectedNotes?: boolean;
+		playAddedNotes?: boolean;
 		testIdPrefix?: string;
 		onAnswer: (answer: unknown) => void;
 	} = $props();
@@ -211,8 +215,8 @@
 			createOnPlainClick
 			allowPlayback
 			enableMetronome
-			playSelectedNotes
-			playAddedNotes
+			{playSelectedNotes}
+			{playAddedNotes}
 			allowResize={false}
 			allowMove={!disabled}
 			defaultDuration={1}
