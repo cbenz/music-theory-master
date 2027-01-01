@@ -2190,6 +2190,7 @@
 	"generated_prompt_note_dictation": "Écoutez la mélodie, puis écrivez ses notes.",
 	"answer_control_note_dictation": "Piano roll de dictée de notes",
 	"dictation_play_melody": "Écouter la mélodie",
+	"dictation_stop_melody": "Arrêter la mélodie",
 	"dictation_correction_label": "Mélodie attendue",
 	"question_object_written_rhythm_dictation": "Dictée rythmique écrite",
 	"generated_prompt_written_rhythm_dictation": "Écoutez le rythme, puis écrivez ses valeurs.",

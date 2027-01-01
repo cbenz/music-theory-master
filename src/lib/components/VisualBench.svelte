@@ -937,6 +937,7 @@
 		staffMode = 'pitched';
 	}
 
+	let noteNamePlayable = $state(false);
 	let noteNameNaming = $state<NoteNaming>('letters');
 
 	const GENERATOR_BOOLEAN_PROPERTIES = [
@@ -1378,7 +1379,7 @@
 						<div class="flex flex-wrap items-center gap-2 text-sm">
 							{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
 								<span class="rounded-md border bg-card px-2 py-1">
-									<NoteName {note} naming={noteNameNaming} />
+									<NoteName {note} naming={noteNameNaming} playable={noteNamePlayable} />
 								</span>
 							{/each}
 						</div>
@@ -1402,6 +1403,17 @@
 									</Tabs.Trigger>
 								</Tabs.List>
 							</Tabs.Root>
+							<label
+								for="bench-note-name-playable-switch"
+								class="flex items-center gap-1.5 text-xs font-medium"
+							>
+								<Switch
+									id="bench-note-name-playable-switch"
+									bind:checked={noteNamePlayable}
+									data-testid="bench-note-name-playable-switch"
+								/>
+								<span>{BENCH_PROPS.playable}</span>
+							</label>
 						</div>
 					</div>
 					<div class="flex flex-col gap-3" data-testid="bench-note-name-examples">
@@ -1411,7 +1423,7 @@
 							<div class="flex flex-wrap items-center gap-2 text-sm">
 								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
 									<span class="rounded-md border bg-card px-2 py-1">
-										<NoteName {note} naming="letters" />
+										<NoteName {note} naming="letters" playable={noteNamePlayable} />
 									</span>
 								{/each}
 							</div>
@@ -1421,7 +1433,7 @@
 							<div class="flex flex-wrap items-center gap-2 text-sm">
 								{#each ['C', 'C#4', 'Db4', 'F#3', 'A4'] as note (note)}
 									<span class="rounded-md border bg-card px-2 py-1">
-										<NoteName {note} naming="solfege" />
+										<NoteName {note} naming="solfege" playable={noteNamePlayable} />
 									</span>
 								{/each}
 							</div>

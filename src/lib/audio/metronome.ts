@@ -57,17 +57,21 @@ export function getMetronomePreferences(): { sound: MetronomeSoundId; volume: nu
 	return { sound: configuredSound, volume: configuredVolume };
 }
 
+export type ScheduledMetronomeTick = {
+	stop: () => void;
+};
+
 export function scheduleMetronomeTick(
 	context: AudioContext,
 	options: MetronomeClickOptions & { accent: boolean; startTime?: number }
-): void {
+): ScheduledMetronomeTick | null {
 	const sound =
 		options.sound === 'click' || options.sound === 'wood' ? options.sound : configuredSound;
 	const volume =
 		typeof options.volume === 'number' && Number.isFinite(options.volume)
 			? Math.min(1, Math.max(0, options.volume))
 			: configuredVolume;
-	if (volume <= 0) return;
+	if (volume <= 0) return null;
 	const definition = METRONOME_SOUNDS[sound][options.accent ? 'accent' : 'neutral'];
 	const at = options.startTime ?? context.currentTime + 0.01;
 	const oscillator = context.createOscillator();
@@ -86,6 +90,21 @@ export function scheduleMetronomeTick(
 		oscillator.disconnect();
 		gain.disconnect();
 	};
+	let stopped = false;
+	return {
+		stop() {
+			if (stopped) return;
+			stopped = true;
+			try {
+				const now = context.currentTime;
+				gain.gain.cancelScheduledValues(now);
+				gain.gain.setValueAtTime(0.0001, now);
+				oscillator.stop(now);
+			} catch {
+				// the tick may already have stopped
+			}
+		}
+	};
 }
 
 export function playMetronomeTick(
@@ -94,8 +113,7 @@ export function playMetronomeTick(
 	const context = getSharedAudioContext();
 	if (!context) return false;
 	try {
-		scheduleMetronomeTick(context, { ...options, accent: options.accent === true });
-		return true;
+		return scheduleMetronomeTick(context, { ...options, accent: options.accent === true }) !== null;
 	} catch {
 		return false;
 	}

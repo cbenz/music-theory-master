@@ -2190,6 +2190,7 @@
 	"generated_prompt_note_dictation": "Listen to the melody, then write its pitches.",
 	"answer_control_note_dictation": "Note dictation piano roll",
 	"dictation_play_melody": "Listen to the melody",
+	"dictation_stop_melody": "Stop melody",
 	"dictation_correction_label": "Expected melody",
 	"question_object_written_rhythm_dictation": "Written rhythm dictation",
 	"generated_prompt_written_rhythm_dictation": "Listen to the rhythm, then write its values.",

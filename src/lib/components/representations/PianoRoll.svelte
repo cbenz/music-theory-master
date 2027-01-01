@@ -54,6 +54,8 @@
 		noteNaming = 'letters',
 		timeScale = 'beats',
 		beatsPerBar = 4,
+		rulerSubdivisions = 2,
+		pixelsPerUnit = 128,
 		testIdPrefix = 'piano-roll-cell',
 		containerTestId = 'piano-roll',
 		onEventCreate,
@@ -115,6 +117,10 @@
 		noteNaming?: NoteNaming;
 		timeScale?: TimeScale;
 		beatsPerBar?: number;
+		/** Subdivisions drawn inside each ruler unit; 1 shows only main ticks. */
+		rulerSubdivisions?: number;
+		/** Horizontal pixels occupied by one time unit. */
+		pixelsPerUnit?: number;
 		testIdPrefix?: string;
 		containerTestId?: string;
 		onEventCreate?: (event: PianoRollEvent) => void;
@@ -364,6 +370,8 @@
 	{noteNaming}
 	{timeScale}
 	{beatsPerBar}
+	{rulerSubdivisions}
+	{pixelsPerUnit}
 	{testIdPrefix}
 	{containerTestId}
 	{showDeleteButton}

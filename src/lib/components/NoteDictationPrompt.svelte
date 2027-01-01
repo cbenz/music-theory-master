@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Play } from '@lucide/svelte';
+	import { Play, Square } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
@@ -8,7 +8,10 @@
 		type Question
 	} from '#lib/domain/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { playNoteDictationSequence } from './note-dictation-playback.ts';
+	import {
+		playNoteDictationSequence,
+		stopNoteDictationPlayback
+	} from './note-dictation-playback.ts';
 
 	let {
 		question,
@@ -21,14 +24,24 @@
 	} = $props();
 
 	let metronome = $state(true);
+	let playing = $state(false);
 
 	function playMelody() {
-		playNoteDictationSequence({
+		const started = playNoteDictationSequence({
 			pitches: noteDictationPitchesForPrompt(question),
 			beats: noteDictationExpectedBeats(question),
 			metronome,
-			onCompleted: onAudioConsumed
+			onCompleted: () => {
+				playing = false;
+				onAudioConsumed?.();
+			}
 		});
+		playing = started;
+	}
+
+	function stopMelody() {
+		stopNoteDictationPlayback();
+		playing = false;
 	}
 </script>
 
@@ -42,6 +55,16 @@
 	>
 		<Play class="h-4 w-4" aria-hidden="true" />
 		{m.dictation_play_melody()}
+	</Button>
+	<Button
+		variant="outline"
+		size="sm"
+		disabled={disabled || !playing}
+		onclick={stopMelody}
+		data-testid="note-dictation-stop"
+	>
+		<Square class="h-4 w-4" aria-hidden="true" />
+		{m.dictation_stop_melody()}
 	</Button>
 	<label for="note-dictation-metronome-switch" class="flex items-center gap-2 text-sm font-medium">
 		<Switch

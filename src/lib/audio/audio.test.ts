@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { playChordNotes, playNoteInfo } from './note-player.ts';
+import { playChordNotes, playNoteInfo, startTimedPitchEvents } from './note-player.ts';
 import {
 	configureSampledPianoLoader,
 	isSampledPianoReady,
@@ -19,6 +19,47 @@ describe('audio playback fallbacks', () => {
 		expect(playChordNotes([{ frequencyHz: 440, midi: 69 }])).toBe(false);
 		expect(playRhythmPercussion('wood')).toBe(false);
 		expect(playRhythmTick(true)).toBe(false);
+	});
+});
+
+describe('timed note playback', () => {
+	it('stops scheduled note voices and metronome ticks together', () => {
+		const stoppedAt: Array<number | undefined> = [];
+		const fakeContext = {
+			currentTime: 1,
+			destination: {},
+			createOscillator: () => ({
+				type: 'sine',
+				frequency: { value: 0 },
+				connect() {},
+				disconnect() {},
+				start() {},
+				stop(when?: number) {
+					stoppedAt.push(when);
+				}
+			}),
+			createGain: () => ({
+				gain: {
+					value: 0.1,
+					setValueAtTime() {},
+					linearRampToValueAtTime() {},
+					exponentialRampToValueAtTime() {},
+					cancelScheduledValues() {}
+				},
+				connect() {},
+				disconnect() {}
+			})
+		} as unknown as AudioContext;
+
+		const playback = startTimedPitchEvents(
+			fakeContext,
+			[{ pitch: { frequencyHz: 440, midi: 69 }, startBeats: 0, durationBeats: 1 }],
+			{ tempoBpm: 80, beats: 4, beatsPerBar: 4, metronome: true }
+		);
+		const scheduledStops = stoppedAt.length;
+		playback.stop();
+		// One note voice plus four metronome ticks, each stopped again on cut.
+		expect(stoppedAt.length - scheduledStops).toBe(5);
 	});
 });
 

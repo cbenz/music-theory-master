@@ -284,14 +284,16 @@ export function startTimedPitchEvents(
 		const voice = schedulePitchVoice(context, event.pitch, { startTime: start, duration });
 		if (voice) voices.push(voice);
 	}
+	const metronomeTicks: Array<{ stop: () => void }> = [];
 	if (options.metronome) {
 		const beatCount = Math.max(0, Math.ceil(options.beats - 1e-6));
 		const beatsPerBar = Math.max(1, Math.trunc(options.beatsPerBar ?? 4));
 		for (let beat = 0; beat < beatCount; beat += 1) {
-			scheduleMetronomeTick(context, {
+			const tick = scheduleMetronomeTick(context, {
 				accent: beat % beatsPerBar === 0,
 				startTime: startTime + beat * secondsPerBeat
 			});
+			if (tick) metronomeTicks.push(tick);
 		}
 	}
 	let stopped = false;
@@ -302,6 +304,7 @@ export function startTimedPitchEvents(
 			if (stopped) return;
 			stopped = true;
 			for (const voice of voices) voice.stop();
+			for (const tick of metronomeTicks) tick.stop();
 		}
 	};
 }

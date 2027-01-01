@@ -129,10 +129,18 @@ describe('Note dictation end-to-end', () => {
 
 		expect(screen.getByTestId('note-dictation-prompt')).toBeTruthy();
 		expect(screen.getByTestId('note-dictation-play')).toBeTruthy();
+		expect(screen.getByTestId<HTMLButtonElement>('note-dictation-stop').disabled).toBe(true);
 		expect(screen.queryByTestId('prompt-audio-note-0')).toBeNull();
 		expect(screen.queryByTestId('synchronized-representations')).toBeNull();
 		expect(screen.getByTestId('quiz-note-dictation-roll').getAttribute('data-disabled')).toBe(
 			'true'
+		);
+		const rulerTicks = screen
+			.getByTestId('quiz-note-dictation-roll')
+			.querySelectorAll('[data-testid="quiz-note-dictation-roll-ruler-tick"]');
+		expect(rulerTicks).toHaveLength(expected.length);
+		expect(screen.getByTestId('quiz-note-dictation-roll-timeline').style.minWidth).toBe(
+			`${expected.length * 48}px`
 		);
 
 		expect(screen.getByTestId('note-dictation-metronome').getAttribute('data-state')).toBe(
@@ -172,6 +180,37 @@ describe('Note dictation end-to-end', () => {
 		await fireEvent.click(screen.getByTestId('note-dictation-play'));
 		const lastCall = audio.calls.filter((call) => call.method === 'playTimedNotes').at(-1);
 		expect(lastCall?.args[1]).toMatchObject({ metronome: false });
+	});
+
+	it('stops prompt playback from the stop button and restarts cleanly on the next play', async () => {
+		const question = noteDictationQuestion();
+		render(QuestionCard, {
+			question,
+			questionState: unansweredState(question),
+			noteNaming: 'letters',
+			onAnswer: vi.fn()
+		});
+		expect(screen.getByTestId<HTMLButtonElement>('note-dictation-stop').disabled).toBe(true);
+
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(audio.pendingPlaybacks).toHaveLength(1);
+		expect(screen.getByTestId<HTMLButtonElement>('note-dictation-stop').disabled).toBe(false);
+
+		await fireEvent.click(screen.getByTestId('note-dictation-stop'));
+		expect(audio.pendingPlaybacks).toHaveLength(0);
+		expect(audio.calls.filter((call) => call.method === 'stop')).toHaveLength(1);
+		expect(screen.getByTestId<HTMLButtonElement>('note-dictation-stop').disabled).toBe(true);
+
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(audio.pendingPlaybacks).toHaveLength(1);
+		await fireEvent.click(screen.getByTestId('note-dictation-play'));
+		expect(audio.calls.filter((call) => call.method === 'stop')).toHaveLength(2);
+		expect(audio.pendingPlaybacks).toHaveLength(1);
+		expect(screen.getByTestId<HTMLButtonElement>('note-dictation-stop').disabled).toBe(false);
+		audio.completeLast();
+		await waitFor(() =>
+			expect(screen.getByTestId<HTMLButtonElement>('note-dictation-stop').disabled).toBe(true)
+		);
 	});
 
 	it('renders the first note readonly, lets the learner add and remove notes, and keeps one-beat durations without resize', async () => {

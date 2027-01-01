@@ -59,6 +59,8 @@
 		noteNaming = 'letters',
 		timeScale = 'beats',
 		beatsPerBar = 4,
+		rulerSubdivisions = 2,
+		pixelsPerUnit = 128,
 		testIdPrefix = 'piano-roll-cell',
 		containerTestId = 'piano-roll',
 		showDeleteButton = false,
@@ -123,6 +125,10 @@
 		noteNaming?: NoteNaming;
 		timeScale?: TimeScale;
 		beatsPerBar?: number;
+		/** Subdivisions drawn inside each ruler unit; 1 shows only main ticks. */
+		rulerSubdivisions?: number;
+		/** Horizontal pixels occupied by one time unit. */
+		pixelsPerUnit?: number;
 		testIdPrefix?: string;
 		containerTestId?: string;
 		showDeleteButton?: boolean;
@@ -155,8 +161,6 @@
 		class?: string;
 	} = $props();
 
-	const PIXELS_PER_UNIT = 128;
-
 	let containerElement = $state<HTMLElement | null>(null);
 
 	const hasEvents = $derived(events !== undefined);
@@ -188,7 +192,7 @@
 	const contentTimelineTotal = $derived(
 		Math.max(safeTimelineTotal, contentTotal ?? eventTimelineExtent, 1)
 	);
-	const timelineWidth = $derived(Math.max(0, contentTimelineTotal * PIXELS_PER_UNIT));
+	const timelineWidth = $derived(Math.max(0, contentTimelineTotal * pixelsPerUnit));
 	const selectedEventIdSet = $derived(new Set(selectedEventIds));
 	const playbackEventIdSet = $derived(new Set(playbackEventIds));
 	const incorrectEventIdSet = $derived(new Set(incorrectEventIds));
@@ -756,6 +760,7 @@
 								start={0}
 								end={safeTimelineTotal}
 								{beatsPerBar}
+								subdivisions={rulerSubdivisions}
 								testId={`${containerTestId}-ruler`}
 							/>
 						</div>

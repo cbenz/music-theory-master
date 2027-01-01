@@ -250,6 +250,8 @@
 			duration={timelineDuration}
 			showNoteNames
 			{noteNaming}
+			rulerSubdivisions={1}
+			pixelsPerUnit={48}
 			testIdPrefix={`${testIdPrefix}-note-dictation-cell`}
 			containerTestId={`${testIdPrefix}-note-dictation-roll`}
 			onEventCreate={handleEventCreate}
