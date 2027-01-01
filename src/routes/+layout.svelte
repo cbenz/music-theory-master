@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { installBrowserAudioPort } from '#lib/audio/browser-audio.ts';
+	import { getSharedAudioContext } from '#lib/audio/audio-context.ts';
+	import { preloadSampledPiano } from '#lib/audio/sampled-piano.ts';
 	import { configureMetronomePreferences } from '#lib/audio/metronome.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -23,6 +25,9 @@
 		document.documentElement.lang = getLocale();
 		void userDataStore.init();
 		registerServiceWorker();
+		// Start fetching the local piano samples before the first playback so the
+		// first click already has the sampled timbre.
+		preloadSampledPiano(getSharedAudioContext());
 	});
 
 	$effect(() => {

@@ -61,7 +61,7 @@ export default defineConfig(({ command }) => ({
 					]
 				},
 				generateSW: {
-					globPatterns: ['client/**/*.{js,css,html,ico,png,svg,webp,webmanifest,txt}'],
+					globPatterns: ['client/**/*.{js,css,html,ico,png,svg,webp,webmanifest,txt,ogg,m4a}'],
 					globStrict: false,
 					navigateFallback: '/',
 					cleanupOutdatedCaches: true,

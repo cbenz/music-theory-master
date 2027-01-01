@@ -9,7 +9,7 @@ export function getSharedAudioContext(): AudioContext | null {
 		if (!AudioContextConstructor) return null;
 		sharedContext = new AudioContextConstructor();
 	}
-	if (sharedContext.state === 'suspended') void sharedContext.resume();
+	if (sharedContext.state === 'suspended') void sharedContext.resume().catch(() => {});
 	return sharedContext;
 }
 

@@ -25,10 +25,23 @@ let instrumentLoading = false;
 let instrumentFailed = false;
 let readyPromise: Promise<boolean> | null = null;
 
+/** Local subset of the public-domain AKAI Splendid Grand Piano samples. */
+export const SAMPLED_PIANO_BASE_URL = '/audio/piano';
+/** One velocity layer (MP, 68–84) and one root every five semitones. */
+export const SAMPLED_PIANO_NOTES = [47, 52, 57, 62, 67, 72, 77, 82, 87] as const;
+export const SAMPLED_PIANO_VELOCITY_RANGE: [number, number] = [68, 84];
+
 function defaultLoader(context: AudioContext): SampledPianoInstrument {
 	// Keep smplr's concrete types inside this adapter: the rest of the app only
 	// consumes the structural SampledPianoInstrument contract.
-	return SplendidGrandPiano(context);
+	return SplendidGrandPiano(context, {
+		baseUrl: SAMPLED_PIANO_BASE_URL,
+		notesToLoad: {
+			notes: [...SAMPLED_PIANO_NOTES],
+			velocityRange: SAMPLED_PIANO_VELOCITY_RANGE,
+			fallback: 'nearest'
+		}
+	});
 }
 
 /** Test seam: inject a fake instrument loader or reset to the smplr sampler. */

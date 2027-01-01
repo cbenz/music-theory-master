@@ -22,3 +22,7 @@ This application builds on open-source software, including Svelte, SvelteKit,
 Vite, Tailwind CSS, bits-ui, Paraglide JS (Inlang), and @vite-pwa/sveltekit.
 Each dependency remains under its own license; see the corresponding package
 metadata and lockfile for exact versions and license terms.
+
+The bundled piano samples under static/audio/piano/ are a subset of Splendid
+Grand Piano (sfzinstruments/SplendidGrandPiano), based on public-domain samples
+released by AKAI.
