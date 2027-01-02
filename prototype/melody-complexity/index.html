@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Prototype — Melody difficulty terrain</title>
+		<title>Prototype — Terrain de difficulté des mélodies</title>
 		<style>
 			:root {
 				--bg: #f5f2ea;
@@ -436,72 +436,73 @@
 	</head>
 	<body>
 		<header>
-			<p class="kicker">Throwaway prototype · note dictation · not wired to production</p>
-			<h1>Melody difficulty as a terrain</h1>
+			<p class="kicker">Prototype jetable · dictée de notes · non branché sur la production</p>
+			<h1>La difficulté mélodique comme un terrain</h1>
 			<p class="lede">
-				<strong>Question:</strong> how should note dictation melodies become harder beyond getting
-				longer? This prototype scores a melody by its contour — plateaus of repeated notes, slopes
-				of stepwise moves, steep leaps, mountains and valleys, total ambitus and chromatic notes —
-				then generates melodies at a requested height on that terrain.
+				<strong>Question :</strong> comment complexifier progressivement les mélodies de dictée de
+				notes au-delà de leur longueur ? Ce prototype note une mélodie à partir de son contour —
+				plateaux de notes répétées, pentes de mouvements conjoints, sauts raides, montagnes et
+				vallées, ambitus total et notes chromatiques — puis génère des mélodies à une hauteur
+				demandée sur ce terrain.
 			</p>
 		</header>
 		<main>
 			<section class="panel" aria-labelledby="controls-title">
-				<h2 id="controls-title">Terrain settings</h2>
+				<h2 id="controls-title">Réglages du terrain</h2>
 				<div class="controls">
 					<label class="field">
-						Pitch world
+						Monde de hauteurs
 						<select id="mode">
-							<option value="scale">Random scale (12 chromatic rows)</option>
-							<option value="natural">Natural notes in C major (7 rows)</option>
+							<option value="scale">Gamme aléatoire (12 lignes chromatiques)</option>
+							<option value="natural">Notes naturelles en do majeur (7 lignes)</option>
 						</select>
 					</label>
 					<label class="field">
-						Display spelling
+						Orthographe affichée
 						<select id="policy">
-							<option value="key">Key-aware (recommended display)</option>
-							<option value="sharp">Sharps only</option>
-							<option value="flat">Flats only</option>
+							<option value="key">Selon la tonalité (affichage recommandé)</option>
+							<option value="sharp">Dièses uniquement</option>
+							<option value="flat">Bémols uniquement</option>
 						</select>
 					</label>
 					<label class="field">
-						Length
+						Longueur
 						<select id="length">
-							<option value="auto">Auto (follows target)</option>
-							<option value="4">Fixed 4 beats</option>
-							<option value="8">Fixed 8 beats</option>
-							<option value="16">Fixed 16 beats</option>
+							<option value="auto">Auto (suit la cible)</option>
+							<option value="4">Fixe : 4 temps</option>
+							<option value="8">Fixe : 8 temps</option>
+							<option value="16">Fixe : 16 temps</option>
 						</select>
 					</label>
 					<label class="field">
-						Register
+						Registre
 						<select id="octaves">
-							<option value="1">1 octave (12 chromatic notes)</option>
-							<option value="2">2 octaves (24 chromatic notes)</option>
+							<option value="1">1 octave (12 notes chromatiques)</option>
+							<option value="2">2 octaves (24 notes chromatiques)</option>
 						</select>
 					</label>
 					<label class="field">
-						Target difficulty <output id="target-out" for="target">50</output>
+						Difficulté cible <output id="target-out" for="target">50</output>
 						<input id="target" type="range" min="0" max="100" step="5" value="50" />
 					</label>
 					<label class="field">
-						Melody seed
+						Graine de mélodie
 						<input id="melody-seed" type="number" value="7" min="1" step="1" />
 					</label>
 					<label class="field">
-						Scale seed
+						Graine de gamme
 						<input id="scale-seed" type="number" value="3" min="1" step="1" />
 					</label>
-					<button id="new-melody" type="button">New melody seed</button>
-					<button id="new-scale" type="button">New scale seed</button>
-					<button id="stop-audio" type="button" disabled>Stop playback</button>
+					<button id="new-melody" type="button">Nouvelle graine de mélodie</button>
+					<button id="new-scale" type="button">Nouvelle graine de gamme</button>
+					<button id="stop-audio" type="button" disabled>Arrêter la lecture</button>
 				</div>
 				<p class="muted" id="settings-note" style="margin: 12px 0 0; font-size: 0.84rem"></p>
 			</section>
 
 			<section class="panel" aria-labelledby="curve-title">
 				<h2 id="curve-title">
-					Difficulty curve <span class="small">target height vs measured score</span>
+					Courbe de difficulté <span class="small">hauteur cible vs score mesuré</span>
 				</h2>
 				<div class="curve-wrap">
 					<div id="curve"></div>
@@ -511,8 +512,8 @@
 
 			<section class="panel" aria-labelledby="cards-title">
 				<h2 id="cards-title">
-					Melodies across the terrain
-					<span class="small">same seed and scale, five target heights</span>
+					Mélodies sur le terrain
+					<span class="small">même graine et même gamme, cinq hauteurs cibles</span>
 				</h2>
 				<div id="cards" class="cards"></div>
 			</section>
@@ -527,7 +528,7 @@
 			</section>
 
 			<section class="panel" aria-labelledby="scale-title">
-				<h2 id="scale-title">Drawn scale and enharmonic spelling</h2>
+				<h2 id="scale-title">Gamme tirée et orthographe enharmonique</h2>
 				<div class="grid-2">
 					<div>
 						<div id="scale-info"></div>
@@ -539,7 +540,7 @@
 
 			<section class="panel" aria-labelledby="breakdown-title">
 				<h2 id="breakdown-title">
-					Focus melody difficulty breakdown <span class="small" id="breakdown-score"></span>
+					Détail de la difficulté de la mélodie sélectionnée <span class="small" id="breakdown-score"></span>
 				</h2>
 				<div class="grid-2">
 					<div id="breakdown"></div>
@@ -549,7 +550,7 @@
 		</main>
 
 		<script id="terrain-module">
-			/* Prototype-only melody difficulty and generation logic. See REPORT.md. */
+			/* Logique jetable de difficulté et de génération de mélodies. Voir REPORT.md. */
 (function (root, factory) {
 	const api = factory();
 	if (typeof module === 'object' && module.exports) module.exports = api;
@@ -582,12 +583,12 @@
 	const FLAT_ORDER = ['B', 'E', 'A', 'D', 'G', 'C', 'F'];
 
 	const MODES = [
-		{ name: 'major', tonicDegree: 0, intervals: [0, 2, 4, 5, 7, 9, 11] },
-		{ name: 'dorian', tonicDegree: 1, intervals: [0, 2, 3, 5, 7, 9, 10] },
-		{ name: 'phrygian', tonicDegree: 2, intervals: [0, 1, 3, 5, 7, 8, 10] },
-		{ name: 'lydian', tonicDegree: 3, intervals: [0, 2, 4, 6, 7, 9, 11] },
-		{ name: 'mixolydian', tonicDegree: 4, intervals: [0, 2, 4, 5, 7, 9, 10] },
-		{ name: 'aeolian', tonicDegree: 5, intervals: [0, 2, 3, 5, 7, 8, 10] }
+		{ name: 'majeur', tonicDegree: 0, intervals: [0, 2, 4, 5, 7, 9, 11] },
+		{ name: 'dorien', tonicDegree: 1, intervals: [0, 2, 3, 5, 7, 9, 10] },
+		{ name: 'phrygien', tonicDegree: 2, intervals: [0, 1, 3, 5, 7, 8, 10] },
+		{ name: 'lydien', tonicDegree: 3, intervals: [0, 2, 4, 6, 7, 9, 11] },
+		{ name: 'mixolydien', tonicDegree: 4, intervals: [0, 2, 4, 5, 7, 9, 10] },
+		{ name: 'éolien', tonicDegree: 5, intervals: [0, 2, 3, 5, 7, 8, 10] }
 	];
 
 	function clamp(value, low, high) {
@@ -906,7 +907,7 @@
 			if (delta === 0) {
 				let end = index;
 				while (end + 1 < deltas.length && deltas[end + 1] === 0) end += 1;
-				tags.push(`plateau (${end - index + 2} same notes)`);
+				tags.push(`plateau (${end - index + 2} notes identiques)`);
 				index = end + 1;
 				continue;
 			}
@@ -925,22 +926,22 @@
 			}
 			if (count >= 2) {
 				const average = total / count;
-				const steepness = average > 4 ? 'steep' : average > 2 ? 'moderate' : 'gentle';
+				const steepness = average > 4 ? 'raide' : average > 2 ? 'modérée' : 'douce';
 				tags.push(
-					`${steepness} slope ${dir > 0 ? 'up' : 'down'} (${count} steps, avg ${average.toFixed(1)} st)`
+					`pente ${steepness} ${dir > 0 ? 'montante' : 'descendante'} (${count} pas, moy. ${average.toFixed(1)} dt)`
 				);
 			} else if (Math.abs(delta) >= 7) {
-				tags.push(`${dir > 0 ? 'upward' : 'downward'} leap (${Math.abs(delta)} st)`);
+				tags.push(`saut ${dir > 0 ? 'montant' : 'descendant'} (${Math.abs(delta)} dt)`);
 			} else if (Math.abs(delta) >= 3) {
-				tags.push(`${dir > 0 ? 'rise' : 'fall'} by ${Math.abs(delta)} st`);
+				tags.push(`${dir > 0 ? 'montée' : 'descente'} de ${Math.abs(delta)} dt`);
 			}
 			index = end + 1;
 		}
 		for (let cursor = 1; cursor < notes.length - 1; cursor += 1) {
 			const before = notes[cursor].midi - notes[cursor - 1].midi;
 			const after = notes[cursor + 1].midi - notes[cursor].midi;
-			if (before > 0 && after < 0) tags.push('peak');
-			if (before < 0 && after > 0) tags.push('valley');
+			if (before > 0 && after < 0) tags.push('sommet');
+			if (before < 0 && after > 0) tags.push('creux');
 		}
 		return [...new Set(tags)];
 	}
@@ -1011,15 +1012,15 @@
 			const nextMin = Math.min(currentMin, note.midi);
 			const nextMax = Math.max(currentMax, note.midi);
 			if (nextMax - nextMin > params.maxAmbitus) continue;
-			// Leap recovery: a wide leap must be followed by a small step in the opposite direction.
+			// Retour après saut : un grand saut doit être suivi d'un petit pas en sens inverse.
 			if (Math.abs(lastDelta) >= 7) {
 				if (!(delta !== 0 && Math.sign(delta) === -Math.sign(lastDelta) && size <= 2)) continue;
 			} else if (Math.abs(lastDelta) >= 4) {
 				if (!(delta !== 0 && Math.sign(delta) === -Math.sign(lastDelta) && size <= 3)) continue;
 			}
 			if (Math.abs(prevDelta) >= 4 && lastDelta !== 0 && Math.sign(lastDelta) === Math.sign(prevDelta)) {
-				// Two wide moves in the same direction are not allowed; the check above only
-				// guards the recovery step, this keeps the previous leap from being repeated.
+				// Deux grands sauts dans le même sens sont interdits ; le contrôle ci-dessus
+				// protège le pas de retour, celui-ci empêche de répéter le saut précédent.
 				continue;
 			}
 			if (delta !== 0) {
@@ -1090,15 +1091,15 @@
 		const issues = [];
 		const notes = melody.notes;
 		const scale = melody.scale;
-		if (notes.length !== melody.beats) issues.push('note count does not match beats');
-		if (melody.beats < 2 || melody.beats > 16) issues.push('length outside 2-16 beats');
+		if (notes.length !== melody.beats) issues.push('le nombre de notes ne correspond pas aux temps');
+		if (melody.beats < 2 || melody.beats > 16) issues.push('longueur hors de 2 à 16 temps');
 		for (const note of notes) {
 			if (note.midi < scale.lowMidi || note.midi > scale.highMidi)
-				issues.push('note outside register');
+				issues.push('note hors du registre');
 			if (!scale.scalePcs.includes(note.pc))
-				issues.push(`note outside scale: ${note.midi}`);
+				issues.push(`note hors de la gamme : ${note.midi}`);
 			if (melody.mode === 'natural' && BLACK_PCS.includes(note.pc))
-				issues.push('accidental in natural-note mode');
+				issues.push('altération dans le mode notes naturelles');
 		}
 		let repeatRun = 1;
 		let lastDir = 0;
@@ -1108,19 +1109,19 @@
 		for (let index = 1; index < notes.length; index += 1) {
 			const delta = notes[index].midi - notes[index - 1].midi;
 			const size = Math.abs(delta);
-			if (size > 12) issues.push(`leap wider than an octave: ${size} st`);
+			if (size > 12) issues.push(`saut plus large qu'une octave : ${size} dt`);
 			if (index >= 2) {
 				if (Math.abs(prevDelta) >= 7) {
 					if (!(delta !== 0 && Math.sign(delta) === -Math.sign(prevDelta) && size <= 2))
-						issues.push('missing step recovery after wide leap');
+						issues.push('pas de retour par degré après un grand saut');
 				} else if (Math.abs(prevDelta) >= 4) {
 					if (!(delta !== 0 && Math.sign(delta) === -Math.sign(prevDelta) && size <= 3))
-						issues.push('missing recovery after leap');
+						issues.push('pas de retour après un saut');
 				}
 			}
 			if (delta === 0) {
 				repeatRun += 1;
-				if (repeatRun > 2) issues.push('plateau longer than two notes');
+				if (repeatRun > 2) issues.push('plateau de plus de deux notes');
 			} else {
 				repeatRun = 1;
 				const dir = Math.sign(delta);
@@ -1130,16 +1131,16 @@
 					lastDir = dir;
 					run = 1;
 				}
-				if (run > 5) issues.push('directional run longer than five moves');
+				if (run > 5) issues.push('suite dans la même direction de plus de cinq mouvements');
 			}
 			prevDelta = delta;
 		}
 		if (notes.length >= 6 && directionSet.size < 2)
-			issues.push('contour has no change of direction');
+			issues.push('le contour ne change pas de direction');
 		if (notes.length > 0 && !scale.stablePcs.includes(notes[0].pc))
-			issues.push('start note not on a stable degree');
+			issues.push('note de départ hors degré stable');
 		if (notes.length > 0 && !scale.stablePcs.includes(notes[notes.length - 1].pc))
-			issues.push('end note not on a stable degree');
+			issues.push('note de fin hors degré stable');
 		return [...new Set(issues)];
 	}
 
@@ -1222,7 +1223,7 @@
 		}
 		if (candidates.length === 0) {
 			throw new Error(
-				`Could not generate a realistic melody for target=${target}, beats=${beats}`
+				`Impossible de générer une mélodie réaliste pour la cible ${target} et ${beats} temps`
 			);
 		}
 		let best = candidates[0];
@@ -1320,7 +1321,7 @@
 				strategy,
 				expected,
 				answer: [],
-				reason: 'empty answer'
+				reason: 'réponse vide'
 			};
 		}
 		if (answerItems.some((item) => !item)) {
@@ -1330,7 +1331,7 @@
 				strategy,
 				expected,
 				answer,
-				reason: 'answer contains an unreadable note'
+				reason: "la réponse contient une note illisible"
 			};
 		}
 		const expectedIds = expectedItems.map((item) => item && item.id);
@@ -1345,18 +1346,18 @@
 		if (strategy === 'spelling') {
 			correct = sameLength && expectedIds.every((id, index) => answerIds[index] === id);
 			reason = correct
-				? 'same spelling and octave for every note'
-				: 'spelling or octave differs from the expected note id';
+				? "même orthographe et même octave pour chaque note"
+				: "l'orthographe ou l'octave diffère de l'identifiant attendu";
 		} else if (strategy === 'pitch') {
 			correct = sameLength && expectedMidis.every((midi, index) => answerMidis[index] === midi);
 			reason = correct
-				? 'same sounding pitch and octave for every note'
-				: 'sounding pitch or octave differs';
+				? "même hauteur sonnante et même octave pour chaque note"
+				: 'la hauteur sonnante ou l’octave diffère';
 		} else {
 			correct = sameLength && expectedPcs.every((pc, index) => answerPcs[index] === pc);
 			reason = correct
-				? 'same pitch class for every note, octave ignored'
-				: 'pitch class differs';
+				? "même classe de hauteur pour chaque note, octave ignorée"
+				: 'la classe de hauteur diffère';
 		}
 		return {
 			status: correct ? 'correct' : 'incorrect',
@@ -1517,13 +1518,13 @@
 							return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.1" fill="${fill}" />`;
 						})
 						.join('');
-					return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Melody contour across ${melody.beats} beats">${area ? `<polygon points="${area}" fill="#e3f0eb" opacity="0.75" />` : ''}<polyline points="${line}" fill="none" stroke="#2e6f5e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />${dots}</svg>`;
+					return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Contour de la mélodie sur ${melody.beats} temps">${area ? `<polygon points="${area}" fill="#e3f0eb" opacity="0.75" />` : ''}<polyline points="${line}" fill="none" stroke="#2e6f5e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />${dots}</svg>`;
 				}
 
 				function notePills(melody) {
 					return melody.notes
 						.map((note, index) => {
-							const delta = index === 0 ? 'start' : (() => {
+							const delta = index === 0 ? 'départ' : (() => {
 								const diff = note.midi - melody.notes[index - 1].midi;
 								return diff === 0 ? '0' : (diff > 0 ? '+' : '') + diff;
 							})();
@@ -1534,7 +1535,7 @@
 
 				function renderCard(melody, target) {
 					if (melody.error) {
-						return `<article class="card"><div class="card-title">Target ${target}</div><p class="muted">${escapeHtml(melody.error)}</p></article>`;
+						return `<article class="card"><div class="card-title">Cible ${target}</div><p class="muted">${escapeHtml(melody.error)}</p></article>`;
 					}
 					const f = melody.difficulty.features;
 					const tags = melody.shapes
@@ -1545,17 +1546,17 @@
 					return `<article class="card">
 						<div class="card-head">
 							<div>
-								<div class="card-title">Target ${target}</div>
-								<div class="muted" style="font-size: 0.76rem">${melody.beats} beats · ${escapeHtml(scaleLabel)} · ${melody.notes.length} notes</div>
+								<div class="card-title">Cible ${target}</div>
+								<div class="muted" style="font-size: 0.76rem">${melody.beats} temps · ${escapeHtml(scaleLabel)} · ${melody.notes.length} notes</div>
 							</div>
-							<div class="score-badge">measured ${melody.difficulty.score.toFixed(1)}</div>
+							<div class="score-badge">mesuré ${melody.difficulty.score.toFixed(1)}</div>
 						</div>
 						${contourSvg(melody)}
 						<div class="tags">${tags}</div>
 						<div class="note-pills">${notePills(melody)}</div>
 						<div class="card-foot">
-							<span>mean ${f.meanInterval.toFixed(1)} st · leaps ${f.leaps} · ambitus ${f.ambitus} · turns ${f.turns} · black keys ${f.blackKeys}</span>
-							<button type="button" class="primary play-btn" data-target="${target}">Play</button>
+							<span>moy. ${f.meanInterval.toFixed(1)} dt · sauts ${f.leaps} · ambitus ${f.ambitus} · virages ${f.turns} · touches noires ${f.blackKeys}</span>
+							<button type="button" class="primary play-btn" data-target="${target}">Écouter</button>
 						</div>
 					</article>`;
 				}
@@ -1589,7 +1590,7 @@
 						)
 						.join('');
 					const errorNote = curve.find((entry) => entry.error);
-					const chart = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Target difficulty versus measured difficulty curve">${grid}${refLine}<polyline points="${line}" fill="none" stroke="#2e6f5e" stroke-width="2.5" stroke-linejoin="round" />${dots}<text x="${width / 2}" y="${height - 4}" text-anchor="middle" font-size="11" fill="#6d675c">target difficulty</text><text x="12" y="${height / 2}" text-anchor="middle" font-size="11" fill="#6d675c" transform="rotate(-90 12 ${height / 2})">measured score</text></svg>`;
+					const chart = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Courbe de difficulté cible vs difficulté mesurée">${grid}${refLine}<polyline points="${line}" fill="none" stroke="#2e6f5e" stroke-width="2.5" stroke-linejoin="round" />${dots}<text x="${width / 2}" y="${height - 4}" text-anchor="middle" font-size="11" fill="#6d675c">difficulté cible</text><text x="12" y="${height / 2}" text-anchor="middle" font-size="11" fill="#6d675c" transform="rotate(-90 12 ${height / 2})">score mesuré</text></svg>`;
 					const rows = curve
 						.map((entry) =>
 							entry.error
@@ -1604,23 +1605,23 @@
 							: 0;
 					const span = valid.length > 0
 						? `${Math.min(...valid.map((e) => e.score)).toFixed(1)} → ${Math.max(...valid.map((e) => e.score)).toFixed(1)}`
-						: 'n/a';
+						: 'n.d.';
 					$('curve').innerHTML = chart;
 					$('curve-side').innerHTML = `
 						<div class="callout">
-							<strong>Observed span:</strong> ${span} points over targets 0–100.<br />
-							<strong>Average tracking error:</strong> ${avgError.toFixed(1)} points.<br />
-							<strong>Dashed line:</strong> perfect one-to-one tracking.
+							<strong>Plage observée :</strong> ${span} points sur des cibles 0–100.<br />
+							<strong>Erreur moyenne de suivi :</strong> ${avgError.toFixed(1)} points.<br />
+							<strong>Ligne pointillée :</strong> suivi parfait un pour un.
 						</div>
 						${
 							state.mode === 'natural'
-								? '<div class="callout warn" style="margin-top: 10px">Natural-note mode has no black keys, so its chromatic component stays at zero; this is why the measured curve falls below the diagonal at the top end.</div>'
-								: '<div class="callout" style="margin-top: 10px">A random scale with black keys can climb higher on the same metric. With a fixed length, the curve flattens once interval, leap and ambitus terms saturate.</div>'
+								? '<div class="callout warn" style="margin-top: 10px">Le mode notes naturelles n’a pas de touches noires : sa composante chromatique reste à zéro, d’où la courbe mesurée sous la diagonale en haut de l’échelle.</div>'
+								: '<div class="callout" style="margin-top: 10px">Une gamme aléatoire avec touches noires monte plus haut sur la même métrique. À longueur fixe, la courbe s’aplatit quand les termes d’intervalle, de saut et d’ambitus saturent.</div>'
 						}
-						${errorNote ? `<div class="callout warn" style="margin-top: 10px">Generation error: ${escapeHtml(errorNote.error)}</div>` : ''}
+						${errorNote ? `<div class="callout warn" style="margin-top: 10px">Erreur de génération : ${escapeHtml(errorNote.error)}</div>` : ''}
 						<div class="table-scroll" style="margin-top: 10px">
 							<table>
-								<thead><tr><th>Target</th><th>Measured</th><th>Diff</th></tr></thead>
+								<thead><tr><th>Cible</th><th>Mesuré</th><th>Écart</th></tr></thead>
 								<tbody>${rows}</tbody>
 							</table>
 						</div>`;
@@ -1672,17 +1673,17 @@
 					const scaleLabel = T.describeScale(focus.scale).label;
 					$('roll-subtitle').textContent =
 						focus.mode === 'natural'
-							? `7 natural rows · ${scaleLabel}`
-							: `${rows.length} chromatic rows (12 per octave) · ${scaleLabel}`;
+							? `7 lignes naturelles · ${scaleLabel}`
+							: `${rows.length} lignes chromatiques (12 par octave) · ${scaleLabel}`;
 					$('focus-summary').innerHTML = `
-						<span class="tag">Target ${focus.target} → measured ${focus.difficulty.score.toFixed(1)}</span>
-						<span class="tag">${focus.beats} beats</span>
+						<span class="tag">Cible ${focus.target} → mesuré ${focus.difficulty.score.toFixed(1)}</span>
+						<span class="tag">${focus.beats} temps</span>
 						<span class="tag">${escapeHtml(scaleLabel)}</span>
 						<span class="tag">${escapeHtml(T.answerFromMelody(focus, state.policy).map((n) => n.id).join(' '))}</span>`;
 					$('roll-legend').innerHTML = `
-						<span><strong>Scale notes</strong> are highlighted; non-scale chromatic rows stay visible in scale mode.</span>
-						<span><strong>Row id</strong> is the note id produced by the selected spelling policy (${state.policy}).</span>
-						<span>One row per sounding pitch, so a click always yields that row's id.</span>`;
+						<span><strong>Les notes de la gamme</strong> sont surlignées ; les lignes chromatiques hors gamme restent visibles en mode gamme.</span>
+						<span><strong>L’identifiant de ligne</strong> est l’identifiant de note produit par la politique d’orthographe choisie (${state.policy}).</span>
+						<span>Une ligne par hauteur sonnante : un clic renvoie toujours l’identifiant de cette ligne.</span>`;
 				}
 
 				function renderScaleAndEnharmony(focus) {
@@ -1694,14 +1695,14 @@
 					const label = T.describeScale(scale);
 					$('scale-info').innerHTML = `
 						<div class="callout">
-							<strong>${focus.mode === 'natural' ? 'Fixed baseline' : 'Drawn scale'}:</strong>
-							${escapeHtml(label.label)} — key signature ${escapeHtml(scale.keyName)} major
-							(${scale.fifths === 0 ? 'no accidentals' : `${Math.abs(scale.fifths)} ${scale.fifths > 0 ? 'sharp(s)' : 'flat(s)'}`}),
-							tonic ${escapeHtml(scale.tonicName)}.
+							<strong>${focus.mode === 'natural' ? 'Base fixe' : 'Gamme tirée'} :</strong>
+							${escapeHtml(label.label)} — armure ${escapeHtml(scale.keyName)} majeur
+							(${scale.fifths === 0 ? 'aucune altération' : `${Math.abs(scale.fifths)} ${scale.fifths > 0 ? (Math.abs(scale.fifths) > 1 ? 'dièses' : 'dièse') : Math.abs(scale.fifths) > 1 ? 'bémols' : 'bémol'}`}),
+							tonique ${escapeHtml(scale.tonicName)}.
 						</div>
 						<p style="margin: 8px 0 0; font-size: 0.85rem">
-							Degrees: <span class="mono">${escapeHtml(label.degrees.join(' · '))}</span><br />
-							Stable degrees (start/end): <span class="mono">1, 3, 5</span> —
+							Degrés : <span class="mono">${escapeHtml(label.degrees.join(' · '))}</span><br />
+							Degrés stables (départ/fin) : <span class="mono">1, 3, 5</span> —
 							<span class="mono">${escapeHtml(scale.stablePcs.map((pc) => scale.keySpelling[pc]).join(', '))}</span>
 						</p>`;
 
@@ -1718,17 +1719,23 @@
 							<td class="mono ${activePolicy === 'sharp' ? 'active-policy' : ''}">${escapeHtml(infoSharp.name)}</td>
 							<td class="mono ${activePolicy === 'flat' ? 'active-policy' : ''}">${escapeHtml(infoFlat.name)}</td>
 							<td class="mono ${activePolicy === 'key' ? 'active-policy' : ''}">${escapeHtml(infoKey.name)}</td>
-							<td>${inScale ? 'scale' : 'chromatic'}</td>
+							<td>${inScale ? 'gamme' : 'chromatique'}</td>
 							<td class="mono">${escapeHtml(active.id)}</td>
 						</tr>`);
 					}
 					$('spelling-table').innerHTML = `<table>
-						<thead><tr><th>pc</th><th>sharp</th><th>flat</th><th>key-aware</th><th>role</th><th>id in octave 4</th></tr></thead>
+						<thead><tr><th>classe</th><th>dièse</th><th>bémol</th><th>selon tonalité</th><th>rôle</th><th>id en octave 4</th></tr></thead>
 						<tbody>${rows.join('')}</tbody>
 					</table>`;
 
 					const expected = T.answerFromMelody(focus, state.policy);
 					const altName = state.policy === 'sharp' ? 'flat' : 'sharp';
+					const altLabel = altName === 'flat' ? 'bémols' : 'dièses';
+					const strategyLabels = {
+						spelling: 'orthographe stricte',
+						pitch: 'hauteur + octave',
+						'pitch-class': 'classe de hauteur'
+					};
 					const respelled = T.respellAnswer(focus, altName);
 					const wrongOctave = expected.map((note, index) =>
 						index === 0
@@ -1742,37 +1749,38 @@
 					);
 					const strategies = ['spelling', 'pitch', 'pitch-class'];
 					const answers = [
-						{ label: 'same spelling as row', answer: expected },
-						{ label: `respelled as ${altName}`, answer: respelled },
-						{ label: 'first note one octave up', answer: wrongOctave }
+						{ label: 'même orthographe que la ligne', answer: expected },
+						{ label: `réécrite en ${altLabel}`, answer: respelled },
+						{ label: 'première note une octave au-dessus', answer: wrongOctave }
 					];
 					const body = strategies
 						.map((strategy) => {
 							const cells = answers
 								.map((entry) => {
 									const result = T.evaluateAnswer(expected, entry.answer, { strategy });
-									return `<td class="${result.correct ? 'pass' : 'fail'}">${result.correct ? 'accept' : 'reject'}</td>`;
+									return `<td class="${result.correct ? 'pass' : 'fail'}">${result.correct ? 'accepte' : 'refuse'}</td>`;
 								})
 								.join('');
-							return `<tr><th>${strategy}</th>${cells}</tr>`;
+							return `<tr><th>${strategyLabels[strategy]}</th>${cells}</tr>`;
 						})
 						.join('');
 					$('eval-demo').innerHTML = `
-						<h3 style="margin: 0 0 8px; font-size: 0.95rem">Answer evaluation trade-offs</h3>
+						<h3 style="margin: 0 0 8px; font-size: 0.95rem">Compromis d’évaluation de la réponse</h3>
 						<p class="muted" style="margin: 0 0 8px; font-size: 0.83rem">
-							Expected melody (beat 1 may differ in octave): <span class="mono">${escapeHtml(expected.slice(0, 6).map((n) => n.id).join(' '))}${expected.length > 6 ? ' …' : ''}</span>
+							Mélodie attendue (le 1er temps peut changer d’octave) : <span class="mono">${escapeHtml(expected.slice(0, 6).map((n) => n.id).join(' '))}${expected.length > 6 ? ' …' : ''}</span>
 						</p>
 						<div class="table-scroll">
 							<table>
-								<thead><tr><th>Evaluation</th>${answers.map((entry) => `<th>${escapeHtml(entry.label)}</th>`).join('')}</tr></thead>
+								<thead><tr><th>Évaluation</th>${answers.map((entry) => `<th>${escapeHtml(entry.label)}</th>`).join('')}</tr></thead>
 								<tbody>${body}</tbody>
 							</table>
 						</div>
 						<div class="callout" style="margin-top: 10px">
-							<strong>Recommendation:</strong> display notes with key-aware spelling, but evaluate
-							the answer on sounding pitch and octave (MIDI). Strict spelling rejects a correct
-							enharmonic respelling and couples correctness to the display policy; pitch-class
-							evaluation would accept a wrong octave on the piano roll.
+							<strong>Recommandation :</strong> afficher les notes avec l’orthographe selon la
+							tonalité, mais évaluer la réponse sur la hauteur sonnante et l’octave (MIDI). Une
+							orthographe stricte refuse une respellation enharmonique correcte et couple la
+							justesse à la politique d’affichage ; une évaluation par classe de hauteur
+							accepterait une mauvaise octave sur le piano roll.
 						</div>`;
 				}
 
@@ -1783,11 +1791,20 @@
 					}
 					const d = focus.difficulty;
 					$('breakdown-score').textContent = `score ${d.score.toFixed(1)} / 100`;
+					const componentLabels = {
+						length: 'longueur',
+						interval: 'intervalles',
+						leaps: 'sauts',
+						ambitus: 'ambitus',
+						turns: 'virages',
+						chromatic: 'chromatisme',
+						repeatEase: 'répétitions'
+					};
 					const bars = d.breakdown
 						.map((item) => {
 							const width = Math.min(100, Math.abs(item.points));
 							return `<div class="bar-row">
-								<span class="mono">${escapeHtml(item.key)} <small class="muted">w ${item.weight}</small></span>
+								<span class="mono">${escapeHtml(componentLabels[item.key] || item.key)} <small class="muted">poids ${item.weight}</small></span>
 								<div class="bar-track"><div class="bar-fill ${item.points < 0 ? 'negative' : ''}" style="width: ${width}%"></div></div>
 								<span class="mono">${item.points.toFixed(1)}</span>
 							</div>`;
@@ -1795,21 +1812,22 @@
 						.join('');
 					$('breakdown').innerHTML = `${bars}
 						<p class="muted" style="font-size: 0.8rem; margin: 8px 0 0">
-							Points are weight × normalized feature × 100. Plateau repetition subtracts up to 5
-							points. Normalizations: length (beats−2)/14, interval cost mean / 0.45, leap weight /
-							0.20, ambitus / register span, turn ratio / 0.45, chromatic ratio (black keys + 2×out-of-scale).
+							Les points valent poids × caractéristique normalisée × 100 (dt = demi-tons). La
+							répétition en plateau retire jusqu’à 5 points. Normalisations : longueur (temps−2)/14,
+							coût moyen d’intervalle / 0,45, poids des sauts / 0,20, ambitus / étendue du registre,
+							ratio de virages / 0,45, ratio chromatique (touches noires + 2×hors gamme).
 						</p>`;
 					const f = d.features;
 					$('breakdown-features').innerHTML = `
 						<table>
-							<thead><tr><th>Feature</th><th>Value</th><th>Read</th></tr></thead>
+							<thead><tr><th>Caractéristique</th><th>Valeur</th><th>Lecture</th></tr></thead>
 							<tbody>
-								<tr><td>Length</td><td class="mono">${f.beats} beats</td><td>${f.notes} notes, one per beat</td></tr>
-								<tr><td>Intervals</td><td class="mono">mean ${f.meanInterval.toFixed(1)} st, max ${f.maxLeap} st</td><td>${f.conjunct} step(s), ${f.leaps} leap(s), ${f.repeats} repeat(s)</td></tr>
-								<tr><td>Conjunct motion</td><td class="mono">${(f.conjunctRatio * 100).toFixed(0)}%</td><td>steps of 1–2 semitones</td></tr>
-								<tr><td>Ambitus</td><td class="mono">${f.ambitus} st</td><td>register span ${f.registerSpan} st</td></tr>
-								<tr><td>Turns / runs</td><td class="mono">${f.turns} turn(s), max run ${f.maxRun}</td><td>turn ratio ${(f.turnRatio * 100).toFixed(0)}%</td></tr>
-								<tr><td>Chromatic keys</td><td class="mono">${f.blackKeys} black-key note(s)</td><td>out of scale: ${f.outOfScale}</td></tr>
+								<tr><td>Longueur</td><td class="mono">${f.beats} temps</td><td>${f.notes} notes, une par temps</td></tr>
+								<tr><td>Intervalles</td><td class="mono">moy. ${f.meanInterval.toFixed(1)} dt, max ${f.maxLeap} dt</td><td>${f.conjunct} pas, ${f.leaps} saut(s), ${f.repeats} répétition(s)</td></tr>
+								<tr><td>Mouvement conjoint</td><td class="mono">${(f.conjunctRatio * 100).toFixed(0)}%</td><td>pas de 1–2 demi-tons</td></tr>
+								<tr><td>Ambitus</td><td class="mono">${f.ambitus} dt</td><td>étendue du registre ${f.registerSpan} dt</td></tr>
+								<tr><td>Virages / suites</td><td class="mono">${f.turns} virage(s), suite max ${f.maxRun}</td><td>ratio de virages ${(f.turnRatio * 100).toFixed(0)}%</td></tr>
+								<tr><td>Touches chromatiques</td><td class="mono">${f.blackKeys} note(s) sur touche noire</td><td>hors gamme : ${f.outOfScale}</td></tr>
 							</tbody>
 						</table>
 						<div class="tags" style="margin-top: 10px">${focus.shapes.map((shape) => `<span class="tag">${escapeHtml(shape)}</span>`).join('')}</div>`;
@@ -1821,8 +1839,8 @@
 					$('new-scale').disabled = state.mode === 'natural';
 					$('settings-note').innerHTML =
 						state.length === 'auto'
-							? `Auto length uses 4 beats below target 18, 8 beats below target 62 and 16 beats above. Natural notes are C major; scale mode draws one key signature and mode from the scale seed.`
-							: `Fixed ${state.length}-beat phrases isolate contour complexity from length.`;
+							? `La longueur auto utilise 4 temps sous la cible 18, 8 temps sous la cible 62 et 16 temps au-dessus. Les notes naturelles sont en do majeur ; le mode gamme tire une armure et un mode à partir de la graine de gamme.`
+							: `Des phrases fixes de ${state.length} temps isolent la complexité du contour de la longueur.`;
 					const focus = safeGenerate(state.target);
 					const curve = CURVE_TARGETS.map((target) => {
 						const melody = target === state.target ? focus : safeGenerate(target);

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /*
- * Throwaway prototype runner: extracts the pure terrain module embedded in
- * index.html, prints a readable difficulty curve and melody examples, and
- * checks the realism and enharmony invariants. Exits non-zero on failure.
+ * Runner du prototype jetable : extrait le module de terrain pur intégré à
+ * index.html, affiche la courbe de difficulté et des exemples de mélodies,
+ * puis vérifie les invariants de réalisme et d'enharmonie. Sort en erreur si
+ * un contrôle échoue.
  *
- * Run from the repository root:
+ * À lancer depuis la racine du dépôt :
  *   node prototype/melody-complexity/run-demo.cjs
  */
 'use strict';
@@ -16,11 +17,11 @@ const htmlPath = path.join(__dirname, 'index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 const match = html.match(/<script id="terrain-module">([\s\S]*?)<\/script>/);
 if (!match) {
-	console.error('terrain-module script not found in index.html');
+	console.error('script terrain-module introuvable dans index.html');
 	process.exit(1);
 }
 const moduleShim = { exports: {} };
-// Execute the exact UMD module the browser page loads.
+// Exécute exactement le module UMD chargé par la page du navigateur.
 new Function('module', 'exports', match[1])(moduleShim, moduleShim.exports);
 const T = moduleShim.exports;
 
@@ -38,9 +39,9 @@ function row(values, widths) {
 		.join(' ');
 }
 
-console.log('Melody difficulty terrain — prototype runner\n');
+console.log('Terrain de difficulté des mélodies — runner du prototype\n');
 
-// 1. Determinism and realism across a broad sample.
+// 1. Déterminisme et réalisme sur un large échantillon.
 let generated = 0;
 for (const mode of ['natural', 'scale']) {
 	for (const octaves of [1, 2]) {
@@ -81,13 +82,13 @@ for (const mode of ['natural', 'scale']) {
 		}
 	}
 }
-console.log(`Checked ${generated} generated melodies against the realism rules.`);
+console.log(`${generated} mélodies générées vérifiées contre les règles de réalisme.`);
 
-// 2. Difficulty curve in scale mode (and natural mode ceiling).
-console.log('\n=== Difficulty curve: auto length (walking the terrain) ===');
+// 2. Courbe de difficulté en mode gamme (et plafond du mode notes naturelles).
+console.log('\n=== Courbe de difficulté : longueur auto (parcours du terrain) ===');
 const widths = [8, 10, 10, 7, 14, 22];
-console.log(row(['target', 'measured', 'diff', 'beats', 'scale', 'mean interval'], widths));
-console.log(row(['------', '--------', '----', '-----', '-----', '-------------'], widths));
+console.log(row(['cible', 'mesuré', 'écart', 'temps', 'gamme', 'intervalle moy.'], widths));
+console.log(row(['-----', '------', '-----', '-----', '-----', '--------------'], widths));
 const curvature = [];
 for (const target of levels) {
 	const melody = T.generateMelody({ ...base, mode: 'scale', target });
@@ -100,7 +101,7 @@ for (const target of levels) {
 				(melody.difficulty.score - target).toFixed(1),
 				melody.beats,
 				T.describeScale(melody.scale).label,
-				melody.difficulty.features.meanInterval.toFixed(1) + ' st'
+				melody.difficulty.features.meanInterval.toFixed(1) + ' dt'
 			],
 			widths
 		)
@@ -111,8 +112,8 @@ check(
 	`difficulty curve span too narrow: ${curvature[0]} -> ${curvature[curvature.length - 1]}`
 );
 
-console.log('\n=== Same-length check: fixed 8 beats, natural vs random scale ===');
-console.log(row(['target', 'natural', 'scale'], [8, 10, 10]));
+console.log('\n=== Comparaison à longueur fixe : 8 temps, notes naturelles vs gamme aléatoire ===');
+console.log(row(['cible', 'naturelles', 'gamme'], [8, 10, 10]));
 for (const target of [10, 30, 50, 70, 90]) {
 	const natural = T.generateMelody({ ...base, mode: 'natural', beats: 8, target });
 	const scale = T.generateMelody({ ...base, mode: 'scale', beats: 8, target });
@@ -130,20 +131,20 @@ check(
 	'fixed-length melodies do not vary enough in difficulty'
 );
 
-// 3. Readable examples with terrain shapes.
-console.log('\n=== Example melodies (scale mode, seed 7, scale seed 3) ===');
+// 3. Exemples lisibles avec les formes de terrain.
+console.log('\n=== Exemples de mélodies (mode gamme, graine 7, graine de gamme 3) ===');
 for (const target of [10, 30, 50, 70, 90]) {
 	const melody = T.generateMelody({ ...base, mode: 'scale', target });
 	const notes = melody.notes.map((note) => note.id).join(' ');
 	const shapes = melody.shapes.join(' | ');
 	console.log(
-		`Target ${String(target).padStart(3)} -> measured ${melody.difficulty.score.toFixed(1)} (${melody.beats} beats, ${T.describeScale(melody.scale).label})`
+		`Cible ${String(target).padStart(3)} -> mesuré ${melody.difficulty.score.toFixed(1)} (${melody.beats} temps, ${T.describeScale(melody.scale).label})`
 	);
-	console.log(`  notes:  ${notes}`);
-	console.log(`  shapes: ${shapes}`);
+	console.log(`  notes : ${notes}`);
+	console.log(`  formes: ${shapes}`);
 }
 
-// 4. Piano roll rows: 12 chromatic rows in scale mode, 7 natural rows in natural mode.
+// 4. Lignes du piano roll : 12 lignes chromatiques en mode gamme, 7 lignes naturelles en mode notes naturelles.
 const scaleMelody = T.generateMelody({ ...base, mode: 'scale', target: 50 });
 const naturalMelody = T.generateMelody({ ...base, mode: 'natural', target: 50 });
 const chromaticRows = T.buildPianoRollRows({
@@ -156,15 +157,15 @@ const naturalRows = T.buildPianoRollRows({
 	mode: 'natural',
 	policy: 'key'
 });
-check(chromaticRows.length === 12, `expected 12 chromatic rows, got ${chromaticRows.length}`);
-check(naturalRows.length === 7, `expected 7 natural rows, got ${naturalRows.length}`);
+check(chromaticRows.length === 12, `12 lignes chromatiques attendues, obtenu ${chromaticRows.length}`);
+check(naturalRows.length === 7, `7 lignes naturelles attendues, obtenu ${naturalRows.length}`);
 check(
 	new Set(chromaticRows.map((r) => r.midi)).size === 12 &&
 		new Set(chromaticRows.map((r) => r.id)).size === 12,
-	'chromatic rows do not cover 12 unique pitches and ids'
+	'les lignes chromatiques ne couvrent pas 12 hauteurs et identifiants uniques'
 );
-console.log('\n=== Piano roll rows, octave 4, key-aware spelling ===');
-console.log(`scale mode (${T.describeScale(scaleMelody.scale).label}):`);
+console.log('\n=== Lignes du piano roll, octave 4, orthographe selon la tonalité ===');
+console.log(`mode gamme (${T.describeScale(scaleMelody.scale).label}) :`);
 console.log(
 	chromaticRows
 		.slice()
@@ -172,7 +173,7 @@ console.log(
 		.map((r) => `${r.id}${r.inScale ? '*' : ''}`)
 		.join(' ')
 );
-console.log('natural mode (C major):');
+console.log('mode notes naturelles (C majeur) :');
 console.log(
 	naturalRows
 		.slice()
@@ -180,9 +181,9 @@ console.log(
 		.map((r) => r.id)
 		.join(' ')
 );
-console.log('(* marks a note inside the drawn scale)');
+console.log('(* marque une note de la gamme tirée)');
 
-// 5. Enharmonic spelling options and evaluation trade-offs.
+// 5. Options d'orthographe enharmonique et compromis d'évaluation.
 const enharmonicMelody = T.generateMelody({
 	...base,
 	mode: 'scale',
@@ -190,17 +191,17 @@ const enharmonicMelody = T.generateMelody({
 	target: 50
 });
 console.log(
-	`\n=== Enharmony on ${T.describeScale(enharmonicMelody.scale).label} (key ${enharmonicMelody.scale.keyName} major) ===`
+	`\n=== Enharmonie sur ${T.describeScale(enharmonicMelody.scale).label} (armure ${enharmonicMelody.scale.keyName} majeur) ===`
 );
-console.log(row(['pc', 'sharp', 'flat', 'key-aware', 'in scale'], [4, 8, 8, 10, 8]));
+console.log(row(['classe', 'dièse', 'bémol', 'selon tonalité', 'dans gamme'], [6, 8, 8, 14, 10]));
 for (let pc = 0; pc < 12; pc += 1) {
 	const sharp = T.midiInfo(60 + pc, 'sharp', enharmonicMelody.scale).name;
 	const flat = T.midiInfo(60 + pc, 'flat', enharmonicMelody.scale).name;
 	const key = T.midiInfo(60 + pc, 'key', enharmonicMelody.scale).name;
 	console.log(
 		row(
-			[pc, sharp, flat, key, enharmonicMelody.scale.scalePcs.includes(pc) ? 'yes' : 'no'],
-			[4, 8, 8, 10, 8]
+			[pc, sharp, flat, key, enharmonicMelody.scale.scalePcs.includes(pc) ? 'oui' : 'non'],
+			[6, 8, 8, 14, 10]
 		)
 	);
 }
@@ -209,7 +210,7 @@ const sharpIds = T.respellAnswer(enharmonicMelody, 'sharp').map((n) => n.id);
 const flatIds = T.respellAnswer(enharmonicMelody, 'flat').map((n) => n.id);
 check(
 	keyAwareIds.join(' ') !== sharpIds.join(' ') || keyAwareIds.join(' ') !== flatIds.join(' '),
-	'key-aware spelling never differs from sharp/flat on an accidental-heavy scale'
+	"l’orthographe selon la tonalité ne diffère jamais de dièses/bémols sur une gamme chargée en altérations"
 );
 const expected = T.answerFromMelody(enharmonicMelody, 'key');
 const altAnswer = T.respellAnswer(enharmonicMelody, 'flat');
@@ -224,32 +225,32 @@ const wrongOctave = expected.map((note, index) =>
 const pitchWrongOctave = T.evaluateAnswer(expected, wrongOctave, { strategy: 'pitch' });
 const classWrongOctave = T.evaluateAnswer(expected, wrongOctave, { strategy: 'pitch-class' });
 
-check(strictSame.correct === true, 'strict spelling should accept identical spelling');
-check(strictAlt.correct === false, 'strict spelling should reject enharmonic respelling');
-check(pitchSame.correct === true, 'pitch evaluation should accept enharmonic respelling');
-check(pitchWrongOctave.correct === false, 'pitch evaluation should reject a wrong octave');
-check(classWrongOctave.correct === true, 'pitch-class evaluation should ignore the octave');
+check(strictSame.correct === true, "l’orthographe stricte doit accepter une orthographe identique");
+check(strictAlt.correct === false, "l’orthographe stricte doit refuser une réécriture enharmonique");
+check(pitchSame.correct === true, "l’évaluation par hauteur doit accepter une réécriture enharmonique");
+check(pitchWrongOctave.correct === false, "l’évaluation par hauteur doit refuser une mauvaise octave");
+check(classWrongOctave.correct === true, "l’évaluation par classe de hauteur doit ignorer l’octave");
 
-console.log('\nEvaluation matrix on the same melody:');
-console.log(`  expected ids (key-aware): ${expected.map((n) => n.id).join(' ')}`);
-console.log(`  respelled ids (flat):     ${altAnswer.map((n) => n.id).join(' ')}`);
+console.log('\nMatrice d’évaluation sur la même mélodie :');
+console.log(`  ids attendus (selon tonalité) : ${expected.map((n) => n.id).join(' ')}`);
+console.log(`  ids réécrits (bémols) :        ${altAnswer.map((n) => n.id).join(' ')}`);
 console.log(
-	`  spelling + respelled:  ${strictAlt.correct ? 'accept' : 'reject'}  (strict rejects a correct sounding pitch)`
+	`  orthographe + réécriture :  ${strictAlt.correct ? 'accepte' : 'refuse'}  (refuse une hauteur sonnante correcte)`
 );
 console.log(
-	`  pitch + respelled:     ${pitchSame.correct ? 'accept' : 'reject'}  (recommended)`
+	`  hauteur + réécriture :      ${pitchSame.correct ? 'accepte' : 'refuse'}  (recommandé)`
 );
 console.log(
-	`  pitch + wrong octave:  ${pitchWrongOctave.correct ? 'accept' : 'reject'}`
+	`  hauteur + mauvaise octave : ${pitchWrongOctave.correct ? 'accepte' : 'refuse'}`
 );
 console.log(
-	`  pitch-class + wrong octave: ${classWrongOctave.correct ? 'accept' : 'reject'}  (too permissive for piano roll)`
+	`  classe + mauvaise octave :  ${classWrongOctave.correct ? 'accepte' : 'refuse'}  (trop permissif pour le piano roll)`
 );
 
-console.log('\n=== Summary ===');
+console.log('\n=== Résumé ===');
 if (failures.length > 0) {
-	for (const failure of failures) console.error(`FAIL: ${failure}`);
-	console.error(`\n${failures.length} check(s) failed.`);
+	for (const failure of failures) console.error(`ÉCHEC : ${failure}`);
+	console.error(`\n${failures.length} contrôle(s) en échec.`);
 	process.exit(1);
 }
-console.log(`All checks passed (${generated} melodies, realism, fixed-length span, rows, enharmony).`);
+console.log(`Tous les contrôles passent (${generated} mélodies, réalisme, écart à longueur fixe, lignes, enharmonie).`);

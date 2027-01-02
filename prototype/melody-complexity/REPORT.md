@@ -1,45 +1,45 @@
-# Prototype report: melody difficulty as a terrain
+# Rapport de prototype : la difficulté mélodique comme un terrain
 
-This directory is a throwaway prototype. It answers one design question: how note dictation melodies could become harder over time without relying on length alone. No production generator, question template or dictation component was changed.
+Ce dossier est un prototype jetable. Il répond à une question de design : comment complexifier progressivement les mélodies de dictée de notes sans s'appuyer uniquement sur leur longueur. Aucun générateur, template de question ou composant de dictée de production n'a été modifié.
 
-## Files and how to run
+## Fichiers et utilisation
 
-- `index.html` opens directly in a browser (self-contained, no build step). It contains the pure logic module under `<script id="terrain-module">` and a small page shell under `<script id="demo-shell">`.
-- `run-demo.cjs` runs the same logic module from `index.html` in Node, prints the difficulty curve, fixed-length comparison, example melodies, piano roll rows and enharmony matrix, and checks the invariants. Run it from the repository root:
+- `index.html` s'ouvre directement dans un navigateur (fichier autonome, aucune étape de build). Il contient le module de logique pure dans `<script id="terrain-module">` et une petite coque de page dans `<script id="demo-shell">`.
+- `run-demo.cjs` exécute le même module de logique extrait de `index.html` dans Node, affiche la courbe de difficulté, la comparaison à longueur fixe, les exemples de mélodies, les lignes du piano roll et la matrice d'enharmonie, puis vérifie les invariants. À lancer depuis la racine du dépôt :
 
   ```sh
   node prototype/melody-complexity/run-demo.cjs
   ```
 
-- This report summarises the formula, parameters, examples, limits and open decisions.
+- Ce rapport résume la formule, les paramètres, les exemples, les limites et les décisions ouvertes.
 
-## Difficulty metric
+## Métrique de difficulté
 
-A melody is a sequence of note events, one note per beat in this prototype to match the existing note dictation contract (`NOTE_DICTATION_TEMPO = 80`, one melody note per beat). The metric is computed from MIDI pitch and beat length, so it is independent of spelling policy.
+Une mélodie est une séquence d'événements de note, avec une note par temps dans ce prototype pour coller au contrat existant de la dictée de notes (`NOTE_DICTATION_TEMPO = 80`, une note de mélodie par temps). La métrique se calcule à partir des hauteurs MIDI et de la longueur en temps ; elle est donc indépendante de la politique d'orthographe.
 
-Features:
+Caractéristiques :
 
-| Feature | Raw measure |
+| Caractéristique | Mesure brute |
 | --- | --- |
-| Length | total beats |
-| Interval cost | mean cost of absolute semitone transitions: repeat 0, 1-2 st 0.12, 3-4 st 0.38, 5-6 st 0.62, 7 st 0.72, 8-9 st 0.88, 10+ st 1.0 |
-| Leaps | mean over transitions of leap size / 12 when the interval is above 2 semitones |
-| Ambitus | highest MIDI minus lowest MIDI |
-| Turns | direction changes divided by nonzero moves minus one |
-| Chromatic load | black-key note ratio plus twice the out-of-scale note ratio |
-| Repetition ease | ratio of repeated consecutive pitches |
+| Longueur | total en temps |
+| Coût d'intervalle | coût moyen des transitions en demi-tons absolus : répétition 0, 1-2 dt 0,12, 3-4 dt 0,38, 5-6 dt 0,62, 7 dt 0,72, 8-9 dt 0,88, 10+ dt 1,0 |
+| Sauts | moyenne sur les transitions de la taille du saut / 12 quand l'intervalle dépasse 2 demi-tons |
+| Ambitus | MIDI le plus haut moins MIDI le plus bas |
+| Virages | changements de direction divisés par le nombre de mouvements non nuls moins un |
+| Charge chromatique | ratio de notes sur touche noire plus deux fois le ratio de notes hors gamme |
+| Facilité de répétition | ratio de hauteurs consécutives répétées |
 
-Normalised terms, each clamped to 0..1:
+Termes normalisés, chacun borné à 0..1 :
 
 - `lengthScore = (beats - 2) / 14`
 - `intervalScore = meanIntervalCost / 0.45`
 - `leapScore = leapWeight / 0.20`
-- `ambitusScore = (ambitus - 2) / (registerSpan - 2)`, where `registerSpan = 12 * octaves - 1`
+- `ambitusScore = (ambitus - 2) / (registerSpan - 2)`, avec `registerSpan = 12 * octaves - 1`
 - `turnScore = turnRatio / 0.45`
 - `chromaticScore = blackKeyRatio + 2 * outOfScaleRatio`
 - `repeatEase = repeatRatio / 0.5`
 
-Score:
+Score :
 
 ```
 100 * clamp(
@@ -53,105 +53,105 @@ Score:
   0, 1)
 ```
 
-Repeated notes subtract up to 5 points because a plateau is easy to remember. The weights are a first guess; the prototype exposes the full breakdown to make them easy to argue about.
+Les notes répétées retirent jusqu'à 5 points, parce qu'un plateau se retient facilement. Les poids sont une première estimation ; le prototype expose le détail du calcul pour faciliter la discussion.
 
-## Generator
+## Générateur
 
-The generator reads a target height `t = target / 100` and draws one melody by a constrained weighted random walk over the notes of the register:
+Le générateur lit une hauteur cible `t = target / 100` et tire une mélodie par marche aléatoire pondérée et contrainte sur les notes du registre :
 
-- Length: auto uses 4 beats below target 18, 8 beats below target 62, 16 beats at or above 62. A fixed length of 4, 8 or 16 beats can be selected to isolate contour complexity from length.
-- `maxLeap = round(2 + 9t)` semitones.
-- `maxAmbitus = round(3 + (12 * octaves - 4) t)` semitones.
-- Repeat probability `pRepeat` goes from 0.28 at target 0 to 0.05 at target 100.
-- Direction persistence `pContinue` goes from 0.62 to 0.42, so easier melodies tend to be long smooth slopes and harder melodies turn more often.
-- Maximum directional run goes from 3 (low), to 4 (middle), to 5 (high) moves.
-- Candidate weights shift from mostly steps at low target to more thirds, fourths/fifths and wide leaps at high target.
-- Each call tries up to 64 deterministic candidates (seeded RNG) and keeps the realistic candidate whose measured score is closest to the target.
+- Longueur : le mode auto utilise 4 temps sous la cible 18, 8 temps sous la cible 62 et 16 temps à partir de 62. Une longueur fixe de 4, 8 ou 16 temps permet d'isoler la complexité du contour de la longueur.
+- `maxLeap = round(2 + 9t)` demi-tons.
+- `maxAmbitus = round(3 + (12 * octaves - 4) t)` demi-tons.
+- Probabilité de répétition `pRepeat` : de 0,28 à la cible 0 à 0,05 à la cible 100.
+- Persistance de direction `pContinue` : de 0,62 à 0,42, donc les mélodies faciles tendent vers de longues pentes lisses et les difficile tournent plus souvent.
+- Suite directionnelle maximale : 3 mouvements (facile), 4 (moyen), 5 (difficile).
+- Les poids des candidats passent surtout par des pas à cible basse, puis ajoutent des tierces, quartes/quintes et grands sauts à cible haute.
+- Chaque appel essaie jusqu'à 64 candidats déterministes (RNG avec graine) et garde le candidat réaliste dont le score mesuré est le plus proche de la cible.
 
-Realism rules enforced on every retained melody:
+Règles de réalisme appliquées à chaque mélodie retenue :
 
-1. One note per beat, inside the chosen register and inside the drawn scale.
-2. No interval wider than an octave.
-3. Leap recovery: after a leap of 4-6 semitones, the next move must be a step of at most 3 semitones in the opposite direction; after a leap of 7 semitones or more, it must be a step of at most 2 semitones in the opposite direction.
-4. At most two identical notes in a row (plateau length 2).
-5. At most five moves in the same direction (directional run length 5).
-6. Melodies of 6 beats or more change direction at least once, so they contain a peak or valley.
-7. The first and last notes land on a stable degree (1, 3 or 5 of the scale).
-8. Generation is deterministic for a given seed, scale seed and options.
+1. Une note par temps, dans le registre choisi et dans la gamme tirée.
+2. Aucun intervalle supérieur à une octave.
+3. Retour après saut : après un saut de 4 à 6 demi-tons, le mouvement suivant doit être un pas d'au plus 3 demi-tons en sens inverse ; après un saut de 7 demi-tons ou plus, ce doit être un pas d'au plus 2 demi-tons en sens inverse.
+4. Au plus deux notes identiques consécutives (plateau de longueur 2).
+5. Au plus cinq mouvements dans la même direction (suite directionnelle de longueur 5).
+6. Les mélodies de 6 temps ou plus changent au moins une fois de direction, donc contiennent un sommet ou un creux.
+7. La première et la dernière note tombent sur un degré stable (1, 3 ou 5 de la gamme).
+8. La génération est déterministe pour une graine, une graine de gamme et des options données.
 
-Detected terrain shapes are attached to each melody for display: plateau, gentle/moderate/steep slope up or down, leap, rise/fall, peak and valley.
+Les formes de terrain détectées sont attachées à chaque mélodie pour l'affichage : plateau, pente douce/modérée/raide montante ou descendante, saut, montée/descente, sommet et creux.
 
-## Example output
+## Exemple de sortie
 
-From `node prototype/melody-complexity/run-demo.cjs` with scale mode, melody seed 7, scale seed 3 (drawn scale: Ab major):
+Depuis `node prototype/melody-complexity/run-demo.cjs` en mode gamme, graine de mélodie 7, graine de gamme 3 (gamme tirée : Ab majeur) :
 
-| Target | Measured | Beats | Mean interval | Notes | Shapes |
+| Cible | Mesuré | Temps | Intervalle moyen | Notes | Formes |
 | --- | --- | --- | --- | --- | --- |
-| 10 | 12.3 | 4 | 1.0 st | Eb4 Db4 C4 C4 | gentle slope down, plateau |
-| 30 | 30.3 | 8 | 1.4 st | Eb4 F4 G4 Ab4 G4 F4 Eb4 Eb4 | gentle slope up, gentle slope down, plateau, peak |
-| 50 | 48.7 | 8 | 1.9 st | C4 Db4 C4 C4 Db4 G4 F4 Eb4 | plateau, moderate slope up, gentle slope down, peak |
-| 70 | 68.9 | 16 | 2.3 st | Eb4 F4 F4 Eb4 Db4 F4 Eb4 F4 G4 Db4 Eb4 Bb4 Ab4 G4 Ab4 Ab4 | short slopes, rise, fall, steep slopes, peak, valley |
-| 90 | 88.1 | 16 | 3.7 st | C4 G4 F4 C4 Eb4 Bb4 Ab4 Bb4 Ab4 Eb4 F4 Bb4 G4 C4 Db4 Eb4 | leaps, steep slopes, peak, valley |
+| 10 | 12,3 | 4 | 1,0 dt | Eb4 Db4 C4 C4 | pente douce descendante, plateau |
+| 30 | 30,3 | 8 | 1,4 dt | Eb4 F4 G4 Ab4 G4 F4 Eb4 Eb4 | pente douce montante, pente douce descendante, plateau, sommet |
+| 50 | 48,7 | 8 | 1,9 dt | C4 Db4 C4 C4 Db4 G4 F4 Eb4 | plateau, pente modérée montante, pente douce descendante, sommet |
+| 70 | 68,9 | 16 | 2,3 dt | Eb4 F4 F4 Eb4 Db4 F4 Eb4 F4 G4 Db4 Eb4 Bb4 Ab4 G4 Ab4 Ab4 | courtes pentes, montée, descente, pentes raides, sommet, creux |
+| 90 | 88,1 | 16 | 3,7 dt | C4 G4 F4 C4 Eb4 Bb4 Ab4 Bb4 Ab4 Eb4 F4 Bb4 G4 C4 Db4 Eb4 | sauts, pentes raides, sommet, creux |
 
-Fixed 8-beat comparison (same seed, target 10 to target 90) moves from 24.5 to 79.8 in scale mode, which confirms that length is not driving all the variation. In natural-note mode the same comparison moves from 19.2 to 66.9.
+Comparaison à longueur fixe de 8 temps (même graine, cible 10 à cible 90) : le score passe de 24,5 à 79,8 en mode gamme, ce qui confirme que la longueur ne porte pas toute la variation. En mode notes naturelles, la même comparaison passe de 19,2 à 66,9.
 
-The run-demo checks 1056 generated melodies across modes, octave spans, lengths, targets and seeds, and all satisfy the realism rules.
+Le runner vérifie 1056 mélodies générées sur les modes, les étendues d'octaves, les longueurs, les cibles et les graines ; toutes respectent les règles de réalisme.
 
-## Scale variant and piano roll
+## Variante gamme et piano roll
 
-To draw a scale, the prototype picks one of 12 major key signatures (C through F#/Db) and one of 6 modes (major, dorian, phrygian, lydian, mixolydian, aeolian). The pitch set is the key signature's diatonic set, and the mode decides the tonic, degree labels and stable start/end degrees. A seed makes the draw reproducible. Scale mode restricts melody notes to that set, while the answer piano roll shows 12 chromatic rows per octave, sorted from high MIDI to low MIDI. Scale notes are highlighted and non-scale chromatic rows remain visible. Natural mode keeps the C major baseline and shows 7 natural rows.
+Pour tirer une gamme, le prototype choisit une des 12 armures majeures (de C à F#/Db) et un des 6 modes (majeur, dorien, phrygien, lydien, mixolydien, éolien). L'ensemble des hauteurs est l'ensemble diatonique de l'armure, et le mode détermine la tonique, les noms des degrés et les degrés stables de départ et de fin. Une graine rend le tirage reproductible. Le mode gamme limite les notes de la mélodie à cet ensemble, tandis que le piano roll de réponse affiche 12 lignes chromatiques par octave, triées du MIDI le plus haut au plus bas. Les notes de la gamme sont surlignées et les lignes chromatiques hors gamme restent visibles. Le mode notes naturelles conserve la base en do majeur et affiche 7 lignes naturelles.
 
-The 12-row display is the main reason to keep the pitch world separate from the pitch metric: a melody in Ab major may only use 7 pitch classes, but the learner still has to locate the right black or white row among 12.
+L'affichage à 12 lignes est la principale raison de séparer le monde de hauteurs de la métrique de hauteurs : une mélodie en Ab majeur n'utilise que 7 classes de hauteur, mais l'apprenant doit tout de même repérer la bonne ligne blanche ou noire parmi 12.
 
-## Enharmonic spelling and answer evaluation
+## Orthographe enharmonique et évaluation de la réponse
 
-Three spelling policies are exposed:
+Trois politiques d'orthographe sont exposées :
 
-| Policy | Behaviour | Trade-off |
+| Politique | Comportement | Compromis |
 | --- | --- | --- |
-| `sharp` | Canonical sharp names for all 12 pitch classes | Stable ids independent of key, but musically wrong in flat keys (A# instead of Bb in Ab major) |
-| `flat` | Canonical flat names for all 12 pitch classes | Stable ids and natural in flat keys, but wrong in sharp keys (Gb instead of F# in F# major) |
-| `key` | Diatonic scale notes spelled from the key signature; chromatic non-scale notes use sharps in sharp keys and C, flats in flat keys | Matches the drawn key on scale notes (F# major shows E#, not F), but ids depend on the key and non-scale chromatic spelling is a policy choice |
+| `sharp` | Noms dièses canoniques pour les 12 classes de hauteur | Identifiants stables indépendants de la tonalité, mais orthographe fausse dans les tonalités bémols (A# au lieu de Bb en Ab majeur) |
+| `flat` | Noms bémols canoniques pour les 12 classes de hauteur | Identifiants stables et lecture naturelle dans les tonalités bémols, mais orthographe fausse dans les tonalités dièses (Gb au lieu de F# en F# majeur) |
+| `key` | Notes diatoniques de la gamme orthographiées depuis l'armure ; notes chromatiques hors gamme en dièses dans les tonalités dièses et en do, bémols dans les tonalités bémols | Colle à la tonalité tirée sur les notes de la gamme (F# majeur affiche E# et non F), mais les identifiants dépendent de la tonalité et l'orthographe des notes chromatiques hors gamme reste un choix de politique |
 
-The prototype keeps `SpelledNote`-style ids of the form `name + octave` (`Eb4`, `F#4`, `E#4`), and computes the octave from the letter, accidental and MIDI so `E#4` stays MIDI 65 in octave 4. One row per sounding pitch means clicking the E# row in F# major yields the id `E#4`.
+Le prototype conserve des identifiants de type `SpelledNote` sous la forme `name + octave` (`Eb4`, `F#4`, `E#4`), et calcule l'octave depuis la lettre, l'altération et le MIDI, pour que `E#4` reste MIDI 65 en octave 4. Une ligne par hauteur sonnante signifie qu'un clic sur la ligne E# en F# majeur produit l'identifiant `E#4`.
 
-Three evaluation strategies are compared in the demo:
+Trois stratégies d'évaluation sont comparées dans la démo :
 
-| Strategy | Same spelling | Enharmonic respelling (Bb vs A#) | Wrong octave |
+| Stratégie | Même orthographe | Réécriture enharmonique (Bb vs A#) | Mauvaise octave |
 | --- | --- | --- | --- |
-| Strict spelling id | accept | reject | reject |
-| Sounding pitch + octave (MIDI) | accept | accept | reject |
-| Pitch class only | accept | accept | accept |
+| Identifiant d'orthographe stricte | accepte | refuse | refuse |
+| Hauteur sonnante + octave (MIDI) | accepte | accepte | refuse |
+| Classe de hauteur seulement | accepte | accepte | accepte |
 
-Recommendation:
+Recommandation :
 
-- Display with key-aware spelling so the 12 rows read correctly in the drawn key.
-- Evaluate the answer on sounding pitch and octave (MIDI sequence), ignoring enharmonic spelling. Note dictation on a piano roll asks for the sounding pitch and register; it is not a spelling question. This also keeps correctness independent of the display policy.
-- Pitch-class-only evaluation is too permissive here because the octave is part of a piano roll answer. It would fit a selector-style question that explicitly ignores register.
-- If a future staff-writing question assesses orthography, evaluate spelling there against the key context; do not make the dictation evaluator strict about spelling.
+- Afficher avec l'orthographe selon la tonalité pour que les 12 lignes se lisent correctement dans la tonalité tirée.
+- Évaluer la réponse sur la hauteur sonnante et l'octave (séquence MIDI), sans tenir compte de l'orthographe enharmonique. La dictée de notes sur un piano roll demande la hauteur sonnante et le registre ; ce n'est pas une question d'orthographe. Cela garde aussi la justesse indépendante de la politique d'affichage.
+- L'évaluation par classe de hauteur seule est trop permissive ici, parce que l'octave fait partie d'une réponse au piano roll. Elle conviendrait à une question de type sélecteur qui ignore explicitement le registre.
+- Si une future question de dictée sur partition évalue l'orthographe, c'est là qu'il faudra comparer l'orthographe à la tonalité ; inutile de rendre l'évaluateur de dictée strict sur l'orthographe.
 
-The current production `evaluateNoteDictation` compares spelled ids exactly (`expected.every(id === actual[index])`). Moving to key-aware display without changing evaluation would make correctness depend on spelling, so a production adoption would need the MIDI comparison or a canonical pitch identity on answer events. The prototype leaves production untouched.
+L'évaluation de production actuelle `evaluateNoteDictation` compare les identifiants orthographiés à l'identique (`expected.every(id === actual[index])`). Passer à l'affichage selon la tonalité sans changer l'évaluation rendrait la justesse dépendante de l'orthographe ; une adoption en production demanderait la comparaison MIDI ou une identité de hauteur canonique sur les événements de réponse. Le prototype ne touche pas à la production.
 
-## Limits
+## Limites
 
-- One note per beat only: no rhythm, duration, rests, ties or syncopation yet. The production note dictation is also one note per beat today, so the prototype matches it.
-- Difficulty is a heuristic, not calibrated against learners. The weights and normalisations are guesses; threshold labels (easy/medium/hard) are not derived from this score yet.
-- The natural-note world cannot exceed the weight of non-chromatic terms (about 86 points) because its chromatic term is always zero; the observed natural ceiling is around 80 in 1 octave because realistic constraints also limit interval and ambitus terms. Random scales with black keys reach around 90. A target of 100 is not reached by the current realistic generator.
-- Target 0 has a floor around 11-12 in random scale mode and 4-5 in natural mode, from minimum length, register motion and black-key notes in the drawn scale.
-- The generator uses rejection sampling (up to 64 candidates) to hit a target band. A production generator would need a cheaper single-pass construction or a cached candidate pool.
-- Realism is rule-based and subjective. It does not check motif repetition, sequences, phrase balance, harmonic implications or whether the melody is singable.
-- Key-aware spelling covers single sharps/flats from 12 major key signatures; it does not cover double accidentals, harmonic minor, melodic minor or pentatonic scales.
-- The demo piano roll is a plain HTML grid, not the production `PianoRoll` component. It shows the row data and ids a production roll would need to provide.
+- Une note par temps seulement : pas de rythme, durée, silences, liaisons ni syncopes pour l'instant. La dictée de notes de production est aussi à une note par temps aujourd'hui, donc le prototype s'y aligne.
+- La difficulté est heuristique, pas calibrée sur des apprenants. Les poids et normalisations sont des hypothèses ; les seuils facile/moyen/difficile ne découlent pas encore de ce score.
+- Le monde des notes naturelles ne peut pas dépasser le poids des termes non chromatiques (environ 86 points), car son terme chromatique reste toujours nul ; le plafond naturel observé tourne autour de 80 en 1 octave, les contraintes de réalisme limitant aussi les termes d'intervalle et d'ambitus. Les gammes aléatoires avec touches noires atteignent environ 90. La cible 100 n'est pas atteinte par le générateur réaliste actuel.
+- La cible 0 a un plancher autour de 11-12 en mode gamme aléatoire et 4-5 en mode notes naturelles, à cause de la longueur minimale, du mouvement dans le registre et des touches noires de la gamme tirée.
+- Le générateur utilise un échantillonnage par rejet (jusqu'à 64 candidats) pour viser une bande de cible. Un générateur de production demanderait une construction en un passage moins coûteuse ou un cache de candidats.
+- Le réalisme est fondé sur des règles et reste subjectif. Il ne vérifie pas la répétition de motif, les séquences, l'équilibre de phrase, les implications harmoniques ni la facilité à chanter.
+- L'orthographe selon la tonalité couvre les dièses et bémols simples des 12 armures majeures ; elle ne couvre pas les doubles altérations, le mineur harmonique, le mineur mélodique ni les pentatoniques.
+- Le piano roll de la démo est une grille HTML simple, pas le composant `PianoRoll` de production. Il montre les données de lignes et les identifiants qu'un piano roll de production devrait fournir.
 
-## Open decisions for grilling
+## Décisions ouvertes à trancher en grilling
 
-1. One scalar difficulty shown to learners, or several axes (length, interval, contour, chromatic) exposed separately? A single score is convenient for progression; separate axes explain why a melody is hard.
-2. Does chromatic black-key load count toward melodic difficulty? It creates the natural-mode ceiling and makes random scales jump in score, even when the pitch set has only 7 notes.
-3. How should target difficulty map to existing `easy` / `medium` / `hard` profiles and their beat budgets? Should auto length follow difficulty, or should length stay an independent control?
-4. Should answer evaluation move to sounding pitch plus octave (MIDI) for note dictation? If yes, how do persisted answers and `SpelledNote` ids migrate, and which identity is stored on note events?
-5. In scale mode, should the piano roll always show 12 chromatic rows per octave, or show only the scale's rows with a way to reveal chromatic notes? Should the scale and key be shown to the learner or hidden as part of the challenge?
-6. Is the scale draw uniform over 12 keys and 6 modes, or weighted toward common major/natural-minor keys? Should the scale be drawn per question, per session or per difficulty tier?
-7. Are the realism rules right, especially leap recovery, stable final degree, maximum plateau of two notes and maximum directional run of five? Should repeated notes ease difficulty, or count as another contour feature?
-8. Do long scalar runs make dictation easier (predictable slope) or harder (memory length)? The current score treats turns as difficulty and reproduces long runs at low target.
-9. Should the generator add motif repetition or sequences (for example a phrase repeated one step higher), which are realistic and add memory load without adding interval size?
-10. How will the score be validated? A learner-facing progression needs data on first-attempt accuracy and response time per feature, not just an internal consistency check.
+1. Un score unique affiché à l'apprenant, ou plusieurs axes (longueur, intervalle, contour, chromatisme) exposés séparément ? Un score unique simplifie la progression ; des axes séparés expliquent pourquoi une mélodie est difficile.
+2. La charge chromatique des touches noires compte-t-elle dans la difficulté mélodique ? Elle crée le plafond du mode notes naturelles et fait sauter le score des gammes aléatoires, alors que l'ensemble de hauteurs ne contient que 7 notes.
+3. Comment la difficulté cible se traduit-elle dans les profils existants `easy` / `medium` / `hard` et leurs budgets de temps ? La longueur auto doit-elle suivre la difficulté, ou rester un réglage indépendant ?
+4. Faut-il passer l'évaluation des réponses à la hauteur sonnante plus l'octave (MIDI) pour la dictée de notes ? Si oui, comment migrer les réponses persistées et les identifiants `SpelledNote`, et quelle identité stocker sur les événements de note ?
+5. En mode gamme, le piano roll doit-il toujours montrer 12 lignes chromatiques par octave, ou seulement les lignes de la gamme avec un moyen de révéler les notes chromatiques ? Faut-il montrer la gamme et la tonalité à l'apprenant ou les cacher pour en faire une partie du défi ?
+6. Le tirage de gamme est-il uniforme sur 12 tonalités et 6 modes, ou pondéré vers les tonalités majeures et mineures naturelles courantes ? La gamme se tire-t-elle par question, par session ou par palier de difficulté ?
+7. Les règles de réalisme sont-elles bonnes, en particulier le retour après saut, le degré final stable, le plateau maximal de deux notes et la suite directionnelle maximale de cinq ? Les notes répétées doivent-elles faciliter la difficulté ou compter comme une caractéristique de contour de plus ?
+8. Les longues suites conjointes rendent-elles la dictée plus facile (pente prévisible) ou plus difficile (longueur de mémoire) ? Le score actuel traite les virages comme de la difficulté et reproduit de longues suites à cible basse.
+9. Le générateur doit-il ajouter la répétition de motif ou les séquences (par exemple une phrase répétée un degré plus haut), réalistes et porteuses de charge mémoire sans augmenter la taille des intervalles ?
+10. Comment valider le score ? Une progression destinée aux apprenants demande des données de précision à la première tentative et de temps de réponse par caractéristique, pas seulement une vérification de cohérence interne.
